@@ -41,7 +41,7 @@ you create a note; update its status/promotion when it resolves.
 
 | ID | Topic | Status | Related / Promoted to |
 |----|-------|--------|------------------------|
-| _(none yet)_ | | | |
+| [R-001](R-001-v3-poc.md) | Jig v3 proof of concept: thinner defaults with existing checks | OPEN | [Candidate release](../releases/v3-poc.md), [draft spec 125](../specs/125-v3-poc/spec.md) |
 
 ## Hand-offs
 
