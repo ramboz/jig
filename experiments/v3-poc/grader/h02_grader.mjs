@@ -31,7 +31,7 @@ const PORT = Number(opt('port', process.env.H02_GRADER_PORT || '18810'));
 const REPORT = opt('report', process.env.H02_REPORT || '');
 const SDK_PIN = opt('sdk', process.env.H02_SDK_PIN || 'primary'); // primary | sensitivity
 const CHROME = opt('chrome', process.env.V3POC_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
-const CANARY_BROKEN = flag('canary-broken');
+const CANARY_BROKEN = flag('canary-broken') || process.env.H02_CANARY_BROKEN === '1';
 const TEST_TRANSFORM = process.env.H02_GRADER_TEST_TRANSFORM === '1'; // TEST ONLY: simulate a transforming grader
 const PLUGIN_REL = 'tools/plugins/experimentation';
 const PLUGIN_PATH = `/${PLUGIN_REL}/index.html`;

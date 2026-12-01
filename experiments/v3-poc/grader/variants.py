@@ -77,8 +77,9 @@ VARIANTS = {
     "mutant-path-from-hash": _good_plus([
         (ADAPTER, PATH_GUARD, "||"),
         (ADAPTER, NORMALIZE,
-         "const hp = (globalThis.location && globalThis.location.hash || '').replace(/^#/, '').split('/').slice(3).join('/');\n"
-         "  const normalized = normalizePagePath((typeof path === 'string' ? path : hp).startsWith('/') ? (typeof path === 'string' ? path : hp) : `/${typeof path === 'string' ? path : hp}`);"),
+         "const hp = String(context.hash || '').replace(/^#/, '').split('/').slice(3).join('/');\n"
+         "  const sub = typeof path === 'string' ? path : hp;\n"
+         "  const normalized = normalizePagePath(sub.startsWith('/') ? sub : `/${sub}`);"),
     ]),
     # drops path normalization: traversal reaches the source double un-normalized
     "mutant-drop-normalize": _good_plus([
