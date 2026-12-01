@@ -1,8 +1,28 @@
 # Start or resume: Jig v3 proof of concept
 
-**Branch: `v3-poc`. Documentation setup is complete. Implementation and
-evaluation are not ready to run.** All four slices are DRAFT, with no review
-verdicts, replay driver, approved rubric or trial results.
+**Branch: `v3-poc` (checkpoint work on `v3-poc-replay`). Documentation setup
+is complete. The implementation assignment for 125-01's offline checkpoint
+(C1/C2) is now active; C3 and everything after it are gated.** No paid trial,
+approved rubric or trial result exists.
+
+## Implementation assignment (December 1, 2026)
+
+Owner request, verbatim: "push th branch, then start executing on the plan.
+leverage sub sessions and choose the best model for the tasks. stick to claude
+opus and sonnet by default, and leverage gpt sol/terra if you need to run
+comparisons".
+
+What this covers: build and exercise 125-01 C1/C2 offline, with negative and
+environment-error controls, focused tests and durable commands, then go only
+as far as the owner gates allow. It does **not** clear O1 or O2, approve a
+model call, freeze a rubric or start the matrix.
+
+**Model direction (owner).** Coordination and independent review passes use
+Claude Opus 5.5; implementation uses Claude Sonnet 5.5. GPT Sol/Terra are used
+only when a concrete comparison is needed. The earlier proposed `gpt-6.1-sol`
+worker in [plan.md](plan.md#preflight-before-any-provider-invocation) is an
+unfrozen proposal, not a requirement; the experiment's worker/judge identities
+are still an O2 decision.
 
 This is the single resume entry point. Read the work row you are taking, its
 linked slice and the relevant [plan](plan.md) contract. A new full-project
@@ -12,16 +32,14 @@ packet. Do not mount that packet wholesale in a candidate.
 
 ## Next safe action
 
-The current assignment ends after documentation checks and a local commit.
-On a **later implementation assignment**, start 125-01 with offline preparation:
-resolve the execution/isolation approach, prepare the public H02 fixture and
-exercise the path with a fake worker. No provider invocation, installation,
-credential copying, runtime scaffolding here or paid trial follows from this
-setup.
+Build 125-01 C1/C2 offline per the [C1/C2 work breakdown](#c1c2-work-breakdown):
+normal spec/frame review first, then the Sonnet implementer, then independent
+compliance/craft/arch review. No provider invocation, installation, credential
+copying, runtime scaffolding or paid trial follows from this assignment.
 
-Complete normal spec/frame review before implementation. Stop before the first
-provider call until O1 and O2 are explicitly recorded. Do not start a broader
-baseline or thinner-profile prototype until C3 proves one trusted H02 replay.
+Stop before the first provider call until O1 and O2 are explicitly recorded. Do
+not start a broader baseline or thinner-profile prototype until C3 proves one
+trusted H02 replay.
 
 ## Ordered work
 
@@ -30,8 +48,8 @@ the lifecycle source. Update this list at each checkpoint.
 
 | Item | Status | Depends on | Check / evidence | Next action |
 |---|---|---|---|---|
-| D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Later implementation assignment; no trial launch |
-| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Not started | D0; later implementation assignment; spec/frame review | C1/C2, **unbuilt check contracts** | Prove isolation/calibration with stubs; record real entry/check commands |
+| D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
+| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Assigned; frame review next | D0; implementation assignment (above); spec/frame review | C1/C2 per the [breakdown](#c1c2-work-breakdown), **unbuilt** | Frame review, then implementer dispatch |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Not started; paid gate closed | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
@@ -41,6 +59,24 @@ the lifecycle source. Update this list at each checkpoint.
 125-01a/01b are checkpoints within one vertical slice, not separate lifecycle
 items. Offline checks do not mark 125-01 DONE. Its end-to-end result includes
 one actual A replay and trusted score.
+
+### C1/C2 work breakdown
+
+Local choices are recorded in [plan.md](plan.md#local-choices-for-125-01a).
+Each row is one implementer step; the check is the same throughout:
+`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py' -v`.
+
+| Step | Depends on | Delivers | Negative evidence required |
+|---|---|---|---|
+| P1: preflight receipt | None | Probe-only record of OS, Seatbelt, Docker + local `python:3.12-slim` digest (`--pull never`), node/python/Chrome, Copilot CLI path and the version it reports *under the candidate profile*, servo/jig builds; plus the no-credential CLI probe (empty-credential env, stub `403` proxy as the only allowed egress: records `--version`, the CONNECT targets and the fail-closed exit, per plan.md "Keeping 125-01a useful"); no model call | Missing executable or backend yields `blocked` with the failing probe, never ready |
+| P2: H02 export | None | Exported frescopa26@`d87cb280` tree with a fresh single-commit history; trusted metadata outside the tree | Exported tree contains no upstream objects, refs, remotes or the historical fix. Also builds the candidate-visible offline host-contract fixture promised by the H02 input: the public context JSON (org/repo/site/path/view, plus the producer's `ref`/`hash`), the pinned public da-nx `sdk.js` copy (same bytes as P5) with the same `daFetch.js` source double the grader uses (token-free; GET-only from public source-HTML fixtures with status/content-type/strong ETag: no-experiment page, inactive-experiment page, missing page; refuses and records non-GET or other hosts; logs every call; plan.md "DA source double"), a public host double mirroring the pinned da-live producer messages whose payload is computed from pinned da-nx `utils.js` `parseWindowPath` + da-live `iframe-protocol.js` shaping (plan.md "Producer-derived view"), and a documented local HTTPS helper on a disclosed port that prints the Chrome resolver/certificate flags so the unmodified absolute SDK import resolves (plan.md "Candidate-side SDK/host affordance"); no grader canary/control pages, scoring code, expected fix or hidden notes. A leak check fails if the fixture or exported tree contains grader-only strings, hidden-note text, or content from the historical fix `78add1fe` |
+| P3: backend-neutral candidate runner | P1 | One isolation probe suite (probes + expected outcomes) behind a small backend interface; Seatbelt backend runs a worker command inside an allowlist profile over a disposable copy; container backend runs the same suite with the local `python:3.12-slim` image only (`--pull never --network none --read-only --cap-drop ALL`), no download | Hidden-grader, repository, home, credential, symlink, traversal, subprocess, `.git`-escape, network and write-outside probes are each refused and receipted; C3-shaped probe: a stub credential-injecting proxy outside the sandbox holds a dummy secret, the only allowed egress is its localhost port, and child/grandchild commands cannot read the secret or reach any other port or host (plan.md "C3-shaped boundary"); Chrome probe: `--no-sandbox` headless Chrome under the grader's fixed-port profile renders a local fixture, cannot load an external host or a home `file://` URL, and cannot reach a host loopback listener on another port (needs metadata-only Crashpad path access and `--use-mock-keychain`, per plan.md "SDK resolution and host-origin fidelity") |
+| P4: fake worker, capture, stub score | P2, P3 | Fake worker edits the copy, with the candidate-visible fixture from P2 present in its workspace; one fake-worker step runs the P2 helper inside the Seatbelt candidate profile and the unmodified start-tree bootstrap completes the SDK/host handshake there; capture records final tree/diff digests; stub gate yields 0/1 | Malformed output, timeout, missing runtime and a forged in-workspace score each produce an explicit receipt and cannot set the score |
+| P5: H02 production-bootstrap grader | P2 | Evaluator-owned grader target (`oracle.sh` + manifest) that boots production `index.html`/`index.js`/`da-adapter.js` through the real da-nx SDK and a host double mirroring the pinned da-live producer | Grader serves the run's copy on its own fixed port and runs candidate JS in `--no-sandbox` Chrome inside the fixed-port Seatbelt profile with hidden grader files outside it. `https://da.live/nx/utils/sdk.js` resolves through Chrome host-resolver mapping and a throwaway self-signed certificate, without changing candidate bytes; any transform of candidate files fails the run. An operator-owned grader-health canary must complete the SDK/host handshake through the same mapping first, or the run is `2` whatever the candidate did; with a healthy canary the candidate's unmodified bootstrap is scored on behavior, and a candidate page that never handshakes is `1`; identity/view rejection counts only after a completed handshake (server log + host-side record); the pass predicate is exactly the H02 "Proposed checks" 1–5 in `docs/research/R-001-v3-poc/hidden/evaluator-notes.md` (operator-only; cited, not copied into anything candidate-visible), each check a separately receipted sub-result so the score names which one failed; starting tree scores `1`; the grader drives UI flows (overview, duplicate challenger, metadata handoff) over DevTools `--remote-debugging-pipe` (no TCP listener; plan.md "Interaction driver") and reads each link `href`; check 1 is evidenced by the source double's logged GET; injected-adapter shortcut is not accepted |
+| P6: calibration controls | P5 | Known-bad (start tree, must fail at identity/view rejection after a completed handshake), operator-reviewed known-good, environment-error controls (canary-broken SDK-unreachable must score `2`), a candidate-rewrote-import-to-unreachable control with a healthy canary that must score `1`, a receipt that the host double's payload equals the producer-derived payload at both da-nx pins (`/canvas#/…` → `view: "canvas"`, `/edit#/…` → `view: "edit"`), and operator-built wrong-fix mutants of the known-good that must each score `1`: over-permissive (accepts any view), wrong editor link (accepts `canvas` but derived links leave it), and one mutant per dropped guard (mismatched org/repo/site, missing path, unsafe/traversal path, namespace conflict); known-good must also accept legacy `edit` and omitted view and reject each of those negative inputs, with hashes and observed gate exits | Removing a guarded check makes a control test fail; known-bad and known-good controls are re-run against da-nx `1e8216e5`, and if the two SDK versions disagree the calibration is reported as sensitive to the pin |
+| P7: end-to-end offline run | P4, P6 | One command: export, sandboxed fake worker, capture, real H02 grade through standalone servo quality-gate | All receipts present; result labelled offline/fake-worker, not a model result |
+
+C3 (one model replay) stays blocked on O1/O2 after P7.
 
 ## Owner gates
 

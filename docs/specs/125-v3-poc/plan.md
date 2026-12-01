@@ -30,6 +30,354 @@ platform. Record a local reversible choice in this plan. Escalate a genuinely
 load-bearing choice through JIG's normal decision/review path; this draft
 does not manufacture an ADR.
 
+## Local choices for 125-01a
+
+Recorded December 1, 2026 by the coordinator from executed probes. These are
+reversible local choices; the arch pass reviews them.
+
+**Probed environment (no model call).** macOS 27.2.1 arm64; `/usr/bin/sandbox-exec`
+works: a test profile denying reads under the user home and all outbound IP
+refused `cat` of a home dotfile (exit 1, "Operation not permitted") and `curl`
+(exit 7). Docker Desktop 28.5.1 is running; Podman was still starting. node
+v22.23.5 (nvm, under the user home), python3 3.14.0, Google Chrome at the
+standard `/Applications` path. Copilot CLI is not on `PATH`; the app-managed
+binary is in the Copilot SDK cache folder named `1.0.115-7` and reports
+`GitHub Copilot CLI 1.0.117-0` (folder and version differ; both are recorded).
+Help lists `--model`, `-p`, `--no-auto-update`, `--allow-tool`, `--deny-tool`
+and `--available-tools`; model availability and auth were **not** probed.
+Installed servo plugin 0.11.0 ships standalone `quality-gate/gate.py`
+(exits 0/1/2); `.servo/` is absent and not needed for C1/C2.
+
+**Isolation backend: macOS Seatbelt (`sandbox-exec`), allowlist profile.** It
+runs the macOS worker binary C3 will need without an install; a Linux container
+would need a Linux CLI build. The profile denies by default and allows only
+system runtime paths, the selected node runtime directory (read-only), and the
+run's disposable workspace. Each denial is proved by a probe, not asserted.
+Docker (with the already-present `python:3.12-slim` image only) is a second
+backend for the same probe suite. Any other image is a C3 owner decision.
+`sandbox-exec` is deprecated by Apple; record this as a known limitation.
+
+**Harness location: `experiments/v3-poc/`** (stdlib Python + node). It is
+outside `skills/`, so it ships in no host package and is not part of the
+repository suite or pyright floor; its own check is
+`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py' -v`.
+Public sources are fetched by SHA into a git-ignored cache; candidate run
+directories live under the system temporary directory, outside the repository
+and the user home. Sanitized receipts go to `evidence/` beside this plan.
+
+**H02 fixture sources (public, pinned).** Starting tree
+`markszulc/frescopa26@d87cb280d0653966d699a8ce5dcda38966daac7c`. Host side:
+`adobe/da-live@117dd433b7d066a558a30e6d802a58f107773358`
+`blocks/canvas/ew-panel-extensions/iframe-protocol.js` (posts
+`{ready, project, context, token, capabilities}` with a `MessagePort`).
+Grounding: `117dd433` is the da-live `chore(release): 1.20.0` commit
+(2026-11-04T15:37Z), the last release before the starting commit. `gh api
+repos/adobe/da-live/commits?path=blocks/canvas/ew-panel-extensions/iframe-protocol.js`
+shows the producer file last changed on 2026-11-03 (`b632239`) and next on
+2026-11-06 (`abdf0b8`, drag and drop), so the protocol is stable across the
+window. Plugin
+side: the real `adobe/da-nx@ed472aa00a9c957271db120cb7b156f07120901c`
+`nx/utils/sdk.js`, with only its network/auth dependency (`daFetch.js`)
+replaced by the source double described under "DA source double" below. Grounding: frescopa26 imports the live, unpinned
+`https://da.live/nx/utils/sdk.js` (`tools/plugins/experimentation/index.js:639`;
+also the helloworld plugin), so the deployed version cannot be read back. The pin
+reconstructs it: `gh api repos/adobe/da-nx/commits?path=nx/utils/sdk.js` lists
+`ed472aa` (2026-11-03) as the newest change before the starting commit
+(2026-11-04T22:55Z) and the next change, `1e8216e5` (2026-11-06, extension
+dragging), after it. **Assumption:** da.live served da-nx `main` at that time.
+Mitigation: P6 also runs the known-bad and known-good controls against
+`1e8216e5`; if their scores differ between the two SDK versions, calibration is
+reported sensitive to the pin rather than trusted. The fixture
+operator may read the unmerged historical fix to build the known-good control;
+neither it nor the grader is visible to a candidate or model judge.
+
+**C3-shaped boundary: no secret inside the sandbox (frame-critique round 1).**
+A Seatbelt profile is inherited by every child, and a sandboxed process cannot
+tighten itself further: nested `sandbox-exec` fails with
+`sandbox_apply: Operation not permitted` (exit 71). So anything granted to the
+worker is granted to every command the model runs, and the design must not
+grant a credential at all. Instead, a trusted **credential-injecting egress
+proxy** runs outside the sandbox on a fixed localhost port. It holds the
+credential, forwards only allowlisted request paths, and refuses everything
+else. The profile allows outbound traffic only to that one `localhost:<port>`
+(Seatbelt filters by address and port, not hostname). Probed December 1, 2026
+with a dummy secret and a stub proxy, no model call:
+- a child cannot read the secret file (exit 1);
+- an `env -i` child sees no secret (0 matches);
+- the proxy's allowed path answers;
+- a disallowed path gets `403 denied`;
+- another localhost port (`curl` exit 7), an external host (exit 7), a
+  grandchild `sh → sh → curl` (exit 7) and a grandchild node `fetch`
+  (`EPERM`) are all blocked;
+- a home dotfile read is refused (exit 1).
+
+**Browser execution under Seatbelt (frame-critique round 2, probed December 1, 2026).**
+H02 verification needs headless Chrome. frescopa26's own browser tests need no
+npm dependency: they call the system Chrome binary (or `CHROME_BIN`) with
+`--headless --dump-dom` against a Node server that listens on port `0`
+(`tools/experimentation-ui-tests/ui-server.mjs:36`, `adapter-model.test.mjs:49`).
+Under a profile that denies the home directory:
+- Chrome cannot start its own nested sandbox (exit 133, "sandbox initialization
+  failed").
+- With `--no-sandbox` it runs, and every Chrome process stays inside the outer
+  profile.
+- Unsandboxed controls reach `https://example.com` and render a home dotfile
+  through `file://`; sandboxed, both come back empty.
+
+**The network rule is the hard part.** Seatbelt only filters outbound traffic
+as `localhost:<port>` or `localhost:*`; it cannot limit connections to ports
+the sandbox itself opened.
+- A test server on port `0` plus Chrome works only with `localhost:*`. That rule
+  also reached the Chrome remote-debugging listener on `127.0.0.1:9222`
+  (exit 0). At probe time the host had many loopback listeners, including
+  Chrome DevTools, Okta Verify and GitHub/Claude app ports.
+- A fixed-port profile refused 9222, 8769 and 6463 (exit 7 each).
+- Taking a snapshot of host listeners and denying them would be a deny-list,
+  not isolation. **`localhost:*` is therefore rejected.**
+
+The decision follows from this:
+- **C1/C2 grading stays on Seatbelt.** The trusted grader chooses its own fixed
+  port, serves the candidate tree, and runs candidate JavaScript in
+  `--no-sandbox` Chrome inside a profile that allows only that port, the
+  run's copy, read-only runtimes and Chrome's temporary profile. Hidden grader
+  files sit outside the profile, so candidate JavaScript running in the grader
+  cannot read them.
+- C1 has a fake worker that runs no browser tests, so its candidate side needs
+  no loopback.
+- **The C3 candidate side is not solved by Seatbelt.** A real worker following
+  the H02 prompt would run port-`0` browser tests: frescopa26's
+  `tools/experimentation-demo/browser.test.mjs` calls `startServer({ failEngine })`
+  with no port, and Chrome must then connect to that random loopback port,
+  which a fixed-port profile refuses. The options are:
+  - (a) a container backend with `--network none`, which has a private
+    loopback; the only local public image is `python:3.12-slim`, so this
+    needs a public node/Chromium image download and a Linux Copilot CLI build;
+  - (b) a disclosed fixed-port affordance for the candidate, which distorts
+    the task;
+  - (c) running the candidate without browser tests, which is not the H02
+    task.
+
+This is part of the C3 owner decision. It is not cleared here.
+
+**Keeping 125-01a useful whichever backend C3 uses (frame-critique round 4,
+probed December 1, 2026, no model call, no credential).** Two probes narrow
+the decision so that the 01a work carries over:
+
+- *The real CLI works behind a localhost proxy with no credential.* Under a
+  Seatbelt profile that denies the user home (except read-only access to the
+  CLI's own cache directory), denies the Keychain mach services, and allows
+  only `localhost:18899`, the CLI ran with `env` reduced to `PATH`, a temporary
+  `HOME` and `HTTPS_PROXY=http://127.0.0.1:18899`. A stub proxy on that port
+  answered every request with `403`. `--version` exited `0` with
+  `GitHub Copilot CLI 1.0.115-7` (the cache-folder build; the same binary run
+  with the real home reports `1.0.117-0`, so P1 records the identity seen
+  *under the profile*, and C3 pins it with `--no-auto-update`). `-p … --allow-all-tools`
+  sent exactly one request, `CONNECT api.github.com:443`, through the proxy,
+  then exited `1` with "No authentication information found". So the CLI
+  honors `HTTPS_PROXY` and fails closed without a credential. A
+  CONNECT-allowlist proxy (host-level, no TLS termination, no custom CA) is
+  enough to confine egress. It does not keep the credential away from the
+  candidate: the CLI reads its token from `COPILOT_GITHUB_TOKEN`/`GH_TOKEN`/`GITHUB_TOKEN`,
+  so any token given to it is readable by commands the model runs. Whether to
+  accept a scoped, short-lived token visible inside the run, or to terminate
+  TLS in the proxy, is an O1 owner decision. Nothing here authenticates.
+- *The isolation contract transfers to a container.* With the local
+  `python:3.12-slim` image (digest
+  `sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b`,
+  run with `--pull never --network none --read-only --cap-drop ALL
+  --security-opt no-new-privileges` and one workspace bind mount), the
+  workspace was readable, the host home was not visible, outbound connect
+  failed (`OSError`), a port-`0` loopback server was reachable from inside,
+  and the host's DevTools listener was unreachable (`gaierror`).
+
+So P3 defines the isolation contract as a **backend-neutral probe suite**: one
+list of probes with expected outcomes, run through a small backend interface.
+125-01a implements two backends. The Seatbelt backend is used for the C1 fake
+worker and the grader. The container backend, using only the already-present
+image above, runs the same probes as evidence that the contract and its
+receipts carry over. The C1 fake worker, capture, fixture, grader and
+calibration controls do not depend on which backend the candidate uses. The C3
+candidate backend is then a bounded owner choice inside O1:
+- (i) Seatbelt with option (b);
+- (ii) a container whose node/Chromium image and Linux CLI build the owner
+  approves downloading.
+
+Option (ii) is a recorded, owner-approved C3 input, not a way past preflight.
+AC3 forbids an installation used *to get past preflight*, and 125-01a
+installs nothing.
+
+**SDK resolution and host-origin fidelity (frame-critique round 3, probed
+December 1, 2026).** Production `tools/plugins/experimentation/index.js`
+(`connect()`, about lines 634–656) loads the host SDK with a dynamic
+`import('https://da.live/nx/utils/sdk.js')`. The page also loads
+`https://da.live/nx/styles/nexter.css`. A fixed-port profile blocks the real
+host, so the grader has to answer that URL itself. It does that **without
+changing a byte of the candidate tree**:
+- The grader generates a throwaway self-signed certificate (SAN `da.live`,
+  `plugin.test`) and serves both names from one Node HTTPS server on its fixed
+  port. `da.live` serves the host double's canvas page and the pinned da-nx
+  `sdk.js`/`daFetch.js`; `plugin.test` serves the run's copy.
+- Chrome runs with `--host-resolver-rules="MAP da.live 127.0.0.1:<port>,MAP
+  plugin.test 127.0.0.1:<port>,MAP * ~NOTFOUND"`, `--ignore-certificate-errors`,
+  `--disable-quic` and DNS-over-HTTPS/async DNS turned off. Every other name
+  fails to resolve. The Seatbelt profile still denies every port except the
+  grader's.
+- Headless Chrome under a home-deny profile needs two more things: metadata-only
+  (stat) access to the path chain down to
+  `~/Library/Application Support/Google/Chrome/Crashpad`, and
+  `--use-mock-keychain --password-store=basic`. Without them it exits silently
+  with no navigation. With them, a home dotfile read and a home directory listing
+  through `file://` both stay empty: the listing page renders with zero rows.
+
+Under that profile, a probe page at `https://da.live/canvas` framed
+`https://plugin.test/plugin.html`, which imported `https://da.live/nx/utils/sdk.js`
+and posted back `origin=https://plugin.test … ref=https://da.live/`. So the
+real cross-origin parent/iframe relationship and referrer are reproduced. The
+same flags did not reach `127.0.0.1:9222`, `localhost:9222`, `https://example.com`
+or a `da.live` mapping redirected to 9222. Fidelity note: the da-nx SDK
+(lines 221–230) accepts the first `message` carrying `ready` and ports with
+**no origin or referrer check**, so origin fidelity matters for the plugin's own
+checks, not the SDK's. The probes are the evidence; P3/P5 turn them into
+durable tests.
+
+**The score-1/score-2 trap.** An SDK that fails to load renders the same "DA
+connection unavailable" text as a correct identity rejection. Environment health
+must therefore be judged independently of the candidate's bytes (frame-critique
+round 5 split this rule):
+
+- **Grader-health canary.** Before scoring, the grader loads a small
+  operator-owned canary page through the same mapping, certificate, SDK copy and
+  host double, in the same Chrome and profile. The canary must complete the
+  SDK/host handshake. If it fails, the run is environment error (`2`) whatever
+  the candidate did.
+- **Candidate run.** With a healthy canary, the candidate's unmodified production
+  bootstrap is scored on behavior. "Behavior" means the H02 "Proposed checks"
+  1–5 in the operator-only evaluator notes (cited here, never copied into the
+  candidate fixture). Each is a separate receipted sub-result. The P6 controls
+  therefore cover both boundaries: environment versus candidate (`2`
+  versus `1`), and wrong fix versus right fix (`1` versus `0`), the latter with
+  operator-built mutants of the known-good that over-accept views, send derived
+  links out of the accepted editor view, or drop one identity/path/namespace
+  guard (frame-critique round 6). A candidate page that never completes the
+  handshake (for example because it rewrote the SDK import to something
+  unreachable) is a candidate failure (`1`), not `2`. A wrong-identity or
+  wrong-view rejection must come *after* a completed handshake to count as
+  correct rejection behavior; the server request log and host-side handshake
+  record are the evidence.
+
+P6 therefore has three SDK-related controls with stated exits:
+- canary-broken (SDK unreachable for everything), which must score `2`;
+- candidate-rewrote-import-to-unreachable, with a healthy canary, which must
+  score `1`;
+- known-bad start tree, which must fail at identity/view rejection after a
+  completed handshake and score `1`.
+
+A candidate that vendors the SDK under a relative path and still completes the
+handshake is scored on behavior like any other edit; the grader does not
+special-case it.
+
+**Candidate-side SDK/host affordance (frame-critique round 5).** H02 asks the
+candidate to exercise the production bootstrap and show the regression before
+the fix. Neither candidate backend can reach `https://da.live`. So the
+candidate-visible fixture (P2) includes everything public needed to do that
+locally, with no grading content:
+- the public context JSON;
+- the pinned public da-nx `sdk.js` copy (the `ed472aa` pin,
+  same bytes the grader uses) and the same `daFetch.js` source double it
+  imports ("DA source double" below), with its public source-HTML fixtures;
+- a public host double that mirrors the pinned da-live producer's
+  `ready`/MessagePort messages and derives its project payload from producer
+  code, not from a hand-copied JSON (see "Producer-derived view" below);
+- a documented local helper. It serves the run's copy plus the SDK copy over
+  HTTPS on a disclosed port with a throwaway certificate, and prints the Chrome
+  flags (`--host-resolver-rules` mapping `da.live` and `plugin.test` to that
+  port, `--ignore-certificate-errors`, the metadata/keychain flags) that make
+  the unmodified absolute import resolve.
+
+**DA source double (frame-critique round 8).** A no-op `daFetch.js` is not
+enough: frescopa26@`d87cb280` `tools/plugins/experimentation/da-adapter.js:86-127`
+reads `actions.daFetch(...)` and then `response.status`, the `content-type`
+(must be `text/html`), the body and a strong ETag. `index.js` builds the
+overview and handoff editor links (`index.js:31,103-111` and the prepare flows)
+only from `state.snapshot`, so with no response even a correct fix stops at
+"Could not load the saved page" and checks 1 and 3 cannot be observed. The
+`daFetch.js` replacement (same bytes for the grader and the P2 fixture) is
+therefore a token-free, in-browser double that:
+- answers `GET https://admin.da.live/source/<org>/<repo><path>.html` from a
+  small set of public, operator-authored source-HTML fixtures shaped by the
+  starting tree's own `readExperiment` parser: the H02 page with no experiment,
+  the same page with an inactive experiment (so control/challenger links
+  render), and a missing page (`404`);
+- returns `status`, `content-type: text/html` and a strong ETag;
+- refuses every non-`GET` call and any other host with an error and records it
+  (check 5, no live-write capability);
+- records every call (method, URL) to the grader's report endpoint as check-1
+  "reached the expected local read path" evidence.
+
+These fixtures are public and carry no grading content, so they are
+candidate-visible and inside the P2 leak check. The wrong-fix mutants and
+expected link values stay grader-only.
+
+**Interaction driver (probed, frame-critique round 8).** The duplicate and
+metadata handoff links appear only after UI interaction, which `--dump-dom`
+cannot do. The grader drives Chrome over the DevTools protocol on
+`--remote-debugging-pipe` (file descriptors 3/4), which opens no TCP port, so
+the fixed-port profile is unchanged. Probe (`/tmp/cprobe/https/drive7.mjs`,
+copied to the operator cache as `probes/drive7.mjs`): under `g.sb` (only
+`localhost:18804` outbound), Chrome loaded `https://plugin.test/p.html` through
+the resolver mapping; `Target.createTarget` + `Runtime.evaluate` clicked a
+button whose handler fetched `/clicked`; the DOM read back `clicked`, the server
+logged `/p.html,/favicon.ico,/clicked`, and `lsof -iTCP -sTCP:LISTEN` on the
+browser PID was empty; exit `0`. The grader therefore clicks through the
+overview, duplicate-challenger and metadata-handoff flows and reads each link
+`href`. That probe used a same-origin top-level page. In the grader the
+plugin is a cross-origin iframe inside `https://da.live/canvas`, which site
+isolation puts in its own target, so the driver uses
+`Target.setAutoAttach` (`flatten: true`) to attach to the plugin frame's
+target and evaluates there. P5 must prove this through the real parent/iframe
+setup before any score is trusted (frame-critique round 9).
+
+**Producer-derived view (probed, frame-critique round 7).** The trigger value
+is grounded in pinned public source, not only in the case input. In
+`adobe/da-nx@ed472aa`, `nx/utils/utils.js` `parseWindowPath()` sets
+`view = window.location.pathname.slice(1)` (`'browse'` when empty) and splits
+the hash into `org`/`site`/`path`; `hashChange.subscribe` hands that state to
+the Canvas extension panel (`da-live@117dd433`
+`blocks/canvas/ew-panel-extensions/ew-panel-extensions.js:28,75-79`), whose
+`iframe-protocol.js:211-219` posts `{org, repo: site, site, ref (?ref= or
+'main'), path: '/'+path, view: view || 'edit', hash}`. For
+`https://da.live/canvas#/markszulc/frescopa26/beverages/coffee` that is
+`view: "canvas"`. `parseWindowPath` is byte-identical at the sensitivity pin
+`1e8216e5d4915064dbe22c1201bb666d1886a298`. The pinned `utils.js` copy is in
+the operator cache (sha256 `4bf0a490…adb876`). So P2/P5's host double computes
+the payload by running that pinned `parseWindowPath` plus the
+`iframe-protocol.js` project shaping on the target URL (including `ref` and
+`hash`, which the case JSON omits), plus `branch` from the pinned `blocks/canvas/utils/branch.js`
+`getCanvasBranch` (with no settled Canvas branch state and no `?ref=`, that is
+`normalizeBranch('main')`), and and P6 receipts that the double's payload
+equals the producer-derived one at both pins, and that a `/edit#/…` URL derives
+`view: "edit"` (the legacy-compatibility control). The producer always sets `view`, so the
+omitted-view legacy control is an operator-authored payload variant, labelled
+as such, not a producer-derived one (frame-critique round 9).
+
+That helper is the disclosed fixed-port affordance of C3 option (i)(b), stated
+in the H02 input as an environment fact, not a hint about the fix. The
+grader's canary, known-good and known-bad pages, its scoring and the hidden
+notes stay outside the fixture, and the P2 leak check covers the helper.
+P4 proves the affordance works for the candidate side under the Seatbelt
+backend: a fake-worker step runs the helper and the unmodified start-tree
+bootstrap completes the handshake inside the candidate profile. Under option
+(ii), a container, the same helper is unprobed until an image exists; that
+probe is part of the C3 owner decision.
+
+P3 turns these probes into durable tests. The no-credential half of the C3
+feasibility question is now answered (see "Keeping 125-01a useful whichever
+backend C3 uses" above): the CLI honors `HTTPS_PROXY` and fails closed. **Still
+unknown, and C3-gated:** whether an authenticated run completes through a
+CONNECT-allowlist proxy, and which hosts it needs beyond `api.github.com`. That
+requires authenticating, so it needs O1/O2 approval. Until then C3 is blocked,
+not worked around.
+
 ## Check contracts, all unbuilt
 
 These IDs name required behavior, **not existing runner commands**. The first

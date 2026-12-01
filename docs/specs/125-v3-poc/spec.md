@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 skill: spec-workflow
 use_cases: [UC-1, UC-4, UC-7, UC-10, UC-14, UC-15]
 ---

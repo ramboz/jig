@@ -1,9 +1,10 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 dependencies: []
 last_verified:
 frame_review: true
 arch_review: true
+claimed_by: v3-poc-replay
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -12,7 +13,7 @@ arch_review: true
 a complete receipt, so later comparison work has a real execution path.
 
 **DoR:**
-- [ ] A later implementation assignment covers this slice.
+- [x] A later implementation assignment covers this slice (tasks.md, December 1, 2026).
 - [ ] Spec review and the required frame-critique pass clear; execution boundary
       proposals receive the required architecture review during implementation.
 - [ ] Public source/producer provenance and the offline preparation scope are
