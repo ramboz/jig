@@ -121,10 +121,22 @@ def worker_profile(*, workspace: Path, ports: list[int], deny_paths: list[Path],
         f"(allow file-write* (subpath {q(workspace)}) (literal \"/dev/null\") (literal \"/dev/dtracehelper\") "
         f"(regex #\"^/dev/tty\") (regex #\"^/dev/fd/\"))",
         *[f"(allow file-write* (subpath {q(p)}))" for p in (tmp_write or [])],
+        # Chrome's ProcessSingleton creates its socket dir under the macOS per-user temp dir (confstr,
+        # which ignores $TMPDIR); allow only Chrome's own scratch names there, nothing else outside the workspace.
+        *_chrome_scratch_rules(),
         "(deny network-outbound)",
         *[f'(allow network-outbound (remote ip "localhost:{p}"))' for p in ports],
     ]
     return "\n".join(lines) + "\n"
+
+
+def _chrome_scratch_rules() -> list[str]:
+    r = common.run(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], timeout=10)
+    if r["exit"] != 0 or not r["stdout"].strip():
+        return []
+    t = os.path.realpath(r["stdout"].strip())
+    esc = t.replace(".", r"\\.")
+    return [f'(allow file-write* (regex #"^{esc}/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)"))']
 
 
 def node_read_allow() -> list[Path]:
