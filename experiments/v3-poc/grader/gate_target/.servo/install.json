@@ -1,0 +1,5 @@
+{
+  "installed_tier": "offline-h02-replay",
+  "components": ["h02-grader:1.0"],
+  "note": "hand-written grader-only manifest (no .servo scaffolding); offline / fake-worker"
+}

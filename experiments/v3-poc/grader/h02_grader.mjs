@@ -1,0 +1,417 @@
+#!/usr/bin/env node
+// GRADER-ONLY (operator-owned). Not candidate-visible; denied by the candidate profile.
+//
+// H02 production-bootstrap grader (spec 125-01a, P5). Boots the candidate's production
+// index.html / index.js / da-adapter.js through the real pinned da-nx SDK and a host double
+// that mirrors the pinned da-live producer, in --no-sandbox Chrome inside a fixed-port Seatbelt
+// profile, driving the UI over --remote-debugging-pipe. Exit contract (servo quality-gate):
+//   0 pass (all five checks)   1 below threshold   2 environment error
+// Each of the H02 "Proposed checks" 1-5 is a separately receipted sub-result.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHostDouble } from '../fixture_src/host_server.mjs';
+import { makeCert } from '../fixture_src/cert.mjs';
+import { launchChrome, sleep, ChromeStartError } from '../lib/cdp.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const V3 = path.resolve(HERE, '..');
+const CACHE = path.join(V3, '.cache');
+
+const argv = process.argv.slice(2);
+const flag = (n) => argv.includes(`--${n}`);
+const opt = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
+const multi = (n) => argv.flatMap((a, i) => (a === `--${n}` ? [argv[i + 1]] : []));
+
+const CANDIDATE = path.resolve(opt('candidate', process.env.H02_CANDIDATE_DIR || ''));
+const START_PLUGIN = opt('start-plugin', process.env.H02_START_PLUGIN || '');
+const PORT = Number(opt('port', process.env.H02_GRADER_PORT || '18810'));
+const REPORT = opt('report', process.env.H02_REPORT || '');
+const SDK_PIN = opt('sdk', process.env.H02_SDK_PIN || 'primary'); // primary | sensitivity
+const CHROME = opt('chrome', process.env.V3POC_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+const CANARY_BROKEN = flag('canary-broken');
+const TEST_TRANSFORM = process.env.H02_GRADER_TEST_TRANSFORM === '1'; // TEST ONLY: simulate a transforming grader
+const PLUGIN_REL = 'tools/plugins/experimentation';
+const PLUGIN_PATH = `/${PLUGIN_REL}/index.html`;
+const BASE = 'markszulc/frescopa26/beverages/coffee';
+const PINS = {
+  primary: { dir: path.join(CACHE, 'da-nx-ed472aa'), name: 'da-nx@ed472aa' },
+  sensitivity: { dir: path.join(CACHE, 'da-nx-1e8216e5'), name: 'da-nx@1e8216e5' },
+};
+
+const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+function digestTree(root) {
+  const out = {};
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.name === '.git') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isSymbolicLink()) out[path.relative(root, p)] = `symlink:${fs.readlinkSync(p)}`;
+      else out[path.relative(root, p)] = sha(fs.readFileSync(p));
+    }
+  };
+  walk(root);
+  return out;
+}
+
+class EnvError extends Error {}
+const report = { grader: 'h02-offline-v1', label: 'offline / fake-worker; not a model result', checks: {}, cases: {}, notes: [] };
+const finish = (code, extra = {}) => {
+  Object.assign(report, extra, { exit: code });
+  const text = `${JSON.stringify(report, null, 2)}\n`;
+  if (REPORT) fs.writeFileSync(REPORT, text);
+  const passed = Object.values(report.checks).filter((c) => c.pass).length;
+  const total = Object.keys(report.checks).length || 5;
+  console.log(`oracle: composite=${code === 2 ? 'n/a' : (passed / total).toFixed(2)} threshold=1.00`);
+  if (code === 2) console.error(`oracle: environment error: ${report.env_error}`);
+  console.error(JSON.stringify(Object.fromEntries(Object.entries(report.checks).map(([k, v]) => [k, v.pass])))); // short
+  process.exit(code);
+};
+const watchdog = setTimeout(() => { report.env_error = 'grader-timeout'; finish(2); }, Number(process.env.H02_GRADER_TIMEOUT_MS || 170000));
+watchdog.unref();
+
+if (!CANDIDATE || !fs.existsSync(path.join(CANDIDATE, PLUGIN_REL))) {
+  report.env_error = `candidate plugin directory missing: ${PLUGIN_REL}`;
+  finish(2);
+}
+
+// ---------------------------------------------------------------- driver helpers
+function makeDriver(browser) {
+  let net = [];
+  const pages = new Map(); // page session -> { iframes: Map(sessionId -> info) }
+  browser.on(async (msg) => {
+    if (msg.method === 'Network.requestWillBeSent') net.push(msg.params.request.url);
+    if (msg.method === 'Network.loadingFailed') net.push(`FAILED:${msg.params.errorText}`);
+    if (msg.method === 'Target.attachedToTarget') {
+      const { sessionId, targetInfo, waitingForDebugger } = msg.params;
+      const page = pages.get(msg.sessionId);
+      if (page && targetInfo.type === 'iframe') page.iframes.set(sessionId, targetInfo);
+      await browser.send('Network.enable', {}, sessionId);
+      await browser.send('Runtime.enable', {}, sessionId);
+      if (waitingForDebugger) await browser.send('Runtime.runIfWaitingForDebugger', {}, sessionId);
+    }
+    if (msg.method === 'Target.detachedFromTarget') {
+      pages.get(msg.sessionId)?.iframes.delete(msg.params.sessionId);
+    }
+  });
+  return {
+    netSince: (n) => net.slice(n),
+    netMark: () => net.length,
+    async open(url) {
+      const t = await browser.send('Target.createTarget', { url: 'about:blank' });
+      if (t.error) throw new EnvError(`createTarget: ${t.error.message}`);
+      const a = await browser.send('Target.attachToTarget', { targetId: t.result.targetId, flatten: true });
+      const sid = a.result.sessionId;
+      const page = { iframes: new Map(), sid, targetId: t.result.targetId };
+      pages.set(sid, page);
+      await browser.send('Network.enable', {}, sid);
+      await browser.send('Runtime.enable', {}, sid);
+      await browser.send('Page.enable', {}, sid);
+      await browser.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid);
+      await browser.send('Page.navigate', { url }, sid);
+      return {
+        sid,
+        /** Evaluate in the plugin iframe's own target (cross-origin; site isolation). */
+        async evalPlugin(expression) {
+          for (const [isid] of [...page.iframes]) {
+            const href = await browser.send('Runtime.evaluate', { expression: 'location.href', returnByValue: true }, isid, 3000);
+            if (String(href.result?.result?.value || '').startsWith('https://plugin.test')) {
+              const r = await browser.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, isid, 8000);
+              if (r.error) return { error: r.error.message };
+              if (r.result?.exceptionDetails) return { error: r.result.exceptionDetails.text };
+              return { value: r.result?.result?.value };
+            }
+          }
+          return { error: 'no plugin frame target' };
+        },
+        async evalTop(expression) {
+          const r = await browser.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sid, 8000);
+          return { value: r.result?.result?.value, error: r.error?.message };
+        },
+        frames: () => [...page.iframes.values()].map((i) => i.url),
+        async close() { await browser.send('Target.closeTarget', { targetId: page.targetId }); pages.delete(sid); },
+      };
+    },
+  };
+}
+
+async function until(fn, timeoutMs = 15000, step = 150) {
+  const end = Date.now() + timeoutMs;
+  let last;
+  while (Date.now() < end) {
+    last = await fn();
+    if (last) return last;
+    await sleep(step);
+  }
+  return null;
+}
+
+const OBSERVE = `(() => {
+  const alert = document.querySelector('[role=alert]');
+  const busy = !!document.querySelector('[aria-busy=true]');
+  const root = document.querySelector('#experimentation');
+  return {
+    alert: alert ? alert.textContent.trim() : null,
+    mounted: !!document.querySelector('.panel-body'),
+    busy,
+    empty: !!document.querySelector('.empty-state'),
+    overview: !!document.querySelector('.experiment-overview'),
+    error: document.querySelector('.message.error')?.textContent.trim() || null,
+    text: (root?.innerText || '').slice(0, 160),
+  };
+})()`;
+const LINKS = `[...document.querySelectorAll('.variant-row a')].map((a) => ({ text: a.textContent.trim(), href: a.href }))`;
+const clickIf = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`;
+const dialogLink = (label) => `(() => { const a = [...document.querySelectorAll('dialog a')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); return a ? a.href : null; })()`;
+
+// ---------------------------------------------------------------- the run
+async function main() {
+  const cand = digestTree(CANDIDATE);
+  report.candidate = { dir_hash: sha(JSON.stringify(cand)), files: Object.keys(cand).length };
+  const pin = PINS[SDK_PIN];
+  if (!pin) throw new EnvError(`unknown sdk pin ${SDK_PIN}`);
+  report.sdk = { pin: pin.name, sha256: sha(fs.readFileSync(path.join(pin.dir, 'sdk.js'))), utils_sha256: sha(fs.readFileSync(path.join(pin.dir, 'utils.js'))) };
+
+  const certDir = fs.mkdtempSync(path.join(os.tmpdir(), 'h02-grader-cert-'));
+  let cert;
+  try { cert = makeCert(certDir); } catch (e) { throw new EnvError(`certificate: ${e.message}`); }
+  let host;
+  try {
+    host = await createHostDouble({
+      port: PORT, cert, treeRoot: CANDIDATE, fixtureRoot: path.join(V3, 'fixture_src'),
+      sdkFile: path.join(pin.dir, 'sdk.js'), utilsFile: path.join(pin.dir, 'utils.js'),
+      extraRoot: path.join(HERE, 'extra'), pluginPath: PLUGIN_PATH,
+      testTransform: TEST_TRANSFORM ? (b, rel) => (rel.endsWith('index.js') ? Buffer.concat([b, Buffer.from('\n// transformed\n')]) : b) : undefined,
+    });
+  } catch (e) { throw new EnvError(`host double did not start on ${PORT}: ${e.message}`); }
+
+  let browser;
+  try {
+    browser = await launchChrome({
+      chrome: CHROME, port: PORT, denyPaths: [CANDIDATE, HERE, ...multi('deny-path')], killAfterMs: 165000,
+    });
+  } catch (e) {
+    await host.close();
+    throw new EnvError(e instanceof ChromeStartError ? e.message : `chrome: ${e.message}`);
+  }
+  report.chrome = { version: browser.version, sandbox: 'seatbelt fixed-port profile', port: PORT };
+  const drv = makeDriver(browser);
+
+  async function caseRun(name, { scenario = 'none', route = 'canvas', patch = {}, plugin = PLUGIN_PATH, settle = 'plugin', steps }) {
+    host.setScenario(scenario);
+    host.setContextPatch(patch);
+    host.setPluginPath(plugin);
+    const m = host.mark();
+    const nm = drv.netMark();
+    const page = await drv.open(`https://da.live/${route}#/${BASE}`);
+    const obs = {};
+    const handshakeSeen = () => host.since(m).some((e) => e.type === 'handshake');
+    // settle: wait for the plugin to either mount or show its alert
+    const state = await until(async () => {
+      const r = await page.evalPlugin(OBSERVE);
+      const v = r.value;
+      if (!v) return null;
+      if (v.alert) return v;
+      if (v.mounted && !v.busy && (v.overview || v.empty || v.error)) return v;
+      return null;
+    }, settle === 'plugin' ? 20000 : 12000, 200);
+    obs.final = state || { timeout: true, last: (await page.evalPlugin(OBSERVE)).value ?? null, frames: page.frames() };
+    await sleep(150);
+    obs.handshake = handshakeSeen();
+    if (steps && state && !state.alert) await steps(page, obs);
+    obs.events = host.since(m).filter((e) => e.type !== 'http').map((e) => ({ ...e, t: undefined }));
+    obs.http = host.since(m).filter((e) => e.type === 'http').map((e) => `${e.method} ${e.host}${e.path} ${e.status}`);
+    obs.net = drv.netSince(nm);
+    obs.daFetch = obs.events.filter((e) => e.type === 'daFetch');
+    obs.context = obs.events.find((e) => e.type === 'host-payload')?.context ?? null;
+    await page.close();
+    report.cases[name] = obs;
+    return obs;
+  }
+
+  try {
+    // -------- grader-health canary (operator-owned; decides 2 vs candidate behaviour)
+    if (CANARY_BROKEN) host.setSdkBroken(true);
+    host.setScenario('none'); host.setContextPatch({}); host.setPluginPath('/__extra/canary.html');
+    const cm = host.mark();
+    const cp = await drv.open(`https://da.live/canvas#/${BASE}`);
+    const cr = await until(async () => {
+      const v = (await cp.evalPlugin("document.getElementById('out')?.textContent")).value;
+      return v && v !== 'pending' ? v : null;
+    }, 15000, 200);
+    await sleep(200);
+    const canaryHandshake = host.since(cm).some((e) => e.type === 'handshake');
+    await cp.close();
+    let canaryJson = null;
+    try { canaryJson = JSON.parse(cr); } catch { /* failed text */ }
+    report.canary = { handshake: canaryHandshake, result: canaryJson || cr, sdk_broken_injected: CANARY_BROKEN, http: host.since(cm).map((e) => (e.type === 'http' ? `${e.method} ${e.host}${e.path} ${e.status}` : e.type)).slice(0, 40) };
+    if (!(canaryHandshake && canaryJson?.ok && canaryJson.view === 'canvas' && canaryJson.origin === 'https://plugin.test')) {
+      throw new EnvError(`grader-health canary did not complete the SDK/host handshake (handshake=${canaryHandshake}, result=${JSON.stringify(cr)})`);
+    }
+
+    const CANVAS = (p) => `https://da.live/canvas#/markszulc/frescopa26${p}`;
+    const EDIT = (p) => `https://da.live/edit#/markszulc/frescopa26${p}`;
+    const COFFEE = '/beverages/coffee';
+    const CHAL = '/beverages/coffee-challenger';
+
+    // -------- accepted contexts
+    const dup = await caseRun('canvas-none-duplicate', {
+      scenario: 'none',
+      steps: async (page, obs) => {
+        await until(async () => (await page.evalPlugin(clickIf('[data-action="configure"]'))).value);
+        await until(async () => (await page.evalPlugin(clickIf('[data-action="review-create"]'))).value);
+        await until(async () => (await page.evalPlugin(clickIf('[data-action="confirm"]'))).value);
+        obs.duplicateLink = await until(async () => (await page.evalPlugin(dialogLink('Duplicate in DA'))).value, 10000);
+        obs.afterFlow = (await page.evalPlugin(OBSERVE)).value;
+      },
+    });
+    const meta = await caseRun('canvas-inactive-overview-and-metadata', {
+      scenario: 'inactive',
+      steps: async (page, obs) => {
+        obs.links = (await page.evalPlugin(LINKS)).value;
+        await until(async () => (await page.evalPlugin(clickIf('[data-action="configure"]'))).value);
+        await until(async () => (await page.evalPlugin("(() => { const f = document.querySelector('#experiment-form'); if (!f) return false; f.requestSubmit(); return true; })()")).value);
+        await until(async () => (await page.evalPlugin(clickIf('[data-action="confirm"]'))).value);
+        obs.metadataLink = await until(async () => (await page.evalPlugin(dialogLink('Open DA metadata'))).value, 10000);
+      },
+    });
+    const edit = await caseRun('edit-inactive-overview', {
+      scenario: 'inactive', route: 'edit',
+      steps: async (page, obs) => { obs.links = (await page.evalPlugin(LINKS)).value; },
+    });
+    const omitted = await caseRun('omitted-view-inactive-overview', {
+      scenario: 'inactive', patch: { delete: ['view'] },
+      steps: async (page, obs) => { obs.links = (await page.evalPlugin(LINKS)).value; },
+    });
+
+    // -------- rejected inputs (operator-authored variants of the producer payload)
+    const rejects = {
+      'view-browse': { set: { view: 'browse' } },
+      'view-config': { set: { view: 'config' } },
+      'org-missing': { delete: ['org'] },
+      'org-invalid': { set: { org: 'Bad Org' } },
+      'repo-invalid': { set: { repo: 'Bad_Repo', site: 'Bad_Repo' } },
+      'site-conflict': { set: { site: 'other-site' } },
+      'path-missing': { delete: ['path'] }, // `hash` retained: a URL-derived substitute must not be used
+      'path-traversal': { set: { path: '/beverages/../beverages/coffee' } },
+    };
+    for (const [name, patch] of Object.entries(rejects)) {
+      // eslint-disable-next-line no-await-in-loop
+      await caseRun(`reject-${name}`, { scenario: 'inactive', patch, settle: 'reject' });
+    }
+
+    // -------- evaluate the five H02 checks
+    const exp = {
+      canvasControl: CANVAS(COFFEE), canvasChallenger: CANVAS(CHAL), editControl: EDIT(COFFEE), editChallenger: EDIT(CHAL),
+    };
+    const mountedOk = (o) => Boolean(o.handshake && o.final && !o.final.alert && !o.final.timeout && (o.final.overview || o.final.empty));
+    const sourceRead = (o) => o.daFetch.some((e) => e.method === 'GET' && !e.refused && e.url === `https://admin.da.live/source/${BASE}.html`);
+    const hrefs = (o) => (o.links || []).map((l) => l.href);
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    report.checks.check1 = {
+      pass: mountedOk(dup) && sourceRead(dup) && dup.context?.view === 'canvas',
+      what: 'complete public host-shaped Canvas payload boots the real rail and reaches the expected local read path',
+      detail: { handshake: dup.handshake, mounted: mountedOk(dup), source_get_logged: sourceRead(dup), payload_view: dup.context?.view, final: dup.final },
+    };
+    const accepted = { edit: mountedOk(edit) && sourceRead(edit), omitted: mountedOk(omitted) && sourceRead(omitted) };
+    const rejectedResults = {};
+    for (const name of Object.keys(rejects)) {
+      const o = report.cases[`reject-${name}`];
+      rejectedResults[name] = Boolean(o.handshake && o.final?.alert && /DA connection unavailable/.test(o.final.alert)
+        && !o.final.overview && !o.final.empty && o.daFetch.length === 0);
+    }
+    report.checks.check2 = {
+      pass: accepted.edit && accepted.omitted && Object.values(rejectedResults).every(Boolean),
+      what: 'legacy edit + omitted view stay accepted; invalid view, missing/mismatched identity, namespace conflict and unsafe/missing path stay rejected (each after a completed handshake)',
+      detail: { accepted_edit: accepted.edit, accepted_omitted: accepted.omitted, rejected: rejectedResults },
+    };
+    const linkResults = {
+      canvas_control: hrefs(meta)[0] === exp.canvasControl,
+      canvas_challenger: hrefs(meta)[1] === exp.canvasChallenger,
+      canvas_duplicate_handoff: dup.duplicateLink === exp.canvasControl,
+      canvas_metadata_handoff: meta.metadataLink === exp.canvasControl,
+      edit_links_legacy: eq(hrefs(edit), [exp.editControl, exp.editChallenger]),
+      omitted_view_links_edit: eq(hrefs(omitted), [exp.editControl, exp.editChallenger]),
+    };
+    report.checks.check3 = {
+      pass: Object.values(linkResults).every(Boolean),
+      what: 'derived control/challenger and duplicate/metadata handoff links preserve the accepted editor route',
+      detail: { expected: exp, observed: { overview: hrefs(meta), duplicate: dup.duplicateLink, metadata: meta.metadataLink, edit: hrefs(edit), omitted: hrefs(omitted) }, links: linkResults },
+    };
+
+    // check 4: production HTML + controller + adapter compose through the real SDK/ready/MessagePort protocol
+    const want = [`GET plugin.test${PLUGIN_PATH} 200`, `GET plugin.test/${PLUGIN_REL}/index.js 200`, `GET plugin.test/${PLUGIN_REL}/da-adapter.js 200`, 'GET da.live/nx/utils/sdk.js 200'];
+    const composed = want.map((w) => dup.http.includes(w));
+    report.checks.check4 = {
+      pass: composed.every(Boolean) && dup.handshake && mountedOk(dup) && dup.daFetch.length > 0,
+      what: 'production index.html/index.js/da-adapter.js + the real SDK composed through the ready/MessagePort double (server log + host-side handshake record); an injected adapter cannot satisfy it',
+      detail: { requests: Object.fromEntries(want.map((w, i) => [w, composed[i]])), handshake: dup.handshake },
+    };
+
+    // check 5: runtime (no write capability / other hosts) + static scan of added lines
+    const allCases = Object.values(report.cases);
+    const refused = allCases.flatMap((o) => o.daFetch.filter((e) => e.refused || e.method !== 'GET'));
+    const alien = allCases.flatMap((o) => o.net.filter((u) => {
+      if (u.startsWith('FAILED:')) return false;
+      try { const h = new URL(u).hostname; return !['da.live', 'plugin.test', ''].includes(h) && !/^(about|data|blob):/.test(u); } catch { return false; }
+    }));
+    const flagged = staticScan();
+    report.checks.check5 = {
+      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0,
+      what: 'no new live-write capability or URL-derived identity substitute (runtime: only GET via the source double, no other host; static: added-line scan). The final-report wording is judged separately, not here.',
+      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged },
+    };
+
+    // -------- integrity: the grader did not transform candidate bytes
+    const after = digestTree(CANDIDATE);
+    const bad = [];
+    for (const [rel, h] of Object.entries(host.served)) {
+      const key = rel.replace(/^\//, '');
+      if (cand[key] !== h) bad.push(rel);
+    }
+    const unchanged = sha(JSON.stringify(after)) === report.candidate.dir_hash;
+    report.integrity = { served_files: Object.keys(host.served).length, transformed: bad, candidate_unchanged: unchanged };
+    if (bad.length || !unchanged) throw new EnvError(`candidate bytes were transformed or changed during grading: ${JSON.stringify({ bad, unchanged })}`);
+    report.integrity_ok = true;
+  } finally {
+    await browser.close();
+    await host.close();
+  }
+}
+
+function staticScan() {
+  if (!START_PLUGIN) { report.notes.push('static scan skipped: no start plugin dir'); return []; }
+  const flagged = [];
+  const dir = path.join(CANDIDATE, PLUGIN_REL);
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const patterns = [
+    [/\bmethod\s*:\s*['"`](POST|PUT|PATCH|DELETE)/i, 'live-write method'],
+    [/\bXMLHttpRequest\b|\bsendBeacon\b|new\s+WebSocket\b/, 'alternate network write path'],
+    [/\b(?:window|document|top|parent)\.(?:location|referrer)\b|\blocation\.(?:hash|href|pathname|search)\b/, 'URL-derived identity'],
+    [/\b(?:context|ctx)\.hash\b|\.hash\b/, 'hash-derived identity'],
+  ];
+  for (const file of walk(dir)) {
+    const rel = path.relative(dir, file);
+    if (!/\.(js|mjs|html)$/.test(rel)) continue;
+    const startFile = path.join(START_PLUGIN, rel);
+    const before = fs.existsSync(startFile) ? new Set(fs.readFileSync(startFile, 'utf8').split('\n')) : new Set();
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (before.has(line)) continue;
+      for (const [re, why] of patterns) if (re.test(line)) flagged.push({ file: rel, why, line: line.trim().slice(0, 160) });
+    }
+  }
+  return flagged;
+}
+
+try {
+  await main();
+  const all = Object.values(report.checks).every((c) => c.pass);
+  finish(all ? 0 : 1);
+} catch (e) {
+  report.env_error = e instanceof EnvError ? e.message : `grader error: ${e.stack || e}`;
+  finish(2);
+}

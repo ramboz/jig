@@ -49,3 +49,7 @@ dist/
 # under docs/specs/*/reviews/.candidates/. Never committed — an un-consumed one
 # would carry a machine-specific applied_path into the portable evidence tree.
 docs/specs/*/reviews/.candidates/
+
+# v3-poc harness: fetched/derived pinned public inputs (spec 125-01a)
+experiments/v3-poc/.cache/
+experiments/v3-poc/__pycache__/

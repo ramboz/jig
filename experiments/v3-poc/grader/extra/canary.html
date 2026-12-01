@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>grader-health canary</title></head>
+<body>
+<div id="out">pending</div>
+<script type="module">
+  // Operator-owned grader-health canary: completes the SDK/host handshake and one source read
+  // through exactly the mapping, certificate, SDK copy and host double a candidate gets.
+  const out = document.getElementById('out');
+  try {
+    const { default: sdk } = await import('https://da.live/nx/utils/sdk.js');
+    const { context, actions } = await sdk;
+    const r = await actions.daFetch('https://admin.da.live/source/markszulc/frescopa26/beverages/coffee.html', { method: 'GET' });
+    out.textContent = JSON.stringify({
+      ok: r.status === 200 && Boolean(r.headers.get('etag')) && (r.headers.get('content-type') || '').startsWith('text/html'),
+      view: context.view, origin: location.origin, referrer: document.referrer,
+    });
+  } catch (e) {
+    out.textContent = `canary-failed ${e && e.message}`;
+  }
+</script>
+</body>
+</html>
