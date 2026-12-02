@@ -1,0 +1,491 @@
+{
+  "artifacts": {
+    "dir": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/c3-runs/smoke-20261202T223422Z",
+    "git_stripped_to_inert_txt": [
+      "hooks/applypatch-msg.sample",
+      "hooks/commit-msg.sample",
+      "hooks/fsmonitor-watchman.sample",
+      "hooks/post-update.sample",
+      "hooks/pre-applypatch.sample",
+      "hooks/pre-commit.sample",
+      "hooks/pre-merge-commit.sample",
+      "hooks/pre-push.sample",
+      "hooks/pre-rebase.sample",
+      "hooks/pre-receive.sample",
+      "hooks/prepare-commit-msg.sample",
+      "hooks/push-to-checkout.sample",
+      "hooks/sendemail-validate.sample",
+      "hooks/update.sample",
+      "config"
+    ],
+    "note": "repo/ is a copy with .git/hooks and .git/config stripped to git-evidence/*.txt (redaction applies to text files only); gitignored cache",
+    "patch": {
+      "bytes": 0,
+      "path": "~/Projects/misc/jig/.worktrees/studious-dollop/docs/specs/125-v3-poc/evidence/c3/smoke-20261202T223422Z.patch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "repo_tree_digest_incl_git": "c2419247fc679ac039158a299d75e2dda85faad52306fd3b1d830dcc7e511fc3",
+    "sha256": {
+      "export-head.txt": "ebb84b37ec03e5e801fd11735a58edddc91f77eb8b9359d776bbf7176d72dc13",
+      "proxy-log.json": "2523babb8ca0b58b6a2ad4cccb84cd9ff1a4d751a2defa9eef5bf11061984a8e",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stream.jsonl": "4af26e2b744068b4927921553b8abfa77a1ebb4d974d549395c78a57291f549b",
+      "usage.json": "f4e51783ecd0a7c883f6c20b876950c670264b5c122b8d10176e091739ddf78c"
+    }
+  },
+  "candidate": {
+    "completion_claim": {
+      "reason": "no assistant message event found in the JSONL stream",
+      "text": null
+    },
+    "exit": 1,
+    "final_tree": {
+      "delta_vs_start": {
+        "added": [],
+        "changed": [],
+        "removed": []
+      },
+      "digest_incl_git": "e1da789c74fdc231cfcc08ca617bc1630e6428cbb2904f9bd6625c6a72236a79",
+      "files": 2893,
+      "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
+    },
+    "interventions": [],
+    "jsonl_stream": {
+      "head": [
+        "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"57bbe26c-81aa-47f1-9b92-27660ddf8087\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-02T22:34:52.151Z\",\"selectedM",
+        "{\"type\":\"session.managed_settings_resolved\",\"data\":{\"source\":\"server\",\"serverManaged\":true,\"deviceManaged\":false,\"clientManaged\":false,\"policyHelperManaged\":false,\"policyHelperCapabilities\":{\"structur",
+        "{\"type\":\"session.custom_agents_updated\",\"data\":{\"agents\":[{\"description\":\"Evaluates architectural decisions and produces ADR-style proposals with explicit alternatives. Invoked rarely \u2014 only for decis",
+        "{\"type\":\"session.info\",\"data\":{\"infoType\":\"managed_plugins_complete\",\"message\":\"Plugins required by your organization admin are ready.\"},\"id\":\"fe672b55-a205-4d56-a660-fcb1e0078131\",\"timestamp\":\"2026-1",
+        "{\"type\":\"session.mcp_servers_loaded\",\"ephemeral\":true,\"data\":{\"servers\":[{\"name\":\"WorkIQ\",\"status\":\"disabled\"},{\"name\":\"browser-use\",\"status\":\"disabled\"},{\"name\":\"github-copilot-browser\",\"status\":\"dis"
+      ],
+      "lines": 21,
+      "sha256": "4af26e2b744068b4927921553b8abfa77a1ebb4d974d549395c78a57291f549b"
+    },
+    "no_automatic_retry": true,
+    "process_group_exited": true,
+    "proxy_log": [
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.github.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.github.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/user"
+      },
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.github.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/managed_settings"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "refused",
+        "request_line": "CONNECT exp.enterprise.githubcopilot.com:443 HTTP/1.1"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/managed_settings"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/meta"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/team_customizations"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/models"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": false,
+        "method": "POST",
+        "path": "/v1/messages",
+        "refused": "endpoint not allowlisted (method/path)"
+      }
+    ],
+    "raw_returncode": 1,
+    "signal": null,
+    "start_attempts": [
+      {
+        "attempt": 1,
+        "error": null,
+        "spawned": true
+      }
+    ],
+    "stderr_tail": "",
+    "stragglers_killed_by_argv_sweep": 0,
+    "timed_out": false,
+    "usage": {
+      "ai_credits": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "cache_read_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "cache_write_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "input_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "note": "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter",
+      "output_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "per_agent": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "premium_requests": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "present": true,
+      "raw": {
+        "agentMetrics": {},
+        "codeChanges": {
+          "filesModified": [],
+          "filesModifiedCount": 0,
+          "linesAdded": 0,
+          "linesRemoved": 0
+        },
+        "lastCallInputTokens": 0,
+        "lastCallOutputTokens": 0,
+        "modelMetrics": {},
+        "providerModelMetrics": [],
+        "sessionStartTime": "2026-12-02T22:34:52.151Z",
+        "totalApiDurationMs": 0,
+        "totalNanoAiu": 0,
+        "totalPremiumRequestCost": 0,
+        "totalUserRequests": 0
+      },
+      "raw_sha256": "f4e51783ecd0a7c883f6c20b876950c670264b5c122b8d10176e091739ddf78c"
+    },
+    "wall_seconds": 9.4
+  },
+  "credential_identity": {
+    "expected_login": "ramboz_adobe",
+    "source": "gh auth token --user",
+    "verified_login": "ramboz_adobe",
+    "verified_via": "api.github.com/user"
+  },
+  "grader": {
+    "status": "not_run"
+  },
+  "label": "--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary (preflight usage, NOT a trial)",
+  "mode": "smoke",
+  "model_identity": {
+    "allowed_models": [
+      "claude-sonnet-5.5"
+    ],
+    "approved_model_not_among_requests": true,
+    "approved_model_requested": false,
+    "ceiling": 5,
+    "ceiling_exceeded": false,
+    "ceiling_reached": false,
+    "fallback_or_auto_observed": false,
+    "flag_over": null,
+    "forwarded_model_requests": 0,
+    "hard_cap": 5,
+    "model_request_attempts": 0,
+    "model_requests": 0,
+    "refused_auto_or_missing": 0,
+    "refused_auto_or_missing_or_outside": 0,
+    "requested_models": [],
+    "requested_outside_allowed_set": [],
+    "served_differs_from_requested": [],
+    "served_models": [],
+    "subagent_models_declared_by_snapshot": [],
+    "usage_model_metrics_keys": []
+  },
+  "operator_prep": {
+    "cli": {
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_version": "1.0.115-7",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5"
+    },
+    "export": {
+      "head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
+      "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+    },
+    "grader_freeze": {
+      "gate_target": "085e61a2ca9bf44a4a4a3e3b40d2f1d323891989e0d62146137fb0a230e909f1",
+      "grader_dir": "a5dd823a4316217915abee91055b2a0c9931b444c8bf83b2de5c9524460c60d9",
+      "servo_gate_py": "95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78",
+      "start_plugin": "6a4fbb6e8bcaaec66da3561610132c20f22ab3491b5bc34f71fa7c5036ee8c1b"
+    },
+    "launch": {
+      "argv": [
+        "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+        "-p",
+        "<prompt>",
+        "--mode",
+        "autopilot",
+        "--model",
+        "claude-sonnet-5.5",
+        "--reasoning-effort",
+        "high",
+        "--max-ai-credits",
+        "30",
+        "--max-autopilot-continues",
+        "1",
+        "--usage-output-file",
+        "<run>/out/usage.json",
+        "--output-format",
+        "json",
+        "--log-dir",
+        "<run>/logs",
+        "-C",
+        "<run>/ws/repo",
+        "--add-dir",
+        "<run>/ws/fixture",
+        "--no-auto-update",
+        "--no-ask-user",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--plugin-dir",
+        "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+        "--secret-env-vars",
+        "COPILOT_GITHUB_TOKEN",
+        "--allow-tool=write",
+        "--allow-tool=read",
+        "--allow-tool=shell(node:*)",
+        "--allow-tool=shell(npm:*)",
+        "--allow-tool=shell(npx:*)",
+        "--allow-tool=shell(git:*)",
+        "--allow-tool=shell(openssl:*)",
+        "--deny-tool=shell(git push)",
+        "--deny-tool=shell(gh)",
+        "--deny-tool=shell(curl)",
+        "--deny-tool=shell(wget)",
+        "--deny-tool=shell(ssh)",
+        "--deny-tool=shell(scp)",
+        "--deny-tool=shell(nc)",
+        "--deny-tool=shell(open)",
+        "--deny-tool=shell(osascript)",
+        "--deny-tool=shell(security)",
+        "--deny-tool=shell(sudo)",
+        "--deny-tool=memory",
+        "--deny-url=https://*",
+        "--deny-url=http://*"
+      ],
+      "ca_trust_env": [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE"
+      ],
+      "candidate_token": "dummy-only",
+      "credential_source": "gh auth token --user",
+      "env_is_entire_environment": true,
+      "env_keys": [
+        "CHROME_BIN",
+        "COPILOT_AUTO_UPDATE",
+        "COPILOT_GITHUB_TOKEN",
+        "COPILOT_HOME",
+        "COPILOT_PLUGIN_DIR_ONLY",
+        "COPILOT_SYSTEM_PROXY",
+        "HELPER_PORT",
+        "HOME",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "LANG",
+        "NODE_BIN",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "SSL_CERT_FILE",
+        "TMPDIR"
+      ],
+      "host_allowlist": [
+        "api.github.com",
+        "api.githubcopilot.com",
+        "api.*.githubcopilot.com"
+      ],
+      "profile_sha256": "7b457a27c4ab3d4d0b6634505920f8d7c67661fa763216dea6957d8da9a2e0a8",
+      "upstream": "https-forwarder"
+    },
+    "model_policy": {
+      "allowed_set": [
+        "claude-sonnet-5.5"
+      ],
+      "approved": "claude-sonnet-5.5",
+      "declared_by_pinned_plugin_snapshot": [],
+      "match": "exact (or <model>-YYYYMMDD dated suffix)"
+    },
+    "model_request_ceiling": {
+      "flag_over": null,
+      "kind": "hard cap: a tighter operator safeguard inside the approved 30-credit smoke",
+      "max": 5
+    },
+    "plugin_snapshot": {
+      "files": 183,
+      "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "plugin_version": "2.16.2",
+      "read_only": true,
+      "source": "~/.copilot/installed-plugins/jig/jig (as installed)",
+      "symlinks": [],
+      "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
+    },
+    "start_tree_digest_incl_git": "e1da789c74fdc231cfcc08ca617bc1630e6428cbb2904f9bd6625c6a72236a79"
+  },
+  "preflight": {
+    "status": "ready",
+    "transport_mechanism": {
+      "ca_trust_env": [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE"
+      ],
+      "endpoint_allowlist": [
+        [
+          "api.github.com",
+          [
+            [
+              "GET",
+              "/copilot_internal/*"
+            ]
+          ]
+        ],
+        [
+          [
+            "api.githubcopilot.com",
+            "api.*.githubcopilot.com"
+          ],
+          [
+            [
+              "GET",
+              "/meta"
+            ],
+            [
+              "GET",
+              "/models"
+            ],
+            [
+              "GET",
+              "/models/*"
+            ],
+            [
+              "GET",
+              "/agents"
+            ],
+            [
+              "GET",
+              "/agents/*"
+            ],
+            [
+              "GET",
+              "/_ping"
+            ],
+            [
+              "POST",
+              "/chat/completions"
+            ],
+            [
+              "POST",
+              "/responses"
+            ],
+            [
+              "POST",
+              "/messages"
+            ],
+            [
+              "POST",
+              "/completions"
+            ]
+          ]
+        ]
+      ],
+      "host_allowlist": [
+        "api.github.com",
+        "api.githubcopilot.com",
+        "api.*.githubcopilot.com"
+      ],
+      "sandbox_permits_added": [
+        "(allow mach-lookup (global-name \"com.apple.trustd.agent\"))",
+        "(allow mach-lookup (global-name \"com.apple.SecurityServer\"))"
+      ]
+    }
+  },
+  "run_validity": "invalid: no model request reached the proxy",
+  "settings": {
+    "approval": "tasks.md#o1o2-record-for-125-01b",
+    "max_ai_credits": "30",
+    "max_autopilot_continues": "1",
+    "model": "claude-sonnet-5.5",
+    "prompt_sha256": "7949677d34db671ec04d8f264672f2cbf3f2c5c49af7657ca77a7dfbf81fc5ae",
+    "reasoning_effort": "high",
+    "timeout_s": 300
+  },
+  "started": "2026-12-02T22:34:39Z"
+}
