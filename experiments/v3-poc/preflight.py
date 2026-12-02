@@ -9,11 +9,13 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import socket
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,19 +36,128 @@ def _exe(path: str) -> dict:
     return {"status": "ok", "path": _san(str(p)), "sha256": common.sha256_file(p.resolve())}
 
 
-def _cli_profile(cli_dir: Path, home: Path, port: int) -> str:
-    q = lambda p: json.dumps(str(p))  # noqa: E731
-    real_home = Path.home()
-    return "\n".join([
-        "(version 1)", "(allow default)",
-        f"(deny file-read* (subpath {q(real_home)}))", f"(deny file-write* (subpath {q(real_home)}))",
-        f"(allow file-read* (subpath {q(cli_dir)}))",
-        f"(allow file-read* file-write* (subpath {q(home)}))",
-        "(allow file-read-metadata " + " ".join(f"(literal {q(p)})" for p in
-                                                [real_home, *[p for p in cli_dir.parents if str(p).startswith(str(real_home)) and p != real_home]]) + ")",
-        '(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc"))',
-        "(deny network-outbound)", f'(allow network-outbound (remote ip "localhost:{port}"))',
-    ]) + "\n"
+# Deny-default CLI probe profile (Q3). Built from the shared fragments (seatbelt_base.sb + ancestor
+# metadata) plus ONLY the permits below; each was proven needed by drop-one (test_q3_cli_profile.py):
+# removing it makes at least one probe fail. Deliberately absent (refused, recorded in the receipt):
+# com.apple.SecurityServer / trustd mach lookups, keychain + preferences reads, the operator home, git exec.
+# Consequence (finding): inside this profile the CLI cannot complete a TLS handshake (no native trust
+# store); see docs/specs/125-v3-poc/evidence/c3/transport-finding.md.
+CLI_PERMITS = ("exec-cli", "rw-temp", "proxy-port")
+
+
+def cli_profile(cli_real: Path, work: Path, port: int, drop: str | None = None) -> str:
+    import seatbelt
+    q = seatbelt.q
+    rules = {
+        "exec-cli": f"(allow file-read* process-exec* (literal {q(cli_real)}))",
+        "rw-temp": f"(allow file-read* file-write* (subpath {q(work)}))",
+        "proxy-port": f'(allow network-outbound (remote ip "localhost:{port}"))',
+    }
+    parts = [seatbelt.base_fragment(), seatbelt.ancestor_metadata([cli_real, work])]
+    parts += [r for k, r in rules.items() if k != drop]
+    return "\n".join(parts) + "\n"
+
+
+def cli_env(work: Path, port: int) -> dict:
+    return {"PATH": "/usr/bin:/bin", "HOME": str(work / "home"), "COPILOT_HOME": str(work / "copilot-home"),
+            "TMPDIR": str(work) + "/", "COPILOT_AUTO_UPDATE": "false", "COPILOT_PLUGIN_DIR_ONLY": "true",
+            "COPILOT_SYSTEM_PROXY": "false",
+            "HTTPS_PROXY": f"http://127.0.0.1:{port}", "HTTP_PROXY": f"http://127.0.0.1:{port}", "NO_PROXY": ""}
+
+
+def _refused(since_s: int) -> list[str]:
+    """Best-effort: operations the CLI attempted that the profile refused (unified log), summarised."""
+    r = common.run(["/usr/bin/log", "show", "--last", f"{max(since_s, 5)}s", "--style", "compact", "--predicate",
+                    'sender == "Sandbox" AND eventMessage CONTAINS "deny" AND eventMessage CONTAINS "copilot("'], timeout=60)
+    out = set()
+    for line in (r["stdout"] or "").splitlines():
+        m = re.search(r"deny\(\d+\) (\S+) (.*)$", line)
+        if m:
+            out.add(_san(f"{m.group(1)} {m.group(2)}"))
+    return sorted(out)[:40]
+
+
+def _stub_proxy(port: int, seen: list):
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", port))
+    srv.listen(8)
+    srv.settimeout(0.3)
+    stop = threading.Event()
+
+    def loop():
+        while not stop.is_set():
+            try:
+                c, _ = srv.accept()
+            except (socket.timeout, OSError):
+                continue
+            try:
+                c.settimeout(2)
+                d = c.recv(4096).decode(errors="replace")
+                seen.append(d.split("\r\n")[0])
+                c.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+            except OSError:
+                pass
+            finally:
+                c.close()
+
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    return stop, t, srv
+
+
+def run_cli_probes(cli_real: Path, work: Path, port: int, drop: str | None = None, skip_network: bool = False) -> dict:
+    """Run --version, --help and (unless skipped) the no-credential start under the deny-default profile.
+    Returns {probes:{name:{exit,...}}, failed:<first failing probe name or None>, connect_targets, ...}."""
+    (work / "home" / ".config").mkdir(parents=True, exist_ok=True)
+    (work / "copilot-home").mkdir(exist_ok=True)
+    prof = work / "cli.sb"
+    prof.write_text(cli_profile(cli_real, work, port, drop))
+    env = cli_env(work, port)
+    base = [isolation.SANDBOX_EXEC, "-f", str(prof), str(cli_real)]
+    res: dict = {"probes": {}, "failed": None, "connect_targets": [], "request_lines": 0}
+    t0 = time.time()
+    v = common.run([*base, "--version"], timeout=60, env=env, cwd=str(work / "home"))
+    ok = v["exit"] == 0 and bool(v["stdout"].strip())
+    res["probes"]["--version"] = {"exit": v["exit"], "ok": ok, "stdout_head": v["stdout"].strip().splitlines()[0] if ok else None,
+                                  "stderr_head": _san(v["stderr"])[:120]}
+    if not ok:
+        res["failed"] = "--version"
+    h = common.run([*base, "--help"], timeout=60, env=env, cwd=str(work / "home"))
+    ok = h["exit"] == 0 and "Usage" in (h["stdout"] or "")
+    res["probes"]["--help"] = {"exit": h["exit"], "ok": ok, "stderr_head": _san(h["stderr"])[:120]}
+    if not ok and not res["failed"]:
+        res["failed"] = "--help"
+    if skip_network:
+        res["refused"] = []
+        return res
+    seen: list[str] = []
+    try:
+        stop, th, srv = _stub_proxy(port, seen)
+    except OSError as e:
+        res["probes"]["no-credential-start"] = {"exit": None, "ok": False, "stderr_head": f"proxy port {port} unavailable: {e}"}
+        res["failed"] = res["failed"] or "no-credential-start"
+        return res
+    try:
+        r = common.run([*base, "-p", "offline preflight connectivity probe", "--no-auto-update", "--no-ask-user",
+                        "--disable-builtin-mcps", "--output-format", "json", "--log-dir", str(work / "logs")],
+                       timeout=45, env=env, cwd=str(work / "home"))
+    finally:
+        stop.set()
+        th.join(2)
+        srv.close()
+    res["connect_targets"] = sorted({s.split(" ")[1] for s in seen if s.startswith("CONNECT ")})
+    res["request_lines"] = len(seen)
+    # ok = fails closed on authentication AND its egress attempt reached the stub proxy (proves the proxy-port permit)
+    start_ok = (not r["timed_out"] and r["exit"] not in (None, 0) and bool(res["connect_targets"])
+                and "uthentication" in ((r["stdout"] or "") + (r["stderr"] or "")))
+    res["probes"]["no-credential-start"] = {
+        "exit": r["exit"], "timed_out": r["timed_out"], "ok": start_ok,
+        "output_head": _san(((r["stdout"] or "") + (r["stderr"] or ""))[:160]).replace("\n", " ")}
+    if not start_ok and not res["failed"]:
+        res["failed"] = "no-credential-start"
+    res["refused"] = _refused(int(time.time() - t0) + 5)
+    return res
 
 
 def cli_probes(skip_network: bool = False) -> tuple[dict, dict]:
@@ -60,69 +171,31 @@ def cli_probes(skip_network: bool = False) -> tuple[dict, dict]:
     port = common.CLI_PROXY_PORT
     try:
         cli_real = Path(cli).resolve()
-        home = work / "home"
-        (home / ".config").mkdir(parents=True)
-        prof = work / "cli.sb"
-        prof.write_text(_cli_profile(cli_real.parent, home, port))
-        env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-               "HTTPS_PROXY": f"http://127.0.0.1:{port}", "HTTP_PROXY": f"http://127.0.0.1:{port}",
-               "https_proxy": f"http://127.0.0.1:{port}", "NO_PROXY": ""}  # empty-credential env
-        v = common.run([isolation.SANDBOX_EXEC, "-f", str(prof), str(cli_real), "--version"], timeout=60, env=env, cwd=str(home))
-        ver.update(version=v["stdout"].strip().splitlines()[0] if v["stdout"].strip() else None,
-                   exit=v["exit"], under_profile="seatbelt (home denied, only localhost proxy port)")
-        if v["exit"] != 0:
-            ver.update(status="blocked", detail=f"--version under profile exited {v['exit']}: {_san(v['stderr'])[:120]}")
+        res = run_cli_probes(cli_real, work, port, skip_network=skip_network)
+        vp = res["probes"]["--version"]
+        ver.update(version=vp["stdout_head"], exit=vp["exit"], help_exit=res["probes"]["--help"]["exit"],
+                   under_profile="seatbelt deny-default (CLI exec + temp dir rw + localhost proxy port only; "
+                                 "no keychain/trust-store/operator-home access)")
+        if res["failed"] in ("--version", "--help"):
+            ver.update(status="blocked", detail=f"probe {res['failed']} failed under the deny-default profile (missing permit?): "
+                                                f"{res['probes'][res['failed']]['stderr_head']}")
         if skip_network:
             return ver, {"status": "ok", "skipped": True, "detail": "network probe skipped by caller",
                          "model_call_made": False, "version": ver.get("version"), "exit": None, "connect_targets": []}
-        # stub proxy: records the request line (CONNECT target) and fails closed with 403
-        seen: list[str] = []
-        srv = socket.socket()
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            srv.bind(("127.0.0.1", port))
-        except OSError as e:
-            return ver, {"status": "blocked", "detail": f"proxy port {port} unavailable: {e}"}
-        srv.listen(8)
-        srv.settimeout(0.3)
-        stop = threading.Event()
-
-        def loop():
-            while not stop.is_set():
-                try:
-                    c, _ = srv.accept()
-                except (socket.timeout, OSError):
-                    continue
-                try:
-                    c.settimeout(2)
-                    d = c.recv(4096).decode(errors="replace")
-                    seen.append(d.split("\r\n")[0])
-                    c.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
-                except OSError:
-                    pass
-                finally:
-                    c.close()
-
-        t = threading.Thread(target=loop, daemon=True)
-        t.start()
-        try:
-            r = common.run([isolation.SANDBOX_EXEC, "-f", str(prof), str(cli_real), "-p",
-                            "offline preflight connectivity probe", "--no-auto-update", "--no-ask-user"],
-                           timeout=45, env=env, cwd=str(home))
-        finally:
-            stop.set()
-            t.join(2)
-            srv.close()
-        targets = sorted({s.split(" ")[1] for s in seen if s.startswith("CONNECT ")})
-        probe = {"status": "ok", "version": ver.get("version"), "exit": r["exit"], "timed_out": r["timed_out"],
-                 "connect_targets": targets, "request_lines": len(seen), "model_call_made": False,
+        sp = res["probes"]["no-credential-start"]
+        probe = {"status": "ok", "version": ver.get("version"), "exit": sp["exit"], "timed_out": sp.get("timed_out"),
+                 "connect_targets": res["connect_targets"], "request_lines": res["request_lines"], "model_call_made": False,
                  "egress": "stub 403 proxy was the only allowed egress; empty credentials",
-                 "output_head": _san(((r["stdout"] or "") + (r["stderr"] or ""))[:160]).replace("\n", " ")}
+                 "profile": "deny-default", "refused_attempts": res.get("refused", []),
+                 "output_head": sp.get("output_head", sp.get("stderr_head", ""))}
         probe["egress_forwarded_requests"] = 0  # the stub proxy answers 403 to everything and forwards nothing
-        if r["timed_out"] or r["exit"] is None:
+        if sp.get("timed_out") or sp["exit"] is None:
             probe.update(status="blocked", detail="CLI probe timed out / did not exit: inconclusive, not a pass")
-        elif r["exit"] == 0:
+        elif sp["exit"] == 0:
             probe.update(status="blocked", detail="CLI did not fail closed without credentials (unexpected)")
+        elif not sp["ok"]:
+            probe.update(status="blocked", detail="probe no-credential-start did not reach the authentication failure "
+                                                  "under the deny-default profile (missing permit?)")
         return ver, probe
     finally:
         shutil.rmtree(work, ignore_errors=True)
