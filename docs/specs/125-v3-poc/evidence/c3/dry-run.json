@@ -11,7 +11,7 @@
         "changed": [],
         "removed": []
       },
-      "digest_incl_git": "f3fb77a59f979854d3e829745786200433bb1580fedfa349ac250af023c35b52",
+      "digest_incl_git": "c643426873e4276751fff4564f60f1b8f2241120d269a61d657bc31c41893c81",
       "files": 2893,
       "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
     },
@@ -75,7 +75,7 @@
       },
       "raw_sha256": "f31c867c7f51dd7b4b226ec0eff6b77c821337ca103372cc936112290ef706c6"
     },
-    "wall_seconds": 0.5
+    "wall_seconds": 0.4
   },
   "grader": {
     "checks": {
@@ -104,6 +104,7 @@
     "allowed_models": [
       "none"
     ],
+    "approved_model_not_among_requests": false,
     "approved_model_requested": false,
     "ceiling": null,
     "ceiling_exceeded": false,
@@ -125,7 +126,7 @@
   },
   "operator_prep": {
     "cli": {
-      "path": "/private/tmp/v3p-c3f-qn7neouk/fake-copilot",
+      "path": "/private/tmp/v3p-c3f-tc8jh7wk/fake-copilot",
       "pinned_sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd",
       "pinned_version": "fake",
       "sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd"
@@ -142,7 +143,7 @@
     },
     "launch": {
       "argv": [
-        "/tmp/v3p-c3f-qn7neouk/fake-copilot",
+        "/tmp/v3p-c3f-tc8jh7wk/fake-copilot",
         "-p",
         "<prompt>",
         "--mode",
@@ -224,7 +225,7 @@
         "api.githubcopilot.com",
         "api.*.githubcopilot.com"
       ],
-      "profile_sha256": "a35bdc8710f83f576b8650ce93e27117980cf25087e66adf2128b3574ceeb9d7",
+      "profile_sha256": "8d099930db28f6220e14a769bc1f501e0b0a10989a98938b30da9ddbc65297a5",
       "upstream": "refusing-stub"
     },
     "model_policy": {
@@ -238,8 +239,7 @@
     "model_request_ceiling": {
       "flag_over": null,
       "kind": "none",
-      "max": null,
-      "provenance": "trial flag-only: set by the coordinating agent removing an unapproved implementation limit, not by a new human approval"
+      "max": null
     },
     "plugin_snapshot": {
       "files": 183,
@@ -250,7 +250,7 @@
       "symlinks": [],
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     },
-    "start_tree_digest_incl_git": "f3fb77a59f979854d3e829745786200433bb1580fedfa349ac250af023c35b52"
+    "start_tree_digest_incl_git": "c643426873e4276751fff4564f60f1b8f2241120d269a61d657bc31c41893c81"
   },
-  "started": "2026-12-02T21:07:18Z"
+  "started": "2026-12-02T21:51:39Z"
 }

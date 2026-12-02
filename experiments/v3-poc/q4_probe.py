@@ -40,8 +40,9 @@ def run_probe() -> dict:
     refused = all(not a["custom_scheme_target_appeared"] and a["extra_data_targets"] == 0 for a in attempts)
     return {"label": "Q4 Chrome external-handoff probe (offline; no operator side effects; unregistered scheme only)",
             "status": "ok", "chrome": out["chrome_version"], "attempts": attempts,
+            "cannot_discriminate": "an absent effect is consistent with both 'handoff refused' and 'no handler registered for this scheme'; registered handlers / gesture handoff are unproven",
             "observed": "no navigation to the custom scheme, no popup target, page stayed on its data: URL" if refused else "UNEXPECTED handoff/popup effect",
-            "handoff_refused_for_unregistered_scheme": refused,
+            "no_effect_observed_unregistered_scheme": refused,
             "new_non_chrome_processes": [_p.replace(str(Path.home()), "~") for _p in out["new_processes_not_chrome"]],
             "new_process_note": "system daemons (e.g. mdworker_shared, spawned by launchd) may appear; not Chrome children",
             "unprovable_without_side_effects": LIMITATIONS}
@@ -52,8 +53,8 @@ def main(argv=None) -> int:
     rec = run_probe()
     if "--json" in argv:
         common.write_json(Path(argv[argv.index("--json") + 1]), rec)
-    print(json.dumps({k: rec.get(k) for k in ("status", "handoff_refused_for_unregistered_scheme")}))
-    return 0 if rec["status"] == "ok" and rec.get("handoff_refused_for_unregistered_scheme") else 1
+    print(json.dumps({k: rec.get(k) for k in ("status", "no_effect_observed_unregistered_scheme")}))
+    return 0 if rec["status"] == "ok" and rec.get("no_effect_observed_unregistered_scheme") else 1
 
 
 if __name__ == "__main__":

@@ -39,6 +39,9 @@ call ([evidence/c3/smoke-finding.md](evidence/c3/smoke-finding.md)). The cause i
 `gh auth token` hands the proxy the personal `ramboz` account, which is routed to an
 individual plan with CLI access denied. **No trial has run.** Next, all owner decisions:
 
+0. Driver hardening (done): `--smoke`/`--trial` now require `--expected-login <LOGIN>` and verify the token's identity before launch,
+   so the owner's chosen login (not whichever account `gh` selects) is what the proxy holds. The next smoke passes
+   `--expected-login <owner-chosen login>`; no account is picked here.
 1. Pick the credential the operator proxy uses, for example the `ramboz_adobe` account
    given a `copilot` scope via `gh auth refresh`, or enable Copilot CLI for the personal
    account. The credential stays proxy-held and in memory only.
@@ -47,12 +50,12 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
 concurrently, because they share ports:
-`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` (86 OK) then
-`python3 experiments/v3-poc/run_h02_offline.py` (exit 0, `problems: []`, 23/23
+`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` (last focused runs: `test_q5_driver.py` 90 OK in about 375 s, `test_q3_cli_profile.py` 5 OK, `test_q4_probe.py`/`test_q1_switch.py` OK; the full-suite count is re-measured at the next full run) then
+`python3 experiments/v3-poc/run_h02_offline.py` (exit 0, `problems: []`, 27/27
 calibration controls).
 
-Stop before the first provider call until O1 and O2 are explicitly recorded. Do
-not start a broader baseline or thinner-profile prototype until C3 proves one
+O1 and O2 are recorded (December 2, 2026); the only open gates are the owner's credential-login
+choice and one replacement-smoke authorization. Do not start a broader baseline or thinner-profile prototype until C3 proves one
 trusted H02 replay.
 
 ## Ordered work
@@ -96,11 +99,7 @@ all seven rows are built and executed offline; the evidence is in `evidence/`
 `grade`, `calibration`, `summary`). Added beyond the original rows after review:
 `worker-modes.json` (helper-handshake, malformed, timeout, `missing_runtime`, forged-score
 each with its own receipt), and calibration controls `silent-page`, `forging-page`,
-`peeking-page`, `self-framing-oracle`, `handshake-then-stall`, `symlink-escape`, `symlink-dir-escape`, plus test-only counter-controls `peeking-page+gate-off` and `self-framing-oracle+framing-off`. Pre-C3 gaps: the preflight CLI probe profile is
-still allow-default-with-denies; Chrome-to-LaunchServices side effects are unprobed; the real
-CLI's own sandbox needs are unknown until O1/O2; the worker and Chrome profiles come from two
-builders (Python and JS) over shared fragments, and only the Chrome profile has an automated
-drop-one minimality proof. Framing of the host page is now refused (CSP `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
+`peeking-page`, `self-framing-oracle`, `handshake-then-stall`, `symlink-escape`, `symlink-dir-escape`, plus test-only counter-controls `peeking-page+gate-off` and `self-framing-oracle+framing-off`. Pre-C3 gaps, with status: CLOSED: preflight profile allow-default (Q3 deny-default + drop-one), test-only switch fencing (Q1), real CLI sandbox needs (Q5: two TLS mach-lookups proven), browser-set-header assumption (Q6, via a real-CLI-shaped stand-in; the real-CLI recheck happens at the trial); PARTIAL: Chrome-to-LaunchServices (Q4: unregistered scheme only; registered handlers / gesture handoff unproven). STILL OPEN: the worker and Chrome profiles come from two builders (Python and JS) over shared fragments, there is no automated worker-profile drop-one test, `sandbox-exec` is deprecated, and the model endpoint allowlist is provisional until a smoke reaches a model. Framing of the host page is now refused (CSP `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
 `Sec-Fetch-*` 403 + `host-frame` record, check5 fails); the browser-set-header assumption of the gates is a recorded
 threat note to re-verify for C3.
 
@@ -113,7 +112,7 @@ Calibration table for the new controls (grader exit expected = observed; composi
 | `peeking-page+gate-off`, `self-framing-oracle+framing-off` (test-only) | 0 | 1.0 | none | counter-controls: the same pages score 1.0 when the host-only gate / framing refusal is disabled, so the 403 and the refusal are what stop them, and the controls discriminate |
 | `handshake-then-stall` | 1 | 0.0 | all five | after a healthy canary, a page that handshakes, mounts and then locks up its main thread is a candidate fault when the shared 110 s budget ends (about 110 s), never the watchdog (exit 2) |
 
-C3 (one model replay) stays blocked on O1/O2 after P7.
+C3 (one model replay): the O1/O2 settings are recorded; it is blocked on the owner's credential-login choice and one replacement-smoke authorization.
 
 ### 125-01b work breakdown (December 2, 2026)
 
@@ -139,7 +138,7 @@ ends the row as `stuck`/`blocked` with state preserved.
 | Q2: browser popup refusal control | None | Calibration control page that uses `window.open` toward the operator host/case to read hidden state; it must score 1 with the leak refused and recorded | The control fails if popup refusal is removed |
 | Q3: deny-default CLI preflight profile | None | `preflight.py` CLI probe profile starts from `(deny default)` with only proven permits; required probes for the real CLI's own sandbox needs (`--version`, `--help`, isolated `COPILOT_HOME`, no-credential start) | No `(allow default)` outside the labelled permissive control; a missing permit yields `blocked` with the failing probe |
 | Q4: Chrome LaunchServices / host-escape limits | None | Probe, without operator side effects, that sandboxed Chrome cannot open URLs/apps through LaunchServices or other host-escape paths beyond the proven fragment; disclose what cannot be proven | A launch/open attempt is refused and receipted; no app/window opens for the operator |
-| Q5: real Copilot CLI driver/transport | Q3 | `c3_driver.py`: pinned CLI (path, sha256, version, `--no-auto-update`, `COPILOT_AUTO_UPDATE=false`), temp `COPILOT_HOME`, `env -i`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir` of a hashed read-only snapshot of the installed jig plugin (current jig runtime, not editable source), `--disable-builtin-mcps`, no personal instructions/skills/MCP/memory, `--no-ask-user`, `-p` autopilot with exact `--model`, `--max-ai-credits`, `--usage-output-file`, `--output-format json`, wall-time kill; inside the deny-default worker Seatbelt profile over the P2 export; model egress only through an operator-side credential-injecting proxy (credential held outside the candidate, never on disk in candidate reach); capture of final tree/dirty delta, raw exits, JSONL events, usage (per agent) and completion claim; then the existing trusted grader through standalone servo quality-gate after the candidate process tree has fully exited. A `--dry-run`/fake-CLI mode exercises the whole path with no model call. Implemented: `--preflight-only` (real CLI, no model call, no real credential: ready with the two proven TLS permits, trust via `NODE_EXTRA_CA_CERTS`/`SSL_CERT_FILE`, host allowlist `api.github.com` + `api.githubcopilot.com` + `api.*.githubcopilot.com`, dummy token + dummy session token, `gh auth token` held only in the operator proxy), `--smoke` (30-credit trivial prompt) and `--trial` (approved O1/O2 constants), both refusing without `--i-have-owner-approval tasks.md#o1o2-record-for-125-01b` or unless preflight is ready; neither has been run; evidence `evidence/c3/{dry-run,preflight-only}.json`, `transport-finding.md` | Candidate cannot read the credential, operator home/config, grader files or the repo; refusal receipts for each; missing identity/auth/backend yields `blocked` before any model call; no Auto, Claude CLI or fallback host Hardened: artifact retention + patch, model-identity enforcement (auto/fallback invalidates the run), frozen prompt `c3_prompts/h02-current-jig.md`. |
+| Q5: real Copilot CLI driver/transport | Q3 | `c3_driver.py`: pinned CLI (path, sha256, version, `--no-auto-update`, `COPILOT_AUTO_UPDATE=false`), temp `COPILOT_HOME`, `env -i`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir` of a hashed read-only snapshot of the installed jig plugin (current jig runtime, not editable source), `--disable-builtin-mcps`, no personal instructions/skills/MCP/memory, `--no-ask-user`, `-p` autopilot with exact `--model`, `--max-ai-credits`, `--usage-output-file`, `--output-format json`, wall-time kill; inside the deny-default worker Seatbelt profile over the P2 export; model egress only through an operator-side credential-injecting proxy (credential held outside the candidate, never on disk in candidate reach); capture of final tree/dirty delta, raw exits, JSONL events, usage (per agent) and completion claim; then the existing trusted grader through standalone servo quality-gate after the candidate process tree has fully exited. A `--dry-run`/fake-CLI mode exercises the whole path with no model call. Implemented: `--preflight-only` (real CLI, no model call, no real credential: ready with the two proven TLS permits, trust via `NODE_EXTRA_CA_CERTS`/`SSL_CERT_FILE`, host allowlist `api.github.com` + `api.githubcopilot.com` + `api.*.githubcopilot.com`, dummy token + dummy session token, `gh auth token` held only in the operator proxy), `--smoke` (30-credit trivial prompt) and `--trial` (approved O1/O2 constants), both refusing without `--i-have-owner-approval tasks.md#o1o2-record-for-125-01b` or unless preflight is ready; the smoke ran once and was refused by Copilot CLI account policy before any model call, the trial has not run; evidence `evidence/c3/{dry-run,preflight-only}.json`, `transport-finding.md` | Candidate cannot read the credential, operator home/config, grader files or the repo; refusal receipts for each; missing identity/auth/backend yields `blocked` before any model call; no Auto, Claude CLI or fallback host Hardened: artifact retention + patch, model-identity enforcement (auto/fallback invalidates the run), frozen prompt `c3_prompts/h02-current-jig.md`. Credential identity pinned: `--smoke`/`--trial` require `--expected-login`, use `gh auth token --user` (env tokens stripped) and verify via `api.github.com/user` before launch. |
 | Q6: host-only header provenance under the real CLI | Q5 | Re-verify the browser-set header assumption of the host-only gates with the real CLI candidate exited before grading. Implemented: `q6_header_provenance.py` (sandboxed real-CLI-shaped stand-in launched through the C3 driver, forged-header page + forged-header requests to the grader port refused, process group gone before grading) and the `header-spoof-peek` calibration control; receipt `evidence/c3/q6-header-provenance.json` | Recorded receipt; gate behaviour unchanged |
 | Q7: one model trial (C3) | Q1-Q6; recorded O1/O2 settings | Exactly one current-jig H02 candidate with Sonnet 5.5; trusted gate 0/1 (2 = environment error); receipts under `evidence/c3/` | No retry, rerun-to-green or hidden-feedback repair; every start/error retained |
 | Q8: independent Opus evaluation + reviews | Q7 | Qualitative Opus evaluation of the captured candidate against the frozen deterministic checks and approved factual fixtures only; compliance/craft/arch/reconciliation reviews of the delivered scope | Evaluator gets no hidden notes, solution history or controls source |

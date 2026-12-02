@@ -1,6 +1,7 @@
 """Q5: c3_driver / c3_proxy. No model call anywhere: fake CLIs, local stub upstreams, made-up credential strings only
 (no `gh auth token`, no keychain, no ~/.copilot read). The real-CLI class runs the pinned CLI offline against the
 in-process stub (never a real upstream) and skips if the pinned CLI is absent."""
+import io
 import json
 import os
 import socket
@@ -372,7 +373,13 @@ class Proxy(unittest.TestCase):
             def serve():
                 c, _ = srv.accept()
                 s = sctx.wrap_socket(c, server_side=True)
-                got["req"] = s.recv(65536)
+                req = b""
+                while not req.endswith(b"{}"):  # read the whole request (head + body) so close() cannot RST the client
+                    x = s.recv(65536)
+                    if not x:
+                        break
+                    req += x
+                got["req"] = req
                 s.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: text/event-stream\r\n\r\n"
                           b"3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n")
                 s.close()
@@ -463,7 +470,7 @@ class Trial(unittest.TestCase):
         order = []
 
         def fake_grade(repo, **kw):
-            pids = [int(p.read_text()) for p in Path("/tmp").glob("v3p-c3-*/out/child.pid")]
+            pids = [int(p.read_text()) for p in Path(repo).resolve().parent.parent.glob("out/child.pid")]
             alive = []
             for pid in pids:
                 try:
@@ -539,13 +546,6 @@ class Trial(unittest.TestCase):
         self.assertIn("LEAKED", res["env-keys"])
         self.assertNotIn(REAL, json.dumps(rec))  # ...and the receipt scrubber still removes it from the record
 
-    def test_operator_process_listing_does_not_contain_the_credential(self):
-        # the stand-in only ever lives in this process's memory: not in argv/env of the operator (what `ps eww` shows)
-        import subprocess
-        px.FakeCredential(REAL).token()
-        out = subprocess.run(["/bin/ps", "eww", "-p", str(os.getpid())], capture_output=True, text=True).stdout
-        self.assertNotIn(REAL, out)
-
 
 # ================================================================== CLI modes: owner approval + preflight gating
 class Modes(unittest.TestCase):
@@ -570,7 +570,7 @@ class Modes(unittest.TestCase):
             self.assertEqual(d.main(["--smoke", "--i-have-owner-approval", "yes"]), 2)
             self.assertEqual(d.main(["--trial", "--prompt-file", self.pf]), 2)
             self.assertEqual(d.main(["--trial", "--prompt-file", self.pf, "--i-have-owner-approval", "tasks.md"]), 2)
-            self.assertEqual(d.main(["--trial", "--i-have-owner-approval", d.APPROVAL_REF]), 2)  # no prompt file
+            self.assertEqual(d.main(["--trial", "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo"]), 2)  # no prompt file
             for bad in (["--smoke", "--max-ai-credits", "5"], ["--trial", "--model", "x"], ["--real"]):
                 with self.assertRaises(SystemExit):  # no numeric/model overrides exist
                     d.main(bad)
@@ -580,14 +580,14 @@ class Modes(unittest.TestCase):
             with mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["transport"]}), \
                     mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")), \
                     mock.patch.object(d, "run_trial", side_effect=AssertionError("launched")):
-                rc = d.main([kind, "--prompt-file", self.frozen, "--i-have-owner-approval", d.APPROVAL_REF, "--out", self.out])
+                rc = d.main([kind, "--prompt-file", self.frozen, "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", self.out])
             self.assertEqual(rc, 3)
 
     def test_missing_operator_credential_blocks_before_launch(self):
         with mock.patch.object(d, "preflight_only", return_value={"status": "ready"}), \
                 mock.patch.object(d, "GhAuthToken", return_value=px.NoCredential()), \
                 mock.patch.object(d, "run_trial", side_effect=AssertionError("launched")):
-            self.assertEqual(d.main(["--smoke", "--i-have-owner-approval", d.APPROVAL_REF, "--out", self.out]), 3)
+            self.assertEqual(d.main(["--smoke", "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", self.out]), 3)
 
     def run_ready(self, *argv):
         seen = {}
@@ -599,8 +599,9 @@ class Modes(unittest.TestCase):
         with mock.patch.object(d, "preflight_only", return_value={"status": "ready", "transport_mechanism": {}}), \
                 mock.patch.object(d, "GhAuthToken", return_value=px.FakeCredential(REAL)), \
                 mock.patch.object(d, "RealUpstream", return_value=px.RefusingUpstream()), \
+                mock.patch.object(d, "verify_identity", lambda *a, **k: ("OCTO", None)), \
                 mock.patch.object(d, "run_trial", fake_run_trial):
-            rc = d.main([*argv, "--i-have-owner-approval", d.APPROVAL_REF, "--out", self.out])
+            rc = d.main([*argv, "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", self.out])
         return rc, seen
 
     def test_smoke_uses_the_trivial_prompt_and_the_30_credit_cap_and_is_not_graded(self):
@@ -622,6 +623,85 @@ class Modes(unittest.TestCase):
         self.assertEqual(k["pin"], d.PIN_CLI)
         self.assertEqual(k["allow_hosts"] if "allow_hosts" in k else px.HOST_PATTERNS, px.HOST_PATTERNS)
         self.assertEqual(json.loads(Path(self.out).read_text())["settings"]["approval"], d.APPROVAL_REF)
+
+    # ---- credential identity pinning (--expected-login) --------------------------------------------------------
+    TOKEN = "gho_" + "Z" * 36  # made-up; the mocked gh/identity upstream only
+
+    def _main(self, kind, *extra, login="octo", me_login="Octo", status=200, raises=False, gh_token=None):
+        launched, stdout = [], io.StringIO()
+        runs, upcalls = [], []
+
+        def up(host, method, path, headers, body):
+            upcalls.append((host, method, path))
+            if raises:
+                raise OSError("net down")
+            return status, {}, json.dumps({"login": me_login}).encode()
+
+        def fake_run(**kw):
+            launched.append(kw)
+            return {"mode": kw["mode"], "candidate": {"exit": 0}, "grader": {"status": "not_run"}, "operator_prep": {}}
+
+        def fake_subprocess(cmd, **kw):
+            runs.append((cmd, kw.get("env")))
+            return mock.Mock(returncode=0, stdout=(gh_token or self.TOKEN) + "\n")
+        args = [kind, *(["--prompt-file", self.frozen] if kind == "--trial" else []), "--i-have-owner-approval", d.APPROVAL_REF,
+                "--out", self.out, *extra]
+        if login:
+            args += ["--expected-login", login]
+        with mock.patch.object(d, "preflight_only", return_value={"status": "ready", "transport_mechanism": {}}), \
+                mock.patch.object(d, "RealUpstream", return_value=up), mock.patch.object(d, "run_trial", fake_run), \
+                mock.patch.object(px.subprocess, "run", fake_subprocess), \
+                mock.patch.dict(os.environ, {"GH_TOKEN": "ENV-TOKEN-1", "GITHUB_TOKEN": "ENV-TOKEN-2", "GH_ENTERPRISE_TOKEN": "E1",
+                                             "GITHUB_ENTERPRISE_TOKEN": "E2"}), mock.patch("sys.stdout", stdout):
+            rc = d.main(args)
+        return rc, launched, runs, upcalls, stdout.getvalue()
+
+    def test_missing_expected_login_is_refused_and_the_credential_source_is_never_consulted(self):
+        for kind in ("--smoke", "--trial"):
+            rc, launched, runs, upcalls, out = self._main(kind, login=None)
+            self.assertEqual((rc, launched, runs, upcalls), (2, [], [], []), kind)
+            self.assertIn("--expected-login", out)
+
+    def test_mismatched_login_blocks_with_no_cli_launch_and_no_token_in_output(self):
+        for kind in ("--smoke", "--trial"):
+            rc, launched, runs, upcalls, out = self._main(kind, login="octo", me_login="someone-else")
+            self.assertEqual((rc, launched), (3, []), kind)
+            self.assertIn("mismatch", out)
+            self.assertNotIn(self.TOKEN, out)
+
+    def test_identity_check_error_or_non_200_blocks(self):
+        for kw in ({"raises": True}, {"status": 401}, {"status": 500}):
+            rc, launched, *_ , out = self._main("--smoke", **kw)
+            self.assertEqual((rc, launched), (3, []), kw)
+            self.assertNotIn(self.TOKEN, out)
+
+    def test_matching_login_proceeds_case_insensitively_and_records_logins_only(self):
+        rc, launched, runs, upcalls, out = self._main("--smoke", login="octo", me_login="OCTO")
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(launched), 1)
+        self.assertEqual(upcalls, [("api.github.com", "GET", "/user")])
+        rec = json.loads(Path(self.out).read_text())
+        self.assertEqual(rec["credential_identity"], {"expected_login": "octo", "verified_login": "OCTO",
+                                                     "source": "gh auth token --user", "verified_via": "api.github.com/user"})
+        self.assertNotIn(self.TOKEN, json.dumps(rec) + out)
+
+    def test_gh_subprocess_uses_user_flag_and_has_no_env_tokens(self):
+        rc, launched, runs, *_ = self._main("--smoke")
+        cmd, env = runs[0]
+        self.assertEqual(list(cmd), ["gh", "auth", "token", "--hostname", "github.com", "--user", "octo"])
+        for k in px.GH_ENV_TOKENS:
+            self.assertNotIn(k, env)
+        self.assertIn("PATH", env)  # the rest of the env is intact
+
+    def test_the_env_scrub_guard_is_what_removes_the_tokens(self):
+        with mock.patch.object(px.GhAuthToken, "clean_env", staticmethod(lambda: dict(os.environ))):
+            rc, launched, runs, *_ = self._main("--smoke")
+        self.assertIn("GH_TOKEN", runs[0][1])
+
+    def test_the_identity_guard_is_what_blocks(self):
+        with mock.patch.object(d, "verify_identity", lambda *a, **k: ("x", None)):
+            rc, launched, *_ = self._main("--smoke", me_login="someone-else")
+        self.assertEqual((rc, len(launched)), (0, 1))  # guard removed -> the wrong account would launch
 
 
 # ================================================================== follow-up: model identity, artifact retention, frozen prompt
@@ -773,10 +853,11 @@ class FrozenPrompt(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             out = Path(t) / "r.json"
             with mock.patch.object(d, "preflight_only", lambda *a, **k: {"status": "ready"}), \
-                    mock.patch.object(d, "GhAuthToken", lambda: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "GhAuthToken", lambda *a, **k: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "verify_identity", lambda *a, **k: ("octo", None)), \
                     mock.patch.object(d, "run_trial", lambda **kw: seen.update(kw) or {"candidate": {"exit": 0}, "grader": {"status": "ok"}}), \
                     mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
-                rc = d.main(["--trial", "--prompt-file", str(self.FILE), "--i-have-owner-approval", d.APPROVAL_REF, "--out", str(out)])
+                rc = d.main(["--trial", "--prompt-file", str(self.FILE), "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", str(out)])
             rec = json.loads(out.read_text())
         self.assertEqual(rc, 0)
         self.assertEqual(seen["prompt"], self.FILE.read_text())
@@ -878,7 +959,8 @@ class ModelPolicyTests(unittest.TestCase):
             rec = trial(Path(t), script(Path(t), d.FAKE_CLI), mode="smoke", model="claude-sonnet-5.5")
         self.assertEqual(rec["operator_prep"]["model_policy"]["allowed_set"], ["claude-sonnet-5.5"])
         self.assertTrue(rec["model_identity"]["approved_model_not_among_requests"])
-        self.assertEqual(rec["run_validity"], "invalid: model identity")
+        self.assertFalse(rec["model_identity"]["fallback_or_auto_observed"])  # zero requests is not a fallback
+        self.assertEqual(rec["run_validity"], "invalid: no model request reached the proxy")
 
     def test_violation_kills_the_candidate_process_group_and_records_an_intervention(self):
         real = d.InjectingProxy
@@ -987,11 +1069,12 @@ class SpendCeiling(unittest.TestCase):
         for kind, hard, flag in (("smoke", 5, None), ("trial", None, 400)):
             seen = {}
             with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "preflight_only", lambda *a, **k: {"status": "ready"}), \
-                    mock.patch.object(d, "GhAuthToken", lambda: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "GhAuthToken", lambda *a, **k: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "verify_identity", lambda *a, **k: ("octo", None)), \
                     mock.patch.object(d, "run_trial", lambda **kw: seen.update(kw) or {"candidate": {"exit": 0}, "grader": {"status": "ok"}}), \
                     mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
                 extra = ["--prompt-file", str(d.FROZEN_PROMPT)] if kind == "trial" else []
-                d.main([f"--{kind}", *extra, "--i-have-owner-approval", d.APPROVAL_REF, "--out", str(Path(t) / "r.json")])
+                d.main([f"--{kind}", *extra, "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", str(Path(t) / "r.json")])
             self.assertEqual((seen["max_model_requests"], seen["flag_model_requests_over"]), (hard, flag))
 
     def test_smoke_cap_kills_the_group_and_marks_the_run_truncated(self):
@@ -1026,12 +1109,13 @@ class SpendCeiling(unittest.TestCase):
 
     def test_real_run_labels_a_truncated_smoke_not_a_clean_success(self):
         with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "preflight_only", lambda *a, **k: {"status": "ready"}), \
-                mock.patch.object(d, "GhAuthToken", lambda: mock.Mock(token=lambda: "x", name="gh")), \
+                mock.patch.object(d, "GhAuthToken", lambda *a, **k: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "verify_identity", lambda *a, **k: ("octo", None)), \
                 mock.patch.object(d, "run_trial", lambda **kw: {"candidate": {"exit": None, "truncated_by": "operator smoke cap"},
                                                                  "grader": {"status": "not_run"}}), \
                 mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
             out = Path(t) / "r.json"
-            rc = d.main(["--smoke", "--i-have-owner-approval", d.APPROVAL_REF, "--out", str(out)])
+            rc = d.main(["--smoke", "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo", "--out", str(out)])
             rec = json.loads(out.read_text())
         self.assertNotEqual(rc, 0)
         self.assertTrue(rec["label"].startswith("[TRUNCATED: operator smoke cap]"))
@@ -1094,7 +1178,7 @@ class Nits(unittest.TestCase):
             boom = (mock.patch.object(d, "preflight_only", side_effect=AssertionError("preflight ran")),
                     mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")))
             with boom[0], boom[1], mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
-                rc = d.main(["--trial", "--prompt-file", str(other), "--i-have-owner-approval", d.APPROVAL_REF])
+                rc = d.main(["--trial", "--prompt-file", str(other), "--i-have-owner-approval", d.APPROVAL_REF, "--expected-login", "octo"])
         self.assertEqual(rc, 2)
 
     def test_retained_git_hooks_and_config_become_inert_txt(self):

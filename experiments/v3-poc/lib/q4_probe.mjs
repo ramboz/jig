@@ -24,7 +24,6 @@ for (const [name, url] of attempts) {
   out.attempts.push({ name, created: !t.error, target_urls_after: targets.map((x) => x.url.slice(0, 60)) });
   if (t.result?.targetId) await c.send('Target.closeTarget', { targetId: t.result.targetId });
 }
-const chromePids = new Set();
 const after = census();
 const known = new Set(before.map((p) => p.pid));
 out.new_processes_not_chrome = after.filter((p) => !known.has(p.pid) && !/Google Chrome/.test(p.comm) && !/\/(ps|sandbox-exec)$/.test(p.comm)).map((p) => p.comm);

@@ -56,7 +56,6 @@ from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy
 # 1500-credit cap). The trial threshold was made flag-only by the coordinating agent removing an unapproved implementation
 # limit (arch round 6, option B), not by a new human approval.
 MODEL_REQUEST_LIMITS = {"smoke": {"hard_cap": 5, "flag_over": None}, "trial": {"hard_cap": None, "flag_over": 400}}
-MODEL_REQUEST_CEILING = {"smoke": 5, "trial": 400}  # back-compat view of the numbers above
 FROZEN_PROMPT = HERE / "c3_prompts" / "h02-current-jig.md"
 FROZEN_PROMPT_SHA256 = "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb"  # --trial refuses any other prompt file (re-pin deliberately if the file changes)
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
@@ -503,8 +502,9 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
             "max": max_model_requests, "flag_over": flag_model_requests_over,
             "kind": ("hard cap: a tighter operator safeguard inside the approved 30-credit smoke" if max_model_requests is not None else
                      "flag-only operator observation, not an owner-approved limit" if flag_model_requests_over is not None else "none"),
-            "provenance": "trial flag-only: set by the coordinating agent removing an unapproved implementation limit, "
-                          "not by a new human approval"}
+            **({"provenance": "trial flag-only: set by the coordinating agent removing an unapproved implementation limit, "
+                              "not by a new human approval"} if max_model_requests is None and flag_model_requests_over is not None
+               else {})}
         proxy.start()
         launch = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
                               ca_pem=ca_dir_public / "ca.pem", proxy_port=proxy.port, prompt=prompt, model=model,
@@ -576,12 +576,16 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         if bad_metrics:
             mi["fallback_or_auto_observed"] = True
             mi["usage_models_outside_allowed_set"] = bad_metrics
+        mi["approved_model_not_among_requests"] = False
         if mode in ("smoke", "trial") and not mi["approved_model_requested"]:
-            mi["fallback_or_auto_observed"] = True
+            # never a fallback/auto finding: the approved model was simply not requested (possibly nothing was)
             mi["approved_model_not_among_requests"] = True
         receipt["model_identity"] = mi
         if mi["fallback_or_auto_observed"]:
             receipt["run_validity"] = "invalid: model identity"
+        elif mi["approved_model_not_among_requests"]:
+            receipt["run_validity"] = ("invalid: no model request reached the proxy" if not mi["model_requests"]
+                                       else "invalid: approved model not among the requests")
         if mi["ceiling_reached"]:
             cand["truncated_by"] = "operator smoke cap"
             receipt.setdefault("run_validity", "truncated: operator smoke cap")
@@ -769,11 +773,39 @@ def _stamp() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+def verify_identity(token: str, expected_login: str, upstream) -> tuple[str | None, str | None]:
+    """GET api.github.com/user through an injectable upstream. -> (verified_login | None, problem | None). Only the login
+    is ever returned/logged; the token is not kept."""
+    try:
+        status, _h, body = upstream("api.github.com", "GET", "/user",
+                                    {"authorization": f"Bearer {token}", "accept": "application/vnd.github+json",
+                                     "user-agent": "jig-c3-driver"}, b"")
+        raw = body if isinstance(body, (bytes, bytearray)) else b"".join(body)
+    except Exception as e:  # noqa: BLE001
+        return None, f"identity check failed: {type(e).__name__}"
+    if status != 200:
+        return None, f"identity check returned HTTP {status}"
+    try:
+        login = json.loads(raw).get("login")
+    except ValueError:
+        return None, "identity check returned non-JSON"
+    if not isinstance(login, str) or not login:
+        return None, "identity check returned no login"
+    if login.lower() != expected_login.lower():
+        return login, f"credential identity mismatch: expected {expected_login!r}, token belongs to {login!r}"
+    return login, None
+
+
 def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     """--smoke / --trial. Refuses (2) without the owner-approval reference, blocks (3) unless preflight is `ready` and
     an operator credential exists; the credential source is consulted only after both."""
     if a.i_have_owner_approval != APPROVAL_REF:
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --i-have-owner-approval {APPROVAL_REF}"}))
+        return 2
+    expected = (getattr(a, "expected_login", None) or "").strip()
+    if not expected:
+        print(json.dumps({"status": "refused", "detail": f"--{kind} needs --expected-login LOGIN (the owner-chosen GitHub "
+                                                          "account whose credential the proxy may hold); credential source not consulted"}))
         return 2
     prompt = SMOKE["prompt"]
     if kind == "trial":
@@ -793,17 +825,27 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
         print(json.dumps({"status": "blocked", "blocked_probes": pre.get("blocked_probes"), "receipt": str(out),
                           "detail": "preflight not ready; credential source NOT consulted; nothing launched"}))
         return 3
-    source = GhAuthToken()
-    if not source.token():
-        print(json.dumps({"status": "blocked", "detail": "operator-side `gh auth token` returned no credential; nothing launched"}))
+    source = GhAuthToken(expected)
+    tok = source.token()
+    if not tok:
+        print(json.dumps({"status": "blocked", "detail": f"operator-side `gh auth token --user {expected}` returned no credential; nothing launched"}))
+        return 3
+    upstream = RealUpstream()
+    verified, problem = verify_identity(tok, expected, upstream)
+    tok = None  # dropped: the proxy's CredentialSource holds the only in-memory copy
+    if problem:
+        print(json.dumps({"status": "blocked", "detail": f"{problem}; nothing launched",
+                          "credential_identity": {"expected_login": expected, "verified_login": verified}}))
         return 3
     cfg = {**APPROVED, **({k: SMOKE[k] for k in ("max_ai_credits", "max_autopilot_continues", "timeout_s")} if kind == "smoke" else {})}
     rec = run_trial(mode=kind, cli=cli, pin=PIN_CLI, prompt=prompt, model=cfg["model"], max_ai_credits=cfg["max_ai_credits"],
                     max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
-                    timeout_s=cfg["timeout_s"], source=source, upstream=RealUpstream(), plugin_src=PLUGIN_SRC,
+                    timeout_s=cfg["timeout_s"], source=source, upstream=upstream, plugin_src=PLUGIN_SRC,
                     plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_LIMITS[kind]["hard_cap"],
                     flag_model_requests_over=MODEL_REQUEST_LIMITS[kind]["flag_over"],
                     retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
+    rec["credential_identity"] = {"expected_login": expected, "verified_login": verified, "source": "gh auth token --user",
+                                  "verified_via": "api.github.com/user"}
     rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
     rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}
     rec["label"] = ("--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary "
@@ -815,6 +857,9 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     c = rec.get("candidate") or {}
     print(json.dumps({"status": (rec.get("grader") or {}).get("status") or ("refused" if rec.get("refused") else "done"),
                       "candidate_exit": c.get("exit"), "receipt": str(out)}))
+    ge = (rec.get("grader") or {}).get("exit")
+    if kind == "trial" and not rec.get("refused") and ge in (0, 1, 2):
+        return ge  # the trusted grader's own verdict: 0 pass / 1 quality fail / 2 environment error
     return 0 if c.get("exit") == 0 and not rec.get("refused") else 1
 
 
@@ -825,6 +870,9 @@ def main(argv=None) -> int:
         g.add_argument(f"--{m}", action="store_true")
     ap.add_argument("--prompt-file", help="--trial only: the task prompt (explicit; frozen file: c3_prompts/h02-current-jig.md)")
     ap.add_argument("--i-have-owner-approval", help=f"--smoke/--trial only: must be exactly {APPROVAL_REF}")
+    ap.add_argument("--expected-login", help="--smoke/--trial only, REQUIRED: the owner-chosen GitHub login. The proxy credential is "
+                    "`gh auth token --hostname github.com --user LOGIN` (env tokens ignored) and is verified against api.github.com/user "
+                    "before anything launches; a mismatch blocks (exit 3)")
     ap.add_argument("--out", help="receipt path (default: evidence/c3/<mode>-<utc>.json)")
     a = ap.parse_args(argv)
     cache = common.CACHE

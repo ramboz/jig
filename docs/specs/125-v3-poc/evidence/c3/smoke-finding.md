@@ -17,14 +17,15 @@ The single approved `--smoke` ran once at 2026-12-02T21:09:25Z after arch round 
     - `api.individual.githubcopilot.com`: `/meta`.
   - The proxy refused one CONNECT to `exp.individual.githubcopilot.com` (an experiments host,
     outside the allowlist).
+- The CLI emitted an org-policy `session.warning` and retried two `tls-handshake-failed` events (both visible in the retained stream).
 - The CLI then exited 1 with `Error: Access denied by policy settings`
   (`Your Copilot CLI policy setting may be preventing access`). The JSONL stream shows
   `premiumRequests: 0` and `totalApiDurationMs: 0`. Zero model requests were forwarded
   (`model_identity.model_requests: 0`).
 - `run_validity` reads `invalid: model identity`, because the approved model was never
-  requested. This is a consequence of the refusal, not an Auto/fallback observation.
+  requested. This is a consequence of the refusal, not an Auto/fallback observation (see the receipt field caveat below).
 
-## Cause (operator identity, not candidate behaviour)
+## Cause (likely; operator identity, not candidate behaviour)
 
 `gh auth token` returns the active `github.com` account's token, from `GH_TOKEN` for the
 personal account `ramboz` (scopes include `copilot`). Copilot routed that account to the
@@ -45,3 +46,7 @@ end-to-end.
 The O1/O2 record allows one smoke. A second smoke, a different credential/account, or
 changing account Copilot policy each need an explicit owner decision. Copying credentials
 into the candidate stays out of bounds. Proxy-held, in-memory use only.
+
+## Receipt field caveat
+
+The committed receipt's `model_identity.fallback_or_auto_observed: true` and `run_validity: invalid: model identity` are a known mislabel. Zero model requests reached the proxy, so no Auto or fallback was observed. The driver was fixed afterwards: it now sets `approved_model_not_among_requests` with `run_validity: invalid: no model request reached the proxy`. The receipt bytes are preserved evidence and were not edited.

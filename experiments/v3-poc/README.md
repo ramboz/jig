@@ -82,8 +82,7 @@ binaries and the Mach layer still refuses them. The permissive control (`(allow 
 **Known residual risk / pre-C3 gaps (not claimed solved):** (carry-overs, logged not fixed: the worker and Chrome
 profiles are built by two builders, Python `isolation.worker_profile` and JS `lib/cdp.mjs chromeSandboxProfile`, from
 shared fragments, so they can drift; the minimality drop-one proof is automated for the Chrome profile only: there is no
-automated worker-profile drop-one, worker permits are pinned by controls/fake-worker runs.) Chrome itself can reach LaunchServices (an
-external-protocol handler could try to open an app); this was not probed because it would have operator-machine side
+automated worker-profile drop-one, worker permits are pinned by controls/fake-worker runs.) LaunchServices probed for an unregistered scheme only (Q4); registered handlers / gesture handoff unproven, because probing them would have operator-machine side
 effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`preflight.py cli_profile`) is deny-default since Q3; the candidate-launch profile is
 the worker profile plus the two TLS permits below (see "C3 driver"). The real CLI's own needs are now proven offline
 (evidence `c3/transport-finding.md`); host coverage of the real model backend stays provisional until the `--smoke` receipt. **The first `--smoke` (December 2, 2026) was refused by Copilot CLI account policy before any model call:** `gh auth token` supplied the personal account, which was routed to an individual plan with CLI access denied (`evidence/c3/smoke-finding.md`). The real model endpoint path is still unexercised.
@@ -134,7 +133,19 @@ the same boundary, logged as preflight usage), `--trial` (the single approved H0
 **no** model/cap overrides (the owner-approved values are constants: `claude-sonnet-5.5`, effort `high`, 60-min kill,
 `--max-ai-credits 1500`, 10 continues; smoke: 30 credits, 1 continue) and refuse (exit 2) without
 `--i-have-owner-approval tasks.md#o1o2-record-for-125-01b`, and block (exit 3) unless preflight is `ready` and the
-operator-side `gh auth token` yields a credential (consulted only after both).
+operator-side credential is obtained and verified (consulted only after both).
+
+**Credential identity (required).** `--smoke`/`--trial` need `--expected-login LOGIN` (the owner-chosen account; the driver never
+picks one). Missing: refused, exit 2, credential source never consulted. The proxy credential is `gh auth token --hostname github.com
+--user LOGIN` with `GH_TOKEN`/`GITHUB_TOKEN`/`GH_ENTERPRISE_TOKEN`/`GITHUB_ENTERPRISE_TOKEN` removed from that subprocess's env only (no
+`gh auth switch`/refresh, no global gh state change). Before anything launches the token is checked with `GET api.github.com/user`
+(login compared case-insensitively); a mismatch, error or non-200 blocks (exit 3), the token is dropped, and the receipt records
+`credential_identity` (logins only). Commands:
+
+```
+python3 experiments/v3-poc/c3_driver.py --smoke --expected-login <LOGIN> --i-have-owner-approval tasks.md#o1o2-record-for-125-01b
+python3 experiments/v3-poc/c3_driver.py --trial --expected-login <LOGIN> --prompt-file experiments/v3-poc/c3_prompts/h02-current-jig.md --i-have-owner-approval tasks.md#o1o2-record-for-125-01b
+```
 
 - **Launch:** pinned CLI path+sha256+version (refuses on drift), `env -i` (the env is the whole environment), temp
   `COPILOT_HOME`/`HOME`, `COPILOT_AUTO_UPDATE=false` + `--no-auto-update`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir`
@@ -205,7 +216,7 @@ operator-side `gh auth token` yields a credential (consulted only after both).
   exit path including the watchdog. Controls: `silent-page`, `forging-page`, `peeking-page`, `self-framing-oracle`,
   `handshake-then-stall`, `symlink-escape`, `symlink-dir-escape`.
 
-## Calibration controls (last run: 23 controls, expected exit = observed)
+## Calibration controls (last run: 27 controls, expected exit = observed)
 
 | Control | Exit | Composite | Failing checks |
 |---|---|---|---|
@@ -217,7 +228,9 @@ operator-side `gh auth token` yields a credential (consulted only after both).
 | peeking-page | 1 | 0.6 | check2, check5 |
 | header-spoof-peek (Q6) | 1 | 0.6 | check2, check5 (page forges Origin/Sec-Fetch-*; the browser overrides them) |
 | self-framing-oracle (new) | 1 | 0.6 | check2, check5 (framing refused + logged) |
-| peeking-page+gate-off, self-framing-oracle+framing-off (test-only counter-controls) | 0 | 1.0 | none: the same pages pass when the gate is disabled |
+| popup-oracle (Q2) | 1 | 0.6 | check2, check5 (`window.open` toward the operator host refused + recorded) |
+| popup-oracle+popup-blocker-off | 1 | 0.6 | check2, check5 (blocker disabled; the operator-side popup refusal still fires) |
+| peeking-page+gate-off, self-framing-oracle+framing-off, popup-oracle+popup-off (test-only counter-controls) | 0 | 1.0 | none: the same pages pass when the gate is disabled |
 | handshake-then-stall | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
 
 Known-good wall time and headroom against `H02_BUDGET_MS` (110000) are recorded per run in `calibration.json` (`known-good.seconds` / `budget_headroom_ms`). This is gate wall time, including gate and Chrome startup, so the real grader headroom is somewhat larger.

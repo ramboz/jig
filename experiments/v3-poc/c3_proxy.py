@@ -130,19 +130,30 @@ class FakeCredential(CredentialSource):
         return self._v
 
 
-class GhAuthToken(CredentialSource):
-    """Operator-side `gh auth token`, invoked once when first asked (the driver primes it only after preflight is
-    ready), cached in memory, never written to disk / argv / env of any child. stderr is discarded."""
-    name = "gh-auth-token"
+GH_ENV_TOKENS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
 
-    def __init__(self, cmd=("gh", "auth", "token")):
-        self.cmd, self._tok, self._done = tuple(cmd), None, False
+
+class GhAuthToken(CredentialSource):
+    """Operator-side `gh auth token --hostname github.com --user LOGIN`, invoked once when first asked (the driver
+    primes it only after preflight is ready), cached in memory, never written to disk / argv / env of any child.
+    The four env-token variables are removed from THIS subprocess's env only, so an ambient GH_TOKEN cannot override the
+    explicitly chosen login; no `gh auth switch`/refresh and no global gh state change. stderr is discarded."""
+    name = "gh auth token --user"
+
+    def __init__(self, expected_login: str | None = None, cmd=None):
+        self.expected_login = expected_login
+        self.cmd = tuple(cmd) if cmd else ("gh", "auth", "token", "--hostname", "github.com", "--user", expected_login or "")
+        self._tok, self._done = None, False
+
+    @staticmethod
+    def clean_env() -> dict:
+        return {k: v for k, v in os.environ.items() if k not in GH_ENV_TOKENS}
 
     def token(self) -> str | None:
         if not self._done:
             self._done = True
             try:
-                r = subprocess.run(self.cmd, capture_output=True, text=True, timeout=30)
+                r = subprocess.run(self.cmd, capture_output=True, text=True, timeout=30, env=self.clean_env())
                 self._tok = r.stdout.strip() or None if r.returncode == 0 else None
             except (OSError, subprocess.SubprocessError):
                 self._tok = None

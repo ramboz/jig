@@ -17,7 +17,7 @@ class Q4(unittest.TestCase):
 
     def test_handoff_refused_and_no_popup(self):
         self.assertEqual(self.rec["status"], "ok", self.rec)
-        self.assertTrue(self.rec["handoff_refused_for_unregistered_scheme"], self.rec)
+        self.assertTrue(self.rec["no_effect_observed_unregistered_scheme"], self.rec)
         self.assertEqual({a["name"] for a in self.rec["attempts"]}, {
             "top-level script navigation", "anchor auto-click (no user gesture)", "window.open of custom scheme"})
 
