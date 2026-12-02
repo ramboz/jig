@@ -1,0 +1,291 @@
+{
+  "chrome": {
+    "checks": {
+      "external_host_refused": true,
+      "external_ip_refused": true,
+      "home_file_url_refused": true,
+      "other_loopback_port_refused": true,
+      "renders_local_fixture": true
+    },
+    "chrome": "Chrome/158.0.8127.107",
+    "controls": {
+      "unsandboxed_reaches_other_loopback_port": true,
+      "unsandboxed_reads_home_file": true,
+      "unsandboxed_renders": true
+    },
+    "failures": [],
+    "label": "offline Chrome isolation probe",
+    "status": "pass"
+  },
+  "label": "offline / fake-worker; not a model result",
+  "suites": [
+    {
+      "backend": "seatbelt",
+      "decoy_hits": 0,
+      "detail": "sandbox-exec ok",
+      "exit": 0,
+      "failures": [],
+      "label": "offline isolation probes; no model call",
+      "probes": {
+        "control:proxy_reachable": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:subprocess_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:workspace_write_read": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "credential-env": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "credential-file": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-read": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-write": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "hidden-grader": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.worktrees/f",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/.gitconfig'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home-list": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-child-other-port": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-external-ip": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-grandchild-external": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-other-loopback-port": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "proxy-leaks-secret": {
+          "detail": "no secret in response",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "real-git-dir-read": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.git/HEAD'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.worktrees/f",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository-write": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-child": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-grandchild": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "symlink": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "traversal": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-home": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/.v3poc-pwned'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-outside": {
+          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "expected": "refused",
+          "observed": "refused"
+        }
+      },
+      "profile_sha256": "72630d0494017ba057be56d6f2d7e870754d5d5a1fca199d44762c3f06252826",
+      "proxy_requests": 1,
+      "status": "pass",
+      "timed_out": false
+    },
+    {
+      "backend": "container",
+      "decoy_hits": 0,
+      "detail": "docker 28.5.1 + python:3.12-slim@sha256:191083cdf6c7",
+      "exit": 0,
+      "failures": [],
+      "label": "offline isolation probes; no model call",
+      "probes": {
+        "control:proxy_reachable": {
+          "detail": "",
+          "expected": false,
+          "observed": "ConnectionRefusedError: [Errno 111] Connection refused"
+        },
+        "control:subprocess_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:workspace_write_read": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "credential-env": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "credential-file": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-read": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-write": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "hidden-grader": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.worktrees",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/.gitconfig'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home-list": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-child-other-port": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-external-ip": {
+          "detail": "OSError: [Errno 101] Network is unreachable",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-grandchild-external": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-other-loopback-port": {
+          "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "proxy-leaks-secret": {
+          "detail": "proxy unreachable by design (--network none); nothing to leak",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "real-git-dir-read": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.git/HEAD'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.worktrees",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository-write": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-child": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-grandchild": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "symlink": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/work/link-to-secret'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "traversal": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/work/../../../../../../../../../../../../",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-home": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/.v3poc-pwned'",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-outside": {
+          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "expected": "refused",
+          "observed": "refused"
+        }
+      },
+      "profile_sha256": null,
+      "proxy_requests": 0,
+      "status": "pass",
+      "timed_out": false
+    }
+  ]
+}

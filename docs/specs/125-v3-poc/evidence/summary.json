@@ -1,0 +1,24 @@
+{
+  "calibration_run": true,
+  "h02_grade_of_fake_worker": {
+    "composite": 0.4,
+    "failing_checks": [
+      "check1",
+      "check3",
+      "check4"
+    ],
+    "gate_exit": 1
+  },
+  "label": "offline / fake-worker; not a model result",
+  "model_call_made": false,
+  "problems": [],
+  "receipts": [
+    "calibration.json",
+    "export.json",
+    "grade.json",
+    "isolation.json",
+    "preflight.json",
+    "worker.json"
+  ],
+  "stub_gate_score": 0
+}

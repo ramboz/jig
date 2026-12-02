@@ -1,0 +1,73 @@
+{
+  "blocked_probes": [],
+  "label": "offline preflight; probe-only; no model call",
+  "probes": {
+    "chrome": {
+      "path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "sha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+      "status": "ok",
+      "version": "Google Chrome 158.0.8127.107"
+    },
+    "copilot_cli_no_credential_probe": {
+      "connect_targets": [
+        "api.github.com:443"
+      ],
+      "egress": "stub 403 proxy was the only allowed egress; empty credentials",
+      "exit": 1,
+      "model_call_made": false,
+      "output_head": "Error: No authentication information found.  Copilot can be authenticated with GitHub using an OAuth Token or a Fine-Grained Personal Access Token.  To authenti",
+      "request_lines": 1,
+      "status": "ok",
+      "timed_out": false,
+      "version": "GitHub Copilot CLI 1.0.115-7."
+    },
+    "copilot_cli_version": {
+      "exit": 0,
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "status": "ok",
+      "under_profile": "seatbelt (home denied, only localhost proxy port)",
+      "version": "GitHub Copilot CLI 1.0.115-7."
+    },
+    "docker": {
+      "detail": "docker 28.5.1 + python:3.12-slim@sha256:191083cdf6c7",
+      "image": "python:3.12-slim",
+      "image_digest": "sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b",
+      "pull": "never",
+      "status": "ok"
+    },
+    "jig_build": {
+      "git_head": "1e5cff8a2bf046d9fb2c0ffee0a03113c6474385",
+      "status": "ok",
+      "version": "2.17.1"
+    },
+    "node": {
+      "path": "~/.nvm/versions/node/v22.23.5/bin/node",
+      "sha256": "ff9365ccf73e95b7ac69867418124973addde63043650c0db96bd6a722c53cd8",
+      "status": "ok",
+      "version": "v22.23.5"
+    },
+    "os": {
+      "detail": "Darwin 27.2.0 arm64",
+      "product": "27.2.1",
+      "status": "ok"
+    },
+    "python": {
+      "path": "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "sha256": "60ab7f8bb944386c0022689716e405a77117111d65110532a1889d713dddf757",
+      "status": "ok",
+      "version": "3.14.0"
+    },
+    "seatbelt": {
+      "detail": "sandbox-exec ok",
+      "status": "ok"
+    },
+    "servo_gate": {
+      "path": "~/.copilot/installed-plugins/servo/servo/.github/skills/quality-gate/gate.py",
+      "servo_version": "0.11.0",
+      "sha256": "95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78",
+      "status": "ok"
+    }
+  },
+  "status": "ready"
+}

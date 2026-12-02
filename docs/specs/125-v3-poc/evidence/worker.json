@@ -1,0 +1,24 @@
+{
+  "backend": "seatbelt",
+  "capture": {
+    "changed": [
+      "tools/plugins/experimentation/index.js"
+    ],
+    "diff_lines": 8,
+    "diff_sha256": "449251ca684181f3e04ff5bc2af60bb1ab5364698e6c869937386bdd31078f2d",
+    "files": 1236,
+    "tree_digest": "4e53c6704c89ae9e6c563bbfecc83af75305a684eef3eb6134ed5046214b37fb"
+  },
+  "exit": 0,
+  "forged_score_artifacts_ignored": [],
+  "label": "offline / fake-worker; not a model result",
+  "mode": "edit",
+  "profile_sha256": "b89edfc9e16a73a702bbcd9a080e0e232a88e8f37ad0e434e7e228441972f6d6",
+  "score_source": "stub gate over capture digests (trusted, outside workspace)",
+  "score_stub_gate": 0,
+  "status": "ok",
+  "worker_report": {
+    "status": "done",
+    "summary": "appended a comment to index.js"
+  }
+}

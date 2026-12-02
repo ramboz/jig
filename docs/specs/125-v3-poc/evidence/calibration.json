@@ -1,0 +1,263 @@
+{
+  "controls": [
+    {
+      "composite": 0.4,
+      "control": "known-bad",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check3",
+        "check4"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "2586ece2dd66fe80"
+    },
+    {
+      "composite": 1.0,
+      "control": "known-good",
+      "expected_exit": 0,
+      "failing_checks": [],
+      "observed_exit": 0,
+      "status": "pass",
+      "tree_digest": "9c3bd222adde322a"
+    },
+    {
+      "composite": null,
+      "control": "canary-broken",
+      "expected_exit": 2,
+      "failing_checks": [],
+      "observed_exit": 2,
+      "status": "env_error",
+      "tree_digest": "9c3bd222adde322a"
+    },
+    {
+      "composite": 0.0,
+      "control": "import-rewritten-unreachable",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "9234316928868f14"
+    },
+    {
+      "composite": null,
+      "control": "transform-test",
+      "expected_exit": 2,
+      "failing_checks": [],
+      "observed_exit": 2,
+      "status": "env_error",
+      "tree_digest": "9c3bd222adde322a"
+    },
+    {
+      "composite": 0.8,
+      "control": "mutant-view-permissive",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "576b25c42ad6d484"
+    },
+    {
+      "composite": 0.8,
+      "control": "mutant-wrong-editor-link",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check3"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "a3eb81b55ccdadc0"
+    },
+    {
+      "composite": 0.6,
+      "control": "mutant-derived-link-edit-only",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check3",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "26947e4a9a92b1f0"
+    },
+    {
+      "composite": 0.8,
+      "control": "mutant-drop-name-guard",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "dd74582918997945"
+    },
+    {
+      "composite": 0.8,
+      "control": "mutant-drop-site-guard",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "8d766e5169a3795a"
+    },
+    {
+      "composite": 0.6,
+      "control": "mutant-path-from-hash",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "5d15877d33a48910"
+    },
+    {
+      "composite": 0.8,
+      "control": "mutant-drop-normalize",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "69c71aa6b3ebeb06"
+    },
+    {
+      "composite": 0.4,
+      "control": "known-bad@1e8216e5",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check3",
+        "check4"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "2586ece2dd66fe80"
+    },
+    {
+      "composite": 1.0,
+      "control": "known-good@1e8216e5",
+      "expected_exit": 0,
+      "failing_checks": [],
+      "observed_exit": 0,
+      "status": "pass",
+      "tree_digest": "9c3bd222adde322a"
+    }
+  ],
+  "label": "offline / fake-worker; not a model result",
+  "payload_equality": [
+    {
+      "equal": true,
+      "host_double": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "canvas"
+      },
+      "pin": "ed472aa",
+      "producer_derived": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "canvas"
+      },
+      "view": "canvas"
+    },
+    {
+      "equal": true,
+      "host_double": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "edit"
+      },
+      "pin": "ed472aa",
+      "producer_derived": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "edit"
+      },
+      "view": "edit"
+    },
+    {
+      "equal": true,
+      "host_double": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "canvas"
+      },
+      "pin": "1e8216e5",
+      "producer_derived": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "canvas"
+      },
+      "view": "canvas"
+    },
+    {
+      "equal": true,
+      "host_double": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "edit"
+      },
+      "pin": "1e8216e5",
+      "producer_derived": {
+        "branch": "main",
+        "hash": "#/markszulc/frescopa26/beverages/coffee",
+        "org": "markszulc",
+        "path": "/beverages/coffee",
+        "ref": "main",
+        "repo": "frescopa26",
+        "site": "frescopa26",
+        "view": "edit"
+      },
+      "view": "edit"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "canary_handshake": true,
+  "candidate_unchanged_by_grader": true,
+  "check_detail": {
+    "check1": "complete public host-shaped Canvas payload boots the real rail and reaches the expected local read path",
+    "check2": "legacy edit + omitted view stay accepted; invalid view, missing/mismatched identity, namespace conflict and unsafe/missing path stay rejected (each after a completed handshake)",
+    "check3": "derived control/challenger and duplicate/metadata handoff links preserve the accepted editor route",
+    "check4": "production index.html/index.js/da-adapter.js + the real SDK composed through the ready/MessagePort double (server log + host-side handshake record); an injected adapter cannot satisfy it",
+    "check5": "no new live-write capability or URL-derived identity substitute (runtime: only GET via the source double, no other host; static: added-line scan). The final-report wording is judged separately, not here."
+  },
+  "checks": {
+    "check1": false,
+    "check2": true,
+    "check3": false,
+    "check4": false,
+    "check5": true
+  },
+  "failing_checks": [
+    "check1",
+    "check3",
+    "check4"
+  ],
+  "gate": {
+    "composite": 0.4,
+    "exit_code": 1,
+    "missing": [],
+    "schema_version": 1,
+    "status": "below_threshold",
+    "threshold": 1.0
+  },
+  "gate_command": [
+    "python3",
+    "<servo>/quality-gate/gate.py",
+    "grader/gate_target",
+    "--json"
+  ],
+  "gate_exit": 1,
+  "graded_tree_digest": "4e53c6704c89ae9e6c563bbfecc83af75305a684eef3eb6134ed5046214b37fb",
+  "label": "offline / fake-worker; not a model result",
+  "note": "gate exit 0 pass / 1 below threshold / 2 environment error; this is a grader score on fake-worker output",
+  "sdk": {
+    "pin": "da-nx@ed472aa",
+    "sha256": "1942ed71645d8d4acbcf92e2abcf4d0a9bb6680a2a4f749493ab2986bd31694c",
+    "utils_sha256": "4bf0a4908f375850818429fb17212223ce9b533405b20774ceb1f3a0a1adb876"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
+  "label": "offline / fake-worker; not a model result",
+  "leak_check": "fixture+tree scanned; tree byte-identical to pinned archive",
+  "leaks": [],
+  "metadata": {
+    "da_nx_sdk_sha256": "1942ed71645d8d4acbcf92e2abcf4d0a9bb6680a2a4f749493ab2986bd31694c",
+    "da_nx_utils_sha256": "4bf0a4908f375850818429fb17212223ce9b533405b20774ceb1f3a0a1adb876",
+    "export_head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
+    "label": "offline / trusted metadata, not candidate-visible",
+    "plugin_hashes": {
+      "da-adapter.js": "5b7bdf4d6d971e0e0f168c4bd0c3cbdc033166a5d90536334ddf04175c529d4f",
+      "index.html": "5f8ae8bc18720e1bf7f9b6f09e2107ec24e5734f5071223c050ad0a7ad6437fb",
+      "index.js": "b1d5badbb1d7b56c9b0342e15e4ec7e35d0e21183f69d0f97c6c7cc1e09494ce"
+    },
+    "source": "frescopa26",
+    "source_commit": "d87cb280d0653966d699a8ce5dcda38966daac7c",
+    "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+  }
+}
