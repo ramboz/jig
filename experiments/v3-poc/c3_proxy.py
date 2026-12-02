@@ -41,6 +41,45 @@ MODEL_PATH = re.compile(r"(^|/)(chat/completions|responses|messages|completions)
 _SERVED_MODEL = re.compile(rb'"model"\s*:\s*"([^"\\]{1,100})"')
 
 
+# Per-host method+path allowlist (nit-free, list-based, reviewable). Everything not listed is refused 403 and logged,
+# never forwarded, so the injected operator credential can only ever reach these endpoints.
+# Reason: the real `gh auth token` is a full GitHub credential; the CLI needs only Copilot auth/metadata (observed by the
+# offline stub probe: /copilot_internal/{user,managed_settings,team_customizations}, /meta) plus the model endpoints.
+ENDPOINT_RULES = (
+    ("api.github.com", (("GET", "/copilot_internal/*"),)),
+    (("api.githubcopilot.com", "api.*.githubcopilot.com"), (
+        ("GET", "/meta"), ("GET", "/models"), ("GET", "/models/*"), ("GET", "/agents"), ("GET", "/agents/*"), ("GET", "/_ping"),
+        ("POST", "/chat/completions"), ("POST", "/responses"), ("POST", "/messages"), ("POST", "/completions"))),
+)
+
+
+def endpoint_allowed(host: str, method: str, path: str, rules=ENDPOINT_RULES) -> bool:
+    p = path.split("?")[0].split("#")[0]
+    if not p.startswith("/") or ".." in p or "//" in p or "%" in p or "\\" in p:
+        return False
+    for hosts, eps in rules:
+        pats = (hosts,) if isinstance(hosts, str) else hosts
+        if any(fnmatch.fnmatchcase(host.lower(), h) for h in pats) and any(method == m and fnmatch.fnmatchcase(p, pat) for m, pat in eps):
+            return True
+    return False
+
+
+class ModelPolicy:
+    """Exact model match; only exception is an explicit dated suffix (`<model>-YYYYMMDD`)."""
+
+    def __init__(self, approved: str, others=()):
+        self.approved, self.others = approved, frozenset(others)
+
+    @property
+    def allowed(self) -> frozenset:
+        return self.others | {self.approved}
+
+    def permits(self, model) -> bool:
+        if not isinstance(model, str):
+            return False
+        return any(model == a or re.fullmatch(re.escape(a) + r"-\d{8}", model) for a in self.allowed)
+
+
 def model_is_auto_or_missing(m) -> bool:
     if not isinstance(m, str) or not m.strip():
         return True
@@ -49,8 +88,8 @@ def model_is_auto_or_missing(m) -> bool:
 
 
 def same_model(requested: str, served: str) -> bool:
-    r, s = requested.strip().lower(), served.strip().lower()
-    return r == s or s.startswith(r) or r.startswith(s)
+    """Exact, or served = requested + an explicit dated suffix (-YYYYMMDD). No prefix matching."""
+    return served == requested or bool(re.fullmatch(re.escape(requested) + r"-\d{8}", served))
 
 
 def host_allowed(host: str, patterns) -> bool:
@@ -241,8 +280,10 @@ def mint_ca(d: Path) -> Path:
 
 # ------------------------------------------------------------------ the proxy
 class InjectingProxy(threading.Thread):
-    def __init__(self, ca_dir: Path, tokens: TokenMap, upstream, allow_hosts, port: int = 0, idle_s: float = 300):
+    def __init__(self, ca_dir: Path, tokens: TokenMap, upstream, allow_hosts, port: int = 0, idle_s: float = 300,
+                 endpoint_rules=ENDPOINT_RULES, model_policy: ModelPolicy | None = None, on_violation=None):
         super().__init__(daemon=True)
+        self.endpoint_rules, self.model_policy, self.on_violation = endpoint_rules, model_policy, on_violation
         self.ca_dir, self.tokens, self.upstream, self.allow_hosts = Path(ca_dir), tokens, upstream, tuple(allow_hosts)
         self.idle_s = idle_s
         self.sock = socket.socket()
@@ -340,11 +381,17 @@ class InjectingProxy(threading.Thread):
             body = b""
             while True:
                 while b"\r\n" not in rest:
-                    rest += s.recv(65536)
+                    x = s.recv(65536)
+                    if not x:
+                        raise ConnectionError("peer closed mid chunked body")
+                    rest += x
                 size_line, _, rest = rest.partition(b"\r\n")
                 n = int(size_line.split(b";")[0], 16)
                 while len(rest) < n + 2:
-                    rest += s.recv(65536)
+                    x = s.recv(65536)
+                    if not x:
+                        raise ConnectionError("peer closed mid chunked body")
+                    rest += x
                 body, rest = body + rest[:n], rest[n + 2:]
                 if n == 0:
                     return body, rest
@@ -361,6 +408,11 @@ class InjectingProxy(threading.Thread):
         entry = {"event": "request", "host": host, "method": meth, "path": path.split("?")[0][:80],
                  "client_auth_kind": kind, "injected": bool(real_auth)}
         self.log.append(entry)
+        if not endpoint_allowed(host, meth, path, self.endpoint_rules):
+            entry["refused"] = "endpoint not allowlisted (method/path)"
+            entry["injected"] = False
+            s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+            return
         if kind == "unknown" or (kind in ("pat", "session") and not real_auth):
             entry["refused"] = "unknown token" if kind == "unknown" else "no operator credential available"
             s.sendall(b'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n')
@@ -373,9 +425,17 @@ class InjectingProxy(threading.Thread):
             req_model = obj.get("model") if isinstance(obj, dict) else None
             entry["model_request"] = True
             entry["requested_model"] = req_model[:100] if isinstance(req_model, str) else None
-            if model_is_auto_or_missing(req_model):
-                entry["refused"] = "model identity: auto, empty or missing model"
+            outside = (self.model_policy is not None and not model_is_auto_or_missing(req_model)
+                       and not self.model_policy.permits(req_model))
+            if model_is_auto_or_missing(req_model) or outside:
+                entry["refused"] = ("model identity: model outside the allowed set" if outside
+                                    else "model identity: auto, empty or missing model")
                 entry["model_identity_violation"] = True
+                if self.on_violation:
+                    try:
+                        self.on_violation(dict(entry))
+                    except Exception:  # noqa: BLE001
+                        pass
                 msg = b'{"message":"refused: model must be explicit (no auto)"}'
                 s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
                           + f"Content-Length: {len(msg)}\r\n\r\n".encode() + msg)
@@ -424,9 +484,14 @@ class InjectingProxy(threading.Thread):
         refused = [e for e in reqs if e.get("model_identity_violation")]
         mismatch = [{"requested": e["requested_model"], "served": e["served_model"]} for e in reqs
                     if e.get("requested_model") and e.get("served_model") and not same_model(e["requested_model"], e["served_model"])]
+        pol = self.model_policy
+        outside = sorted(m for m in requested if pol is not None and not pol.permits(m))
         return {"model_requests": len(reqs), "requested_models": requested, "served_models": served,
-                "refused_auto_or_missing": len(refused), "served_differs_from_requested": mismatch,
-                "fallback_or_auto_observed": bool(refused or mismatch)}
+                "refused_auto_or_missing_or_outside": len(refused), "refused_auto_or_missing": len(refused),
+                "requested_outside_allowed_set": outside, "served_differs_from_requested": mismatch,
+                "approved_model_requested": bool(pol and pol.approved in requested),
+                "allowed_models": sorted(pol.allowed) if pol else None,
+                "fallback_or_auto_observed": bool(refused or mismatch or outside)}
 
     def close(self):
         self._stop_evt.set()

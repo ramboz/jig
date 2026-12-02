@@ -18,7 +18,7 @@
         "egress_forwarded_requests": 0,
         "exit": 1,
         "model_call_made": false,
-        "output_head": "{\"type\":\"result\",\"timestamp\":\"2026-12-02T19:08:15.518Z\",\"sessionId\":\"a6a69628-6cc8-4e1b-b708-5bc979f6728e\",\"exitCode\":1,\"usage\":{\"premiumRequests\":0,\"totalApiDu",
+        "output_head": "{\"type\":\"result\",\"timestamp\":\"2026-12-02T20:40:38.629Z\",\"sessionId\":\"6be77c06-a132-4913-abf4-167d1caee584\",\"exitCode\":1,\"usage\":{\"premiumRequests\":0,\"totalApiDu",
         "profile": "deny-default",
         "refused_attempts": [
           "file-read-data /Library/Preferences/.GlobalPreferences.plist",
@@ -67,7 +67,7 @@
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     }
   },
-  "started": "2026-12-02T19:08:10Z",
+  "started": "2026-12-02T20:40:35Z",
   "status": "ready",
   "transport": {
     "cli_exit": 1,
@@ -79,6 +79,14 @@
       "api.github.com",
       "api.individual.githubcopilot.com"
     ],
+    "dummy_confinement": {
+      "dummy_in_cli_written_files": [],
+      "dummy_visible_in_sandboxed_shell_env": true,
+      "fake_real_secret_in_cli_written_files": [],
+      "fake_real_secret_in_sandboxed_shell_env": false,
+      "note": "the dummy is by design visible to the candidate (its own env/CLI dirs); it is worthless off-proxy, so confinement rests on the proxy's host+method+path allowlist, not on hiding the dummy",
+      "sandboxed_shell_exec_exit": 0
+    },
     "fake_secrets_in_candidate_output": false,
     "forwarded_to_real_upstream": 0,
     "handshake_errors": [
@@ -86,13 +94,14 @@
       "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
     ],
     "model_call_made": false,
-    "output_head": "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"0cfea1fe-febd-4367-8e7e-4e63fb0d266c\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-02T19:08:31.875Z\",\"selectedModel\":\"none\",\"contextTier\":null,\"session",
+    "output_head": "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"90e7f2ff-a40a-4fea-8e22-8625a0ce7b18\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-02T20:40:49.703Z\",\"selectedModel\":\"none\",\"contextTier\":null,\"session",
     "proxy_events": [
       "connect",
       "request",
       "tls-established",
       "tls-handshake-failed"
     ],
+    "refused_endpoints": [],
     "refused_requests": [],
     "request_paths": [
       "api.github.com/copilot_internal/user",
@@ -115,6 +124,65 @@
     "ca_trust_env": [
       "NODE_EXTRA_CA_CERTS",
       "SSL_CERT_FILE"
+    ],
+    "endpoint_allowlist": [
+      [
+        "api.github.com",
+        [
+          [
+            "GET",
+            "/copilot_internal/*"
+          ]
+        ]
+      ],
+      [
+        [
+          "api.githubcopilot.com",
+          "api.*.githubcopilot.com"
+        ],
+        [
+          [
+            "GET",
+            "/meta"
+          ],
+          [
+            "GET",
+            "/models"
+          ],
+          [
+            "GET",
+            "/models/*"
+          ],
+          [
+            "GET",
+            "/agents"
+          ],
+          [
+            "GET",
+            "/agents/*"
+          ],
+          [
+            "GET",
+            "/_ping"
+          ],
+          [
+            "POST",
+            "/chat/completions"
+          ],
+          [
+            "POST",
+            "/responses"
+          ],
+          [
+            "POST",
+            "/messages"
+          ],
+          [
+            "POST",
+            "/completions"
+          ]
+        ]
+      ]
     ],
     "host_allowlist": [
       "api.github.com",

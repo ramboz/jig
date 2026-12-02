@@ -99,11 +99,11 @@ def get(path: str, token: str | None, host="api.github.com") -> str:
 
 
 class ProxyHarness:
-    def __init__(self, upstream, source=None, allow=px.HOST_PATTERNS, tokens=None):
+    def __init__(self, upstream, source=None, allow=px.HOST_PATTERNS, tokens=None, **kw):
         self.t = tempfile.TemporaryDirectory()
         self.ca = px.mint_ca(Path(self.t.name) / "ca")
         self.tokens = tokens or px.TokenMap(source or px.FakeCredential(REAL), DUMMY)
-        self.proxy = px.InjectingProxy(Path(self.t.name) / "ca", self.tokens, upstream, allow)
+        self.proxy = px.InjectingProxy(Path(self.t.name) / "ca", self.tokens, upstream, allow, **kw)
 
     def __enter__(self):
         self.proxy.start()
@@ -253,9 +253,9 @@ class Proxy(unittest.TestCase):
     def test_response_scrub_guard_is_what_hides_the_credential(self):
         up = lambda *a: (200, {}, json.dumps({"echo": REAL}).encode())  # noqa: E731
         with ProxyHarness(up) as h:
-            good = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", DUMMY))
+            good = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", DUMMY))
         with ProxyHarness(up) as h, mock.patch.object(px.TokenMap, "scrub", lambda self, data: data):  # guard removed
-            bad = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", DUMMY))
+            bad = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", DUMMY))
         self.assertNotIn(REAL.encode(), good)
         self.assertIn(REAL.encode(), bad)
 
@@ -274,7 +274,7 @@ class Proxy(unittest.TestCase):
             c.sendall(b"GET http://api.github.com/ HTTP/1.1\r\nHost: api.github.com\r\n\r\n")  # plain-HTTP proxying is not offered
             r5 = c.recv(4096)
             c.close()
-            ok = via_proxy(h.proxy, h.ca, "api.business.githubcopilot.com", get("/x", DUMMY, "api.business.githubcopilot.com"))
+            ok = via_proxy(h.proxy, h.ca, "api.business.githubcopilot.com", get("/meta", DUMMY, "api.business.githubcopilot.com"))
         for r in (r1, r2, r3, r4, r5):
             self.assertIn(b"403", r)
         self.assertIn(b"200", ok)  # the plan-specific Copilot API host family is allowed
@@ -289,8 +289,8 @@ class Proxy(unittest.TestCase):
         calls = []
         up = lambda *a: calls.append(a) or (200, {}, b"{}")  # noqa: E731
         with ProxyHarness(up) as h:
-            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", "gho_" + "z" * 36))
-            r2 = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", REAL))  # the real value is not a valid client token either
+            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", "gho_" + "z" * 36))
+            r2 = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", REAL))  # the real value is not a valid client token either
         self.assertIn(b"401", r)
         self.assertIn(b"401", r2)
         self.assertEqual(calls, [])
@@ -299,7 +299,7 @@ class Proxy(unittest.TestCase):
         calls = []
         up = lambda *a: calls.append(a) or (200, {}, b"{}")  # noqa: E731
         with ProxyHarness(up, source=px.NoCredential()) as h:
-            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", DUMMY))
+            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", DUMMY))
         self.assertIn(b"401", r)
         self.assertEqual(calls, [])
 
@@ -317,13 +317,13 @@ class Proxy(unittest.TestCase):
             r1 = via_proxy(h.proxy, h.ca, "api.github.com", get(px.TOKEN_PATH, DUMMY))
             dummy_session = json.loads(r1.partition(b"\r\n\r\n")[2])["token"]
             r2 = via_proxy(h.proxy, h.ca, "api.individual.githubcopilot.com",
-                           get("/chat", dummy_session, "api.individual.githubcopilot.com"))
+                           get("/models", dummy_session, "api.individual.githubcopilot.com"))
         self.assertNotEqual(dummy_session, REAL_SESSION)
         self.assertNotIn("realtid123", dummy_session)
         self.assertNotIn("cd" * 32, dummy_session)
         self.assertIn("exp=4102444800", dummy_session)  # non-secret metadata kept so CLI expiry handling still works
         self.assertEqual(seen[0], (px.TOKEN_PATH, f"Bearer {REAL}"))  # PAT swapped on the way out
-        self.assertEqual(seen[1], ("/chat", f"Bearer {REAL_SESSION}"))  # dummy session mapped back on the way out
+        self.assertEqual(seen[1], ("/models", f"Bearer {REAL_SESSION}"))  # dummy session mapped back on the way out
         for raw in (r1, r2):
             self.assertNotIn(REAL.encode(), raw)  # nothing real ever came back
             self.assertNotIn(REAL_SESSION.encode(), raw)
@@ -342,7 +342,7 @@ class Proxy(unittest.TestCase):
         calls = []
         up = lambda *a: calls.append(a) or (200, {}, b"{}")  # noqa: E731
         with ProxyHarness(up) as h:
-            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/x", "tid=forged;exp=1:" + "ab" * 32))
+            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/x", "tid=forged;exp=1:" + "ab" * 32))
         self.assertIn(b"401", r)
         self.assertEqual(calls, [])
 
@@ -555,6 +555,7 @@ class Modes(unittest.TestCase):
         pf = Path(self.t.name) / "prompt.txt"
         pf.write_text("TASK PROMPT")
         self.pf = str(pf)
+        self.frozen = str(d.FROZEN_PROMPT)
         self.addCleanup(self.t.cleanup)
 
     def boom(self):
@@ -579,7 +580,7 @@ class Modes(unittest.TestCase):
             with mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["transport"]}), \
                     mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")), \
                     mock.patch.object(d, "run_trial", side_effect=AssertionError("launched")):
-                rc = d.main([kind, "--prompt-file", self.pf, "--i-have-owner-approval", d.APPROVAL_REF, "--out", self.out])
+                rc = d.main([kind, "--prompt-file", self.frozen, "--i-have-owner-approval", d.APPROVAL_REF, "--out", self.out])
             self.assertEqual(rc, 3)
 
     def test_missing_operator_credential_blocks_before_launch(self):
@@ -613,11 +614,11 @@ class Modes(unittest.TestCase):
         self.assertNotIn(REAL, json.dumps(rec))
 
     def test_trial_uses_exactly_the_owner_approved_settings_and_grades(self):
-        rc, k = self.run_ready("--trial", "--prompt-file", self.pf)
+        rc, k = self.run_ready("--trial", "--prompt-file", self.frozen)
         self.assertEqual(rc, 0)
         self.assertEqual((k["mode"], k["model"], k["reasoning_effort"], k["timeout_s"], k["max_ai_credits"], k["max_continues"], k["grade"]),
                          ("trial", "claude-sonnet-5.5", "high", 3600, "1500", "10", True))
-        self.assertEqual(k["prompt"], "TASK PROMPT")
+        self.assertEqual(k["prompt"], d.FROZEN_PROMPT.read_text())
         self.assertEqual(k["pin"], d.PIN_CLI)
         self.assertEqual(k["allow_hosts"] if "allow_hosts" in k else px.HOST_PATTERNS, px.HOST_PATTERNS)
         self.assertEqual(json.loads(Path(self.out).read_text())["settings"]["approval"], d.APPROVAL_REF)
@@ -637,7 +638,7 @@ class ModelIdentity(unittest.TestCase):
 
         def up(host, method, path, headers, b):
             calls.append(path)
-            return 200, {"content-type": "application/json"}, json.dumps({"model": "claude-sonnet-5.5-2026", "ok": 1}).encode()
+            return 200, {"content-type": "application/json"}, json.dumps({"model": "claude-sonnet-5.5-20261101", "ok": 1}).encode()
         with ProxyHarness(upstream or up) as h:
             r = via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, body))
             return r, calls, h.proxy.model_identity(), list(h.proxy.log)
@@ -647,7 +648,7 @@ class ModelIdentity(unittest.TestCase):
         self.assertIn(b"200", r.split(b"\r\n")[0])
         self.assertEqual(calls, ["/chat/completions"])
         self.assertEqual(mi["requested_models"], ["claude-sonnet-5.5"])
-        self.assertEqual(mi["served_models"], ["claude-sonnet-5.5-2026"])
+        self.assertEqual(mi["served_models"], ["claude-sonnet-5.5-20261101"])
         self.assertFalse(mi["fallback_or_auto_observed"])
         self.assertNotIn("SECRET-PROMPT-TEXT", json.dumps(log))
 
@@ -784,6 +785,220 @@ class FrozenPrompt(unittest.TestCase):
         self.assertTrue(str(seen["patch_out"]).endswith(".patch"))
 
 
+# ================================================================== arch round 4: endpoint scope, model policy, grader freeze, nits
+class EndpointScope(unittest.TestCase):
+    def test_off_allowlist_method_or_path_is_refused_403_logged_never_forwarded(self):
+        cases = [("api.github.com", "GET", "/user"), ("api.github.com", "GET", "/repos/o/r/contents/x"),
+                 ("api.github.com", "POST", "/copilot_internal/user"), ("api.github.com", "DELETE", "/copilot_internal/user"),
+                 ("api.github.com", "GET", "/copilot_internal/../user"), ("api.github.com", "GET", "/copilot_internal//x"),
+                 ("api.individual.githubcopilot.com", "GET", "/secret"), ("api.individual.githubcopilot.com", "POST", "/models"),
+                 ("api.individual.githubcopilot.com", "GET", "/chat/completions")]
+        calls = []
+        up = lambda *a: calls.append(a) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up) as h:
+            for host, meth, path in cases:
+                body = "{}" if meth in ("POST", "DELETE") else ""
+                req = (f"{meth} {path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {DUMMY}\r\n"
+                       f"Content-Length: {len(body)}\r\n\r\n{body}")
+                r = via_proxy(h.proxy, h.ca, host, req)
+                self.assertIn(b"403", r.split(b"\r\n")[0], (host, meth, path))
+            refused = [e for e in h.proxy.log if e.get("refused", "").startswith("endpoint")]
+        self.assertEqual(calls, [])
+        self.assertEqual(len(refused), len(cases))
+
+    def test_the_documented_endpoints_are_allowed(self):
+        ok = [("api.github.com", "GET", "/copilot_internal/user"), ("api.github.com", "GET", "/copilot_internal/v2/token"),
+              ("api.individual.githubcopilot.com", "GET", "/meta"), ("api.githubcopilot.com", "GET", "/models"),
+              ("api.business.githubcopilot.com", "POST", "/chat/completions"), ("api.individual.githubcopilot.com", "POST", "/responses"),
+              ("api.individual.githubcopilot.com", "GET", "/agents/x"), ("api.individual.githubcopilot.com", "GET", "/_ping")]
+        for h, m, p in ok:
+            self.assertTrue(px.endpoint_allowed(h, m, p), (h, m, p))
+
+    def test_the_guard_is_what_refuses(self):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append((p, hd.get("authorization"))) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up) as h, mock.patch.object(px, "endpoint_allowed", lambda *a, **k: True):
+            via_proxy(h.proxy, h.ca, "api.github.com", get("/user", DUMMY))
+        self.assertEqual(calls, [("/user", f"Bearer {REAL}")])  # guard removed -> the operator credential reaches /user
+
+
+class ModelPolicyTests(unittest.TestCase):
+    H = "api.individual.githubcopilot.com"
+
+    def test_exact_match_dated_suffix_and_declared_only(self):
+        pol = px.ModelPolicy("claude-sonnet-5.5", ["helper-x"])
+        for m in ("claude-sonnet-5.5", "claude-sonnet-5.5-20261101", "helper-x"):
+            self.assertTrue(pol.permits(m), m)
+        for m in ("claude-sonnet-5", "claude-sonnet-5.5.1", "claude-sonnet-5.5-2026", "claude-sonnet-5.5-fast", "auto", "", None):
+            self.assertFalse(pol.permits(m), m)
+        self.assertFalse(px.same_model("claude-sonnet-5", "claude-sonnet-5.5"))  # no bidirectional prefix match
+        self.assertFalse(px.same_model("claude-sonnet-5.5", "claude-sonnet-5"))
+        self.assertTrue(px.same_model("claude-sonnet-5.5", "claude-sonnet-5.5-20261101"))
+
+    def test_outside_model_is_refused_logged_and_fires_the_violation_hook(self):
+        calls, hooks = [], []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b'{"model":"claude-sonnet-5.5"}')  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5"), on_violation=hooks.append) as h:
+            ok = via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, '{"model":"claude-sonnet-5.5"}'))
+            bad = via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, '{"model":"claude-sonnet-5"}'))
+            mi = h.proxy.model_identity()
+        self.assertIn(b"200", ok.split(b"\r\n")[0])
+        self.assertIn(b"403", bad.split(b"\r\n")[0])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(hooks), 1)
+        self.assertIn("outside the allowed set", hooks[0]["refused"])
+        self.assertTrue(mi["fallback_or_auto_observed"])
+        self.assertTrue(mi["approved_model_requested"])
+        self.assertEqual(mi["requested_outside_allowed_set"], ["claude-sonnet-5"])
+
+    def test_the_policy_guard_is_what_refuses(self):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h, \
+                mock.patch.object(px.ModelPolicy, "permits", lambda self, m: True):
+            via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, '{"model":"claude-sonnet-5"}'))
+        self.assertEqual(len(calls), 1)
+
+    def test_auto_also_fires_the_hook(self):
+        hooks = []
+        with ProxyHarness(lambda *a: (200, {}, b"{}"), on_violation=hooks.append) as h:
+            via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, '{"model":"auto"}'))
+        self.assertEqual(len(hooks), 1)
+
+    def test_declared_subagent_models_come_from_the_snapshot(self):
+        with tempfile.TemporaryDirectory() as t:
+            ag = Path(t) / ".github" / "agents"
+            ag.mkdir(parents=True)
+            (ag / "a.agent.md").write_text("---\nname: a\nmodel: helper-x\n---\nbody model: nope\n")
+            (ag / "b.agent.md").write_text("---\nname: b\n---\n")
+            self.assertEqual(d.declared_subagent_models(Path(t)), ["helper-x"])
+
+    def test_receipt_records_the_allowed_set_and_enforces_the_approved_model_in_smoke_and_trial(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI), mode="smoke", model="claude-sonnet-5.5")
+        self.assertEqual(rec["operator_prep"]["model_policy"]["allowed_set"], ["claude-sonnet-5.5"])
+        self.assertTrue(rec["model_identity"]["approved_model_not_among_requests"])
+        self.assertEqual(rec["run_validity"], "invalid: model identity")
+
+    def test_violation_kills_the_candidate_process_group_and_records_an_intervention(self):
+        real = d.InjectingProxy
+
+        class Violating(real):
+            def start(self):
+                super().start()
+                threading.Timer(3, lambda: self.on_violation({"refused": "model identity: model outside the allowed set",
+                                                              "requested_model": "other"})).start()
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "InjectingProxy", Violating):
+            fake = script(Path(t), "#!/bin/sh\nwhile :; do :; done\n")
+            rec = trial(Path(t), fake, timeout_s=60)
+        c = rec["candidate"]
+        self.assertEqual((c["signal"], c["timed_out"], c["process_group_exited"]), (9, False, True))
+        self.assertEqual(c["interventions"][0]["kind"], "killed process group on model-identity violation")
+        self.assertLess(c["wall_seconds"], 30)
+
+
+class GraderFreeze(unittest.TestCase):
+    def test_launch_time_freeze_is_recorded(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI))
+        f = rec["operator_prep"]["grader_freeze"]
+        self.assertEqual(set(f), {"grader_dir", "gate_target", "servo_gate_py", "start_plugin"})
+        self.assertTrue(all(f.values()), f)
+
+    def test_drift_before_grading_refuses_with_env_error_and_never_grades(self):
+        n = {"i": 0}
+        real = d.grader_freeze
+
+        def drifting():
+            n["i"] += 1
+            r = real()
+            return r if n["i"] == 1 else {**r, "grader_dir": "drifted"}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "grader_freeze", drifting), \
+                mock.patch.object(d.grading, "grade", side_effect=AssertionError("graded despite drift")):
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI), grade=True)
+        g = rec["grader"]
+        self.assertEqual((g["status"], g["exit"]), ("env_error", 2))
+        self.assertIn("ENVIRONMENT ERROR", g["label"])
+
+    def test_without_drift_it_grades(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d.grading, "grade", return_value={"status": "ok", "exit": 0}) as g:
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI), grade=True)
+        g.assert_called_once()
+        self.assertEqual(rec["grader"]["status"], "ok")
+
+
+class Nits(unittest.TestCase):
+    def test_prompt_pin_matches_the_file_and_other_prompts_are_refused(self):
+        self.assertEqual(d.FROZEN_PROMPT_SHA256, common.sha256_file(d.FROZEN_PROMPT))
+        with tempfile.TemporaryDirectory() as t:
+            other = Path(t) / "p.txt"
+            other.write_text("something else")
+            boom = (mock.patch.object(d, "preflight_only", side_effect=AssertionError("preflight ran")),
+                    mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")))
+            with boom[0], boom[1], mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
+                rc = d.main(["--trial", "--prompt-file", str(other), "--i-have-owner-approval", d.APPROVAL_REF])
+        self.assertEqual(rc, 2)
+
+    def test_retained_git_hooks_and_config_become_inert_txt(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "r" / ".git" / "hooks").mkdir(parents=True)
+            (t / "r" / ".git" / "hooks" / "pre-commit").write_text("#!/bin/sh\necho pwn\n")
+            (t / "r" / ".git" / "config").write_text("[core]\n\thooksPath = /evil\n")
+            (t / "o").mkdir()
+            info = d.retain_artifacts(t / "k", None, repo=t / "r", export_tree=t / "r", out_dir=t / "o", stderr="", proxy_log=[],
+                                      head="h", secrets_=[])
+            self.assertFalse((t / "k" / "repo" / ".git" / "hooks").exists())
+            self.assertFalse((t / "k" / "repo" / ".git" / "config").exists())
+            self.assertIn("echo pwn", (t / "k" / "git-evidence" / "hooks__pre-commit.txt").read_text())
+            self.assertIn("hooksPath", (t / "k" / "git-evidence" / "config.txt").read_text())
+            self.assertEqual(info["git_stripped_to_inert_txt"], ["hooks/pre-commit", "config"])
+
+    def test_chunked_reader_ends_when_the_peer_closes_mid_body(self):
+        class Sock:
+            def __init__(self, parts):
+                self.parts = list(parts)
+
+            def recv(self, n):
+                return self.parts.pop(0) if self.parts else b""
+        with self.assertRaises(ConnectionError):
+            px.InjectingProxy._read_body(Sock([b"5\r\nab"]), {"transfer-encoding": "chunked"}, b"")
+        with self.assertRaises(ConnectionError):
+            px.InjectingProxy._read_body(Sock([]), {"transfer-encoding": "chunked"}, b"")
+        body, _ = px.InjectingProxy._read_body(Sock([b"3\r\nabc\r\n0\r\n\r\n"]), {"transfer-encoding": "chunked"}, b"")
+        self.assertEqual(body, b"abc")
+
+    def test_sweep_kills_a_setsid_straggler_that_references_the_run_base(self):
+        import subprocess
+        base = Path(tempfile.mkdtemp(prefix="v3p-c3-sweeptest-", dir="/tmp"))
+        p = subprocess.Popen(["/bin/sh", "-c", "sleep 60; true", str(base)], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            import time
+            time.sleep(0.5)
+            self.assertIsNone(p.poll())  # a group kill of some other pgid would not reach it: it is alive
+            self.assertGreaterEqual(d.sweep_run_processes(base), 1)
+            self.assertEqual(p.wait(timeout=10), -9)
+        finally:
+            if p.poll() is None:
+                p.kill()
+            base.rmdir()
+
+    def test_post_kill_drain_is_bounded_when_pipes_stay_open(self):
+        class P:
+            stdout = stderr = mock.Mock()
+
+            def communicate(self, timeout=None):
+                import subprocess
+                raise subprocess.TimeoutExpired("x", timeout)
+        with mock.patch.object(d, "sweep_run_processes", return_value=0) as sw, mock.patch.object(d.subprocess.TimeoutExpired, "__init__",
+                                                                                                    lambda self, *a, **k: None):
+            out, err = d._drain(P(), Path("/tmp/none"))
+        self.assertEqual(out, "")
+        self.assertIn("did not close", err)
+        self.assertEqual(sw.call_count, 2)
+
+
 # ================================================================== the real pinned CLI, offline (stub upstream only)
 def _real_cli():
     p = common.copilot_cli_path()
@@ -815,6 +1030,13 @@ class RealCliTransport(unittest.TestCase):
         self.assertIn("fake-credential", t["upstream_saw"])  # dummy -> (fake) real swap happened operator side
         self.assertFalse(t["fake_secrets_in_candidate_output"])
         self.assertEqual(t["refused_requests"], [])
+        self.assertEqual(t["refused_endpoints"], [])  # everything the real CLI asked the stub is inside the endpoint allowlist
+        c = t["dummy_confinement"]
+        self.assertFalse(c["fake_real_secret_in_sandboxed_shell_env"])
+        self.assertFalse(c["fake_real_secret_in_cli_written_files"])
+        self.assertIsInstance(c["dummy_in_cli_written_files"], list)  # recorded honestly (may be non-empty)
+        self.assertEqual(c["sandboxed_shell_exec_exit"], 0)
+        self.assertTrue(c["dummy_visible_in_sandboxed_shell_env"])  # by design; confinement is the endpoint allowlist
         self.assertNotIn(str(Path.home()), json.dumps(rec["transport"]))
 
     def test_each_tls_permit_is_load_bearing_drop_one(self):

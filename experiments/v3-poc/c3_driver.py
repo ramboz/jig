@@ -49,8 +49,10 @@ import grading  # noqa: E402
 import isolation  # noqa: E402
 import preflight  # noqa: E402
 from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy, NoCredential,  # noqa: E402,F401
-                      RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact, redact_text)
+                      ENDPOINT_RULES, ModelPolicy, RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact, redact_text)
 
+FROZEN_PROMPT = HERE / "c3_prompts" / "h02-current-jig.md"
+FROZEN_PROMPT_SHA256 = "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb"  # --trial refuses any other prompt file (re-pin deliberately if the file changes)
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
 PLUGIN_SRC = Path.home() / ".copilot" / "installed-plugins" / "jig" / "jig"
 APPROVAL_REF = "tasks.md#o1o2-record-for-125-01b"
@@ -281,6 +283,49 @@ exit 0
 """
 
 
+# ------------------------------------------------------------------ model set, grader freeze, straggler sweep
+def declared_subagent_models(snapshot: Path) -> list[str]:
+    """Models the pinned jig plugin snapshot's agents/subagents declare (frontmatter `model:`). The pinned 2.16.2 agents
+    declare none, so the allowed set is then exactly {approved model}."""
+    found: set[str] = set()
+    for f in sorted(Path(snapshot).rglob("*.agent.md")) + sorted(Path(snapshot).rglob("agents/*.md")):
+        text = f.read_text(errors="replace")
+        m = re.match(r"---\n(.*?)\n---", text, re.S)
+        if not m:
+            continue
+        for ln in m.group(1).splitlines():
+            mm = re.match(r"model:\s*[\"']?([A-Za-z0-9._-]+)[\"']?\s*$", ln)
+            if mm:
+                found.add(mm.group(1))
+    return sorted(found)
+
+
+def grader_freeze() -> dict:
+    """Digest of everything grade() relies on: grader/ (incl. gate_target), servo gate.py, START_PLUGIN."""
+    gate = Path(common.servo_gate_path())
+    sp = grading.START_PLUGIN
+    return {"grader_dir": common.digest_of_digest(common.tree_digest(common.GRADER_DIR, skip_dirs=("__pycache__",))),
+            "gate_target": common.digest_of_digest(common.tree_digest(grading.GATE_TARGET, skip_dirs=("__pycache__",)))
+            if grading.GATE_TARGET.exists() else None,
+            "servo_gate_py": common.sha256_file(gate) if gate.exists() else None,
+            "start_plugin": common.digest_of_digest(common.tree_digest(sp)) if sp.exists() else None}
+
+
+def sweep_run_processes(base: Path) -> int:
+    """Kill any process (e.g. a setsid descendant that survived the group kill) whose argv references the run base."""
+    r = subprocess.run(["/bin/ps", "-axo", "pid=,command="], capture_output=True, text=True)
+    n = 0
+    for ln in r.stdout.splitlines():
+        pid_s, _, cmd = ln.strip().partition(" ")
+        if str(base) in cmd and pid_s.isdigit() and int(pid_s) != os.getpid():
+            try:
+                os.kill(int(pid_s), signal.SIGKILL)
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
 # ------------------------------------------------------------------ artifact retention
 def _model_metrics_keys(raw) -> list[str]:
     keys: set[str] = set()
@@ -336,6 +381,22 @@ def retain_artifacts(dest: Path, patch_out: Path | None, *, repo: Path, export_t
                      proxy_log: list, head: str, secrets_: list[str]) -> dict:
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copytree(repo, dest / "repo", symlinks=True, dirs_exist_ok=True)
+    # candidate-controlled git hooks/config must not stay executable/active in the retained copy: keep as inert .txt evidence
+    ev = dest / "git-evidence"
+    stripped: list[str] = []
+    g = dest / "repo" / ".git"
+    if (g / "hooks").is_dir():
+        for hf in sorted((g / "hooks").iterdir()):
+            if hf.is_file() and not hf.is_symlink():
+                ev.mkdir(exist_ok=True)
+                (ev / f"hooks__{hf.name}.txt").write_text(redact_text(hf.read_text(errors="replace"), secrets_))
+                stripped.append(f"hooks/{hf.name}")
+        shutil.rmtree(g / "hooks")
+    if (g / "config").is_file():
+        ev.mkdir(exist_ok=True)
+        (ev / "config.txt").write_text(redact_text((g / "config").read_text(errors="replace"), secrets_))
+        (g / "config").unlink()
+        stripped.append("config")
     files = {
         "stream.jsonl": (out_dir / "stream.jsonl").read_text() if (out_dir / "stream.jsonl").exists() else "",
         "usage.json": (out_dir / "usage.json").read_text() if (out_dir / "usage.json").exists() else "",
@@ -350,13 +411,29 @@ def retain_artifacts(dest: Path, patch_out: Path | None, *, repo: Path, export_t
         sums[name] = common.sha256_bytes(data.encode())
     info = {"dir": str(dest), "sha256": sums,
             "repo_tree_digest_incl_git": common.digest_of_digest(common.tree_digest(dest / "repo", skip_dirs=())),
-            "note": "repo/ is a verbatim copy (redaction applies to the text files only); gitignored cache"}
+            "git_stripped_to_inert_txt": stripped,
+            "note": "repo/ is a copy with .git/hooks and .git/config stripped to git-evidence/*.txt (redaction applies to text files only); gitignored cache"}
     if patch_out is not None:
         patch = text_patch(export_tree, repo, secrets_)
         patch_out.parent.mkdir(parents=True, exist_ok=True)
         patch_out.write_text(patch)
         info["patch"] = {"path": str(patch_out), "sha256": common.sha256_bytes(patch.encode()), "bytes": len(patch)}
     return info
+
+
+def _drain(proc, base: Path):
+    """Bounded post-kill communicate(): a surviving descendant holding the pipes must not hang the driver."""
+    for _ in range(2):
+        try:
+            return proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            sweep_run_processes(base)
+    try:
+        proc.stdout.close()
+        proc.stderr.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return "", "[driver: output pipes did not close after kill; output dropped]"
 
 
 # ------------------------------------------------------------------ the run
@@ -379,6 +456,11 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
     try:
         prep["cli"] = check_identity(cli, pin)
         prep["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
+        declared = declared_subagent_models(Path(prep["plugin_snapshot"]["path"]))
+        policy = ModelPolicy(model, declared)
+        prep["model_policy"] = {"approved": model, "declared_by_pinned_plugin_snapshot": declared,
+                                "allowed_set": sorted(policy.allowed), "match": "exact (or <model>-YYYYMMDD dated suffix)"}
+        prep["grader_freeze"] = grader_freeze()
         exp = export_h02.export(base / "export")
         ws = base / "ws"
         ws.mkdir()
@@ -398,7 +480,16 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         dummy = new_dummy_pat()
         tokens = TokenMap(source, dummy)
         _tokens_out.append(tokens)
-        proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port)
+        guard: dict = {"pgid": None, "events": []}
+
+        def on_violation(entry: dict) -> None:
+            guard["events"].append({"at": _iso(), "reason": entry.get("refused"), "requested_model": entry.get("requested_model")})
+            if guard["pgid"]:
+                try:
+                    os.killpg(guard["pgid"], signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port, model_policy=policy, on_violation=on_violation)
         proxy.start()
         launch = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
                               ca_pem=ca_dir_public / "ca.pem", proxy_port=proxy.port, prompt=prompt, model=model,
@@ -422,6 +513,9 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
             proc = subprocess.Popen([isolation.SANDBOX_EXEC, "-f", str(base / "worker.sb"), *launch["argv"]], env=launch["env"],
                                     cwd=str(ws / "repo"), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True, start_new_session=True)
+            guard["pgid"] = proc.pid
+            if guard["events"]:  # violation raced the spawn
+                os.killpg(proc.pid, signal.SIGKILL)
             cand["start_attempts"].append({"attempt": 1, "spawned": True, "error": None})
         except OSError as e:
             cand["start_attempts"].append({"attempt": 1, "spawned": False, "error": str(e)})
@@ -437,12 +531,14 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                 os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-            out, err = proc.communicate()
+            out, err = _drain(proc, base)
         rc = proc.returncode
+        stragglers = sweep_run_processes(base)  # setsid descendants survive a process-group kill
         gone = group_gone(proc.pid)
         cand.update(exit=rc if rc is not None and rc >= 0 else None, signal=(-rc if rc is not None and rc < 0 else None),
                     raw_returncode=rc, timed_out=timed_out, wall_seconds=round(time.time() - started, 1),
-                    process_group_exited=gone, no_automatic_retry=True)
+                    process_group_exited=gone, no_automatic_retry=True, stragglers_killed_by_argv_sweep=stragglers,
+                    interventions=[{"kind": "killed process group on model-identity violation", **e} for e in guard["events"]])
         lines = [ln for ln in (out or "").splitlines() if ln.strip()]
         (base / "out" / "stream.jsonl").write_text("\n".join(lines))
         cand["jsonl_stream"] = {"lines": len(lines), "sha256": common.sha256_bytes("\n".join(lines).encode()),
@@ -459,9 +555,14 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         mi = proxy.model_identity()
         metrics = _model_metrics_keys((cand["usage"] or {}).get("raw"))
         mi["usage_model_metrics_keys"] = metrics
-        if metrics and not set(metrics) <= (set(mi["requested_models"]) or {model}):
+        mi["subagent_models_declared_by_snapshot"] = declared
+        bad_metrics = sorted(m for m in metrics if not policy.permits(m))
+        if bad_metrics:
             mi["fallback_or_auto_observed"] = True
-            mi["usage_models_differ_from_requested"] = True
+            mi["usage_models_outside_allowed_set"] = bad_metrics
+        if mode in ("smoke", "trial") and not mi["approved_model_requested"]:
+            mi["fallback_or_auto_observed"] = True
+            mi["approved_model_not_among_requests"] = True
         receipt["model_identity"] = mi
         if mi["fallback_or_auto_observed"]:
             receipt["run_validity"] = "invalid: model identity"
@@ -474,6 +575,11 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         # --- grader (only after the candidate's process group is verified gone) ----------------------
         if not gone:
             receipt["grader"] = {"status": "not_run", "reason": "candidate process group still alive: refusing to grade"}
+        elif grade and grader_freeze() != prep["grader_freeze"]:
+            receipt["grader"] = {"status": "env_error", "exit": 2, "probe": "grader freeze",
+                                 "detail": "grader/gate/START_PLUGIN digest drifted between launch and grading: refusing to grade",
+                                 "label": "ENVIRONMENT ERROR (grader not bound to launch-time hashes), not a quality failure",
+                                 "frozen": prep["grader_freeze"], "now": grader_freeze()}
         elif grade:
             g = grading.grade(ws / "repo")
             receipt["grader"] = {"status": g.get("status"), "exit": g.get("exit"), "checks": g.get("checks"),
@@ -556,6 +662,22 @@ def transport_probe(cli: Path, plugin_cache: Path, plugin_src: Path, *, sandboxe
         for f in sorted((base / "logs").glob("*")):
             if f.is_file():
                 text += f.read_text(errors="replace")
+        # dummy-token confinement: where can the (per-run, worthless-without-the-proxy) dummy be read from?
+        in_files = sorted(str(f.relative_to(base)) for dname in ("logs", "copilot-home", "home", "out")
+                          for f in (base / dname).rglob("*") if f.is_file() and not f.is_symlink()
+                          and dummy.encode() in f.read_bytes())
+        sh = common.run([isolation.SANDBOX_EXEC, "-f", str(base / "worker.sb"), "/bin/sh", "-c", "set"], timeout=20, env=env,
+                        cwd=str(ws / "repo")) if sandboxed else {"stdout": "", "exit": None}
+        sh_out = sh["stdout"] or ""
+        confinement = {"dummy_in_cli_written_files": in_files, "sandboxed_shell_exec_exit": sh["exit"],
+                       "dummy_visible_in_sandboxed_shell_env": dummy in sh_out,
+                       "fake_real_secret_in_sandboxed_shell_env": PROBE_FAKE_CREDENTIAL in sh_out,
+                       "fake_real_secret_in_cli_written_files": sorted(
+                           str(f.relative_to(base)) for dname in ("logs", "copilot-home", "home", "out")
+                           for f in (base / dname).rglob("*") if f.is_file() and not f.is_symlink()
+                           and PROBE_FAKE_CREDENTIAL.encode() in f.read_bytes()),
+                       "note": "the dummy is by design visible to the candidate (its own env/CLI dirs); it is worthless "
+                               "off-proxy, so confinement rests on the proxy's host+method+path allowlist, not on hiding the dummy"}
         ev = [e["event"] for e in proxy.log]
         reqs = [e for e in proxy.log if e["event"] == "request"]
         return {"cli_exit": r["exit"], "timed_out": r["timed_out"], "proxy_events": sorted(set(ev)),
@@ -570,6 +692,8 @@ def transport_probe(cli: Path, plugin_cache: Path, plugin_src: Path, *, sandboxe
                 "session_token_used_by_cli": any(e["client_auth_kind"] == "session" for e in reqs),
                 "fake_secrets_in_candidate_output": any(sec in text for sec in (PROBE_FAKE_CREDENTIAL, PROBE_FAKE_SESSION,
                                                                                  "ab" * 32)),
+                "dummy_confinement": confinement,
+                "refused_endpoints": [f'{e["method"]} {e["host"]}{e["path"]}' for e in reqs if e.get("refused", "").startswith("endpoint")],
                 "handshake_errors": [e.get("reason") for e in proxy.log if e["event"] == "tls-handshake-failed"][:3],
                 "output_head": common.sanitize_text(text[:240]).replace("\n", " "),
                 "model_call_made": False, "forwarded_to_real_upstream": 0}
@@ -599,13 +723,20 @@ def preflight_only(cli: Path, plugin_cache: Path, plugin_src: Path) -> dict:
         blocked.append("transport: TLS through the operator proxy does not complete inside the deny-default sandbox")
     elif not t["requests_seen"] or not t["client_sent_dummy_only"] or "fake-credential" not in t["upstream_saw"]:
         blocked.append("transport: dummy->real credential substitution not observed end to end")
+    c = t.get("dummy_confinement") or {}
+    if c.get("fake_real_secret_in_sandboxed_shell_env") or c.get("fake_real_secret_in_cli_written_files"):
+        blocked.append("transport: a (fake) real secret is reachable from a sandboxed shell or the CLI's own dirs")
+    if t.get("refused_endpoints"):
+        blocked.append(f"transport: the CLI needs endpoints outside the allowlist: {t['refused_endpoints']}")
     if t["fake_secrets_in_candidate_output"]:
         blocked.append("transport: a (fake) real secret reached the candidate's output")
     rec["status"] = "blocked" if blocked else "ready"
     rec["blocked_probes"] = blocked
     rec["credential_out_of_candidate_reach"] = not blocked
     rec["transport_mechanism"] = {"host_allowlist": list(HOST_PATTERNS), "ca_trust_env": ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"],
-                                  "sandbox_permits_added": list(TLS_PERMITS)}
+                                  "sandbox_permits_added": list(TLS_PERMITS),
+                                  "endpoint_allowlist": [[h if isinstance(h, str) else list(h), [list(e) for e in eps]]
+                                                         for h, eps in ENDPOINT_RULES]}
     return rec
 
 
@@ -625,7 +756,11 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
         if not a.prompt_file:
             print(json.dumps({"status": "refused", "detail": "--trial needs --prompt-file (frozen: c3_prompts/h02-current-jig.md)"}))
             return 2
-        prompt = Path(a.prompt_file).read_text()
+        pf = Path(a.prompt_file)
+        if not pf.is_file() or common.sha256_file(pf) != FROZEN_PROMPT_SHA256:
+            print(json.dumps({"status": "refused", "detail": f"--trial accepts only the frozen prompt (sha256 {FROZEN_PROMPT_SHA256})"}))
+            return 2
+        prompt = pf.read_text()
     stamp = _stamp()
     pre = preflight_only(cli, cache, PLUGIN_SRC)
     if pre.get("status") != "ready":

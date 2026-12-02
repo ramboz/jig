@@ -11,10 +11,11 @@
         "changed": [],
         "removed": []
       },
-      "digest_incl_git": "2e55c5a2a2b2b532ab48e77934025c7c6172c82a762e744428229fd7e537d037",
+      "digest_incl_git": "8ff0b163fb363f213085ea391206f597ede53550b241c1e0633a7d27f65b4902",
       "files": 2893,
       "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
     },
+    "interventions": [],
     "jsonl_stream": {
       "head": [
         "{\"type\":\"assistant.message\",\"data\":{\"content\":\"dry-run: no work done\"}}",
@@ -36,6 +37,7 @@
       }
     ],
     "stderr_tail": "",
+    "stragglers_killed_by_argv_sweep": 0,
     "timed_out": false,
     "usage": {
       "ai_credits": {
@@ -98,9 +100,25 @@
   },
   "label": "c3_driver --dry-run: FAKE CLI, no model, no network; exercises launch -> capture -> grade (not a trial result)",
   "mode": "dry-run",
+  "model_identity": {
+    "allowed_models": [
+      "none"
+    ],
+    "approved_model_requested": false,
+    "fallback_or_auto_observed": false,
+    "model_requests": 0,
+    "refused_auto_or_missing": 0,
+    "refused_auto_or_missing_or_outside": 0,
+    "requested_models": [],
+    "requested_outside_allowed_set": [],
+    "served_differs_from_requested": [],
+    "served_models": [],
+    "subagent_models_declared_by_snapshot": [],
+    "usage_model_metrics_keys": []
+  },
   "operator_prep": {
     "cli": {
-      "path": "/private/tmp/v3p-c3f-kwgyoh27/fake-copilot",
+      "path": "/private/tmp/v3p-c3f-i6axzkp_/fake-copilot",
       "pinned_sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd",
       "pinned_version": "fake",
       "sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd"
@@ -109,9 +127,15 @@
       "head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
       "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
     },
+    "grader_freeze": {
+      "gate_target": "085e61a2ca9bf44a4a4a3e3b40d2f1d323891989e0d62146137fb0a230e909f1",
+      "grader_dir": "a5dd823a4316217915abee91055b2a0c9931b444c8bf83b2de5c9524460c60d9",
+      "servo_gate_py": "95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78",
+      "start_plugin": "6a4fbb6e8bcaaec66da3561610132c20f22ab3491b5bc34f71fa7c5036ee8c1b"
+    },
     "launch": {
       "argv": [
-        "/tmp/v3p-c3f-kwgyoh27/fake-copilot",
+        "/tmp/v3p-c3f-i6axzkp_/fake-copilot",
         "-p",
         "<prompt>",
         "--mode",
@@ -193,8 +217,16 @@
         "api.githubcopilot.com",
         "api.*.githubcopilot.com"
       ],
-      "profile_sha256": "e713228611cd47f1fb83dc46fd4ad0311659e140674639204a0bb7436398831b",
+      "profile_sha256": "3e4c786f6e92cb13e6685acdada7e331acafc31a45242dbba21fca2e9bb66d57",
       "upstream": "refusing-stub"
+    },
+    "model_policy": {
+      "allowed_set": [
+        "none"
+      ],
+      "approved": "none",
+      "declared_by_pinned_plugin_snapshot": [],
+      "match": "exact (or <model>-YYYYMMDD dated suffix)"
     },
     "plugin_snapshot": {
       "files": 183,
@@ -205,7 +237,7 @@
       "symlinks": [],
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     },
-    "start_tree_digest_incl_git": "2e55c5a2a2b2b532ab48e77934025c7c6172c82a762e744428229fd7e537d037"
+    "start_tree_digest_incl_git": "8ff0b163fb363f213085ea391206f597ede53550b241c1e0633a7d27f65b4902"
   },
-  "started": "2026-12-02T19:08:56Z"
+  "started": "2026-12-02T20:39:33Z"
 }

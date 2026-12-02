@@ -100,6 +100,23 @@ requested/served models, usage `modelMetrics` keys and `fallback_or_auto_observe
 (the grade is still recorded and labelled). (3) Frozen prompt `c3_prompts/h02-current-jig.md` (packet + fixed operator-note appendix;
 pass it as `--prompt-file`); `ws/fixture` is candidate-readable (tested).
 
+**Arch round 4 fixes.** (A) The proxy has a per-host method+path allowlist (`c3_proxy.ENDPOINT_RULES`; reason in its comment):
+`api.github.com` GET `/copilot_internal/*` only; Copilot hosts GET `/meta`, `/models[/*]`, `/agents[/*]`, `/_ping` and POST
+`/chat/completions`, `/responses`, `/messages`, `/completions`; paths with `..`, `//`, `%` or `\` are refused. Everything else is 403,
+logged, never forwarded. Preflight now also records where the dummy token is readable (sandboxed `/bin/sh -c set`; CLI-written dirs):
+the dummy is by design in the candidate's env, so confinement rests on the allowlist. (B) Exact model match (only a `-YYYYMMDD` dated
+suffix is tolerated); allowed set = approved model + models declared by the pinned jig snapshot's agents (none declared at 2.16.2, so
+the set is `{claude-sonnet-5.5}`); `smoke`/`trial` require the approved model among the requests; a request outside the set or
+auto/empty/missing is 403'd and the driver kills the candidate process group (recorded as an intervention) and the run is labelled
+`invalid: model identity` (still graded). (C) `operator_prep.grader_freeze` digests `grader/`, the gate target, servo `gate.py` and
+`START_PLUGIN` at launch and re-verifies before grading; drift gives grader `env_error`, exit 2 (environment error, not quality).
+Nits: post-kill `communicate()` is bounded and an argv sweep kills survivors referencing the run base (cwd-only `setsid` survivors
+are NOT caught: residual); `--trial` accepts only the pinned prompt sha256; the retained repo's `.git/hooks` and `.git/config` become
+inert `git-evidence/*.txt`; the chunked-body reader ends on peer close. Residuals: per-chunk response scrubbing can miss a secret split
+across chunks and served-model detection looks only at the first three SSE chunks (the real upstream returns no real secrets to the
+CLI beyond the session token, which is substituted); `seatbelt.py`/`lib/cdp.mjs` dual profile builders and manual worker drop-one remain
+carried over; the CLI's own helper calls to a model outside the allowed set (e.g. title/summary) would be refused and stop the run.
+
 `c3_driver.py` (+ `c3_proxy.py`) is the real Copilot CLI driver. Modes: `--dry-run` (fake CLI, whole path incl. grading),
 `--preflight-only` (real CLI, **no model call, no real credential**), `--smoke` (one trivial authenticated prompt through
 the same boundary, logged as preflight usage), `--trial` (the single approved H02 trial). `--smoke`/`--trial` take
