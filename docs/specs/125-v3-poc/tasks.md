@@ -32,25 +32,18 @@ packet. Do not mount that packet wholesale in a candidate.
 
 ## Next safe action
 
-The 125-01 C1/C2 offline subset (125-01a) is built and has independent reviews
-for the offline subset only: compliance and arch passed in round 3, craft in round 4
-([reviews/](reviews/)). It is not a full-slice pass. 125-01 stays `IN_PROGRESS` with
-`blocked_by: C3 owner gates O1/O2`. Next:
+**125-01b is blocked at the smoke step (December 2, 2026).** Q1-Q6 are built, and the
+driver/proxy boundary passed arch round 7 ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
+The one approved `--smoke` ran and was refused by Copilot CLI account policy before any model
+call ([evidence/c3/smoke-finding.md](evidence/c3/smoke-finding.md)). The cause is that
+`gh auth token` hands the proxy the personal `ramboz` account, which is routed to an
+individual plan with CLI access denied. **No trial has run.** Next, all owner decisions:
 
-1. **Owner gate O1:** record approved spending, call, time and concurrency limits
-   for one C3 replay.
-2. **Owner gate O2:** record the frozen rubric/model/reviewer selections for that
-   replay. Nothing about O1 or O2 is approved or inferred yet.
-3. **Pre-C3 carry-overs, done before the first provider call** (craft r4, arch r3
-   and the slice's disclosed gaps):
-   - record the test-only gate switch (`H02_GRADER_TEST_GATES_OFF`) in the grader
-     report and fail closed when it is set outside calibration;
-   - add a browser-level popup (`window.open`) refusal control;
-   - move the preflight CLI profile to deny-default and probe the real CLI's sandbox
-     needs and Chrome's LaunchServices reach;
-   - re-verify the host-only-gate header assumption under the real worker;
-   - note that `sandbox-exec` is deprecated.
-4. Then run exactly one C3 H02 replay under those limits.
+1. Pick the credential the operator proxy uses, for example the `ramboz_adobe` account
+   given a `copilot` scope via `gh auth refresh`, or enable Copilot CLI for the personal
+   account. The credential stays proxy-held and in memory only.
+2. Approve one more `--smoke` (same 30-credit, five-request cap). The O1/O2 record allowed only one.
+3. If that smoke is clean, run the single `--trial` already approved in the O1/O2 record.
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
 concurrently, because they share ports:
@@ -71,7 +64,7 @@ the lifecycle source. Update this list at each checkpoint.
 |---|---|---|---|---|
 | D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
 | [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); deny-by-default isolation (owner option A) built; reviews cleared for the offline subset only: compliance pass (round 3), arch pass (round 3), craft pass (round 4, after the self-framing case-oracle blocker was closed: host pages refuse framing, `self-framing-oracle` plus a counter-control). Not REVIEWED or DONE: C3 is unmeasured and blocked on O1/O2 | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 86 tests OK; `run_h02_offline.py` exit 0, `problems: []`; coordinator re-verified at `5d97fb5d`: 86 tests OK (661 s), end-to-end exit 0, `problems: []`, 23/23 controls; reviews in [reviews/](reviews/) (compliance r3 pass, arch r3 pass, craft r4 pass; craft r4 nits carried to pre-C3: record the test-only gate switch in the grader report, quote timing from the receipt) | Owner decision on O1 limits and an O2 frozen rubric for one C3 trial; until then 125-01 stays IN_PROGRESS and blocked |
-| [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Not started; paid gate closed | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
+| [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Blocked: smoke refused by CLI account policy; no trial | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
 | [125-04: repeated pilot and report](slice-04-pilot-decision-report.md) | Not started; pilot gate closed | 125-03 DONE; O1/O2/O3 | C6, **unbuilt check contract** | Only the approved assignments; complete decision report |

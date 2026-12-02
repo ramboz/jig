@@ -1,0 +1,47 @@
+# Smoke finding — Copilot CLI policy denied the operator credential (December 2, 2026)
+
+**Result: blocked before any model call. No trial was run.**
+
+The single approved `--smoke` ran once at 2026-12-02T21:09:25Z after arch round 7 passed
+(receipt [`smoke-20261202T210925Z.json`](smoke-20261202T210925Z.json), empty patch).
+
+## What happened
+
+- Preflight was `ready`. The pinned CLI (1.0.115-7, sha256 `ca37905c…40c5`) started inside
+  the sandbox. Its session-start event selected `claude-sonnet-5.5` at `high` effort with a 30-credit limit.
+- The isolation boundary worked as built:
+  - The CLI reached the operator proxy.
+  - The proxy injected the real credential into the GET requests below. The candidate held only the dummy token.
+    - `api.github.com`: `/copilot_internal/user`, `/copilot_internal/managed_settings` and
+      `/copilot_internal/team_customizations`.
+    - `api.individual.githubcopilot.com`: `/meta`.
+  - The proxy refused one CONNECT to `exp.individual.githubcopilot.com` (an experiments host,
+    outside the allowlist).
+- The CLI then exited 1 with `Error: Access denied by policy settings`
+  (`Your Copilot CLI policy setting may be preventing access`). The JSONL stream shows
+  `premiumRequests: 0` and `totalApiDurationMs: 0`. Zero model requests were forwarded
+  (`model_identity.model_requests: 0`).
+- `run_validity` reads `invalid: model identity`, because the approved model was never
+  requested. This is a consequence of the refusal, not an Auto/fallback observation.
+
+## Cause (operator identity, not candidate behaviour)
+
+`gh auth token` returns the active `github.com` account's token, from `GH_TOKEN` for the
+personal account `ramboz` (scopes include `copilot`). Copilot routed that account to the
+**individual** plan endpoint, `api.individual.githubcopilot.com`, and the CLI policy for
+that account denies Copilot CLI access. The host running this coordination uses the work
+account `ramboz_adobe`. So the evaluated credential is not the identity the owner expected the
+CLI to run as. The refused `exp.` host is a secondary suspect at most: the policy error
+comes from the account's settings.
+
+## Usage (operator/prep bucket, not a candidate attempt)
+
+Premium requests: 0 (stream `result.usage`). AI credits, tokens and USD: null, because the
+usage file reports no model metrics and no model call happened. Wall time: about 30 s
+end-to-end.
+
+## What this does not authorize
+
+The O1/O2 record allows one smoke. A second smoke, a different credential/account, or
+changing account Copilot policy each need an explicit owner decision. Copying credentials
+into the candidate stays out of bounds. Proxy-held, in-memory use only.

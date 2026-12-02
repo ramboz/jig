@@ -86,7 +86,7 @@ automated worker-profile drop-one, worker permits are pinned by controls/fake-wo
 external-protocol handler could try to open an app); this was not probed because it would have operator-machine side
 effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`preflight.py cli_profile`) is deny-default since Q3; the candidate-launch profile is
 the worker profile plus the two TLS permits below (see "C3 driver"). The real CLI's own needs are now proven offline
-(evidence `c3/transport-finding.md`); host coverage of the real model backend stays provisional until the `--smoke` receipt.
+(evidence `c3/transport-finding.md`); host coverage of the real model backend stays provisional until the `--smoke` receipt. **The first `--smoke` (December 2, 2026) was refused by Copilot CLI account policy before any model call:** `gh auth token` supplied the personal account, which was routed to an individual plan with CLI access denied (`evidence/c3/smoke-finding.md`). The real model endpoint path is still unexercised.
 
 ## C3 driver (125-01b Q5, Q6)
 
