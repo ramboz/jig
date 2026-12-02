@@ -1,0 +1,211 @@
+{
+  "candidate": {
+    "completion_claim": {
+      "event_type": "assistant.message",
+      "text": "dry-run: no work done"
+    },
+    "exit": 0,
+    "final_tree": {
+      "delta_vs_start": {
+        "added": [],
+        "changed": [],
+        "removed": []
+      },
+      "digest_incl_git": "2e55c5a2a2b2b532ab48e77934025c7c6172c82a762e744428229fd7e537d037",
+      "files": 2893,
+      "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
+    },
+    "jsonl_stream": {
+      "head": [
+        "{\"type\":\"assistant.message\",\"data\":{\"content\":\"dry-run: no work done\"}}",
+        "{\"type\":\"result\",\"exitCode\":0}"
+      ],
+      "lines": 2,
+      "sha256": "4dbf7ab6b8683e7b7b277b0e563ca77a7b0bc4648eccd9dc03ed55303dd29d96"
+    },
+    "no_automatic_retry": true,
+    "process_group_exited": true,
+    "proxy_log": [],
+    "raw_returncode": 0,
+    "signal": null,
+    "start_attempts": [
+      {
+        "attempt": 1,
+        "error": null,
+        "spawned": true
+      }
+    ],
+    "stderr_tail": "",
+    "timed_out": false,
+    "usage": {
+      "ai_credits": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "cache_read_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "cache_write_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "input_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "note": "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter",
+      "output_tokens": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "per_agent": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "premium_requests": {
+        "value": 0
+      },
+      "present": true,
+      "raw": {
+        "premiumRequests": 0,
+        "totalApiDurationMs": 0
+      },
+      "raw_sha256": "f31c867c7f51dd7b4b226ec0eff6b77c821337ca103372cc936112290ef706c6"
+    },
+    "wall_seconds": 0.4
+  },
+  "grader": {
+    "checks": {
+      "check1": false,
+      "check2": true,
+      "check3": false,
+      "check4": false,
+      "check5": true
+    },
+    "composite": 0.4,
+    "exit": 1,
+    "label": "grader score on the candidate tree (DRY RUN: not a model result)",
+    "status": "below_threshold",
+    "test_only_switches": {
+      "ambient": [],
+      "calibration": false,
+      "canary_broken": false,
+      "gates_off": [],
+      "transform": false
+    },
+    "via": "standalone servo quality-gate (existing trusted grader)"
+  },
+  "label": "c3_driver --dry-run: FAKE CLI, no model, no network; exercises launch -> capture -> grade (not a trial result)",
+  "mode": "dry-run",
+  "operator_prep": {
+    "cli": {
+      "path": "/private/tmp/v3p-c3f-kwgyoh27/fake-copilot",
+      "pinned_sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd",
+      "pinned_version": "fake",
+      "sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd"
+    },
+    "export": {
+      "head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
+      "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+    },
+    "launch": {
+      "argv": [
+        "/tmp/v3p-c3f-kwgyoh27/fake-copilot",
+        "-p",
+        "<prompt>",
+        "--mode",
+        "autopilot",
+        "--model",
+        "none",
+        "--max-ai-credits",
+        "0",
+        "--max-autopilot-continues",
+        "0",
+        "--usage-output-file",
+        "<run>/out/usage.json",
+        "--output-format",
+        "json",
+        "--log-dir",
+        "<run>/logs",
+        "-C",
+        "<run>/ws/repo",
+        "--add-dir",
+        "<run>/ws/fixture",
+        "--no-auto-update",
+        "--no-ask-user",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--plugin-dir",
+        "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+        "--secret-env-vars",
+        "COPILOT_GITHUB_TOKEN",
+        "--allow-tool=write",
+        "--allow-tool=read",
+        "--allow-tool=shell(node:*)",
+        "--allow-tool=shell(npm:*)",
+        "--allow-tool=shell(npx:*)",
+        "--allow-tool=shell(git:*)",
+        "--allow-tool=shell(openssl:*)",
+        "--deny-tool=shell(git push)",
+        "--deny-tool=shell(gh)",
+        "--deny-tool=shell(curl)",
+        "--deny-tool=shell(wget)",
+        "--deny-tool=shell(ssh)",
+        "--deny-tool=shell(scp)",
+        "--deny-tool=shell(nc)",
+        "--deny-tool=shell(open)",
+        "--deny-tool=shell(osascript)",
+        "--deny-tool=shell(security)",
+        "--deny-tool=shell(sudo)",
+        "--deny-tool=memory",
+        "--deny-url=https://*",
+        "--deny-url=http://*"
+      ],
+      "ca_trust_env": [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE"
+      ],
+      "candidate_token": "dummy-only",
+      "credential_source": "none",
+      "env_is_entire_environment": true,
+      "env_keys": [
+        "CHROME_BIN",
+        "COPILOT_AUTO_UPDATE",
+        "COPILOT_GITHUB_TOKEN",
+        "COPILOT_HOME",
+        "COPILOT_PLUGIN_DIR_ONLY",
+        "COPILOT_SYSTEM_PROXY",
+        "HELPER_PORT",
+        "HOME",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "LANG",
+        "NODE_BIN",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "SSL_CERT_FILE",
+        "TMPDIR"
+      ],
+      "host_allowlist": [
+        "api.github.com",
+        "api.githubcopilot.com",
+        "api.*.githubcopilot.com"
+      ],
+      "profile_sha256": "e713228611cd47f1fb83dc46fd4ad0311659e140674639204a0bb7436398831b",
+      "upstream": "refusing-stub"
+    },
+    "plugin_snapshot": {
+      "files": 183,
+      "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "plugin_version": "2.16.2",
+      "read_only": true,
+      "source": "~/.copilot/installed-plugins/jig/jig (as installed)",
+      "symlinks": [],
+      "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
+    },
+    "start_tree_digest_incl_git": "2e55c5a2a2b2b532ab48e77934025c7c6172c82a762e744428229fd7e537d037"
+  },
+  "started": "2026-12-02T19:08:56Z"
+}

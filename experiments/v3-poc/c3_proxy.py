@@ -1,0 +1,380 @@
+"""Q5: operator-side credential-injecting TLS proxy for the C3 candidate (125-01b).
+
+The candidate process (inside the deny-default Seatbelt profile) never holds the real GitHub credential:
+
+  * it is given a per-run DUMMY token (TokenMap.dummy_pat) and reaches the network only through this proxy
+    (HTTPS_PROXY, the only network-outbound grant of its profile);
+  * the proxy terminates TLS with a run-scoped throwaway CA (private key in an operator dir the profile does not grant;
+    only the CA certificate is readable by the candidate, trusted via NODE_EXTRA_CA_CERTS and SSL_CERT_FILE: the
+    pinned CLI honours either, see evidence/c3/transport-finding.md);
+  * it allowlists only the hosts the CLI needs (HOST_PATTERNS) on port 443 and refuses (and logs) everything else;
+  * it replaces the dummy Authorization with the real credential on egress, and when the Copilot token exchange
+    returns a session token it hands the CLI a DUMMY session token instead and maps it back on later requests;
+    every response is scrubbed of the real credential/session tokens;
+  * the real credential comes from a CredentialSource and lives only in this process's memory.
+"""
+from __future__ import annotations
+
+import fnmatch
+import http.client
+import json
+import os
+import re
+import secrets
+import socket
+import ssl
+import subprocess
+import threading
+from pathlib import Path
+
+OPENSSL = "/usr/bin/openssl"
+
+# Hosts the proxy will CONNECT to (port 443 only). Seed list: api.github.com is the only host the pinned CLI contacts
+# before authenticating (proven with the no-credential probe); the Copilot API host family is the token exchange's
+# `endpoints.api` (api.githubcopilot.com / api.<plan>.githubcopilot.com). Anything else is refused AND logged: the
+# smoke call's receipt lists every refused host, so a needed-but-missing host shows up as a refusal, never as a
+# silent widening.
+HOST_PATTERNS = ("api.github.com", "api.githubcopilot.com", "api.*.githubcopilot.com")
+TOKEN_PATH = "/copilot_internal/v2/token"
+
+
+def host_allowed(host: str, patterns) -> bool:
+    h = host.lower()
+    return bool(re.fullmatch(r"[a-z0-9.-]+", h)) and any(fnmatch.fnmatchcase(h, p) for p in patterns)
+
+
+def new_dummy_pat() -> str:
+    """Shape-valid (gho_ + 36 chars) but meaningless token: the candidate's COPILOT_GITHUB_TOKEN."""
+    return "gho_" + secrets.token_hex(18)
+
+
+# ------------------------------------------------------------------ credential sources
+class CredentialSource:
+    name = "abstract"
+
+    def token(self) -> str | None:  # pragma: no cover - interface
+        raise NotImplementedError
+
+
+class NoCredential(CredentialSource):
+    name = "none"
+
+    def token(self) -> str | None:
+        return None
+
+
+class FakeCredential(CredentialSource):
+    """Tests and the real-CLI preflight use ONLY this: a made-up string, never a real credential."""
+    name = "fake-test-credential"
+
+    def __init__(self, value: str):
+        self._v = value
+
+    def token(self) -> str | None:
+        return self._v
+
+
+class GhAuthToken(CredentialSource):
+    """Operator-side `gh auth token`, invoked once when first asked (the driver primes it only after preflight is
+    ready), cached in memory, never written to disk / argv / env of any child. stderr is discarded."""
+    name = "gh-auth-token"
+
+    def __init__(self, cmd=("gh", "auth", "token")):
+        self.cmd, self._tok, self._done = tuple(cmd), None, False
+
+    def token(self) -> str | None:
+        if not self._done:
+            self._done = True
+            try:
+                r = subprocess.run(self.cmd, capture_output=True, text=True, timeout=30)
+                self._tok = r.stdout.strip() or None if r.returncode == 0 else None
+            except (OSError, subprocess.SubprocessError):
+                self._tok = None
+        return self._tok
+
+
+# ------------------------------------------------------------------ dummy <-> real token map
+class TokenMap:
+    def __init__(self, source: CredentialSource, dummy_pat: str):
+        self.source, self.dummy_pat = source, dummy_pat
+        self._sess: dict[str, str] = {}  # dummy session token -> real session token
+        self._lock = threading.Lock()
+
+    def to_real(self, auth: str | None):
+        """-> (real Authorization value | None, kind) with kind in none|pat|session|unknown. Unknown tokens are never
+        forwarded (the proxy answers 401): only a token this run minted can be swapped."""
+        if not auth:
+            return None, "none"
+        scheme, _, tok = auth.partition(" ")
+        tok = tok.strip()
+        if tok == self.dummy_pat:
+            real = self.source.token()
+            return (f"{scheme} {real}" if real else None), "pat"
+        with self._lock:
+            real = self._sess.get(tok)
+        if real:
+            return f"{scheme} {real}", "session"
+        return None, "unknown"
+
+    def mint_session(self, real: str) -> str:
+        """A dummy that keeps the shape (`k=v;k=v:<hex signature>`) but not the secret parts: tid and signature are
+        random. Non-secret metadata (exp, sku, endpoints) is kept so the CLI's own expiry handling still works."""
+        dummy = re.sub(r"tid=[^;:]*", "tid=" + secrets.token_hex(8), real)
+        dummy = re.sub(r":[0-9a-fA-F]{16,}$", ":" + secrets.token_hex(32), dummy)
+        if dummy == real or real in dummy:
+            dummy = "dummy-session-" + secrets.token_hex(24)
+        with self._lock:
+            self._sess[dummy] = real
+        return dummy
+
+    def secrets(self) -> list[str]:
+        with self._lock:
+            out = list(self._sess.values())
+        real = self.source.token() if getattr(self.source, "_done", True) else None
+        return [s for s in [real, *out] if s]
+
+    def scrub(self, data: bytes) -> bytes:
+        for s in self.secrets():
+            data = data.replace(s.encode(), self.dummy_pat.encode())
+        return data
+
+
+def redact(obj, secrets_: list[str]):
+    """JSON round trip that removes every known real secret (receipt/log hygiene; the candidate never had them)."""
+    text = json.dumps(obj)
+    for s in secrets_:
+        text = text.replace(s, "<redacted>")
+    return json.loads(text)
+
+
+# ------------------------------------------------------------------ upstreams
+class RefusingUpstream:
+    name = "refusing-stub"
+
+    def __call__(self, host, method, path, headers, body):
+        return 403, {"content-type": "application/json"}, b'{"message":"stub upstream: refused"}'
+
+
+class RealUpstream:
+    """Forwards to the real host over TLS verified with the OPERATOR's trust store (outside the sandbox). Streams the
+    response. `connect`/`ctx` let a test point it at a local stub server."""
+    name = "https-forwarder"
+    DROP = {"host", "content-length", "connection", "proxy-connection", "transfer-encoding", "accept-encoding", "keep-alive"}
+
+    def __init__(self, connect=None, ctx: ssl.SSLContext | None = None, timeout: float = 900):
+        self.connect, self.ctx, self.timeout = connect, ctx or ssl.create_default_context(), timeout
+
+    def __call__(self, host, method, path, headers, body):
+        h = {k: v for k, v in headers.items() if k not in self.DROP}
+        h["accept-encoding"] = "identity"
+        h["host"] = host
+        conn = (_HostBoundConnection(self.connect, host, self.ctx, self.timeout) if self.connect
+                else http.client.HTTPSConnection(host, 443, timeout=self.timeout, context=self.ctx))
+        conn.request(method, path, body=body or None, headers=h)
+        resp = conn.getresponse()
+        rh = {k.lower(): v for k, v in resp.getheaders() if k.lower() not in self.DROP and k.lower() != "content-encoding"}
+        if resp.getheader("content-encoding") not in (None, "identity"):
+            rh["content-encoding"] = resp.getheader("content-encoding")
+
+        def chunks():
+            try:
+                while True:
+                    c = resp.read1(8192)
+                    if not c:
+                        return
+                    yield c
+            finally:
+                conn.close()
+
+        if path.split("?")[0].startswith(TOKEN_PATH):  # must be parsed whole
+            try:
+                return resp.status, rh, b"".join(chunks())
+            finally:
+                conn.close()
+        return resp.status, rh, chunks()
+
+
+class _HostBoundConnection(http.client.HTTPSConnection):
+    def __init__(self, connect, host, ctx, timeout):
+        super().__init__(host, 443, timeout=timeout, context=ctx)
+        self._connect_to = connect
+
+    def connect(self):  # noqa: D102
+        raw = socket.create_connection(self._connect_to, self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+
+
+# ------------------------------------------------------------------ CA
+def _sh(*argv: str) -> None:
+    subprocess.run(argv, check=True, capture_output=True)
+
+
+def mint_ca(d: Path) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    _sh(OPENSSL, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(d / "ca.key"), "-out", str(d / "ca.pem"),
+        "-days", "2", "-subj", "/CN=v3poc-c3-proxy-ca", "-addext", "basicConstraints=critical,CA:TRUE",
+        "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash")
+    os.chmod(d / "ca.key", 0o600)
+    return d / "ca.pem"
+
+
+# ------------------------------------------------------------------ the proxy
+class InjectingProxy(threading.Thread):
+    def __init__(self, ca_dir: Path, tokens: TokenMap, upstream, allow_hosts, port: int = 0, idle_s: float = 300):
+        super().__init__(daemon=True)
+        self.ca_dir, self.tokens, self.upstream, self.allow_hosts = Path(ca_dir), tokens, upstream, tuple(allow_hosts)
+        self.idle_s = idle_s
+        self.sock = socket.socket()
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind(("127.0.0.1", port))
+        self.sock.listen(32)
+        self.sock.settimeout(0.3)
+        self.port = self.sock.getsockname()[1]
+        self.log: list[dict] = []
+        self._stop_evt = threading.Event()
+        self._leaf: dict[str, tuple[str, str]] = {}
+        self._lock = threading.Lock()
+
+    def _leaf_for(self, host: str) -> tuple[str, str]:
+        with self._lock:
+            if host in self._leaf:
+                return self._leaf[host]
+            d = self.ca_dir
+            k, c, csr, ext = d / f"{host}.key", d / f"{host}.crt", d / f"{host}.csr", d / f"{host}.ext"
+            ext.write_text(f"subjectAltName=DNS:{host}\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n"
+                           "keyUsage=digitalSignature,keyEncipherment\nauthorityKeyIdentifier=keyid\n")
+            _sh(OPENSSL, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", str(k), "-out", str(csr), "-subj", f"/CN={host}")
+            _sh(OPENSSL, "x509", "-req", "-in", str(csr), "-CA", str(d / "ca.pem"), "-CAkey", str(d / "ca.key"),
+                "-CAcreateserial", "-out", str(c), "-days", "2", "-extfile", str(ext))
+            self._leaf[host] = (str(c), str(k))
+            return self._leaf[host]
+
+    def run(self):
+        while not self._stop_evt.is_set():
+            try:
+                c, _ = self.sock.accept()
+            except (socket.timeout, OSError):
+                continue
+            threading.Thread(target=self._handle, args=(c,), daemon=True).start()
+
+    @staticmethod
+    def _read_head(s: socket.socket, buf: bytes = b"") -> tuple[bytes, bytes] | None:
+        while b"\r\n\r\n" not in buf:
+            x = s.recv(65536)
+            if not x:
+                return None
+            buf += x
+        head, _, rest = buf.partition(b"\r\n\r\n")
+        return head, rest
+
+    def _handle(self, c: socket.socket):
+        s = None
+        try:
+            c.settimeout(10)
+            got = self._read_head(c)
+            if not got:
+                return
+            line = got[0].split(b"\r\n")[0].decode(errors="replace")
+            m = re.match(r"CONNECT ([^:\s]+):(\d+) HTTP/1\.[01]$", line)
+            if not m or m.group(2) != "443" or not host_allowed(m.group(1), self.allow_hosts):
+                self.log.append({"event": "refused", "request_line": line[:80]})
+                c.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                return
+            host = m.group(1).lower()
+            self.log.append({"event": "connect", "host": host})
+            c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(*self._leaf_for(host))
+            try:
+                s = ctx.wrap_socket(c, server_side=True)
+            except (ssl.SSLError, OSError) as e:
+                self.log.append({"event": "tls-handshake-failed", "host": host, "error": type(e).__name__, "reason": str(e)[:120]})
+                return
+            self.log.append({"event": "tls-established", "host": host})
+            s.settimeout(self.idle_s)
+            rest = b""
+            while True:
+                got = self._read_head(s, rest)
+                if not got:
+                    return
+                head, rest = got
+                lines = head.decode(errors="replace").split("\r\n")
+                hdr = {h.split(":", 1)[0].lower(): h.split(":", 1)[1].strip() for h in lines[1:] if ":" in h}
+                body, rest = self._read_body(s, hdr, rest)
+                meth, path = lines[0].split(" ")[:2]
+                self._serve(s, host, meth, path, hdr, body)
+        except Exception as e:  # noqa: BLE001 - the proxy must never take the driver down
+            self.log.append({"event": "error", "error": type(e).__name__})
+        finally:
+            for sk in (s, c):
+                try:
+                    if sk is not None:
+                        sk.close()
+                except OSError:
+                    pass
+
+    @staticmethod
+    def _read_body(s, hdr, rest):
+        if "chunked" in hdr.get("transfer-encoding", "").lower():
+            body = b""
+            while True:
+                while b"\r\n" not in rest:
+                    rest += s.recv(65536)
+                size_line, _, rest = rest.partition(b"\r\n")
+                n = int(size_line.split(b";")[0], 16)
+                while len(rest) < n + 2:
+                    rest += s.recv(65536)
+                body, rest = body + rest[:n], rest[n + 2:]
+                if n == 0:
+                    return body, rest
+        n = int(hdr.get("content-length", "0") or 0)
+        while len(rest) < n:
+            x = s.recv(65536)
+            if not x:
+                break
+            rest += x
+        return rest[:n], rest[n:]
+
+    def _serve(self, s, host, meth, path, hdr, body):
+        real_auth, kind = self.tokens.to_real(hdr.get("authorization"))
+        entry = {"event": "request", "host": host, "method": meth, "path": path.split("?")[0][:80],
+                 "client_auth_kind": kind, "injected": bool(real_auth)}
+        self.log.append(entry)
+        if kind == "unknown" or (kind in ("pat", "session") and not real_auth):
+            entry["refused"] = "unknown token" if kind == "unknown" else "no operator credential available"
+            s.sendall(b'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n')
+            return
+        if real_auth:
+            hdr["authorization"] = real_auth
+        status, rh, rb = self.upstream(host, meth, path, hdr, body)
+        rh = {k: v for k, v in rh.items() if k.lower() not in ("content-length", "transfer-encoding", "connection")}
+        if path.split("?")[0].startswith(TOKEN_PATH) and status == 200 and isinstance(rb, (bytes, bytearray)):
+            try:
+                obj = json.loads(rb)
+                if isinstance(obj.get("token"), str):
+                    obj["token"] = self.tokens.mint_session(obj["token"])
+                    rb = json.dumps(obj).encode()
+                    entry["session_token_substituted"] = True
+                    ep = (obj.get("endpoints") or {}).get("api")
+                    if ep:
+                        entry["token_endpoints_api"] = str(ep)[:80]
+            except ValueError:
+                pass
+        head = f"HTTP/1.1 {status} X\r\n" + "".join(f"{k}: {v}\r\n" for k, v in rh.items())
+        if isinstance(rb, (bytes, bytearray)):
+            rb = self.tokens.scrub(bytes(rb))
+            s.sendall(head.encode() + f"Content-Length: {len(rb)}\r\n\r\n".encode() + rb)
+            return
+        s.sendall(head.encode() + b"Transfer-Encoding: chunked\r\n\r\n")
+        for ch in rb:
+            ch = self.tokens.scrub(ch)
+            if ch:
+                s.sendall(f"{len(ch):x}\r\n".encode() + ch + b"\r\n")
+        s.sendall(b"0\r\n\r\n")
+
+    def close(self):
+        self._stop_evt.set()
+        try:
+            self.sock.close()
+        except OSError:
+            pass

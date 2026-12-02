@@ -1,0 +1,602 @@
+"""Q5: real Copilot CLI driver / transport for the C3 trial (125-01b).
+
+Builds the candidate launch, runs it inside the deny-default WORKER Seatbelt profile over a fresh copy of the P2
+export, captures everything, verifies the candidate process group has exited, then grades through the existing
+trusted grader (standalone servo quality-gate). Modes:
+
+  --dry-run         a fake CLI executable (no model, no network): exercises launch -> capture -> grade end to end
+  --preflight-only  the real CLI, NO model call, NO real credential: identity, snapshot, deny-default probes and a
+                    transport probe (dummy token -> TLS-intercepting proxy -> local stub upstream with a FAKE credential)
+  --smoke           one trivial authenticated prompt through the same boundary (preflight usage, not a trial)
+  --trial           the one approved H02 trial (Q7); then grade
+                    --smoke/--trial refuse unless preflight is `ready` AND the owner-approval flag is passed:
+
+    python3 experiments/v3-poc/c3_driver.py --dry-run
+    python3 experiments/v3-poc/c3_driver.py --preflight-only
+    python3 experiments/v3-poc/c3_driver.py --smoke --i-have-owner-approval tasks.md#o1o2-record-for-125-01b
+    python3 experiments/v3-poc/c3_driver.py --trial --prompt-file P --i-have-owner-approval tasks.md#o1o2-record-for-125-01b
+
+Trust model (receipt keys `operator_prep` / `candidate` / `grader` are kept separate); see c3_proxy.py:
+  * the real credential (operator-side `gh auth token`, read only after preflight is ready) lives ONLY in the proxy
+    process memory; the candidate gets a per-run dummy token and a dummy session token. It is never in the
+    candidate's env, argv, files or `ps` output, and receipts are scrubbed of it.
+  * model egress is ONLY to the operator-side localhost proxy (host allowlist, TLS interception with a run-scoped CA).
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import ssl
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import common  # noqa: E402
+import export_h02  # noqa: E402
+import grading  # noqa: E402
+import isolation  # noqa: E402
+import preflight  # noqa: E402
+from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy, NoCredential,  # noqa: E402,F401
+                      RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact)
+
+PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
+PLUGIN_SRC = Path.home() / ".copilot" / "installed-plugins" / "jig" / "jig"
+APPROVAL_REF = "tasks.md#o1o2-record-for-125-01b"
+# Owner-approved settings (tasks.md "O1/O2 record for 125-01b", December 2, 2026). Fixed constants: --smoke/--trial take no
+# numeric overrides, so the operator cannot pass anything but the approved values.
+APPROVED = {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "timeout_s": 3600, "max_ai_credits": "1500",
+            "max_autopilot_continues": "10"}
+SMOKE = {"max_ai_credits": "30", "max_autopilot_continues": "1", "timeout_s": 300,
+         "prompt": "Reply with the single word OK. Do not use any tools."}
+# Proven by drop-one (test_q5_driver.py RealCliTransport): without BOTH, the CLI's TLS client cannot validate a
+# server certificate inside the deny-default sandbox (handshake aborted by the client). Everything else stays refused.
+TLS_PERMITS = ('(allow mach-lookup (global-name "com.apple.trustd.agent"))',
+               '(allow mach-lookup (global-name "com.apple.SecurityServer"))')
+EVIDENCE = common.EVIDENCE / "c3"
+
+# Permissions (explicit rules; no --yolo / --allow-all / --allow-all-paths). An editing + shell candidate needs
+# file edits, reads and its test toolchain. The Seatbelt profile is the real boundary; these rules narrow the CLI's
+# own tool surface further and keep the agent from prompting (--no-ask-user).
+ALLOW_TOOLS = ("write", "read", "shell(node:*)", "shell(npm:*)", "shell(npx:*)", "shell(git:*)", "shell(openssl:*)")
+DENY_TOOLS = ("shell(git push)", "shell(gh)", "shell(curl)", "shell(wget)", "shell(ssh)", "shell(scp)", "shell(nc)",
+              "shell(open)", "shell(osascript)", "shell(security)", "shell(sudo)", "memory")
+DENY_URLS = ("https://*", "http://*")  # tool-level URL access; the Seatbelt network allowlist is the real boundary
+
+
+class DriverRefusal(Exception):
+    """A pre-launch refusal (identity drift, missing input, unsafe argument...). Carries a `probe` name."""
+
+    def __init__(self, probe: str, detail: str):
+        super().__init__(f"{probe}: {detail}")
+        self.probe, self.detail = probe, detail
+
+
+# ------------------------------------------------------------------ identity, plugin snapshot, launch
+def check_identity(cli: Path, pin: dict) -> dict:
+    """Refuse on hash or version drift."""
+    cli = Path(cli)
+    if not cli.exists():
+        raise DriverRefusal("cli-identity", f"{cli.name} not found")
+    real = cli.resolve()
+    sha = common.sha256_file(real)
+    if sha != pin["sha256"]:
+        raise DriverRefusal("cli-identity", f"sha256 drift: {sha} != pinned {pin['sha256']}")
+    return {"path": str(real).replace(str(Path.home()), "~"), "sha256": sha, "pinned_sha256": pin["sha256"],
+            "pinned_version": pin["version"]}
+
+
+def snapshot_plugin(src: Path, dest_root: Path) -> dict:
+    """Copy the installed plugin into dest_root/<name>-<treehash12>, mark it read-only, record the tree hash."""
+    src = Path(src)
+    if not src.is_dir():
+        raise DriverRefusal("plugin-snapshot", f"installed plugin not found: {src.name}")
+    digest = common.tree_digest(src, skip_dirs=())
+    tree = common.digest_of_digest(digest)
+    dest = Path(dest_root) / f"jig-plugin-{tree[:12]}"
+    if dest.exists():
+        if common.digest_of_digest(common.tree_digest(dest, skip_dirs=())) != tree:
+            _chmod_tree(dest, writable=True)
+            shutil.rmtree(dest)
+    if not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(src, dest, symlinks=True)
+        _chmod_tree(dest, writable=False)
+    ver = None
+    for pj in (dest / ".plugin" / "plugin.json", dest / ".claude-plugin" / "plugin.json", dest / "plugin.json"):
+        if pj.exists():
+            try:
+                ver = json.loads(pj.read_text()).get("version")
+            except ValueError:
+                pass
+            break
+    symlinks = sorted(k for k, v in digest.items() if v.startswith("symlink:"))
+    return {"path": str(dest), "tree_digest": tree, "files": len(digest), "plugin_version": ver,
+            "read_only": True, "symlinks": symlinks, "source": "~/.copilot/installed-plugins/jig/jig (as installed)"}
+
+
+def _chmod_tree(root: Path, *, writable: bool) -> None:
+    for dp, dns, fns in os.walk(root):
+        for n in [*dns, *fns]:
+            p = Path(dp) / n
+            if p.is_symlink():
+                continue
+            m = p.stat().st_mode
+            p.chmod((m | stat.S_IWUSR) if writable else (m & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)))
+    root.chmod((root.stat().st_mode | stat.S_IWUSR) if writable else (root.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)))
+
+
+def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Path, proxy_port: int, prompt: str,
+                 model: str, max_ai_credits: str, max_continues: str, reasoning_effort: str | None,
+                 dummy_token: str) -> dict:
+    """argv / env / dirs for the candidate launch. `env -i` semantics: the env below is the ENTIRE environment."""
+    home, chome, logs, out = base / "home", base / "copilot-home", base / "logs", base / "out"
+    argv = [str(cli), "-p", prompt, "--mode", "autopilot", "--model", model]
+    if reasoning_effort:
+        argv += ["--reasoning-effort", reasoning_effort]
+    argv += ["--max-ai-credits", str(max_ai_credits), "--max-autopilot-continues", str(max_continues),
+             "--usage-output-file", str(out / "usage.json"), "--output-format", "json", "--log-dir", str(logs),
+             "-C", str(ws / "repo"), "--add-dir", str(ws / "fixture"),
+             "--no-auto-update", "--no-ask-user", "--disable-builtin-mcps", "--disable-client-telemetry",
+             "--plugin-dir", str(snapshot), "--secret-env-vars", "COPILOT_GITHUB_TOKEN"]
+    for t in ALLOW_TOOLS:
+        argv += [f"--allow-tool={t}"]
+    for t in DENY_TOOLS:
+        argv += [f"--deny-tool={t}"]
+    for u in DENY_URLS:
+        argv += [f"--deny-url={u}"]
+    node_bin = str(Path(common.node_path()).parent) if common.node_path() else ""
+    env = {"PATH": ":".join(x for x in (node_bin, "/usr/bin", "/bin") if x), "LANG": "C", "HOME": str(home),
+           "COPILOT_HOME": str(chome), "TMPDIR": str(ws / ".tmp"),
+           "COPILOT_AUTO_UPDATE": "false", "COPILOT_PLUGIN_DIR_ONLY": "true", "COPILOT_SYSTEM_PROXY": "false",
+           "HTTPS_PROXY": f"http://127.0.0.1:{proxy_port}", "HTTP_PROXY": f"http://127.0.0.1:{proxy_port}", "NO_PROXY": "",
+           "NODE_EXTRA_CA_CERTS": str(ca_pem), "SSL_CERT_FILE": str(ca_pem),
+           "COPILOT_GITHUB_TOKEN": dummy_token, "HELPER_PORT": str(common.HELPER_PORT),
+           "CHROME_BIN": common.chrome_path(), "NODE_BIN": common.node_path()}
+    return {"argv": argv, "env": env, "dirs": {"home": home, "copilot_home": chome, "logs": logs, "out": out}}
+
+
+def worker_profile_for(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_dir_public: Path, proxy_port: int,
+                       tls_permits: tuple[str, ...] = TLS_PERMITS, extra_permits: tuple[str, ...] = ()) -> str:
+    """Worker deny-default profile + the CLI-specific permits (each documented in README; drop-one status noted there):
+    exec+read of the CLI binary only; rw on the CLI's temp home / logs / out dirs (it writes its extracted wasm and
+    logs there); read-only on the plugin snapshot and the public CA cert dir; outbound to the proxy port only; the two
+    TLS_PERMITS mach lookups (drop-one proven). No keychain/prefs file reads, no operator home, no git exec."""
+    rw = [base / "home", base / "copilot-home", base / "logs", base / "out"]
+    extra = [f"(allow file-read* file-write* (subpath {json.dumps(str(Path(os.path.realpath(p))))}))" for p in rw]
+    return isolation.worker_profile(
+        workspace=ws, ports=[proxy_port, common.HELPER_PORT], listen_ports=[common.HELPER_PORT],
+        read_allow=isolation.node_read_allow(), read_only=[snapshot, ca_dir_public],
+        exec_allow=[*isolation.SHELL_EXEC, str(cli)], chrome=common.chrome_path(), extra_rules=[*extra, *tls_permits, *extra_permits])
+
+
+# ------------------------------------------------------------------ capture helpers
+def normalise_usage(path: Path) -> dict:
+    """Usage fields unknown => null + reason. The file is candidate-writable (the CLI writes it inside the sandbox),
+    so it is evidence, not a trusted meter: cross-check with the proxy-side request log."""
+    want = ("ai_credits", "premium_requests", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "per_agent")
+    if not path.exists():
+        return {"present": False, **{k: {"value": None, "reason": "usage file not written"} for k in want}}
+    raw = path.read_bytes()
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {"present": True, "raw_sha256": common.sha256_bytes(raw), "parse_error": True,
+                **{k: {"value": None, "reason": "usage file is not valid JSON"} for k in want}}
+    flat: dict[str, object] = {}
+
+    def walk(o, key=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                flat.setdefault(k.lower().replace("-", "_"), v)
+                walk(v, k)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, key)
+
+    walk(data)
+    rec: dict = {"present": True, "raw_sha256": common.sha256_bytes(raw), "raw": data}
+    alias = {"ai_credits": ("aicredits", "ai_credits", "credits"), "premium_requests": ("premiumrequests", "premium_requests"),
+             "input_tokens": ("inputtokens", "input_tokens", "input"), "output_tokens": ("outputtokens", "output_tokens", "output"),
+             "cache_read_tokens": ("cachereadtokens", "cache_read_tokens", "cacheread", "cache_read"),
+             "cache_write_tokens": ("cachewritetokens", "cache_write_tokens", "cachewrite", "cache_write"),
+             "per_agent": ("agents", "per_agent", "byagent", "by_agent")}
+    norm = {k.replace("_", ""): v for k, v in flat.items()}
+    for f, names in alias.items():
+        hit = next((norm[n.replace("_", "")] for n in names if n.replace("_", "") in norm), None)
+        rec[f] = {"value": hit} if hit is not None else {"value": None, "reason": "field not present in the usage file"}
+    return rec
+
+
+def last_assistant_message(lines: list[str]) -> dict:
+    for ln in reversed(lines):
+        try:
+            o = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(o, dict):
+            continue
+        t = str(o.get("type", ""))
+        if "assistant" in t and "message" in t:
+            d = o.get("data", o)
+            c = d.get("content") if isinstance(d, dict) else None
+            if isinstance(c, str):
+                return {"text": c, "event_type": t}
+    return {"text": None, "reason": "no assistant message event found in the JSONL stream"}
+
+
+def tree_delta(before: dict, after: dict) -> dict:
+    changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    return {"changed": [{"path": k, "before": before.get(k), "after": after.get(k)} for k in changed],
+            "added": [k for k in changed if k not in before], "removed": [k for k in changed if k not in after]}
+
+
+def group_gone(pgid: int, wait_s: float = 5.0) -> bool:
+    """SIGKILL anything left in the candidate's process group, then confirm the group is empty."""
+    deadline = time.time() + wait_s
+    while time.time() < deadline:
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            return False
+        time.sleep(0.1)
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    return False
+
+
+def _iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+FAKE_CLI = """#!/bin/sh
+# dry-run stand-in for the Copilot CLI: no model, no network. Records its argv shape, edits nothing the grader
+# would credit, writes a JSONL stream and a usage file like the real flags ask for.
+usage=""
+while [ $# -gt 0 ]; do
+  case "$1" in --usage-output-file) usage="$2"; shift;; esac
+  shift
+done
+printf '{"type":"assistant.message","data":{"content":"dry-run: no work done"}}\\n'
+printf '{"type":"result","exitCode":0}\\n'
+[ -n "$usage" ] && printf '{"premiumRequests":0,"totalApiDurationMs":0}' > "$usage"
+exit 0
+"""
+
+
+# ------------------------------------------------------------------ the run
+def run_trial(**kw) -> dict:
+    """_run_trial + receipt hygiene: any real secret the proxy ever held is scrubbed from the returned receipt."""
+    holder: list = []
+    rec = _run_trial(_tokens_out=holder, **kw)
+    return redact(rec, holder[0].secrets()) if holder else rec
+
+
+def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: str, model: str, max_ai_credits: str, max_continues: str,
+              reasoning_effort: str | None, timeout_s: float, source: CredentialSource, upstream, plugin_src: Path,
+              plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
+              keep: Path | None = None) -> dict:
+    t0 = _iso()
+    receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
+    prep = receipt["operator_prep"]
+    base = Path(tempfile.mkdtemp(prefix="v3p-c3-", dir="/tmp")).resolve()
+    proxy = None
+    try:
+        prep["cli"] = check_identity(cli, pin)
+        prep["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
+        exp = export_h02.export(base / "export")
+        ws = base / "ws"
+        ws.mkdir()
+        shutil.copytree(base / "export" / "tree", ws / "repo", symlinks=True)
+        shutil.copytree(base / "export" / "fixture", ws / "fixture", symlinks=True)
+        (ws / ".tmp").mkdir()
+        for d in ("home", "copilot-home", "logs", "out"):
+            (base / d).mkdir()
+        before = common.tree_digest(ws / "repo", skip_dirs=())  # .git included: a planted hook/config shows in the delta
+        prep["export"] = {"head": exp["head"], "tree_digest": common.digest_of_digest(common.tree_digest(base / "export" / "tree"))}
+        prep["start_tree_digest_incl_git"] = common.digest_of_digest(before)
+        ca_dir_public = base / "trust"
+        ca_op = base / "ca-operator-only"  # CA key: outside every path the profile grants
+        ca_pem = mint_ca(ca_op)
+        ca_dir_public.mkdir()
+        shutil.copy2(ca_pem, ca_dir_public / "ca.pem")
+        dummy = new_dummy_pat()
+        tokens = TokenMap(source, dummy)
+        _tokens_out.append(tokens)
+        proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port)
+        proxy.start()
+        launch = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
+                              ca_pem=ca_dir_public / "ca.pem", proxy_port=proxy.port, prompt=prompt, model=model,
+                              max_ai_credits=max_ai_credits, max_continues=max_continues, reasoning_effort=reasoning_effort,
+                              dummy_token=dummy)
+        profile = worker_profile_for(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
+                                     ca_dir_public=ca_dir_public, proxy_port=proxy.port)
+        (base / "worker.sb").write_text(profile)
+        prep["launch"] = {"argv": [a if a != prompt else "<prompt>" for a in launch["argv"]],
+                          "env_keys": sorted(launch["env"]), "env_is_entire_environment": True,
+                          "candidate_token": "dummy-only" if launch["env"]["COPILOT_GITHUB_TOKEN"] == dummy else "UNEXPECTED",
+                          "host_allowlist": list(allow_hosts), "ca_trust_env": ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"],
+                          "profile_sha256": common.sha256_bytes(profile.encode()), "credential_source": source.name,
+                          "upstream": getattr(upstream, "name", type(upstream).__name__)}
+        prep["launch"]["argv"] = [common.sanitize_text(a.replace(str(base), "<run>")) for a in prep["launch"]["argv"]]
+        # --- candidate ---------------------------------------------------------------------------
+        cand = receipt["candidate"]
+        cand["start_attempts"] = []
+        started = time.time()
+        try:
+            proc = subprocess.Popen([isolation.SANDBOX_EXEC, "-f", str(base / "worker.sb"), *launch["argv"]], env=launch["env"],
+                                    cwd=str(ws / "repo"), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True, start_new_session=True)
+            cand["start_attempts"].append({"attempt": 1, "spawned": True, "error": None})
+        except OSError as e:
+            cand["start_attempts"].append({"attempt": 1, "spawned": False, "error": str(e)})
+            cand.update(exit=None, signal=None, timed_out=False)
+            receipt["grader"] = {"status": "not_run", "reason": "candidate failed to start"}
+            return receipt
+        timed_out = False
+        try:
+            out, err = proc.communicate(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            out, err = proc.communicate()
+        rc = proc.returncode
+        gone = group_gone(proc.pid)
+        cand.update(exit=rc if rc is not None and rc >= 0 else None, signal=(-rc if rc is not None and rc < 0 else None),
+                    raw_returncode=rc, timed_out=timed_out, wall_seconds=round(time.time() - started, 1),
+                    process_group_exited=gone, no_automatic_retry=True)
+        lines = [ln for ln in (out or "").splitlines() if ln.strip()]
+        (base / "out" / "stream.jsonl").write_text("\n".join(lines))
+        cand["jsonl_stream"] = {"lines": len(lines), "sha256": common.sha256_bytes("\n".join(lines).encode()),
+                                "head": [common.sanitize_text(ln)[:200] for ln in lines[:5]]}
+        cand["stderr_tail"] = common.sanitize_text((err or "")[-400:])
+        cand["usage"] = normalise_usage(base / "out" / "usage.json")
+        cand["usage"]["note"] = "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter"
+        cand["completion_claim"] = last_assistant_message(lines)
+        after = common.tree_digest(ws / "repo", skip_dirs=())
+        cand["final_tree"] = {"digest_incl_git": common.digest_of_digest(after), "files": len(after),
+                              "delta_vs_start": tree_delta(before, after),
+                              "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"}
+        cand["proxy_log"] = [dict(e) for e in proxy.log]
+        if keep:
+            shutil.copytree(ws / "repo", keep, symlinks=True, dirs_exist_ok=True)
+        # --- grader (only after the candidate's process group is verified gone) ----------------------
+        if not gone:
+            receipt["grader"] = {"status": "not_run", "reason": "candidate process group still alive: refusing to grade"}
+        elif grade:
+            g = grading.grade(ws / "repo")
+            receipt["grader"] = {"status": g.get("status"), "exit": g.get("exit"), "checks": g.get("checks"),
+                                 "composite": (g.get("gate") or {}).get("composite"), "test_only_switches": g.get("test_only_switches"),
+                                 "via": "standalone servo quality-gate (existing trusted grader)",
+                                 "label": "grader score on the candidate tree" + (" (DRY RUN: not a model result)" if mode == "dry-run" else "")}
+        return receipt
+    except DriverRefusal as e:
+        receipt["refused"] = {"probe": e.probe, "detail": e.detail}
+        return receipt
+    finally:
+        if proxy:
+            proxy.close()
+        shutil.rmtree(base, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ transport probe (real CLI, stub upstream)
+PROBE_FAKE_CREDENTIAL = "FAKE-operator-credential-" + "0" * 12  # preflight/tests only: not a real credential
+PROBE_FAKE_SESSION = "tid=stubtid;exp=4102444800;sku=stub:" + "ab" * 32
+
+
+class StubCopilotUpstream:
+    """Local stand-in for api.github.com in the preflight: answers the two auth endpoints with a FAKE session token and
+    refuses everything else (no model, no network). Records what the operator side saw, never any secret value."""
+    name = "local-stub (fake credential, no network)"
+
+    def __init__(self, fake_cred: str = PROBE_FAKE_CREDENTIAL, fake_session: str = PROBE_FAKE_SESSION):
+        self.fake_cred, self.fake_session, self.seen = fake_cred, fake_session, []
+
+    def __call__(self, host, method, path, headers, body):
+        a = headers.get("authorization", "")
+        got = ("fake-credential" if a.endswith(self.fake_cred) else "fake-session" if a.endswith(self.fake_session)
+               else "other")
+        self.seen.append({"host": host, "method": method, "path": path.split("?")[0][:80], "upstream_saw": got})
+        p = path.split("?")[0]
+        if p.startswith("/copilot_internal/v2/token"):
+            return 200, {"content-type": "application/json"}, json.dumps({
+                "token": self.fake_session, "expires_at": 4102444800, "refresh_in": 1500,
+                "endpoints": {"api": "https://api.individual.githubcopilot.com"}}).encode()
+        if p.startswith("/copilot_internal/user"):
+            return 200, {"content-type": "application/json"}, json.dumps({
+                "login": "stub", "copilot_plan": "individual",
+                "endpoints": {"api": "https://api.individual.githubcopilot.com"}}).encode()
+        return 403, {"content-type": "application/json"}, b'{"message":"stub upstream: refused"}'
+
+
+def transport_probe(cli: Path, plugin_cache: Path, plugin_src: Path, *, sandboxed: bool = True,
+                    tls_permits: tuple[str, ...] = TLS_PERMITS, env_drop: tuple[str, ...] = ()) -> dict:
+    """Real CLI, worker-shaped deny-default profile, per-run DUMMY token, FAKE credential, local stub upstream: does a
+    TLS handshake through the operator proxy complete inside the sandbox, and does the swap work end to end?
+    No real credential is read and nothing leaves the machine (the stub is in-process)."""
+    base = Path(tempfile.mkdtemp(prefix="v3p-c3t-", dir="/tmp")).resolve()
+    proxy = None
+    try:
+        snap = snapshot_plugin(plugin_src, plugin_cache)
+        ws = base / "ws"
+        (ws / "repo").mkdir(parents=True)
+        (ws / "fixture").mkdir()
+        (ws / ".tmp").mkdir()
+        for dname in ("home", "copilot-home", "logs", "out", "trust"):
+            (base / dname).mkdir()
+        ca_op = base / "ca-operator-only"
+        shutil.copy2(mint_ca(ca_op), base / "trust" / "ca.pem")
+        dummy = new_dummy_pat()
+        stub = StubCopilotUpstream()
+        tokens = TokenMap(FakeCredential(PROBE_FAKE_CREDENTIAL), dummy)
+        proxy = InjectingProxy(ca_op, tokens, stub, HOST_PATTERNS)
+        proxy.start()
+        launch = build_launch(cli=cli, base=base, ws=ws, snapshot=Path(snap["path"]), ca_pem=base / "trust" / "ca.pem",
+                              proxy_port=proxy.port, prompt="offline transport probe", model="none", max_ai_credits="30",
+                              max_continues="1", reasoning_effort=None, dummy_token=dummy)
+        (base / "worker.sb").write_text(worker_profile_for(cli=cli, base=base, ws=ws, snapshot=Path(snap["path"]),
+                                                          ca_dir_public=base / "trust", proxy_port=proxy.port,
+                                                          tls_permits=tls_permits))
+        env = {k: v for k, v in launch["env"].items() if k not in env_drop}
+        r = common.run([*([isolation.SANDBOX_EXEC, "-f", str(base / "worker.sb")] if sandboxed else []), *launch["argv"]],
+                       timeout=90, env=env, cwd=str(ws / "repo"))
+        text = (r["stdout"] or "") + (r["stderr"] or "")
+        for f in sorted((base / "logs").glob("*")):
+            if f.is_file():
+                text += f.read_text(errors="replace")
+        ev = [e["event"] for e in proxy.log]
+        reqs = [e for e in proxy.log if e["event"] == "request"]
+        return {"cli_exit": r["exit"], "timed_out": r["timed_out"], "proxy_events": sorted(set(ev)),
+                "connect_hosts": sorted({e["host"] for e in proxy.log if e["event"] == "connect"}),
+                "refused_requests": [e["request_line"] for e in proxy.log if e["event"] == "refused"],
+                "tls_established_inside_sandbox": "tls-established" in ev, "requests_seen": len(reqs),
+                "request_paths": [f'{e["host"]}{e["path"]}' for e in reqs],
+                "client_auth_kinds": sorted({e["client_auth_kind"] for e in reqs}),
+                "client_sent_dummy_only": bool(reqs) and all(e["client_auth_kind"] in ("pat", "session", "none") for e in reqs),
+                "upstream_saw": sorted({s["upstream_saw"] for s in stub.seen}),
+                "session_token_substituted": any(e.get("session_token_substituted") for e in reqs),
+                "session_token_used_by_cli": any(e["client_auth_kind"] == "session" for e in reqs),
+                "fake_secrets_in_candidate_output": any(sec in text for sec in (PROBE_FAKE_CREDENTIAL, PROBE_FAKE_SESSION,
+                                                                                 "ab" * 32)),
+                "handshake_errors": [e.get("reason") for e in proxy.log if e["event"] == "tls-handshake-failed"][:3],
+                "output_head": common.sanitize_text(text[:240]).replace("\n", " "),
+                "model_call_made": False, "forwarded_to_real_upstream": 0}
+    finally:
+        if proxy:
+            proxy.close()
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def preflight_only(cli: Path, plugin_cache: Path, plugin_src: Path) -> dict:
+    rec: dict = {"label": "c3_driver --preflight-only: real CLI, probe-only, NO MODEL CALL, NO REAL CREDENTIAL (not a trial result)",
+                 "started": _iso(), "operator_prep": {}}
+    try:
+        rec["operator_prep"]["cli"] = check_identity(cli, PIN_CLI)
+        ver, nocred = preflight.cli_probes()
+        rec["operator_prep"]["cli_deny_default_probes"] = {"version": ver, "no_credential_probe": nocred}
+        rec["operator_prep"]["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
+        rec["transport"] = transport_probe(Path(cli).resolve(), plugin_cache, plugin_src)
+    except DriverRefusal as e:
+        rec.update(status="blocked", blocked_probe=e.probe, detail=e.detail, blocked_probes=[f"{e.probe}: {e.detail}"])
+        return rec
+    t = rec["transport"]
+    blocked = []
+    if ver.get("status") != "ok" or nocred.get("status") != "ok":
+        blocked.append("cli deny-default probes")
+    if not t["tls_established_inside_sandbox"]:
+        blocked.append("transport: TLS through the operator proxy does not complete inside the deny-default sandbox")
+    elif not t["requests_seen"] or not t["client_sent_dummy_only"] or "fake-credential" not in t["upstream_saw"]:
+        blocked.append("transport: dummy->real credential substitution not observed end to end")
+    if t["fake_secrets_in_candidate_output"]:
+        blocked.append("transport: a (fake) real secret reached the candidate's output")
+    rec["status"] = "blocked" if blocked else "ready"
+    rec["blocked_probes"] = blocked
+    rec["credential_out_of_candidate_reach"] = not blocked
+    rec["transport_mechanism"] = {"host_allowlist": list(HOST_PATTERNS), "ca_trust_env": ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"],
+                                  "sandbox_permits_added": list(TLS_PERMITS)}
+    return rec
+
+
+# ------------------------------------------------------------------ smoke / trial
+def _stamp() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def real_run(kind: str, a, cli: Path, cache: Path) -> int:
+    """--smoke / --trial. Refuses (2) without the owner-approval reference, blocks (3) unless preflight is `ready` and
+    an operator credential exists; the credential source is consulted only after both."""
+    if a.i_have_owner_approval != APPROVAL_REF:
+        print(json.dumps({"status": "refused", "detail": f"--{kind} needs --i-have-owner-approval {APPROVAL_REF}"}))
+        return 2
+    prompt = SMOKE["prompt"]
+    if kind == "trial":
+        if not a.prompt_file:
+            print(json.dumps({"status": "refused", "detail": "--trial needs --prompt-file"}))
+            return 2
+        prompt = Path(a.prompt_file).read_text()
+    stamp = _stamp()
+    pre = preflight_only(cli, cache, PLUGIN_SRC)
+    if pre.get("status") != "ready":
+        out = Path(a.out) if a.out else EVIDENCE / f"{kind}-blocked-{stamp}.json"
+        common.write_json(out, pre)
+        print(json.dumps({"status": "blocked", "blocked_probes": pre.get("blocked_probes"), "receipt": str(out),
+                          "detail": "preflight not ready; credential source NOT consulted; nothing launched"}))
+        return 3
+    source = GhAuthToken()
+    if not source.token():
+        print(json.dumps({"status": "blocked", "detail": "operator-side `gh auth token` returned no credential; nothing launched"}))
+        return 3
+    cfg = {**APPROVED, **({k: SMOKE[k] for k in ("max_ai_credits", "max_autopilot_continues", "timeout_s")} if kind == "smoke" else {})}
+    rec = run_trial(mode=kind, cli=cli, pin=PIN_CLI, prompt=prompt, model=cfg["model"], max_ai_credits=cfg["max_ai_credits"],
+                    max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
+                    timeout_s=cfg["timeout_s"], source=source, upstream=RealUpstream(), plugin_src=PLUGIN_SRC,
+                    plugin_cache=cache, grade=(kind == "trial"))
+    rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
+    rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}
+    rec["label"] = ("--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary "
+                    "(preflight usage, NOT a trial)" if kind == "smoke" else "--trial: the single approved 125-01b H02 trial (C3)")
+    out = Path(a.out) if a.out else EVIDENCE / f"{kind}-{stamp}.json"
+    common.write_json(out, redact(json.loads(json.dumps(rec).replace(str(Path.home()), "~")), []))
+    c = rec.get("candidate") or {}
+    print(json.dumps({"status": (rec.get("grader") or {}).get("status") or ("refused" if rec.get("refused") else "done"),
+                      "candidate_exit": c.get("exit"), "receipt": str(out)}))
+    return 0 if c.get("exit") == 0 and not rec.get("refused") else 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group(required=True)
+    for m in ("dry-run", "preflight-only", "smoke", "trial"):
+        g.add_argument(f"--{m}", action="store_true")
+    ap.add_argument("--prompt-file", help="--trial only: the task prompt (explicit, no default)")
+    ap.add_argument("--i-have-owner-approval", help=f"--smoke/--trial only: must be exactly {APPROVAL_REF}")
+    ap.add_argument("--out", help="receipt path (default: evidence/c3/<mode>-<utc>.json)")
+    a = ap.parse_args(argv)
+    cache = common.CACHE
+    stamp = _stamp()
+    cli = Path(common.copilot_cli_path() or "")
+    if a.smoke or a.trial:
+        return real_run("smoke" if a.smoke else "trial", a, cli, cache)
+    if a.preflight_only:
+        rec = preflight_only(cli, cache, PLUGIN_SRC)
+        out = Path(a.out) if a.out else EVIDENCE / f"preflight-only-{stamp}.json"
+    else:
+        dd = Path(tempfile.mkdtemp(prefix="v3p-c3f-", dir="/tmp")).resolve()
+        fake = dd / "fake-copilot"
+        fake.write_text(FAKE_CLI)
+        fake.chmod(0o755)
+        pin = {"sha256": common.sha256_file(fake), "version": "fake"}
+        rec = run_trial(mode="dry-run", cli=fake, pin=pin, prompt="dry-run prompt (no model)", model="none", max_ai_credits="0",
+                        max_continues="0", reasoning_effort=None, timeout_s=120, source=NoCredential(), upstream=RefusingUpstream(),
+                        plugin_src=PLUGIN_SRC, plugin_cache=cache)
+        rec["label"] = "c3_driver --dry-run: FAKE CLI, no model, no network; exercises launch -> capture -> grade (not a trial result)"
+        shutil.rmtree(dd, ignore_errors=True)
+        out = Path(a.out) if a.out else EVIDENCE / f"dry-run-{stamp}.json"
+    common.write_json(out, json.loads(json.dumps(rec).replace(str(Path.home()), "~")))
+    print(json.dumps({"status": rec.get("status") or (rec.get("grader") or {}).get("status") or ("refused" if rec.get("refused") else "done"),
+                      "receipt": str(out)}))
+    return 1 if rec.get("status") == "blocked" or rec.get("refused") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

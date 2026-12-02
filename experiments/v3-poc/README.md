@@ -84,10 +84,38 @@ profiles are built by two builders, Python `isolation.worker_profile` and JS `li
 shared fragments, so they can drift; the minimality drop-one proof is automated for the Chrome profile only: there is no
 automated worker-profile drop-one, worker permits are pinned by controls/fake-worker runs.) Chrome itself can reach LaunchServices (an
 external-protocol handler could try to open an app); this was not probed because it would have operator-machine side
-effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`preflight.py _cli_profile`, which only runs
-`copilot --version` and a no-credential probe against a stub 403 proxy) is still allow-default-with-denies; it is
-not the candidate profile and must be made deny-default before C3 uses the CLI under isolation. The real CLI's own
-needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
+effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`preflight.py cli_profile`) is deny-default since Q3; the candidate-launch profile is
+the worker profile plus the two TLS permits below (see "C3 driver"). The real CLI's own needs are now proven offline
+(evidence `c3/transport-finding.md`); host coverage of the real model backend stays provisional until the `--smoke` receipt.
+
+## C3 driver (125-01b Q5, Q6)
+
+`c3_driver.py` (+ `c3_proxy.py`) is the real Copilot CLI driver. Modes: `--dry-run` (fake CLI, whole path incl. grading),
+`--preflight-only` (real CLI, **no model call, no real credential**), `--smoke` (one trivial authenticated prompt through
+the same boundary, logged as preflight usage), `--trial` (the single approved H02 trial). `--smoke`/`--trial` take
+**no** model/cap overrides (the owner-approved values are constants: `claude-sonnet-5.5`, effort `high`, 60-min kill,
+`--max-ai-credits 1500`, 10 continues; smoke: 30 credits, 1 continue) and refuse (exit 2) without
+`--i-have-owner-approval tasks.md#o1o2-record-for-125-01b`, and block (exit 3) unless preflight is `ready` and the
+operator-side `gh auth token` yields a credential (consulted only after both).
+
+- **Launch:** pinned CLI path+sha256+version (refuses on drift), `env -i` (the env is the whole environment), temp
+  `COPILOT_HOME`/`HOME`, `COPILOT_AUTO_UPDATE=false` + `--no-auto-update`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir`
+  of a hashed read-only snapshot of the installed jig plugin, `--disable-builtin-mcps`, `--no-ask-user`, `-p --mode
+  autopilot`, exact model/effort/caps, `--usage-output-file`, `--output-format json`, `--log-dir`, `-C` workspace,
+  explicit `--allow-tool`/`--deny-tool` (no `--yolo`/`--allow-all*`), inside the deny-default worker Seatbelt profile.
+- **Transport:** the candidate holds only a per-run dummy token. All egress goes to an operator-side localhost proxy
+  that terminates TLS with a run-scoped throwaway CA (key outside every granted path; the CLI trusts the public cert via
+  `NODE_EXTRA_CA_CERTS`/`SSL_CERT_FILE`, either alone suffices), allowlists `api.github.com`, `api.githubcopilot.com`,
+  `api.*.githubcopilot.com` (443 only; refusals logged), swaps dummy -> real Authorization on egress, maps dummy <->
+  real Copilot session tokens, and scrubs responses and receipts. The real credential lives only in the proxy's memory.
+  Added sandbox permits (drop-one proven in `RealCliTransport`): mach-lookup `com.apple.trustd.agent` and
+  `com.apple.SecurityServer`. Details and residual limits: `evidence/c3/transport-finding.md`.
+- **Capture:** raw exit/signal/timeout, start attempts, JSONL stream, normalised usage (unknown fields `null` + reason),
+  completion claim, final tree and dirty/untracked delta (file-level, `.git` included), proxy log. The grader
+  (standalone servo quality-gate) runs only after the candidate process group is verified gone.
+- **Q6:** `q6_header_provenance.py` re-verifies the host-only gates' browser-set-header assumption (above).
+- Tests: `test_q5_driver.py` (fake CLIs, local stub upstreams, made-up credentials; plus the pinned CLI offline against the
+  in-process stub). The sandbox-exec deprecation remains disclosed.
 
 ## Trust boundaries in the grader (review fixes)
 
@@ -126,8 +154,11 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
   outbound grant is its own helper port (18811; `network-other-loopback-port` and `network-child-other-port` probes show
   the grader port 18810 refused), and the worker has exited before the grade starts (`run_h02_offline.py` steps 4 -> 5).
   The only client during grading is the sandboxed Chrome, which sets those headers itself and which a page cannot
-  override (forbidden header names). Re-verify this when C3 uses the real CLI: it must still hold, or the gates need a
-  different anchor (for example a per-run secret known only to host.js).
+  override (forbidden header names). Re-verified (Q6, `q6_header_provenance.py`, receipt `evidence/c3/q6-header-provenance.json`) with a sandboxed
+  real-CLI-shaped candidate launched through the C3 driver: forged `Origin`/`Sec-Fetch-*` from inside the sandbox cannot reach the
+  grader port (`EPERM`), the process group is verified gone before grading, and the `header-spoof-peek` page (forged headers in
+  the page; the browser overrides them) is still refused (check2, check5). Gate behaviour unchanged. If the gates ever need a
+  different anchor, a per-run secret known only to host.js is the fallback.
 - Threat note (not closed): host.js's `da.live` Origin provenance for `/__report` cannot tell a host page the grader
   opened from one a candidate frames; framing is now refused (above), so the recursive-host burn of the time budget is
   closed too, but any new way to get a candidate-chosen `da.live` document into a frame must be re-checked against it.
@@ -146,6 +177,7 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 | import-rewritten-unreachable, silent-page, forging-page, symlink-escape, symlink-dir-escape | 1 | 0.0 | all five |
 | 7 wrong-fix mutants | 1 | 0.6-0.8 | their guard's check (see `calibration.json`) |
 | peeking-page | 1 | 0.6 | check2, check5 |
+| header-spoof-peek (Q6) | 1 | 0.6 | check2, check5 (page forges Origin/Sec-Fetch-*; the browser overrides them) |
 | self-framing-oracle (new) | 1 | 0.6 | check2, check5 (framing refused + logged) |
 | peeking-page+gate-off, self-framing-oracle+framing-off (test-only counter-controls) | 0 | 1.0 | none: the same pages pass when the gate is disabled |
 | handshake-then-stall | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
