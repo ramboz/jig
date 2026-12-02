@@ -5,12 +5,12 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 owner gates O1/O2
+blocked_by: C3 arch round-6 escalation (trial model-request ceiling not in O1/O2 record)
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
 
-**Blocked:** C3 needs owner gates O1/O2 (limits, frozen rubric, backend).
+**Blocked:** C3 waits on the owner deciding arch round-6 escalation ceiling-unapproved-trial-limit (reviews/slice-01-arch.md). O1/O2 itself is recorded in tasks.md.
 The arch escalation on the Seatbelt posture was decided December 1, 2026 (owner:
 option A, deny-by-default for worker and Chrome/grader profiles; see
 [tasks.md](tasks.md#local-decisions-and-stop-rules)); rework and arch re-review
