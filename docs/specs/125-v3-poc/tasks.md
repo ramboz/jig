@@ -32,10 +32,31 @@ packet. Do not mount that packet wholesale in a candidate.
 
 ## Next safe action
 
-Build 125-01 C1/C2 offline per the [C1/C2 work breakdown](#c1c2-work-breakdown):
-normal spec/frame review first, then the Sonnet implementer, then independent
-compliance/craft/arch review. No provider invocation, installation, credential
-copying, runtime scaffolding or paid trial follows from this assignment.
+The 125-01 C1/C2 offline subset (125-01a) is built and has independent reviews
+for the offline subset only: compliance and arch passed in round 3, craft in round 4
+([reviews/](reviews/)). It is not a full-slice pass. 125-01 stays `IN_PROGRESS` with
+`blocked_by: C3 owner gates O1/O2`. Next:
+
+1. **Owner gate O1:** record approved spending, call, time and concurrency limits
+   for one C3 replay.
+2. **Owner gate O2:** record the frozen rubric/model/reviewer selections for that
+   replay. Nothing about O1 or O2 is approved or inferred yet.
+3. **Pre-C3 carry-overs, done before the first provider call** (craft r4, arch r3
+   and the slice's disclosed gaps):
+   - record the test-only gate switch (`H02_GRADER_TEST_GATES_OFF`) in the grader
+     report and fail closed when it is set outside calibration;
+   - add a browser-level popup (`window.open`) refusal control;
+   - move the preflight CLI profile to deny-default and probe the real CLI's sandbox
+     needs and Chrome's LaunchServices reach;
+   - re-verify the host-only-gate header assumption under the real worker;
+   - note that `sandbox-exec` is deprecated.
+4. Then run exactly one C3 H02 replay under those limits.
+
+Re-run the completed offline checks to verify, not to implement. Never run the two
+concurrently, because they share ports:
+`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` (86 OK) then
+`python3 experiments/v3-poc/run_h02_offline.py` (exit 0, `problems: []`, 23/23
+calibration controls).
 
 Stop before the first provider call until O1 and O2 are explicitly recorded. Do
 not start a broader baseline or thinner-profile prototype until C3 proves one

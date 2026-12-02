@@ -18,8 +18,8 @@ and flagged); `self-framing-oracle` exit 1, 0.6 (check2, check5: the host-page f
 `frame-ancestors 'none'` + `X-Frame-Options: DENY` and logged as `host-frame`; the oracle learns nothing);
 `handshake-then-stall` exit 1, 0.0 (time-budget candidate fault after a healthy canary, ~110 s, never exit 2).
 Test-only counter-controls with the gate disabled show the controls can discriminate: `peeking-page+gate-off` and
-`self-framing-oracle+framing-off` both score 1.0 / exit 0. Known-good ran in 15.2 s against the 110 s grader budget
-(headroom 94.8 s; `calibration.json` `known-good.seconds` / `budget_headroom_ms`).
+`self-framing-oracle+framing-off` both score 1.0 / exit 0. Known-good wall time and headroom against the 110 s grader budget are recorded per run in
+`calibration.json` (`known-good.seconds` / `budget_headroom_ms`); this is gate wall time, so the real headroom is somewhat larger.
 
 Threat note: the host-only and framing gates assume the browser sets `Origin`/`Sec-Fetch-*`; a non-browser client could
 omit them, but none can reach the host server while grading (the worker's only outbound grant is its own helper port and

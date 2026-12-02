@@ -150,7 +150,7 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 | peeking-page+gate-off, self-framing-oracle+framing-off (test-only counter-controls) | 0 | 1.0 | none: the same pages pass when the gate is disabled |
 | handshake-then-stall | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
 
-Known-good wall time 15.2 s against `H02_BUDGET_MS` 110000: headroom 94.8 s (recorded in `calibration.json`).
+Known-good wall time and headroom against `H02_BUDGET_MS` (110000) are recorded per run in `calibration.json` (`known-good.seconds` / `budget_headroom_ms`). This is gate wall time, including gate and Chrome startup, so the real grader headroom is somewhat larger.
 
 ## Local choices / deviations
 
