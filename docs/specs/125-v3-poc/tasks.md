@@ -46,7 +46,7 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
    given a `copilot` scope via `gh auth refresh`, or enable Copilot CLI for the personal
    account. The credential stays proxy-held and in memory only.
    Owner decision (December 2, 2026): use `--expected-login ramboz_adobe`. The owner runs `gh auth switch -h github.com -u ramboz_adobe` then `gh auth refresh -h github.com -s copilot` (with `GH_TOKEN`/`GITHUB_TOKEN` unset; `refresh` has no `-u`) themselves.
-2. Approve one more `--smoke` (same 30-credit, five-request cap). The O1/O2 record allowed only one. Still not approved: asked December 2, 2026, and the owner answered no for now.
+2. Approve one more `--smoke` (same 30-credit, five-request cap). The O1/O2 record allowed only one. Approved December 2, 2026 (14:26 PT): after first declining, the owner approved one replacement `--smoke` as `ramboz_adobe` (30 credits, at most 5 requests, no retries), and, if it is clean, proceeding to the single `--trial`. Either step failing means stop and report.
 3. If that smoke is clean, run the single `--trial` already approved in the O1/O2 record.
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
