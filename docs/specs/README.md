@@ -407,7 +407,7 @@
 
 | Spec | Slice | Blocked on |
 |------|-------|------------|
-| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | the one approved smoke was refused by Copilot CLI account policy before any model call (evidence/c3/smoke-finding.md). The owner must choose the proxy credential and approve a second smoke before the single trial can run. |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | the one approved smoke was refused by Copilot CLI account policy before any model call (evidence/c3/smoke-finding.md). Before the single trial can run, the owner must choose the expected credential login (the driver now requires `--expected-login` and verifies it) and approve one replacement smoke. |
 
 ## Richer-skill selection audit (spec 096-05)
 
