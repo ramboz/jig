@@ -45,7 +45,7 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
 1. Pick the credential the operator proxy uses, for example the `ramboz_adobe` account
    given a `copilot` scope via `gh auth refresh`, or enable Copilot CLI for the personal
    account. The credential stays proxy-held and in memory only.
-   Owner decision (December 2, 2026): use `--expected-login ramboz_adobe`. The owner runs `gh auth refresh -h github.com -u ramboz_adobe -s copilot` themselves.
+   Owner decision (December 2, 2026): use `--expected-login ramboz_adobe`. The owner runs `gh auth switch -h github.com -u ramboz_adobe` then `gh auth refresh -h github.com -s copilot` (with `GH_TOKEN`/`GITHUB_TOKEN` unset; `refresh` has no `-u`) themselves.
 2. Approve one more `--smoke` (same 30-credit, five-request cap). The O1/O2 record allowed only one. Still not approved: asked December 2, 2026, and the owner answered no for now.
 3. If that smoke is clean, run the single `--trial` already approved in the O1/O2 record.
 
