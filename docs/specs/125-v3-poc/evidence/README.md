@@ -1,6 +1,6 @@
 # 125-01a evidence (offline / fake-worker; not a model result)
 
-Produced by `python3 experiments/v3-poc/run_h02_offline.py` (exit 0, ~5m51s), with deny-by-default
+Produced by `python3 experiments/v3-poc/run_h02_offline.py` (exit 0, ~9m14s), with deny-by-default
 Seatbelt profiles for the worker and Chrome.
 Receipts: `preflight.json`, `export.json`, `isolation.json`,
 `isolation-minimality.json`, `worker.json`, `worker-modes.json`, `grade.json`,
