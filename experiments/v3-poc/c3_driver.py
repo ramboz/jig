@@ -773,7 +773,8 @@ def _stamp() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
+# github.com login, or an Enterprise Managed User login `<handle>_<shortcode>` (exactly one alphanumeric `_` suffix, ASCII only)
+LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:_[A-Za-z0-9]{1,20})?")
 
 
 def verify_identity(token: str, expected_login: str, upstream) -> tuple[str | None, str | None]:
@@ -805,14 +806,15 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     if a.i_have_owner_approval != APPROVAL_REF:
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --i-have-owner-approval {APPROVAL_REF}"}))
         return 2
-    expected = (getattr(a, "expected_login", None) or "").strip()
-    if not expected:
+    expected = getattr(a, "expected_login", None) or ""  # validated raw: no stripping
+    if not expected.strip():
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --expected-login LOGIN (the owner-chosen GitHub "
                                                           "account whose credential the proxy may hold); credential source not consulted"}))
         return 2
     if not LOGIN_RE.fullmatch(expected):
         print(json.dumps({"status": "refused", "detail": "--expected-login is not a valid GitHub login "
-                                                          "(letters/digits/single hyphens, 1-39 chars); credential source not consulted"}))
+                                                          "(ASCII letters/digits/single hyphens, 1-39 chars, plus an optional single `_<alphanumeric shortcode>` "
+                                                          "Enterprise Managed User suffix); credential source not consulted"}))
         return 2
     prompt = SMOKE["prompt"]
     if kind == "trial":

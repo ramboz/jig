@@ -671,13 +671,17 @@ class Modes(unittest.TestCase):
             self.assertIn("--expected-login", out)
 
     def test_malformed_expected_login_is_refused_before_any_credential_lookup(self):
-        for bad in ("-x", "--user", "a--b", "x-", "a" * 40, "a b", "a/b", "a;b"):
+        for bad in ("-x", "--user", "a--b", "x-", "a" * 40, "a b", "a/b", "a;b", "a__b", "_x", "x_", "x_y_z", "x_-y", "x_a-b", "ab\n", "é_x", "x_é"):
             for kind in ("--smoke", "--trial"):
                 rc, launched, runs, upcalls, out = self._main(kind, login=bad)
                 self.assertEqual((rc, launched, runs, upcalls), (2, [], [], []), (kind, bad))
                 self.assertIn("GitHub login", out)
         rc, launched, *_ = self._main("--smoke", login="a-b-1", me_login="a-b-1")
         self.assertEqual((rc, len(launched)), (0, 1))  # a valid login passes the pattern
+        for good in ("ramboz_adobe", "octo", "a_b"):  # Enterprise Managed User: <handle>_<shortcode>
+            self.assertTrue(d.LOGIN_RE.fullmatch(good), good)
+            rc, launched, *_ = self._main("--smoke", login=good, me_login=good)
+            self.assertEqual((rc, len(launched)), (0, 1), good)
         with mock.patch.object(d, "LOGIN_RE", re.compile(".*")):  # guard removed -> option-like value reaches gh
             rc, launched, runs, *_ = self._main("--smoke", login="--user", me_login="--user")
         self.assertTrue(runs)

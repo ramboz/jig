@@ -138,7 +138,7 @@ the same boundary, logged as preflight usage), `--trial` (the single approved H0
 operator-side credential is obtained and verified (consulted only after both).
 
 **Credential identity (required).** `--smoke`/`--trial` need `--expected-login LOGIN` (the owner-chosen account; the driver never
-picks one). Missing or not a valid GitHub login (`^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$`, so `-x`/`--user` are out): refused, exit 2, credential source never consulted. The proxy credential is `gh auth token --hostname github.com
+picks one). Missing or not a valid GitHub login (`^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:_[A-Za-z0-9]{1,20})?$`: ASCII, one optional Enterprise Managed User `_<shortcode>` suffix such as `ramboz_adobe`; `-x`, `--user`, `a__b`, `_x`, `x_`, `x_y_z`, whitespace and Unicode are out): refused, exit 2, credential source never consulted. The proxy credential is `gh auth token --hostname github.com
 --user LOGIN` with `GH_TOKEN`/`GITHUB_TOKEN`/`GH_ENTERPRISE_TOKEN`/`GITHUB_ENTERPRISE_TOKEN` removed from that subprocess's env only (no
 `gh auth switch`/refresh, no global gh state change). Before anything launches the token is checked with `GET api.github.com/user`
 (login compared case-insensitively); a mismatch, error or non-200 blocks (exit 3) and the token is dropped. A blocked identity check writes no receipt: the logins appear on stdout only. A launched run's receipt records
