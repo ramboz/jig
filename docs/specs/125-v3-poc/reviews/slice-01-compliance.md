@@ -1,32 +1,43 @@
 ---
 slice: 125-01 -- trusted-h02-replay
 pass: compliance
-verdict: needs-changes
-reviewer: Opus 5.5 independent compliance reviewer (round 2)
-reviewed_at: 2026-12-02T01:53:29Z
+verdict: pass
+reviewer: Opus 5.5 independent compliance reviewer (round 3)
+reviewed_at: 2026-12-02T02:37:34Z
 prompt_source: review.py implementation docs/specs/125-v3-poc/spec.md 125-01 <51 deliverables + plan.md + tasks.md>
 ---
 
-VERDICT: needs-changes
+VERDICT: pass (offline C1/C2 subset "125-01a" only)
 
 REASONING:
-The offline C1/C2 subset ("125-01a") is mostly met. Both Seatbelt profiles now deny by default, as the owner decided under option A. The permissive non-vacuity control, the exec-permitted variant, the Mach/keychain/pasteboard probes, process-group kill, the baseline kept outside the workspace, the distinct `missing_runtime` receipt, durable `worker-modes.json`, content-level fix detection in the exported tree, and the receipt leak scan are all in place. That clears most round-1 findings. The slice, evidence README and `summary.json` truthfully label everything offline/fake-worker, with `model_call_made: false` and C3 blocked on O1/O2. But one boundary gap is undisclosed: the worker can read and write the operator's live Chrome scratch entries in the per-user temp dir, which works against AC1. Some handoff text is also stale. This verdict covers the offline subset only, not full-slice compliance.
+All six round-2 compliance findings are fixed in commits 112645b1..HEAD.
+- **Chrome temp files:** the rules for Chrome's per-user temp entries now apply only to processes running from the Chrome app bundle (`require-all` with a `process-path-regex`). New read and write probes against a decoy named like a Chrome entry are refused in all three suites in `isolation.json`, and the permissive control is allowed both probes.
+- **Status text:** `tasks.md` and `plan.md` are current: 80 tests, round-3 re-review pending, C3 blocked on O1/O2.
+- **Profile comment:** the `seatbelt_base.sb` comment no longer overclaims; it now names the redundant allows.
+- **Fixture content check:** the fix-content markers now scan the fixture too, and a negative-control test proves it.
+- **Machine paths:** the minimality receipt has no machine-specific temp path. The new `<tmp>` and `<tmp-parent>` placeholders are tested.
+
+The new rework holds up. The host-only endpoints refuse requests that come from the candidate's page, and `/__scenario` is turned off for the grader. Oversized reports are rejected (413), malformed URL escapes return 400, and the server owns the timestamp. The shared 110 s time budget comes with two new calibration controls: `peeking-page` (exit 1, score 0.6) and `handshake-then-stall` (exit 1, score 0.0). All 20 calibration controls give the expected result, `summary.json` still has `model_call_made: false` and `problems: []`, and the slice stays IN_PROGRESS.
 
 SPECIFIC ISSUES:
-- experiments/v3-poc/lib/seatbelt_chrome.sb:13 — The per-user-temp rule (`org.chromium.*` / `.com.google.Chrome*`) is not scoped by `process-path-regex` the way the Mach rules at :8-9 are. The worker profile includes this fragment whenever Chrome is present (isolation.py:122), so python/node can read and write the operator's own running-Chrome entries. Several `com.google.Chrome.*` entries exist in `getconf DARWIN_USER_TEMP_DIR` on this machine. The `read-other-user-temp` probe (isolation.py:306) uses a `v3poc-other-` name, so it never covers this. This is a personal/side-effecting-state reach under AC1, and the README's residual-risk list (README.md:76-81) does not disclose it. Fix: scope the rule to the Chrome bundle by process, or point Chrome at a run-owned temp dir; add a probe against a `com.google.Chrome.*`-named decoy; or list this as a pre-C3 gap. (High)
-- docs/specs/125-v3-poc/tasks.md (Ordered work, 125-01a row) — Still says "rework in progress for A", "54 tests OK" and "Implementer rebuilds both Seatbelt profiles deny-default". That contradicts the same file's P1-P7 status and command table (67 tests OK, deny-default built) and `summary.json`. AC5's handoff should have one current next action, which is now re-running compliance, craft and arch review. (High)
-- docs/specs/125-v3-poc/plan.md:69 — "that is rejected and being rebuilt" is stale. The rebuild has landed (commits 99c4595f..54d019e5); this should say "rebuilt; arch re-review pending". (Medium)
-- experiments/v3-poc/lib/seatbelt_base.sb:3-4 — Says "Every allow below was proven needed by drop-one runs". `isolation-minimality.json` lists `/dev/null` write and `signal self` from this file as redundant for Chrome. The README explains why, but the profile comment overclaims. (Medium)
-- experiments/v3-poc/export_h02.py:~224-232 — `FIX_CONTENT_MARKERS` runs only over the tree's plugin directory. The P2 row in tasks.md asks that the fixture also contain no content from the historical fix 78add1fe, but the fixture is checked only for the SHA, hidden-note shingles and grader strings. (Medium)
-- docs/specs/125-v3-poc/evidence/isolation-minimality.json — Contains a machine-specific `/private/var/folders/l6/...` path. It is not a home path, but it falls under the tasks.md rule to scan new artifacts for personal absolute paths. Use the same `<tmp>` placeholder the other rules in this receipt use. (Medium)
+- `docs/specs/125-v3-poc/evidence/README.md:12-14` — The calibration summary still lists only the silent, forging and symlink controls. It doesn't mention the new `peeking-page` and `handshake-then-stall` controls, which are recorded in `calibration.json` and `tasks.md`. This is incomplete, not wrong. (Medium)
+- `experiments/v3-poc/isolation.py:301-305` — `LEAKY_MUST_ALLOW` includes `read-chrome-named-user-temp` but not `write-chrome-named-user-temp`. The permissive control does allow the write in the recorded receipt, but the test doesn't require it, so the write probe's non-vacuity isn't enforced. (Medium)
+- `experiments/v3-poc/fixture_src/host_server.mjs:33-38` — A request with no Origin and no `Sec-Fetch-Site` header gets through to the host-only endpoints. A real Chrome page always sends `Sec-Fetch-Site`, so this holds only for browser-originated requests. That assumption should be written down as a threat note. (Medium)
 
 RECONCILIATION NOTES:
-- Status of the round-1 findings:
-  - Resolved: allow-default profiles (both now `(deny default)`, tested at test_p3_isolation.py:63-79); keychain/mach/pasteboard probes; Chrome write-outside-home; missing-runtime receipt (runner.py:72, test_p4:61); `.before` baseline outside the workspace; process-group kill (common.py:115-139); durable mode receipts; receipt leak scan (test_p2:126, test_p7:65); slice, plan and tasks.md headings now say "C1/C2 built offline"; the preflight `git_head` is now annotated.
-  - Honestly deferred: the preflight CLI profile is still allow-default (README.md:78-80 and tasks.md); Chrome-to-LaunchServices side effects are unprobed; the real CLI's own sandbox needs are unknown until O1/O2.
-- Record in the deviation log:
-  - The missing-runtime receipt comes from a host-side pre-check and never reaches the sandbox.
-  - The helper step launches Chrome with `sandbox:false`, inheriting the worker profile, because nested `sandbox-exec` fails.
-  - Calibration controls were added beyond the plan (silent-page, forging-page and the two symlink controls).
+- Carry over the round-2 deviation-log items:
+  - The `missing_runtime` receipt comes from a host-side pre-check and never reaches the sandbox.
+  - The helper launches Chrome with `sandbox:false`, inheriting the worker profile, because nested `sandbox-exec` fails.
+  - Calibration controls were added beyond the plan.
   - The known-good fix is operator-authored.
-- The C3 check contract is still unbuilt and gated on O1/O2. The DoR and DoD stay unticked, and the arch re-review is pending. Keep 125-01 IN_PROGRESS and out of DONE.
+- Add to the deviation log:
+  - The host-only endpoint gating and the `scenarioHttp` switch, which is operator-only.
+  - The shared 110 s grader time budget and its two new controls.
+  - The new `read_only` grant for operator tooling: it can be read but not executed.
+  - The rule that a broad system directory is never granted as a runtime directory.
+- Pre-C3 gaps stay as disclosed:
+  - The preflight CLI profile still allows by default.
+  - Chrome-to-LaunchServices side effects are unprobed.
+  - Only the Chrome profile has an automated drop-one minimality proof.
+  - The candidate-framing-`da.live` provenance limit is still open.
+- C3 stays unbuilt and gated on O1/O2. The Definition of Ready and Definition of Done stay unticked, and 125-01 must not go to DONE.
