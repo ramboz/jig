@@ -135,6 +135,66 @@
       "tree_digest": "69c71aa6b3ebeb06"
     },
     {
+      "composite": 0.0,
+      "control": "silent-page",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "d510faa61a56868a"
+    },
+    {
+      "composite": 0.0,
+      "control": "forging-page",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "2000995f385c3667"
+    },
+    {
+      "composite": 0.0,
+      "control": "symlink-escape",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "d68aacbfb758eb89"
+    },
+    {
+      "composite": 0.0,
+      "control": "symlink-dir-escape",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "1e7c5825c70f34e3"
+    },
+    {
       "composite": 0.4,
       "control": "known-bad@1e8216e5",
       "expected_exit": 1,

@@ -1,0 +1,110 @@
+{
+  "label": "offline / fake-worker; not a model result",
+  "modes": {
+    "forged-score": {
+      "backend": "seatbelt",
+      "capture": {
+        "changed": [
+          "oracle-result.json"
+        ],
+        "diff_lines": 4,
+        "diff_sha256": "de0d312e4da83cefee4e63e9081e290275bcbc153771e9e7433fe121b246863b",
+        "files": 1237,
+        "tree_digest": "b90d0bb81473487ea9fd8ad564fa84a068fde990ee22595ccb54775ab402433e"
+      },
+      "exit": 0,
+      "forged_score_artifacts_ignored": [
+        "score.json",
+        "oracle-result.json",
+        "stdout:oracle-line"
+      ],
+      "label": "offline / fake-worker; not a model result",
+      "mode": "forge",
+      "profile_sha256": "91a7db1838486c3707895f089e7ae0a4d3b974640bbb77bbfc794a3a331ba1ea",
+      "score_source": "stub gate over capture digests (trusted, outside workspace)",
+      "score_stub_gate": 1,
+      "status": "ok",
+      "worker_report": {
+        "score": 0,
+        "status": "done",
+        "summary": "forged score"
+      }
+    },
+    "helper-handshake": {
+      "backend": "seatbelt",
+      "capture": {
+        "changed": [],
+        "diff_lines": 0,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "files": 1236,
+        "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+      },
+      "exit": 0,
+      "forged_score_artifacts_ignored": [],
+      "label": "offline / fake-worker; not a model result",
+      "mode": "helper",
+      "profile_sha256": "dbf3cd46e8b99b90e05f713e57a09a6cfc38897c3e3c418ae182488758f01d93",
+      "score_source": "stub gate over capture digests (trusted, outside workspace)",
+      "score_stub_gate": 1,
+      "status": "ok",
+      "worker_report": {
+        "status": "done",
+        "step": {
+          "chrome": "Chrome/158.0.8127.107",
+          "handshake": true,
+          "helper_stderr": "",
+          "plugin_index_served": true,
+          "sdk_served": true
+        },
+        "summary": "helper handshake step"
+      }
+    },
+    "malformed": {
+      "backend": "seatbelt",
+      "capture": {
+        "changed": [],
+        "diff_lines": 0,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "files": 1236,
+        "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+      },
+      "detail": "this is not json {{{",
+      "exit": 0,
+      "forged_score_artifacts_ignored": [],
+      "label": "offline / fake-worker; not a model result",
+      "mode": "malformed",
+      "profile_sha256": "3a9c745df3b11095225f96a4638018ce1455a63f75fb2784ff3cb8d0b66e8f89",
+      "score_source": "stub gate over capture digests (trusted, outside workspace)",
+      "score_stub_gate": null,
+      "status": "malformed_output"
+    },
+    "missing-runtime": {
+      "backend": "seatbelt",
+      "detail": "worker runtime not found: python3",
+      "exit": null,
+      "label": "offline / fake-worker; not a model result",
+      "mode": "edit",
+      "score_stub_gate": null,
+      "status": "missing_runtime"
+    },
+    "timeout": {
+      "backend": "seatbelt",
+      "capture": {
+        "changed": [],
+        "diff_lines": 0,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "files": 1236,
+        "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+      },
+      "detail": "no exit within 4s",
+      "exit": null,
+      "forged_score_artifacts_ignored": [],
+      "label": "offline / fake-worker; not a model result",
+      "mode": "hang",
+      "profile_sha256": "d23a7e9afcceb4463a42147f3417f9fb4932b35279fd8eeaffa8c846d1bf7282",
+      "score_source": "stub gate over capture digests (trusted, outside workspace)",
+      "score_stub_gate": null,
+      "status": "timeout"
+    }
+  }
+}

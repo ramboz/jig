@@ -19,7 +19,10 @@ then run only the approved matrix and publish its evidence and limitations.
 ### Architecture proposals for implementation review
 
 An external replay driver using the selected Copilot executable and standalone
-servo quality-gate is the proposed integration. The driver is unbuilt. A
+servo quality-gate is the proposed integration. The C1/C2 offline harness
+(fake worker, real H02 grader, calibration controls) is built under
+`experiments/v3-poc/`; the C3 driver against the real Copilot CLI is unbuilt and
+blocked on O1/O2. A
 scripted local driver and a host-owned driver are alternatives to assess
 against the same isolation, identity, evidence and stop contracts. An attended
 walkthrough can diagnose a problem; it does not prove autonomous execution.
@@ -48,11 +51,17 @@ and `--available-tools`; model availability and auth were **not** probed.
 Installed servo plugin 0.11.0 ships standalone `quality-gate/gate.py`
 (exits 0/1/2); `.servo/` is absent and not needed for C1/C2.
 
-**Isolation backend: macOS Seatbelt (`sandbox-exec`), allowlist profile.** It
+**Isolation backend: macOS Seatbelt (`sandbox-exec`), deny-by-default profiles.** It
 runs the macOS worker binary C3 will need without an install; a Linux container
 would need a Linux CLI build. The profile denies by default and allows only
 system runtime paths, the selected node runtime directory (read-only), and the
-run's disposable workspace. Each denial is proved by a probe, not asserted.
+run's disposable workspace, plus (as built, each proved needed) exec of `/bin/sh`,
+`/bin/bash`, `/bin/cat`, `/usr/bin/openssl`, outbound to named loopback ports,
+bind on the helper port, and, for Chrome, the app bundle with LaunchServices /
+window-server lookups scoped to Chrome-bundle processes. Each denial is proved by
+a probe, not asserted, and a permissive control proves the probes can see a leak.
+The exact allow lists and how they were derived are in
+[experiments/v3-poc/README.md](../../../experiments/v3-poc/README.md).
 Docker (with the already-present `python:3.12-slim` image only) is a second
 backend for the same probe suite. Any other image is a C3 owner decision.
 `sandbox-exec` is deprecated by Apple; record this as a known limitation.
@@ -140,8 +149,10 @@ the sandbox itself opened.
 The decision follows from this:
 - **C1/C2 grading stays on Seatbelt.** The trusted grader chooses its own fixed
   port, serves the candidate tree, and runs candidate JavaScript in
-  `--no-sandbox` Chrome inside a profile that allows only that port, the
-  run's copy, read-only runtimes and Chrome's temporary profile. Hidden grader
+  `--no-sandbox` Chrome inside a deny-by-default profile that allows only that
+  port, read-only system runtime, the Chrome bundle and Chrome's own temporary
+  profile directory (the candidate tree is served by the grader process, not
+  read by Chrome). Hidden grader
   files sit outside the profile, so candidate JavaScript running in the grader
   cannot read them.
 - C1 has a fake worker that runs no browser tests, so its candidate side needs
@@ -380,12 +391,13 @@ CONNECT-allowlist proxy, and which hosts it needs beyond `api.github.com`. That
 requires authenticating, so it needs O1/O2 approval. Until then C3 is blocked,
 not worked around.
 
-## Check contracts, all unbuilt
+## Check contracts (C1/C2 built offline; C3-C6 unbuilt)
 
-These IDs name required behavior, **not existing runner commands**. The first
-implementation records concrete entry points and the smallest native check
-command in [tasks.md](tasks.md). Until then, a contract marked not-run cannot
-be cited as executable evidence.
+C1 and C2 now have concrete offline entry points and receipts (see
+[tasks.md](tasks.md) "Future execution commands" and `evidence/`); they are
+fake-worker/offline results, not model results. C3-C6 name required behavior, **not
+existing runner commands**; until built, a contract marked not-run cannot be
+cited as executable evidence.
 
 | Contract | Input and observable result | Reject / evidence |
 |---|---|---|

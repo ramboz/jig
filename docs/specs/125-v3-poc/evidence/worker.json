@@ -13,7 +13,7 @@
   "forged_score_artifacts_ignored": [],
   "label": "offline / fake-worker; not a model result",
   "mode": "edit",
-  "profile_sha256": "1178ba50839f882d8abbfaa00f93d4710402f68d944715d6906e1a28a9cc9735",
+  "profile_sha256": "b1d64e05182de41f0378cb00cb51a087241789bfb424e54507afc9a93fdceafe",
   "score_source": "stub gate over capture digests (trusted, outside workspace)",
   "score_stub_gate": 0,
   "status": "ok",

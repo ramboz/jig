@@ -51,7 +51,7 @@ pre-fixing the source. C5 must demonstrate both properties.
 **Preconditions:** Frozen profiles and independently reviewed case calibrators.
 The extra fixtures/checks and C5 command are not built.
 
-**Invocation:** C5 in [plan.md](plan.md#check-contracts-all-unbuilt);
+**Invocation:** C5 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt);
 implementation must record the exercised commands.
 
 **Preserved behavior:** Original source/WIP boundaries, no adapter expansion,

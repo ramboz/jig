@@ -53,7 +53,7 @@ an evidence gap; an ID pin does not guarantee unchanged server behavior.
 **Preconditions:** Recorded approval and freeze; enforceable limits. C6 and
 the report do not exist yet.
 
-**Invocation:** C6 in [plan.md](plan.md#check-contracts-all-unbuilt), using
+**Invocation:** C6 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt), using
 concrete commands added by the earlier slices.
 
 **Preserved behavior:** Frozen criteria, complete denominator and no live

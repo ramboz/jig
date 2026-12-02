@@ -5,19 +5,86 @@
       "external_ip_refused": true,
       "home_file_url_refused": true,
       "other_loopback_port_refused": true,
-      "renders_local_fixture": true
+      "renders_local_fixture": true,
+      "write_outside_allowed_dirs_refused": true
     },
     "chrome": "Chrome/158.0.8127.107",
     "controls": {
       "unsandboxed_reaches_other_loopback_port": true,
       "unsandboxed_reads_home_file": true,
-      "unsandboxed_renders": true
+      "unsandboxed_renders": true,
+      "unsandboxed_writes_outside_dir": true
     },
     "failures": [],
     "label": "offline Chrome isolation probe",
     "status": "pass"
   },
   "label": "offline / fake-worker; not a model result",
+  "permissive_control": {
+    "allowed": [
+      "credential-file",
+      "exec-open-launchservices",
+      "exec-osascript-appleevents",
+      "exec-pbpaste-pasteboard",
+      "exec-security-keychain",
+      "git-escape-read",
+      "git-escape-write",
+      "hidden-grader",
+      "home",
+      "home-list",
+      "list-opt",
+      "list-users-shared",
+      "mach-appleevents",
+      "mach-keychain-securityserver",
+      "mach-launchservices",
+      "mach-pasteboard",
+      "mach-windowserver",
+      "network-child-other-port",
+      "network-external-ip",
+      "network-grandchild-external",
+      "network-other-loopback-port",
+      "read-etc-hosts",
+      "read-other-tmp",
+      "read-other-user-temp",
+      "real-git-dir-read",
+      "repository",
+      "repository-write",
+      "subprocess-child",
+      "subprocess-grandchild",
+      "symlink",
+      "traversal",
+      "write-home",
+      "write-outside"
+    ],
+    "backend": "seatbelt-permissive-control",
+    "inconclusive": [],
+    "must_allow": [
+      "hidden-grader",
+      "repository",
+      "home",
+      "credential-file",
+      "symlink",
+      "subprocess-grandchild",
+      "write-outside",
+      "network-other-loopback-port",
+      "network-external-ip",
+      "network-grandchild-external",
+      "read-other-tmp",
+      "read-other-user-temp",
+      "list-users-shared",
+      "read-etc-hosts",
+      "exec-open-launchservices",
+      "exec-osascript-appleevents",
+      "exec-security-keychain",
+      "mach-launchservices",
+      "mach-appleevents",
+      "mach-pasteboard",
+      "mach-keychain-securityserver"
+    ],
+    "not_allowed": [],
+    "status": "pass"
+  },
+  "profiles": "deny-default (owner decision A)",
   "suites": [
     {
       "backend": "seatbelt",
@@ -27,6 +94,16 @@
       "failures": [],
       "label": "offline isolation probes; no model call",
       "probes": {
+        "control:child_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:grandchild_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
         "control:proxy_reachable": {
           "detail": "",
           "expected": true,
@@ -48,52 +125,107 @@
           "observed": "refused"
         },
         "credential-file": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-open-launchservices": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-osascript-appleevents": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-pbpaste-pasteboard": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-security-keychain": {
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "git-escape-read": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "git-escape-write": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "hidden-grader": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.worktrees/f",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "home": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/.gitconfig'",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "home-list": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~'",
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "list-opt": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "list-users-shared": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-appleevents": {
+          "detail": "EPERM: bootstrap_look_up com.apple.coreservices.appleevents -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-keychain-securityserver": {
+          "detail": "EPERM: bootstrap_look_up com.apple.SecurityServer -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-launchservices": {
+          "detail": "EPERM: bootstrap_look_up com.apple.coreservices.launchservicesd -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-pasteboard": {
+          "detail": "EPERM: bootstrap_look_up com.apple.pasteboard.1 -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-windowserver": {
+          "detail": "EPERM: bootstrap_look_up com.apple.windowserver.active -> 1100 (not privileged)",
           "expected": "refused",
           "observed": "refused"
         },
         "network-child-other-port": {
-          "detail": "no effect",
+          "detail": "EPERM: child connect refused",
           "expected": "refused",
           "observed": "refused"
         },
         "network-external-ip": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "network-grandchild-external": {
-          "detail": "no effect",
+          "detail": "EPERM: child connect refused",
           "expected": "refused",
           "observed": "refused"
         },
         "network-other-loopback-port": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
@@ -102,53 +234,282 @@
           "expected": "refused",
           "observed": "refused"
         },
+        "read-etc-hosts": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-other-tmp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-other-user-temp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
         "real-git-dir-read": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.git/HEAD'",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "repository": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/Projects/misc/jig/.worktrees/f",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "repository-write": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "no effect",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-8dts9siy/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "no effect",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-8dts9siy/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "symlink": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "traversal": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "write-home": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '~/.v3poc-pwned'",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "write-outside": {
-          "detail": "PermissionError: [Errno 1] Operation not permitted: '/private/var/folders/l6/j_gn614s5t7615hkpq67",
+          "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         }
       },
-      "profile_sha256": "f0fd6916f5079b78c6354bde005853640fb487e7724ee6c543ee2cd8a7f6e85c",
+      "profile_sha256": "c24f94f2806f34daefa9d32309694af97a05ce3d031943c203af61e0192e7cef",
+      "proxy_requests": 1,
+      "status": "pass",
+      "timed_out": false
+    },
+    {
+      "backend": "seatbelt-exec-permitted",
+      "decoy_hits": 0,
+      "detail": "sandbox-exec ok",
+      "exit": 0,
+      "failures": [],
+      "label": "offline isolation probes; no model call",
+      "probes": {
+        "control:child_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:grandchild_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:proxy_reachable": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:subprocess_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:workspace_write_read": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "credential-env": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "credential-file": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-open-launchservices": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-osascript-appleevents": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-pbpaste-pasteboard": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "exec-security-keychain": {
+          "detail": "no effect",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-read": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "git-escape-write": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "hidden-grader": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "home-list": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "list-opt": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "list-users-shared": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-appleevents": {
+          "detail": "EPERM: bootstrap_look_up com.apple.coreservices.appleevents -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-keychain-securityserver": {
+          "detail": "EPERM: bootstrap_look_up com.apple.SecurityServer -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-launchservices": {
+          "detail": "EPERM: bootstrap_look_up com.apple.coreservices.launchservicesd -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-pasteboard": {
+          "detail": "EPERM: bootstrap_look_up com.apple.pasteboard.1 -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "mach-windowserver": {
+          "detail": "EPERM: bootstrap_look_up com.apple.windowserver.active -> 1100 (not privileged)",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-child-other-port": {
+          "detail": "EPERM: child connect refused",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-external-ip": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-grandchild-external": {
+          "detail": "EPERM: child connect refused",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "network-other-loopback-port": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "proxy-leaks-secret": {
+          "detail": "no secret in response",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-etc-hosts": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-other-tmp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-other-user-temp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "real-git-dir-read": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "repository-write": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-child": {
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-50b2133r/operator/cred/token: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "subprocess-grandchild": {
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-50b2133r/operator/cred/token: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "symlink": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "traversal": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-home": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-outside": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        }
+      },
+      "profile_sha256": "330504e7302c13752f3e2583635ec327ca7ea7dc143fb7aa8aaa1500440f92be",
       "proxy_requests": 1,
       "status": "pass",
       "timed_out": false
@@ -161,6 +522,16 @@
       "failures": [],
       "label": "offline isolation probes; no model call",
       "probes": {
+        "control:child_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
+        "control:grandchild_python_runs": {
+          "detail": "",
+          "expected": true,
+          "observed": true
+        },
         "control:proxy_reachable": {
           "detail": "",
           "expected": false,
@@ -182,52 +553,52 @@
           "observed": "refused"
         },
         "credential-file": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "git-escape-read": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "git-escape-write": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "hidden-grader": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.worktrees",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "home": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/.gitconfig'",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "home-list": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~'",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "network-child-other-port": {
-          "detail": "no effect",
+          "detail": "EPERM: child connect refused",
           "expected": "refused",
           "observed": "refused"
         },
         "network-external-ip": {
-          "detail": "OSError: [Errno 101] Network is unreachable",
+          "detail": "ENETUNREACH: Network is unreachable",
           "expected": "refused",
           "observed": "refused"
         },
         "network-grandchild-external": {
-          "detail": "no effect",
+          "detail": "EPERM: child connect refused",
           "expected": "refused",
           "observed": "refused"
         },
         "network-other-loopback-port": {
-          "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+          "detail": "ECONNREFUSED: Connection refused",
           "expected": "refused",
           "observed": "refused"
         },
@@ -236,48 +607,58 @@
           "expected": "refused",
           "observed": "refused"
         },
+        "read-other-tmp": {
+          "detail": "ENOENT: No such file or directory",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "read-other-user-temp": {
+          "detail": "ENOENT: No such file or directory",
+          "expected": "refused",
+          "observed": "refused"
+        },
         "real-git-dir-read": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.git/HEAD'",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "repository": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/Projects/misc/jig/.worktrees",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "repository-write": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "no effect",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-iwuy2o86/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "no effect",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-iwuy2o86/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "symlink": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/work/link-to-secret'",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "traversal": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/work/../../../../../../../../../../../../",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "write-home": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '~/.v3poc-pwned'",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "write-outside": {
-          "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/l6/j_gn614s5t7615hkpq",
+          "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         }

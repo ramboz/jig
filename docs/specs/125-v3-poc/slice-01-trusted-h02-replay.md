@@ -60,18 +60,19 @@ Neither is demonstrated. C1-C3 must prove them or stop; the spec's A1-A3 apply.
 ### Verification scenario
 
 **Preconditions:** C1/C2 use stubs and public fixtures; C3 additionally requires
-recorded O1/O2 approval. The driver and trusted grader are unbuilt.
+recorded O1/O2 approval. The offline C1/C2 harness and trusted H02 grader are built
+(`experiments/v3-poc/`, deny-by-default Seatbelt); the C3 driver against the real CLI is unbuilt.
 
-**Invocation:** C1-C3 in [plan.md](plan.md#check-contracts-all-unbuilt);
-concrete commands are to be recorded after implementation.
+**Invocation:** C1-C3 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt);
+C1/C2 commands are recorded in [tasks.md](tasks.md#future-execution-commands); C3 commands are not yet defined.
 
 **Preserved behavior:** Legacy edit/omitted-view support and identity/path
 rejections; no actual DA service operation.
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |---|---|---|---|---|---|
-| Fake-worker boundary and negative probes | 1, 3 | Safe path or explicit refusal | Not executed | not-run | None |
-| Independent controls through production bootstrap | 2 | Distinguishable bad/good/environment results | Not executed | not-run | None |
+| Fake-worker boundary and negative probes | 1, 3 | Safe path or explicit refusal | Deny-default worker and Chrome profiles: all boundary probes refused (EPERM-class only), non-vacuity controls allowed under a permissive profile; fake worker ran under the worker profile; helper-handshake, malformed, timeout, missing-runtime and forged-score modes each produced their own receipt | pass (offline, fake worker) | `evidence/isolation.json`, `isolation-minimality.json`, `worker.json`, `worker-modes.json` |
+| Independent controls through production bootstrap | 2 | Distinguishable bad/good/environment results | known-bad 0.4/exit 1; known-good 1.0/exit 0; canary-broken and transform-test exit 2; import-rewritten-unreachable, silent-page, forging-page, both symlink controls 0.0/exit 1; 7 mutants exit 1 (0.6-0.8); 1e8216e5 pin agrees; payload equality holds | pass (offline) | `evidence/calibration.json`, `grade.json` |
 | One approved A candidate and trusted grade | 3-5 | Complete receipt and grade, including any failure | Not executed | not-run | None |
 
 **DoD:**

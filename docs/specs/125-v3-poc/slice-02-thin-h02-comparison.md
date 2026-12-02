@@ -52,7 +52,7 @@ assuming that a shared skill format provides runtime equivalence.
 **Preconditions:** Trusted first replay; approved H02 development scope and
 review/scoring policy. C4 is currently unbuilt.
 
-**Invocation:** C4 in [plan.md](plan.md#check-contracts-all-unbuilt), then the
+**Invocation:** C4 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt), then the
 recorded implementation command when it exists.
 
 **Preserved behavior:** Same deterministic refusals, evidence semantics and

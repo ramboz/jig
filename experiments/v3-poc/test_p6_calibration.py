@@ -125,7 +125,9 @@ class CalibrationControls(unittest.TestCase):
         r = self.r("import-rewritten-unreachable")
         self.assertEqual(r["exit"], 1)
         self.assertTrue(r["report"]["canary"]["handshake"])  # healthy canary
-        self.assertFalse(r["report"]["checks"]["check4"]["detail"]["handshake"])
+        # the unreachable-import page never handshakes: a candidate fault (exit 1), not an env error
+        self.assertIn("never completed the host handshake", r["report"]["candidate_fault"])
+        self.assertFalse(r["report"]["checks"]["check4"]["pass"])
 
     def test_transforming_grader_fails_the_run(self):
         r = self.r("transform-test")

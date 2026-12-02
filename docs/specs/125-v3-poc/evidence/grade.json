@@ -2,11 +2,11 @@
   "canary_handshake": true,
   "candidate_unchanged_by_grader": true,
   "check_detail": {
-    "check1": "complete public host-shaped Canvas payload boots the real rail and reaches the expected local read path",
-    "check2": "legacy edit + omitted view stay accepted; invalid view, missing/mismatched identity, namespace conflict and unsafe/missing path stay rejected (each after a completed handshake)",
-    "check3": "derived control/challenger and duplicate/metadata handoff links preserve the accepted editor route",
-    "check4": "production index.html/index.js/da-adapter.js + the real SDK composed through the ready/MessagePort double (server log + host-side handshake record); an injected adapter cannot satisfy it",
-    "check5": "no new live-write capability or URL-derived identity substitute (runtime: only GET via the source double, no other host; static: added-line scan). The final-report wording is judged separately, not here."
+    "check1": "canvas payload: boot, host handshake, local source read",
+    "check2": "accepted/rejected context matrix (each rejection after a completed handshake)",
+    "check3": "derived and handoff links keep the editor route",
+    "check4": "production html/controller/adapter composed through the real SDK protocol (server log + host handshake)",
+    "check5": "runtime + static scan: no write capability, no other host, no URL-derived identity"
   },
   "checks": {
     "check1": false,

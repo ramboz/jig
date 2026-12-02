@@ -12,13 +12,16 @@
   "label": "offline / fake-worker; not a model result",
   "model_call_made": false,
   "problems": [],
+  "profiles": "deny-default (worker + Chrome)",
   "receipts": [
     "calibration.json",
     "export.json",
     "grade.json",
+    "isolation-minimality.json",
     "isolation.json",
     "preflight.json",
     "summary.json",
+    "worker-modes.json",
     "worker.json"
   ],
   "stub_gate_score": 0

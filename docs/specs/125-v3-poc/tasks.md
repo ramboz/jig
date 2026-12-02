@@ -76,6 +76,16 @@ Each row is one implementer step; the check is the same throughout:
 | P6: calibration controls | P5 | Known-bad (start tree, must fail at identity/view rejection after a completed handshake), operator-reviewed known-good, environment-error controls (canary-broken SDK-unreachable must score `2`), a candidate-rewrote-import-to-unreachable control with a healthy canary that must score `1`, a receipt that the host double's payload equals the producer-derived payload at both da-nx pins (`/canvas#/…` → `view: "canvas"`, `/edit#/…` → `view: "edit"`), and operator-built wrong-fix mutants of the known-good that must each score `1`: over-permissive (accepts any view), wrong editor link (accepts `canvas` but derived links leave it), and one mutant per dropped guard (mismatched org/repo/site, missing path, unsafe/traversal path, namespace conflict); known-good must also accept legacy `edit` and omitted view and reject each of those negative inputs, with hashes and observed gate exits | Removing a guarded check makes a control test fail; known-bad and known-good controls are re-run against da-nx `1e8216e5`, and if the two SDK versions disagree the calibration is reported as sensitive to the pin |
 | P7: end-to-end offline run | P4, P6 | One command: export, sandboxed fake worker, capture, real H02 grade through standalone servo quality-gate | All receipts present; result labelled offline/fake-worker, not a model result |
 
+**P1-P7 offline status (125-01a, deny-by-default isolation per the owner's option A):**
+all seven rows are built and executed offline; the evidence is in `evidence/`
+(`preflight`, `export`, `isolation`, `isolation-minimality`, `worker`, `worker-modes`,
+`grade`, `calibration`, `summary`). Added beyond the original rows after review:
+`worker-modes.json` (helper-handshake, malformed, timeout, `missing_runtime`, forged-score
+each with its own receipt), and calibration controls `silent-page`, `forging-page`,
+`symlink-escape`, `symlink-dir-escape`. Pre-C3 gaps: the preflight CLI probe profile is
+still allow-default-with-denies; Chrome-to-LaunchServices side effects are unprobed; the real
+CLI's own sandbox needs are unknown until O1/O2.
+
 C3 (one model replay) stays blocked on O1/O2 after P7.
 
 ## Owner gates
@@ -133,12 +143,12 @@ No new dependency or general-purpose validator is required by this setup.
 
 **C1/C2 offline only (125-01a), exercised December 1, 2026 on macOS arm64; not a
 model result.** C3-C6 remain unbuilt draft contracts in
-[plan.md](plan.md#check-contracts-all-unbuilt).
+[plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt).
 
 | Command (repo root) | Observed | Evidence |
 |---|---|---|
-| `python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` | 54 tests OK, exit 0, ~370 s (coordinator re-run at `bea21224`) | unittest output |
-| `python3 experiments/v3-poc/run_h02_offline.py` | exit 0, ~4.5 min; fake-worker stub gate 0; real H02 grade of fake worker exit 1, composite 0.4 (check1/3/4 fail); calibration ran, 12 controls expected = observed, 1e8216e5 pin agrees | [evidence/](evidence/) `summary.json`, `grade.json`, `calibration.json` |
+| `python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` | 67 tests OK, exit 0, 437 s (7m17s wall) | unittest output |
+| `python3 experiments/v3-poc/run_h02_offline.py` | exit 0, 5m51s; fake-worker stub gate 0; real H02 grade of fake worker exit 1, composite 0.4 (check1/3/4 fail); calibration ran, 18 control runs expected = observed (known-bad 0.4/1, known-good 1.0/0, canary-broken 2, transform 2, import-rewritten 0.0/1, 7 mutants 1, silent/forging/2 symlink 1, 1e8216e5 pin agrees); deny-default isolation suites, permissive control and minimality receipt recorded; `problems: []` | [evidence/](evidence/) `summary.json`, `grade.json`, `calibration.json` |
 | Per step: `preflight.py`, `export_h02.py`, `isolation.py`, `runner.py`, `calibrate.py` | see [experiments/v3-poc/README.md](../../../experiments/v3-poc/README.md) | `evidence/*.json` |
 
 Identities (P1 receipt): Copilot CLI 1.0.115-7 (cache path, not on PATH; only
