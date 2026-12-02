@@ -117,6 +117,12 @@ across chunks and served-model detection looks only at the first three SSE chunk
 CLI beyond the session token, which is substituted); `seatbelt.py`/`lib/cdp.mjs` dual profile builders and manual worker drop-one remain
 carried over; the CLI's own helper calls to a model outside the allowed set (e.g. title/summary) would be refused and stop the run.
 
+**Round 5.** The request path is normalized once (`#`/`?` stripped) for the allowlist, the model check and the token-path check, and any
+path containing `#` is refused outright (`/responses#x`, `/chat/completions#x` are 403; `/responses?x` still gets the model check). The
+proxy also enforces an **operator safeguard** (not an owner-approved spend policy) on forwarded model requests: smoke 5, trial 400
+(`c3_driver.MODEL_REQUEST_CEILING`). At the ceiling the next request is 403'd, the candidate process group is killed and an intervention is
+recorded; the ceiling is in `operator_prep.model_request_ceiling` and `model_identity.ceiling*`.
+
 `c3_driver.py` (+ `c3_proxy.py`) is the real Copilot CLI driver. Modes: `--dry-run` (fake CLI, whole path incl. grading),
 `--preflight-only` (real CLI, **no model call, no real credential**), `--smoke` (one trivial authenticated prompt through
 the same boundary, logged as preflight usage), `--trial` (the single approved H02 trial). `--smoke`/`--trial` take

@@ -54,7 +54,9 @@ ENDPOINT_RULES = (
 
 
 def endpoint_allowed(host: str, method: str, path: str, rules=ENDPOINT_RULES) -> bool:
-    p = path.split("?")[0].split("#")[0]
+    if "#" in path:  # a fragment is never legitimate on the wire; refuse rather than normalize
+        return False
+    p = path.split("?")[0]
     if not p.startswith("/") or ".." in p or "//" in p or "%" in p or "\\" in p:
         return False
     for hosts, eps in rules:
@@ -281,8 +283,11 @@ def mint_ca(d: Path) -> Path:
 # ------------------------------------------------------------------ the proxy
 class InjectingProxy(threading.Thread):
     def __init__(self, ca_dir: Path, tokens: TokenMap, upstream, allow_hosts, port: int = 0, idle_s: float = 300,
-                 endpoint_rules=ENDPOINT_RULES, model_policy: ModelPolicy | None = None, on_violation=None):
+                 endpoint_rules=ENDPOINT_RULES, model_policy: ModelPolicy | None = None, on_violation=None,
+                 max_model_requests: int | None = None):
         super().__init__(daemon=True)
+        # operator safeguard (NOT an owner-approved spend policy): ceiling on forwarded model requests
+        self.max_model_requests, self._forwarded_models, self._count_lock = max_model_requests, 0, threading.Lock()
         self.endpoint_rules, self.model_policy, self.on_violation = endpoint_rules, model_policy, on_violation
         self.ca_dir, self.tokens, self.upstream, self.allow_hosts = Path(ca_dir), tokens, upstream, tuple(allow_hosts)
         self.idle_s = idle_s
@@ -405,7 +410,8 @@ class InjectingProxy(threading.Thread):
 
     def _serve(self, s, host, meth, path, hdr, body):
         real_auth, kind = self.tokens.to_real(hdr.get("authorization"))
-        entry = {"event": "request", "host": host, "method": meth, "path": path.split("?")[0][:80],
+        npath = path.split("#")[0].split("?")[0]  # the one normalized value: allowlist, model check and token-path check all use it
+        entry = {"event": "request", "host": host, "method": meth, "path": npath[:80],
                  "client_auth_kind": kind, "injected": bool(real_auth)}
         self.log.append(entry)
         if not endpoint_allowed(host, meth, path, self.endpoint_rules):
@@ -417,7 +423,7 @@ class InjectingProxy(threading.Thread):
             entry["refused"] = "unknown token" if kind == "unknown" else "no operator credential available"
             s.sendall(b'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n')
             return
-        if meth == "POST" and MODEL_PATH.search(path.split("?")[0]):
+        if meth == "POST" and MODEL_PATH.search(npath):
             try:
                 obj = json.loads(body) if body else None
             except ValueError:
@@ -440,11 +446,25 @@ class InjectingProxy(threading.Thread):
                 s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
                           + f"Content-Length: {len(msg)}\r\n\r\n".encode() + msg)
                 return
+        if entry.get("model_request") and self.max_model_requests is not None:
+            with self._count_lock:
+                self._forwarded_models += 1
+                over = self._forwarded_models > self.max_model_requests
+            if over:
+                entry["refused"] = f"operator ceiling: more than {self.max_model_requests} model requests"
+                entry["ceiling_reached"] = True
+                if self.on_violation:
+                    try:
+                        self.on_violation(dict(entry))
+                    except Exception:  # noqa: BLE001
+                        pass
+                s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                return
         if real_auth:
             hdr["authorization"] = real_auth
         status, rh, rb = self.upstream(host, meth, path, hdr, body)
         rh = {k: v for k, v in rh.items() if k.lower() not in ("content-length", "transfer-encoding", "connection")}
-        if path.split("?")[0].startswith(TOKEN_PATH) and status == 200 and isinstance(rb, (bytes, bytearray)):
+        if npath.startswith(TOKEN_PATH) and status == 200 and isinstance(rb, (bytes, bytearray)):
             try:
                 obj = json.loads(rb)
                 if isinstance(obj.get("token"), str):
@@ -491,7 +511,10 @@ class InjectingProxy(threading.Thread):
                 "requested_outside_allowed_set": outside, "served_differs_from_requested": mismatch,
                 "approved_model_requested": bool(pol and pol.approved in requested),
                 "allowed_models": sorted(pol.allowed) if pol else None,
-                "fallback_or_auto_observed": bool(refused or mismatch or outside)}
+                "fallback_or_auto_observed": bool(refused or mismatch or outside),
+                "forwarded_model_requests": self._forwarded_models if self.max_model_requests is None
+                else min(self._forwarded_models, self.max_model_requests),
+                "ceiling": self.max_model_requests, "ceiling_reached": any(e.get("ceiling_reached") for e in reqs)}
 
     def close(self):
         self._stop_evt.set()

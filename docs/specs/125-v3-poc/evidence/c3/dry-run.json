@@ -11,7 +11,7 @@
         "changed": [],
         "removed": []
       },
-      "digest_incl_git": "8ff0b163fb363f213085ea391206f597ede53550b241c1e0633a7d27f65b4902",
+      "digest_incl_git": "d851d72d0435bb79e8c14639319e80e4e1650910d7f21b7c9eca73aa91de6367",
       "files": 2893,
       "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
     },
@@ -75,7 +75,7 @@
       },
       "raw_sha256": "f31c867c7f51dd7b4b226ec0eff6b77c821337ca103372cc936112290ef706c6"
     },
-    "wall_seconds": 0.4
+    "wall_seconds": 0.3
   },
   "grader": {
     "checks": {
@@ -105,7 +105,10 @@
       "none"
     ],
     "approved_model_requested": false,
+    "ceiling": null,
+    "ceiling_reached": false,
     "fallback_or_auto_observed": false,
+    "forwarded_model_requests": 0,
     "model_requests": 0,
     "refused_auto_or_missing": 0,
     "refused_auto_or_missing_or_outside": 0,
@@ -118,7 +121,7 @@
   },
   "operator_prep": {
     "cli": {
-      "path": "/private/tmp/v3p-c3f-i6axzkp_/fake-copilot",
+      "path": "/private/tmp/v3p-c3f-_ies3mz1/fake-copilot",
       "pinned_sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd",
       "pinned_version": "fake",
       "sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd"
@@ -135,7 +138,7 @@
     },
     "launch": {
       "argv": [
-        "/tmp/v3p-c3f-i6axzkp_/fake-copilot",
+        "/tmp/v3p-c3f-_ies3mz1/fake-copilot",
         "-p",
         "<prompt>",
         "--mode",
@@ -217,7 +220,7 @@
         "api.githubcopilot.com",
         "api.*.githubcopilot.com"
       ],
-      "profile_sha256": "3e4c786f6e92cb13e6685acdada7e331acafc31a45242dbba21fca2e9bb66d57",
+      "profile_sha256": "cc3121bc946897c07b8bf4dda7675a97b3afdd993f19396587828c4b016248b7",
       "upstream": "refusing-stub"
     },
     "model_policy": {
@@ -228,6 +231,10 @@
       "declared_by_pinned_plugin_snapshot": [],
       "match": "exact (or <model>-YYYYMMDD dated suffix)"
     },
+    "model_request_ceiling": {
+      "kind": "operator safeguard, NOT an owner-approved spend policy",
+      "max": null
+    },
     "plugin_snapshot": {
       "files": 183,
       "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
@@ -237,7 +244,7 @@
       "symlinks": [],
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     },
-    "start_tree_digest_incl_git": "8ff0b163fb363f213085ea391206f597ede53550b241c1e0633a7d27f65b4902"
+    "start_tree_digest_incl_git": "d851d72d0435bb79e8c14639319e80e4e1650910d7f21b7c9eca73aa91de6367"
   },
-  "started": "2026-12-02T20:39:33Z"
+  "started": "2026-12-02T20:51:44Z"
 }

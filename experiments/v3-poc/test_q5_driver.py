@@ -897,6 +897,99 @@ class ModelPolicyTests(unittest.TestCase):
         self.assertLess(c["wall_seconds"], 30)
 
 
+class PathNormalization(unittest.TestCase):
+    H = "api.individual.githubcopilot.com"
+
+    def test_fragment_paths_are_refused_and_never_forwarded(self):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+            for path in ("/responses#x", "/chat/completions#x"):
+                r = via_proxy(h.proxy, h.ca, self.H, post(path, DUMMY, '{"model":"claude-sonnet-5"}'))
+                self.assertIn(b"403", r.split(b"\r\n")[0], path)
+        self.assertEqual(calls, [])
+
+    def test_query_string_does_not_bypass_the_model_check(self):
+        calls, hooks = [], []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5"), on_violation=hooks.append) as h:
+            r = via_proxy(h.proxy, h.ca, self.H, post("/responses?x", DUMMY, '{"model":"claude-sonnet-5"}'))
+            ok = via_proxy(h.proxy, h.ca, self.H, post("/responses?x", DUMMY, '{"model":"claude-sonnet-5.5"}'))
+        self.assertIn(b"403", r.split(b"\r\n")[0])
+        self.assertIn(b"200", ok.split(b"\r\n")[0])
+        self.assertEqual(calls, ["/responses?x"])
+        self.assertEqual(len(hooks), 1)
+
+    def test_endpoint_allowed_rejects_fragments_directly(self):
+        self.assertFalse(px.endpoint_allowed(self.H, "POST", "/responses#x"))
+        self.assertTrue(px.endpoint_allowed(self.H, "POST", "/responses?x"))
+
+    def test_the_fragment_guard_is_what_refuses(self):
+        """With the fragment refusal removed, the model check still fires on the normalized path (no bypass)."""
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        real = px.endpoint_allowed
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h, \
+                mock.patch.object(px, "endpoint_allowed", lambda host, m, p, rules=px.ENDPOINT_RULES: real(host, m, p.split("#")[0], rules)):
+            r = via_proxy(h.proxy, h.ca, self.H, post("/responses#x", DUMMY, '{"model":"claude-sonnet-5"}'))
+        self.assertEqual(calls, [])  # refused by the model check even if the fragment gate were gone
+
+
+class SpendCeiling(unittest.TestCase):
+    H = "api.individual.githubcopilot.com"
+
+    def test_ceiling_refuses_the_next_request_and_fires_the_hook(self):
+        calls, hooks = [], []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b'{"model":"claude-sonnet-5.5"}')  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5"), on_violation=hooks.append, max_model_requests=2) as h:
+            rs = [via_proxy(h.proxy, h.ca, self.H, post("/responses", DUMMY, '{"model":"claude-sonnet-5.5"}')) for _ in range(3)]
+            mi = h.proxy.model_identity()
+        self.assertEqual([b"200" in r.split(b"\r\n")[0] for r in rs], [True, True, False])
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(hooks), 1)
+        self.assertTrue(hooks[0]["ceiling_reached"])
+        self.assertEqual((mi["ceiling"], mi["ceiling_reached"], mi["forwarded_model_requests"]), (2, True, 2))
+        self.assertFalse(mi["fallback_or_auto_observed"])  # a ceiling is not an identity violation
+
+    def test_the_ceiling_guard_is_what_refuses(self):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, max_model_requests=None) as h:
+            for _ in range(3):
+                via_proxy(h.proxy, h.ca, self.H, post("/responses", DUMMY, '{"model":"claude-sonnet-5.5"}'))
+        self.assertEqual(len(calls), 3)
+
+    def test_ceilings_are_recorded_constants(self):
+        self.assertEqual(d.MODEL_REQUEST_CEILING, {"smoke": 5, "trial": 400})
+
+    def test_ceiling_kills_the_process_group_and_is_recorded_in_the_receipt(self):
+        real = d.InjectingProxy
+
+        class Capped(real):
+            def start(self):
+                super().start()
+                threading.Timer(3, lambda: self.on_violation({"refused": "operator ceiling: more than 1 model requests",
+                                                              "ceiling_reached": True})).start()
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "InjectingProxy", Capped):
+            rec = trial(Path(t), script(Path(t), "#!/bin/sh\nwhile :; do :; done\n"), timeout_s=60, max_model_requests=1)
+        c = rec["candidate"]
+        self.assertEqual((c["signal"], c["timed_out"]), (9, False))
+        self.assertIn("ceiling", c["interventions"][0]["kind"])
+        self.assertEqual(rec["operator_prep"]["model_request_ceiling"]["max"], 1)
+        self.assertIn("NOT an owner-approved", rec["operator_prep"]["model_request_ceiling"]["kind"])
+
+    def test_real_run_passes_the_per_mode_ceiling(self):
+        for kind, cap in (("smoke", 5), ("trial", 400)):
+            seen = {}
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "preflight_only", lambda *a, **k: {"status": "ready"}), \
+                    mock.patch.object(d, "GhAuthToken", lambda: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "run_trial", lambda **kw: seen.update(kw) or {"candidate": {"exit": 0}, "grader": {"status": "ok"}}), \
+                    mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
+                extra = ["--prompt-file", str(d.FROZEN_PROMPT)] if kind == "trial" else []
+                d.main([f"--{kind}", *extra, "--i-have-owner-approval", d.APPROVAL_REF, "--out", str(Path(t) / "r.json")])
+            self.assertEqual(seen["max_model_requests"], cap)
+
+
 class GraderFreeze(unittest.TestCase):
     def test_launch_time_freeze_is_recorded(self):
         with tempfile.TemporaryDirectory() as t:

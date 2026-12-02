@@ -51,6 +51,7 @@ import preflight  # noqa: E402
 from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy, NoCredential,  # noqa: E402,F401
                       ENDPOINT_RULES, ModelPolicy, RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact, redact_text)
 
+MODEL_REQUEST_CEILING = {"smoke": 5, "trial": 400}  # operator safeguard on forwarded model requests, not owner-approved spend policy
 FROZEN_PROMPT = HERE / "c3_prompts" / "h02-current-jig.md"
 FROZEN_PROMPT_SHA256 = "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb"  # --trial refuses any other prompt file (re-pin deliberately if the file changes)
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
@@ -447,7 +448,8 @@ def run_trial(**kw) -> dict:
 def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: str, model: str, max_ai_credits: str, max_continues: str,
               reasoning_effort: str | None, timeout_s: float, source: CredentialSource, upstream, plugin_src: Path,
               plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
-              keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None) -> dict:
+              keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None,
+              max_model_requests: int | None = None) -> dict:
     t0 = _iso()
     receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
     prep = receipt["operator_prep"]
@@ -483,13 +485,16 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         guard: dict = {"pgid": None, "events": []}
 
         def on_violation(entry: dict) -> None:
-            guard["events"].append({"at": _iso(), "reason": entry.get("refused"), "requested_model": entry.get("requested_model")})
+            guard["events"].append({"at": _iso(), "reason": entry.get("refused"), "requested_model": entry.get("requested_model"),
+                                    "ceiling": bool(entry.get("ceiling_reached"))})
             if guard["pgid"]:
                 try:
                     os.killpg(guard["pgid"], signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-        proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port, model_policy=policy, on_violation=on_violation)
+        proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port, model_policy=policy, on_violation=on_violation,
+                               max_model_requests=max_model_requests)
+        prep["model_request_ceiling"] = {"max": max_model_requests, "kind": "operator safeguard, NOT an owner-approved spend policy"}
         proxy.start()
         launch = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
                               ca_pem=ca_dir_public / "ca.pem", proxy_port=proxy.port, prompt=prompt, model=model,
@@ -538,7 +543,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         cand.update(exit=rc if rc is not None and rc >= 0 else None, signal=(-rc if rc is not None and rc < 0 else None),
                     raw_returncode=rc, timed_out=timed_out, wall_seconds=round(time.time() - started, 1),
                     process_group_exited=gone, no_automatic_retry=True, stragglers_killed_by_argv_sweep=stragglers,
-                    interventions=[{"kind": "killed process group on model-identity violation", **e} for e in guard["events"]])
+                    interventions=[{"kind": ("killed process group: operator model-request ceiling reached" if e["ceiling"]
+                                         else "killed process group on model-identity violation"), **e} for e in guard["events"]])
         lines = [ln for ln in (out or "").splitlines() if ln.strip()]
         (base / "out" / "stream.jsonl").write_text("\n".join(lines))
         cand["jsonl_stream"] = {"lines": len(lines), "sha256": common.sha256_bytes("\n".join(lines).encode()),
@@ -777,7 +783,7 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     rec = run_trial(mode=kind, cli=cli, pin=PIN_CLI, prompt=prompt, model=cfg["model"], max_ai_credits=cfg["max_ai_credits"],
                     max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
                     timeout_s=cfg["timeout_s"], source=source, upstream=RealUpstream(), plugin_src=PLUGIN_SRC,
-                    plugin_cache=cache, grade=(kind == "trial"),
+                    plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_CEILING[kind],
                     retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
     rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
     rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}

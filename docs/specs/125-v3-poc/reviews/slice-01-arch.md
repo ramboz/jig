@@ -2,34 +2,30 @@
 slice: 125-01 -- trusted-h02-replay
 pass: arch
 verdict: needs-changes
-reviewer: Opus 5.5 independent arch reviewer (round 4, pre-dispatch C3 boundary)
-reviewed_at: 2026-12-02T20:26:58Z
-prompt_source: review.py arch-review docs/specs/125-v3-poc/spec.md 125-01 <20 C3 deliverables> --richer-skill arch-review --non-interactive + pre-dispatch focus section
+reviewer: Opus 5.5 independent arch reviewer (round 5, pre-dispatch C3 boundary)
+reviewed_at: 2026-12-02T20:44:15Z
+prompt_source: review.py arch-review docs/specs/125-v3-poc/spec.md 125-01 <15 C3 deliverables> --richer-skill arch-review --non-interactive + pre-dispatch focus + diff 6c61cfee..10aa1563
 substrate: non-interactive
 ---
 
 VERDICT: needs-changes
 
 REASONING:
-Round 4 pre-dispatch clearance of the C3 CLI driver + credential-injecting TLS proxy. Egress design sound (sandbox only reaches the proxy port, no DNS, CONNECT-443-only allowlist, CONNECT host drives leaf cert/upstream/Host; CA key in an ungranted operator dir; real credential in proxy memory only). Three gaps block the paid smoke/trial: (1) proxy grants the operator's full GitHub authority on any method/path the dummy token reaches; (2) model-identity check cannot detect a fallback away from claude-sonnet-5.5 (bidirectional prefix match; approved model never compared); (3) trial receipt does not bind the grader to launch-time hashes as the owner record requires.
-round: 4 · open: proxy-unscoped-authority (c3_proxy.py), model-identity-check-weak (c3_proxy.py, c3_driver.py), grader-not-hash-bound (c3_driver.py, grading.py), dual-profile-builders (seatbelt.py, lib/cdp.mjs), worker-drop-one-unautomated (isolation_minimality.py) · searched: c3_driver.py (full), c3_proxy.py (full), isolation.py:1-200, seatbelt.py, seatbelt_base.sb, grading.py, c3_prompts/h02-current-jig.md, tasks.md:167-189, transport-finding.md, q4-launchservices.json, test_q5_driver.py (greps), reviews/slice-01-arch.md
+Round 5. Round-4 blockers resolved: per-host method/path allowlist (ENDPOINT_RULES) with dummy-confinement preflight; exact/dated-suffix model match requiring the approved model with process-group kill on violation; grader freeze digested at launch and re-verified before grading (exit 2 env_error on drift). One new trusted-boundary hole: the allowlist and the model-identity check normalize the request path differently, so a sandboxed process holding the dummy token can send an uninspected model call. Small fix.
+round: 5 · open: model-path-normalization-gap (c3_proxy.py), proxy-unmetered-direct-spend (c3_proxy.py), setsid-survivor-residual (c3_driver.py), per-chunk-scrub (c3_proxy.py), dual-profile-builders (seatbelt.py, lib/cdp.mjs), worker-drop-one-unautomated (isolation_minimality.py) · searched: c3_driver.py (full), c3_proxy.py (full), isolation.py:127-178, seatbelt_base.sb, grading.py:23-63, grader/h02_grader.mjs (port/integrity greps), c3_prompts/h02-current-jig.md (sha + greps), README.md:95-140, tasks.md:167-189, transport-finding.md (greps), preflight-only.json, reviews/slice-01-arch.md
 
 SPECIFIC ISSUES:
-- [blocker][impl] experiments/v3-poc/c3_proxy.py:349-386 (proxy-unscoped-authority) — real `gh auth token` swapped in for any method/path on api.github.com; no per-host method/path allowlist; dummy-token confinement (--secret-env-vars, CLI dirs, sandboxed shell) untested. Fix: per-host method+path allowlist (copilot_internal/*, observed /meta), refuse+log rest; preflight probe that the dummy is unreadable from a sandboxed shell/CLI dirs.
-- [blocker][impl] experiments/v3-poc/c3_proxy.py:51-53, c3_driver.py:452-458 (model-identity-check-weak) — `same_model` bidirectional prefix match (claude-sonnet-5 ≈ claude-sonnet-5.5); post-run check never compares to APPROVED model. Fix: exact/dated-suffix match; require APPROVED model among requests; other requested models must be declared by the pinned jig profile; else run_validity invalid.
-- [blocker][impl] experiments/v3-poc/c3_driver.py:470-477 / grading.py:23-81 (grader-not-hash-bound) — no launch-time digest of grader/, servo gate.py, gate_target, START_PLUGIN; no re-verify before grading. Fix: digest into operator_prep, re-verify, refuse on drift.
-- [nit][impl] c3_driver.py:425-436, 240-257 — setsid descendants survive process-group kill; post-kill communicate() unbounded.
-- [nit][impl] c3_driver.py:621-626 — --prompt-file not hash-pinned.
-- [nit][impl] c3_driver.py:332-333 — retained repo keeps candidate .git hooks/config.
-- [nit][impl] c3_proxy.py:408-417 — per-chunk scrubbing; served-model detection only first 3 chunks.
-- [nit][impl] c3_proxy.py:342-349 — chunked-body reader spins on mid-chunk close.
-- [nit][spec] c3_proxy.py:372-381 — refused Auto request doesn't stop the run.
-- [nit][impl] seatbelt.py:51-77 / lib/cdp.mjs (dual-profile-builders) — carried over.
-- [nit][impl] isolation_minimality.py (worker-drop-one-unautomated) — carried over; TLS permits now drop-one proven.
-- [strength][impl] c3_proxy.py:301-306, 186-189 — CONNECT-only 443 allowlist; CONNECT host drives cert/upstream/Host.
-- [strength][impl] c3_proxy.py:111-125 — only run-minted tokens forwarded; unknown → 401.
-- [strength][impl] c3_driver.py:388-399, 611-618 — CA key operator-only; credential read only after ready+approval; no numeric overrides; env -i, temp HOME/COPILOT_HOME, plugin snapshot, no builtin MCPs.
-- [strength][impl] c3_driver.py:470-478 — grade only after process group gone; usage labelled candidate-writable; receipt scrubbed.
+- [blocker][impl] experiments/v3-poc/c3_proxy.py:57 vs :420 (model-path-normalization-gap) — endpoint_allowed strips ? and #, model check strips only ? then end-anchors; POST /responses#x passes allowlist, skips model identity (no refusal/log), forwarded with real credential. Fix: single normalization or refuse '#'; test.
+- [nit][impl] experiments/v3-poc/c3_proxy.py:396-450 (proxy-unmetered-direct-spend) — no proxy-side model-request ceiling; direct proxy calls bypass --max-ai-credits until the 60-min kill. Add ceiling or disclose.
+- [nit][impl] experiments/v3-poc/c3_driver.py:314-327 (setsid-survivor-residual) — disclosed README:113; fails safe (grader port 18810 vs helper 18811; integrity hash h02_grader.mjs:455-457 → exit 2).
+- [nit][impl] experiments/v3-poc/c3_proxy.py:466-479 (per-chunk-scrub) — disclosed; CLI uses PAT directly, no session-exchange echo path.
+- [nit][spec] experiments/v3-poc/c3_driver.py:735-790 — real model endpoint first exercised by --smoke; owner record allows one smoke; second smoke needs a decision.
+- [nit][impl] seatbelt.py / lib/cdp.mjs (dual-profile-builders), isolation_minimality.py (worker-drop-one-unautomated) — carried over.
+- [strength][impl] c3_proxy.py:47-64 — list-based allowlist, refuses .., //, %, \. Resolves proxy-unscoped-authority.
+- [strength][impl] c3_proxy.py:73-94, c3_driver.py:478-491,551-563 — exact model + snapshot-declared set; violation kills group; run invalid. Resolves model-identity-check-weak.
+- [strength][impl] c3_driver.py:296-311,576-584 — grader freeze + re-verify. Resolves grader-not-hash-bound.
+- [strength][impl] c3_driver.py:52-58,737-750 — fixed constants, exact approval ref, pinned prompt sha, credential read only after ready.
+- [strength][impl] c3_driver.py:358-383 — retained .git hooks/config inert; artifacts redacted after group gone.
 
 RECONCILIATION NOTES:
-Nits above to the deviation log. Disclosed/proportionate: deprecated sandbox-exec; soft credit cap; candidate-writable usage.json; SecurityServer permit; Chrome LaunchServices protocol handlers unprobed; v2/token swap first exercised by --smoke. Frozen prompt carries no hidden/evaluator material.
+Round-4 resolved: proxy-unscoped-authority, model-identity-check-weak, grader-not-hash-bound, prompt pin, .git hooks/config, chunked reader, refused-Auto-stops-run. Open/disclosed: setsid survivor (fail-safe), per-chunk scrub. Carried: dual-profile-builders, worker-drop-one-unautomated. Disclosed/proportionate: sandbox-exec deprecated, soft credit cap, candidate-writable usage.json, SecurityServer permit, first live session-token swap. Frozen prompt clean; personal config isolated.
