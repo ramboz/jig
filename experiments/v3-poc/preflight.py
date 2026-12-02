@@ -118,7 +118,10 @@ def cli_probes(skip_network: bool = False) -> tuple[dict, dict]:
                  "connect_targets": targets, "request_lines": len(seen), "model_call_made": False,
                  "egress": "stub 403 proxy was the only allowed egress; empty credentials",
                  "output_head": _san(((r["stdout"] or "") + (r["stderr"] or ""))[:160]).replace("\n", " ")}
-        if r["exit"] in (0, None) and not r["timed_out"]:
+        probe["egress_forwarded_requests"] = 0  # the stub proxy answers 403 to everything and forwards nothing
+        if r["timed_out"] or r["exit"] is None:
+            probe.update(status="blocked", detail="CLI probe timed out / did not exit: inconclusive, not a pass")
+        elif r["exit"] == 0:
             probe.update(status="blocked", detail="CLI did not fail closed without credentials (unexpected)")
         return ver, probe
     finally:
@@ -160,7 +163,10 @@ def run_preflight(skip_cli_network_probe: bool = False) -> dict:
         jig_ver = json.loads((common.REPO_ROOT / ".claude-plugin" / "plugin.json").read_text()).get("version")
     except (OSError, ValueError):
         jig_ver = None
-    probes["jig_build"] = {"status": "ok" if head and jig_ver else "blocked", "version": jig_ver, "git_head": head or None}
+    dirty = bool(common.run(["git", "status", "--porcelain"], cwd=str(common.REPO_ROOT), timeout=30)["stdout"].strip())
+    probes["jig_build"] = {"status": "ok" if head and jig_ver else "blocked", "version": jig_ver, "git_head": head or None,
+                           "worktree_dirty_at_probe": dirty,
+                           "note": "HEAD when probed; the receipt is committed afterwards, so it is expected to trail HEAD"}
     blocked = [k for k, v in probes.items() if v.get("status") != "ok"]
     return {"label": "offline preflight; probe-only; no model call", "status": "blocked" if blocked else "ready",
             "blocked_probes": blocked, "probes": probes}

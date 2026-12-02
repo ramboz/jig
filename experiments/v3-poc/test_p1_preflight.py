@@ -44,6 +44,21 @@ class PreflightTests(unittest.TestCase):
         self.assertIsInstance(p["connect_targets"], list)
         self.assertFalse(p["model_call_made"])
 
+    def test_cli_probe_timeout_is_blocked_not_ok(self):
+        real = common.run
+
+        def fake(cmd, **kw):
+            if "-p" in cmd and "offline preflight connectivity probe" in cmd:
+                return {"exit": None, "timed_out": True, "stdout": "", "stderr": "", "missing": False}
+            return real(cmd, **kw)
+
+        with mock.patch.object(common, "run", fake):
+            _, probe = preflight.cli_probes()
+        if probe["status"] == "blocked" and "missing" in probe.get("detail", ""):
+            self.skipTest(probe["detail"])
+        self.assertEqual(probe["status"], "blocked")
+        self.assertIn("inconclusive", probe["detail"])
+
     def test_docker_records_local_image_digest(self):
         d = self.rec["probes"]["docker"]
         if d["status"] == "ok":

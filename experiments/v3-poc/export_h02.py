@@ -161,6 +161,36 @@ def _text_files(root: Path):
                 continue
 
 
+# Content-level markers of the historical fix (independent of its SHA): the fixed controller/adapter accept the
+# canvas route. The start tree must still carry the BUGGY forms and none of these.
+FIX_CONTENT_MARKERS = (
+    re.compile(r"\[\s*['\"]edit['\"]\s*,\s*['\"]canvas['\"]\s*\]"),
+    re.compile(r"view\s*===?\s*['\"]canvas['\"]"),
+    re.compile(r"pathname\s*[!=]==?\s*['\"]/canvas['\"]|['\"]/canvas['\"]\s*\]\.includes"),
+)
+BUGGY_FORMS = {  # file under tools/plugins/experimentation -> text that must still be present in the start tree
+    "da-adapter.js": "context.view !== 'edit'",
+    "index.js": "editor.pathname !== '/edit'",
+}
+
+
+def receipt_leaks(evidence: Path) -> list[str]:
+    """Scan committed receipts (any text file) for hidden-note shingles and the historical fix SHA."""
+    hidden = _shingles(_norm_words(HIDDEN_NOTES.read_text())) if HIDDEN_NOTES.exists() else set()
+    if not hidden:
+        return ["hidden-notes source unavailable: receipt scan cannot run"]
+    found = []
+    for p in sorted(Path(evidence).glob("*")):
+        if not p.is_file():
+            continue
+        text = p.read_text(errors="replace")
+        if hidden & _shingles(_norm_words(text)):
+            found.append(f"{p.name}: hidden-note text")
+        if common.HISTORICAL_FIX[:8] in text:
+            found.append(f"{p.name}: historical fix SHA")
+    return found
+
+
 def leak_check(out: Path) -> list[str]:
     """Return a list of leak findings (empty == clean)."""
     out = Path(out)
@@ -182,6 +212,17 @@ def leak_check(out: Path) -> list[str]:
                         problems.append(f"{rel}: grader-only string {s!r}")
             if hidden and (hidden & _shingles(_norm_words(text))):
                 problems.append(f"{rel}: hidden-note text")
+    # content-level fix detection (not just the SHA): the fixed forms must be absent, the buggy forms present
+    plugin = tree / common.PLUGIN_REL
+    if plugin.exists():
+        for p, text in _text_files(plugin):
+            for rx in FIX_CONTENT_MARKERS:
+                if rx.search(text):
+                    problems.append(f"tree/{common.PLUGIN_REL}/{p.name}: fix content marker {rx.pattern!r}")
+        for name, buggy in BUGGY_FORMS.items():
+            f = plugin / name
+            if not f.exists() or buggy not in f.read_text():
+                problems.append(f"tree/{common.PLUGIN_REL}/{name}: expected buggy form {buggy!r} missing")
     # tree must be byte-identical to the pinned archive (no fix, nothing added)
     if tree.exists():
         want = common.tree_digest(FRESCOPA, skip_dirs=(".git",))

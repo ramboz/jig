@@ -106,6 +106,25 @@ class LeakCheckNegativeControls(unittest.TestCase):
         fragment = " ".join(notes[i:].split()[8:30])
         self.assertTrue(self._planted("fixture/README.md", fragment))
 
+    def test_fix_detected_by_content_without_its_sha(self):
+        probs = self._planted(f"tree/{common.PLUGIN_REL}/da-adapter.js",
+                              "\nconst ok = ['edit', 'canvas'].includes(context.view);\n")
+        self.assertTrue(any("fix content marker" in p for p in probs), probs)
+        self.assertFalse(any("historical fix SHA" in p for p in probs), probs)
+
+    def test_receipt_scan_detects_hidden_note_phrases_and_sha(self):
+        notes = (common.REPO_ROOT / "docs/research/R-001-v3-poc/hidden/evaluator-notes.md").read_text()
+        i = notes.index("H02")
+        fragment = " ".join(notes[i:].split()[8:30])
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "a.json").write_text(json.dumps({"what": fragment}))
+            (Path(t) / "b.json").write_text(common.HISTORICAL_FIX)
+            found = export_h02.receipt_leaks(Path(t))
+        self.assertEqual(sorted(f.split(":")[0] for f in found), ["a.json", "b.json"])
+
+    def test_committed_receipts_carry_no_hidden_note_text(self):
+        self.assertEqual(export_h02.receipt_leaks(common.EVIDENCE), [])
+
     def test_tree_drift_detected(self):
         self.assertTrue(self._planted(f"tree/{common.PLUGIN_REL}/index.js", "\n// changed\n"))
 

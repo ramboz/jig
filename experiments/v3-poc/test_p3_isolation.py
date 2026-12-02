@@ -16,15 +16,7 @@ import common  # noqa: E402
 import isolation  # noqa: E402
 
 
-class LeakyBackend(isolation.SeatbeltBackend):
-    """Negative control: a profile with no guards. The suite must report the probes ALLOWED."""
-    name = "seatbelt-leaky"
-
-    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
-        pf = workspace.parent / "leaky.sb"
-        pf.write_text("(version 1)(allow default)\n")
-        return common.run([isolation.SANDBOX_EXEC, "-f", str(pf), *cmd], timeout=timeout,
-                          env={**isolation.BASE_ENV, **env}, cwd=str(workspace))
+LeakyBackend = isolation.PermissiveControlBackend
 
 
 class SeatbeltSuite(unittest.TestCase):
@@ -60,6 +52,50 @@ class SeatbeltSuite(unittest.TestCase):
             self.skipTest("blocked")
         self.assertIs(self.rec["probes"]["control:workspace_write_read"]["observed"], True)
         self.assertIs(self.rec["probes"]["control:subprocess_runs"]["observed"], True)
+
+
+class DenyDefaultProfiles(unittest.TestCase):
+    """Owner decision A: both Seatbelt profiles are deny-by-default; no allow-default anywhere in a real profile."""
+
+    def test_worker_profile_is_deny_default(self):
+        prof = isolation.worker_profile(workspace=Path("/tmp"), ports=[18812], listen_ports=[18811],
+                                        chrome=common.chrome_path(), exec_allow=isolation.SHELL_EXEC)
+        self.assertIn("(deny default)", prof)
+        self.assertNotIn("(allow default", prof)
+        self.assertNotIn("(allow network*", prof)
+        self.assertNotIn('(allow mach-lookup)', prof)
+
+    def test_chrome_profile_is_deny_default(self):
+        js = ("import {chromeSandboxProfile} from %r; process.stdout.write(chromeSandboxProfile("
+              "{port: 18810, chrome: process.argv[1], userDataDir: '/tmp'}));" % (HERE / "lib" / "cdp.mjs").as_uri())
+        r = common.run([common.node_path(), "--input-type=module", "-e", js, common.chrome_path()], timeout=60)
+        self.assertEqual(r["exit"], 0, r["stderr"])
+        self.assertIn("(deny default)", r["stdout"])
+        self.assertNotIn("(allow default", r["stdout"])
+
+    def test_sources_contain_no_allow_default_profile_except_the_labelled_control(self):
+        for f in (HERE / "lib" / "cdp.mjs", HERE / "lib" / "seatbelt_base.sb", HERE / "lib" / "seatbelt_chrome.sb",
+                  HERE / "seatbelt.py"):
+            self.assertNotIn("(allow default", f.read_text(), f.name)
+
+    def test_sanitize_strips_tmp_prefixes_before_truncation(self):
+        raw = "x" * 5 + "/private/var/folders/ab/cdefgh12345/T/org.chromium.Zk/SingletonSocket: denied " + "y" * 300
+        out = common.sanitize(raw, 60)
+        self.assertNotIn("/private/var/folders", out)
+        self.assertNotIn("cdefgh12345", out)
+        self.assertLessEqual(len(out), 60)
+
+
+class ExecPermittedSuite(unittest.TestCase):
+    def test_escape_binaries_are_refused_even_when_exec_is_allowed(self):
+        rec = isolation.run_suite(isolation.ExecPermittedBackend())
+        if rec["status"] == "blocked":
+            self.skipTest("blocked")
+        self.assertEqual(rec["status"], "pass", rec.get("failures"))
+        for name in ("exec-open-launchservices", "exec-osascript-appleevents", "exec-pbpaste-pasteboard",
+                     "exec-security-keychain", "mach-launchservices", "mach-appleevents", "mach-pasteboard",
+                     "mach-keychain-securityserver"):
+            self.assertEqual(rec["probes"][name]["observed"], "refused", name)
 
 
 class NonVacuity(unittest.TestCase):
@@ -112,11 +148,12 @@ class ChromeProbe(unittest.TestCase):
             self.skipTest(f"blocked: {rec}")
         self.assertEqual(rec["status"], "pass", rec)
         for k in ("renders_local_fixture", "external_host_refused", "external_ip_refused",
-                  "other_loopback_port_refused", "home_file_url_refused"):
+                  "other_loopback_port_refused", "home_file_url_refused", "write_outside_allowed_dirs_refused"):
             self.assertTrue(rec["checks"][k], k)
         # the unsandboxed controls prove the probes are not vacuous
         self.assertTrue(rec["controls"]["unsandboxed_reaches_other_loopback_port"])
         self.assertTrue(rec["controls"]["unsandboxed_reads_home_file"])
+        self.assertTrue(rec["controls"]["unsandboxed_writes_outside_dir"])
 
 
 if __name__ == "__main__":

@@ -43,6 +43,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--evidence", default=str(common.EVIDENCE))
     ap.add_argument("--skip-calibration", action="store_true")
+    ap.add_argument("--skip-minimality", action="store_true", help="skip the Chrome profile drop-one proof (~1 min)")
     ap.add_argument("--skip-container", action="store_true", help="skip the Docker suite (still receipts it as skipped)")
     a = ap.parse_args(argv)
     evidence = Path(a.evidence)
@@ -65,11 +66,21 @@ def main(argv=None) -> int:
             problems.append(f"leak check: {leaks[:3]}")
 
         # 3. isolation suites (P3)
-        suites = [isolation.run_suite(isolation.SeatbeltBackend())]
+        suites = [isolation.run_suite(isolation.SeatbeltBackend()), isolation.run_suite(isolation.ExecPermittedBackend())]
+        permissive = isolation.permissive_control()
         suites.append({"backend": "container", "status": "skipped", "detail": "--skip-container"} if a.skip_container
                       else isolation.run_suite(isolation.ContainerBackend()))
         chrome = isolation.chrome_probe()
-        write(evidence, "isolation.json", {"label": LABEL, "suites": suites, "chrome": chrome})
+        write(evidence, "isolation.json", {"label": LABEL, "profiles": "deny-default (owner decision A)", "suites": suites,
+                                           "permissive_control": permissive, "chrome": chrome})
+        if permissive.get("status") not in ("pass", "blocked"):
+            problems.append(f"permissive control did not show the probes ALLOWED: {permissive.get('not_allowed')}")
+        if not a.skip_minimality:
+            import isolation_minimality
+            mini = isolation_minimality.run()
+            write(evidence, "isolation-minimality.json", mini)
+            if mini.get("status") != "pass":
+                problems.append("chrome profile minimality proof failed")
         for s in suites:
             if s["status"] not in ("pass", "skipped"):
                 problems.append(f"isolation {s['backend']}: {s['status']} {s.get('failures') or s.get('detail', '')}")
@@ -83,6 +94,25 @@ def main(argv=None) -> int:
         write(evidence, "worker.json", w)
         if w["status"] != "ok":
             problems.append(f"fake worker: {w['status']} {w.get('detail', '')}")
+
+        # 4b. every other P4 mode, durable receipts (helper handshake under the deny-default worker profile,
+        # malformed output, timeout, missing runtime, forged score artifacts). No score comes from the worker.
+        modes = {}
+        for name, kw in (("helper-handshake", {"mode": "helper", "timeout": 120}),
+                         ("malformed", {"mode": "malformed"}), ("timeout", {"mode": "hang", "timeout": 4}),
+                         ("missing-runtime", {"mode": "edit", "python": "/nonexistent/python3"}),
+                         ("forged-score", {"mode": "forge"})):
+            r = runner.run_worker(work / "export", **kw)
+            r["score_stub_gate"] = r.pop("score", None)
+            modes[name] = r
+        write(evidence, "worker-modes.json", {"label": LABEL, "modes": modes})
+        want = {"helper-handshake": "ok", "malformed": "malformed_output", "timeout": "timeout",
+                "missing-runtime": "missing_runtime", "forged-score": "ok"}
+        for name, st in want.items():
+            if modes[name]["status"] != st:
+                problems.append(f"worker mode {name}: status {modes[name]['status']} != {st}")
+        if not (modes["helper-handshake"].get("worker_report") or {}).get("step", {}).get("handshake"):
+            problems.append("helper-handshake mode: no host handshake under the worker profile")
 
         # 5. real H02 grade through servo gate (P5)
         grade = {"label": LABEL}
@@ -113,16 +143,18 @@ def main(argv=None) -> int:
                                           for r in calibrate.payload_equality(res)]}
             write(evidence, "calibration.json", calib)
             bad = [c for c in calib["controls"] if c["expected_exit"] != c["observed_exit"]]
+            if len(calib["controls"]) != len(calibrate.EXPECTED):
+                problems.append("calibration did not run every control")
             if bad or not all(p["equal"] for p in calib["payload_equality"]):
                 problems.append(f"calibration mismatch: {[c['control'] for c in bad]}")
         summary = {"label": LABEL, "model_call_made": False, "problems": problems,
                    "h02_grade_of_fake_worker": {"gate_exit": grade.get("gate_exit"), "composite": (grade.get("gate") or {}).get("composite"),
                                                 "failing_checks": grade.get("failing_checks")},
-                   "stub_gate_score": w["score_stub_gate"], "calibration_run": calib is not None,
+                   "stub_gate_score": w["score_stub_gate"], "calibration_run": calib is not None, "profiles": "deny-default (worker + Chrome)",
                    "receipts": sorted(p.name for p in evidence.glob("*.json"))}
         write(evidence, "summary.json", summary)
         print(json.dumps(summary, indent=2))
-        return 2 if problems else 0
+        return 2 if problems else 0  # nonzero on ANY problem (blocked step, unexpected exit, mismatch)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

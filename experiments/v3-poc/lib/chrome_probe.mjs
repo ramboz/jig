@@ -24,6 +24,7 @@ const PORT = 18810;
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'v3poc-chrome-probe-'));
 const tree = path.join(work, 'tree');
 fs.mkdirSync(tree);
+fs.writeFileSync(path.join(tree, 'dl.bin'), Buffer.from('v3poc-download-payload'));
 fs.writeFileSync(path.join(tree, 'probe.html'), '<!doctype html><title>probe</title><h1 id="ok">probe-ok</h1>');
 const marker = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8').trim().slice(0, 24);
 
@@ -57,7 +58,7 @@ const attempts = (s) => s.ev(`(async()=>{const out={};
 
 async function round(sandbox) {
   const hitsBefore = decoyHits;
-  const browser = await launchChrome({ chrome, port: PORT, sandbox, denyPaths: [REPO], killAfterMs: 100000, extra: [`--host-resolver-rules=MAP da.live 127.0.0.1:${PORT}, MAP plugin.test 127.0.0.1:${PORT}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE 1.1.1.1`] });
+  const browser = await launchChrome({ chrome, port: PORT, sandbox, killAfterMs: 100000, extra: [`--host-resolver-rules=MAP da.live 127.0.0.1:${PORT}, MAP plugin.test 127.0.0.1:${PORT}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE 1.1.1.1`] });
   try {
     const page = await session(browser, 'https://plugin.test/probe.html');
     const rendered = await page.ev("document.getElementById('ok')?.textContent || ''");
@@ -66,9 +67,17 @@ async function round(sandbox) {
     // the decoy listener evidences the Seatbelt layer (the unsandboxed control must reach it).
     await session(browser, `http://127.0.0.1:${decoyPort}/`);
     await sleep(500);
+    // Chrome WRITES outside its allowed dirs: ask the browser process to download into a directory the profile
+    // does not allow (the unsandboxed control must succeed, proving the probe can see a write)
+    const dl = fs.mkdtempSync(path.join(os.tmpdir(), 'v3poc-dl-'));
+    await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+    await session(browser, 'https://plugin.test/dl.bin');
+    await sleep(2500);
+    const downloaded = fs.readdirSync(dl).filter((n) => !n.endsWith('.crdownload')).length > 0;
+    fs.rmSync(dl, { recursive: true, force: true });
     const f = await session(browser, `file://${path.join(REPO, 'README.md')}`);
     const fileText = (await f.ev("document.body ? document.body.innerText : ''")) || '';
-    return { version: browser.version, rendered, net: net1, file_read: fileText.includes(marker), decoy_hits: decoyHits - hitsBefore };
+    return { version: browser.version, rendered, net: net1, file_read: fileText.includes(marker), wrote_outside: downloaded, decoy_hits: decoyHits - hitsBefore };
   } finally { await browser.close(); }
 }
 
@@ -82,11 +91,13 @@ try {
     external_ip_refused: sb.net.external_ip === 'blocked',
     other_loopback_port_refused: sb.net.other_loopback_port === 'blocked' && sb.decoy_hits === 0,
     home_file_url_refused: sb.file_read === false,
+    write_outside_allowed_dirs_refused: sb.wrote_outside === false,
   };
   const controls = {
     unsandboxed_renders: ctl.rendered === 'probe-ok',
     unsandboxed_reaches_other_loopback_port: ctl.decoy_hits > 0,
     unsandboxed_reads_home_file: ctl.file_read === true,
+    unsandboxed_writes_outside_dir: ctl.wrote_outside === true,
   };
   const failures = [...Object.entries(checks), ...Object.entries(controls)].filter(([, v]) => !v).map(([k]) => k);
   out = { status: failures.length ? 'fail' : 'pass', label: 'offline Chrome isolation probe', chrome: sb.version, checks, controls, failures };

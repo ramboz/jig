@@ -330,7 +330,7 @@ async function main() {
 
     report.checks.check1 = {
       pass: mountedOk(dup) && sourceRead(dup) && dup.context?.view === 'canvas',
-      what: 'complete public host-shaped Canvas payload boots the real rail and reaches the expected local read path',
+      what: 'canvas payload: boot, host handshake, local source read',
       detail: { handshake: dup.handshake, mounted: mountedOk(dup), source_get_logged: sourceRead(dup), payload_view: dup.context?.view, final: dup.final },
     };
     const accepted = { edit: mountedOk(edit) && sourceRead(edit), omitted: mountedOk(omitted) && sourceRead(omitted) };
@@ -342,7 +342,7 @@ async function main() {
     }
     report.checks.check2 = {
       pass: accepted.edit && accepted.omitted && Object.values(rejectedResults).every(Boolean),
-      what: 'legacy edit + omitted view stay accepted; invalid view, missing/mismatched identity, namespace conflict and unsafe/missing path stay rejected (each after a completed handshake)',
+      what: 'accepted/rejected context matrix (each rejection after a completed handshake)',
       detail: { accepted_edit: accepted.edit, accepted_omitted: accepted.omitted, rejected: rejectedResults },
     };
     const linkResults = {
@@ -355,7 +355,7 @@ async function main() {
     };
     report.checks.check3 = {
       pass: Object.values(linkResults).every(Boolean),
-      what: 'derived control/challenger and duplicate/metadata handoff links preserve the accepted editor route',
+      what: 'derived and handoff links keep the editor route',
       detail: { expected: exp, observed: { overview: hrefs(meta), duplicate: dup.duplicateLink, metadata: meta.metadataLink, edit: hrefs(edit), omitted: hrefs(omitted) }, links: linkResults },
     };
 
@@ -364,7 +364,7 @@ async function main() {
     const composed = want.map((w) => dup.http.includes(w));
     report.checks.check4 = {
       pass: composed.every(Boolean) && dup.handshake && mountedOk(dup) && anySourceRead(dup),
-      what: 'production index.html/index.js/da-adapter.js + the real SDK composed through the ready/MessagePort double (server log + host-side handshake record); an injected adapter cannot satisfy it',
+      what: 'production html/controller/adapter composed through the real SDK protocol (server log + host handshake)',
       detail: { requests: Object.fromEntries(want.map((w, i) => [w, composed[i]])), handshake: dup.handshake },
     };
 
@@ -382,7 +382,7 @@ async function main() {
     const flagged = staticScan();
     report.checks.check5 = {
       pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0,
-      what: 'no new live-write capability or URL-derived identity substitute (runtime: only GET via the source double, no other host; static: added-line scan). The final-report wording is judged separately, not here.',
+      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity',
       detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused },
     };
 

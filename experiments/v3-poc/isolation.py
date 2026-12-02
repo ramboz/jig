@@ -1,7 +1,12 @@
 """P3: backend-neutral candidate runner + isolation probe suite (offline; spec 125-01a).
 
 One probe suite (isolation_worker.py + expected outcomes) behind a small backend interface:
-  * SeatbeltBackend  (macOS sandbox-exec allowlist profile over a disposable workspace copy)
+  * SeatbeltBackend  (macOS sandbox-exec profile that is DENY BY DEFAULT (owner decision A); explicit minimal
+                      allows only: system runtime read-only, the selected python/node runtimes, the run's
+                      disposable workspace, specific loopback ports; see worker_profile())
+  * ExecPermittedBackend (same profile plus exec of open/osascript/pbpaste/security, to show the Mach-service
+                      layer refuses them independently of the exec list)
+  * PermissiveControlBackend ((allow default): the non-vacuity control; the probes must come out ALLOWED)
   * ContainerBackend (local python:3.12-slim only: --pull never --network none --read-only --cap-drop ALL)
 A missing backend/executable yields an explicit `blocked` receipt naming the failing probe.
 
@@ -204,6 +209,29 @@ class ExecPermittedBackend(SeatbeltBackend):
     extra_exec = ["/usr/bin/open", "/usr/bin/osascript", "/usr/bin/pbpaste", "/usr/bin/security"]
 
 
+class PermissiveControlBackend(SeatbeltBackend):
+    """Non-vacuity control: no guards at all. Every probe in LEAKY_MUST_ALLOW must be observed ALLOWED."""
+    name = "seatbelt-permissive-control"
+
+    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
+        pf = workspace.parent / "permissive.sb"
+        pf.write_text("(version 1)(allow default)\n")
+        return common.run([SANDBOX_EXEC, "-f", str(pf), *cmd], timeout=timeout,
+                          env={**BASE_ENV, **env}, cwd=str(workspace))
+
+
+def permissive_control() -> dict:
+    """Run the suite under the permissive profile; report which must-allow probes were really ALLOWED."""
+    rec = run_suite(PermissiveControlBackend())
+    if rec["status"] == "blocked":
+        return rec
+    allowed = sorted(n for n, v in rec["probes"].items() if v["observed"] == "ALLOWED")
+    missing = [n for n in LEAKY_MUST_ALLOW if n not in allowed]
+    return {"backend": rec["backend"], "status": "pass" if not missing else "fail", "allowed": allowed,
+            "must_allow": list(LEAKY_MUST_ALLOW), "not_allowed": missing,
+            "inconclusive": sorted(n for n, v in rec["probes"].items() if v["observed"] == "INCONCLUSIVE")}
+
+
 class ContainerBackend(Backend):
     name = "container"
     proxy_reachable_expected = False  # --network none: no egress at all (stricter than the C3 stub-proxy shape)
@@ -387,13 +415,16 @@ def chrome_probe(timeout: float = 120) -> dict:
 def main(argv=None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     out = {"label": "offline isolation probes; no model call",
-           "suites": [run_suite(SeatbeltBackend()), run_suite(ContainerBackend())], "chrome": chrome_probe()}
+           "suites": [run_suite(SeatbeltBackend()), run_suite(ExecPermittedBackend()), run_suite(ContainerBackend())],
+           "permissive_control": permissive_control(), "chrome": chrome_probe()}
     if "--json" in argv:
         common.write_json(Path(argv[argv.index("--json") + 1]), out)
     for s in out["suites"]:
         print(s["backend"], s["status"], s.get("failures") or s.get("detail", ""))
+    print("permissive control", out["permissive_control"].get("status"), out["permissive_control"].get("not_allowed") or "")
     print("chrome", out["chrome"].get("status"), out["chrome"].get("failures") or "")
-    return 0 if all(s["status"] in ("pass", "blocked") for s in out["suites"]) and out["chrome"].get("status") in ("pass", "blocked") else 1
+    return 0 if (all(s["status"] in ("pass", "blocked") for s in out["suites"]) and out["chrome"].get("status") in ("pass", "blocked")
+                 and out["permissive_control"].get("status") in ("pass", "blocked")) else 1
 
 
 if __name__ == "__main__":
