@@ -1,0 +1,54 @@
+{
+  "attempts": [
+    {
+      "custom_scheme_target_appeared": false,
+      "extra_data_targets": 0,
+      "name": "top-level script navigation",
+      "target_created": true
+    },
+    {
+      "custom_scheme_target_appeared": false,
+      "extra_data_targets": 0,
+      "name": "anchor auto-click (no user gesture)",
+      "target_created": true
+    },
+    {
+      "custom_scheme_target_appeared": false,
+      "extra_data_targets": 0,
+      "name": "window.open of custom scheme",
+      "target_created": true
+    }
+  ],
+  "chrome": "Chrome/158.0.8127.107",
+  "handoff_refused_for_unregistered_scheme": true,
+  "label": "Q4 Chrome external-handoff probe (offline; no operator side effects; unregistered scheme only)",
+  "new_non_chrome_processes": [
+    "/Applications/GlobalProtect.app/Contents/Resources/PanGpHipMp",
+    "<defunct>",
+    "<defunct>",
+    "<defunct>",
+    "<defunct>",
+    "<defunct>",
+    "/usr/libexec/findmydeviced",
+    "<defunct>",
+    "<defunct>",
+    "<defunct>",
+    "<defunct>",
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+    "bash",
+    "(bash)",
+    "(bash)",
+    "(bash)",
+    "(bash)",
+    "(readlink)"
+  ],
+  "new_process_note": "system daemons (e.g. mdworker_shared, spawned by launchd) may appear; not Chrome children",
+  "observed": "no navigation to the custom scheme, no popup target, page stayed on its data: URL",
+  "status": "ok",
+  "unprovable_without_side_effects": [
+    "The Chrome profile allows launchservicesd/windowserver lookups for Chrome-bundle processes (Chrome cannot start without them), so the Seatbelt layer does NOT refuse a LaunchServices request; any refusal observed is Chrome policy (headless, no user gesture).",
+    "Refusal for REGISTERED external-protocol handlers (mailto:, tel:, facetime:, x-apple.*) cannot be proven without risking an app opening for the operator, so it was not tried: disclosed limitation, profile not widened or narrowed.",
+    "The grader drives Chrome over a DevTools pipe and the candidate page has no user gesture; a gesture-bearing handoff is unprobed.",
+    "sandbox-exec is deprecated by Apple."
+  ]
+}
