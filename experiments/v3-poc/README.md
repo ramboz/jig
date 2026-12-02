@@ -103,7 +103,7 @@ pass it as `--prompt-file`); `ws/fixture` is candidate-readable (tested).
 
 **Arch round 4 fixes.** (A) The proxy has a per-host method+path allowlist (`c3_proxy.ENDPOINT_RULES`; reason in its comment):
 `api.github.com` GET `/copilot_internal/*` only; Copilot hosts GET `/meta`, `/models[/*]`, `/agents[/*]`, `/_ping` and POST
-`/chat/completions`, `/responses`, `/messages`, `/completions`, `/v1/messages` (the last observed in the real smoke on `api.enterprise.githubcopilot.com`, where CLI 1.0.115-7 calls Claude models Anthropic-style; exactly that path, no wildcard; the list stays provisional because no model call has succeeded yet); paths with `..`, `//`, `%` or `\` are refused. Everything else is 403,
+`/chat/completions`, `/responses`, `/messages`, `/completions`, `/v1/messages` (the last allowed on all the Copilot model hosts above; observed in the real smoke on `api.enterprise.githubcopilot.com`, where CLI 1.0.115-7 calls Claude models Anthropic-style; exactly that path, no wildcard; the list stays provisional because no model call has succeeded yet); paths with `..`, `//`, `%` or `\` are refused. Everything else is 403,
 logged, never forwarded. Preflight now also records where the dummy token is readable (sandboxed `/bin/sh -c set`; CLI-written dirs):
 the dummy is by design in the candidate's env, so confinement rests on the allowlist. (B) Exact model match (only a `-YYYYMMDD` dated
 suffix is tolerated); allowed set = approved model + models declared by the pinned jig snapshot's agents (none declared at 2.16.2, so

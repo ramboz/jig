@@ -5,7 +5,7 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 smoke refused by Copilot CLI account policy (owner selects --expected-login + approves one replacement smoke)
+blocked_by: C3 replacement smoke (ramboz_adobe) stopped at proxy allowlist, now fixed; owner approves one more smoke
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -140,10 +140,13 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - Regenerated evidence JSON adds churn to the diff.
    - The tests pass the login only as `--expected-login=` (the joined form).
 
+   Round 4 (December 2, after reconciliation round 2): the combined compliance/craft/boundary delta of `30436ca3` (EMU login format) and `5c1f4686` (`POST /v1/messages` allowlisted) passed, recorded in the craft file. Its nits: the model-refusal test doesn't assert the refusal reason; there is no test for the `?beta=true`, case or trailing-slash forms; the login length caps are unsourced. The host wording was fixed. The round-3 "stripped login" nit is superseded: `30436ca3` validates the raw value.
+
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**
    - Candidate: none.
    - Smoke (operator/prep): 0 premium requests; credits/tokens/USD null (not exposed).
+   - Replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T22:34:22Z): `totalNanoAiu` 0, 0 premium requests, 0 model requests forwarded (refused by our proxy allowlist); there was also one pre-credential refusal (login format, no network). Neither is a candidate attempt.
    - Implementer and reviewer subagents: not exposed (null).
    - DNS-recovery prep stays in operating evidence, separate from candidate attempts.
 
