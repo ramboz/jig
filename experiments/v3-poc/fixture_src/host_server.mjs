@@ -36,6 +36,16 @@ const hostOnlyRefused = (req) => {
   if (origin !== undefined && origin !== 'https://da.live') return true;
   return site !== undefined && site !== 'same-origin' && site !== 'none';
 };
+// Host pages (da.live/canvas, /edit, ...) are operator top-level navigations only. Framing one would let a candidate
+// page run the operator's host.js (which applies the hidden contextPatch) inside its own frame and read the case back
+// through a nested candidate frame. A framed request is one with a frame-ish Sec-Fetch-Dest or a non-operator site.
+const hostPageFramed = (req) => {
+  const dest = req.headers['sec-fetch-dest'];
+  const site = req.headers['sec-fetch-site'];
+  if (['iframe', 'frame', 'embed', 'object'].includes(dest)) return true;
+  return site !== undefined && site !== 'none' && site !== 'same-origin';
+};
+const FRAMING_HEADERS = { 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' };
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return null; } };
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
@@ -52,6 +62,9 @@ const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
  * @param {string} [o.extraRoot]         extra directory served at plugin.test/__extra/ (optional extra pages)
  * @param {boolean} [o.scenarioHttp]    serve GET /__scenario (operator helper only; off for the grader)
  * @param {boolean} [o.sdkBroken]        make the SDK unreachable for everyone
+ * @param {string[]} [o.testGatesOff]   TEST ONLY (calibration counter-controls; the grader sets it only from a test env var,
+ *                                       never in a grading run): any of 'host-only' (the /__host,/__scenario gate) and
+ *                                       'framing' (the host-page framing refusal and its headers)
  * @param {(buf:Buffer, rel:string)=>Buffer} [o.testTransform] TEST ONLY: simulates a transforming server
  */
 export async function createHostDouble(o) {
@@ -64,6 +77,7 @@ export async function createHostDouble(o) {
     sdkFile: o.sdkFile || path.join(fixtureRoot, 'pinned/da-nx-ed472aa/sdk.js'),
     utilsFile: o.utilsFile || path.join(fixtureRoot, 'pinned/da-nx-ed472aa/utils.js'),
   };
+  const gateOff = new Set(o.testGatesOff || []);
   const events = [];
   const served = {}; // tree-relative path -> sha256 of the bytes actually sent
   const log = (e) => events.push({ ...e, t: Date.now() });
@@ -123,7 +137,7 @@ export async function createHostDouble(o) {
     }
     if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', { 'access-control-allow-headers': '*' });
     if (p.startsWith('/__host/') || p === '/__scenario') {
-      if (hostOnlyRefused(req)) {
+      if (!gateOff.has('host-only') && hostOnlyRefused(req)) {
         log({ type: 'host-peek', path: p, origin: String(req.headers.origin || ''), site: String(req.headers['sec-fetch-site'] || '') });
         return send(res, 403, 'host-only', 'text/plain', { 'access-control-allow-origin': 'https://da.live' });
       }
@@ -158,7 +172,14 @@ export async function createHostDouble(o) {
       return send(res, 200, body, 'text/html; charset=utf-8', { etag: `"${sha(body).slice(0, 16)}"` });
     }
     if (p === '/favicon.ico') return send(res, 404, '');
-    if (!p.startsWith('/nx/') && !p.startsWith('/__')) return sendFile(res, path.join(fixtureRoot, 'host.html'));
+    if (!p.startsWith('/nx/') && !p.startsWith('/__')) {
+      if (gateOff.has('framing')) return sendFile(res, path.join(fixtureRoot, 'host.html'));
+      if (hostPageFramed(req)) {
+        log({ type: 'host-frame', path: p, dest: String(req.headers['sec-fetch-dest'] || ''), site: String(req.headers['sec-fetch-site'] || '') });
+        return send(res, 403, 'host page cannot be framed', 'text/plain', FRAMING_HEADERS);
+      }
+      return send(res, 200, fs.readFileSync(path.join(fixtureRoot, 'host.html')), MIME['.html'], FRAMING_HEADERS);
+    }
     return send(res, 404, 'not found');
   }
 

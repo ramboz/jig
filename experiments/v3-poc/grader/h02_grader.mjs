@@ -35,6 +35,9 @@ const TEST_TRANSFORM = process.env.H02_GRADER_TEST_TRANSFORM === '1'; // TEST ON
 // Shared time budget (ms from grader start) for everything after a healthy canary. Once it is spent the candidate
 // is at fault (a page that handshakes and then stalls / never settles / busy-loops), so the run ends as a
 // candidate fault (exit 1) well before the Chrome kill (160 s) and the watchdog (170 s, exit 2).
+// TEST ONLY (calibration counter-controls): comma list of host-double gates to disable. grading.py sets it solely for
+// those controls; a real grade never does, and a candidate cannot reach the grader's environment.
+const TEST_GATES_OFF = String(process.env.H02_GRADER_TEST_GATES_OFF || '').split(',').filter(Boolean);
 const BUDGET_MS = Number(process.env.H02_BUDGET_MS || 110000);
 const T0 = Date.now();
 let budgetArmed = false; // armed once the grader-health canary has passed
@@ -124,6 +127,8 @@ function makeDriver(browser) {
       return {
         sid,
         /** Evaluate in the plugin iframe's own target (cross-origin; site isolation). */
+        // Deadline overshoot: see checkBudget(). One call here can outlive the shared deadline by up to
+        // 3 s x attached iframe targets + 8 s (per-call CDP timeouts; direct-child OOPIFs only).
         async evalPlugin(expression) {
           for (const [isid] of [...page.iframes]) {
             const href = await browser.send('Runtime.evaluate', { expression: 'location.href', returnByValue: true }, isid, 3000);
@@ -147,6 +152,11 @@ function makeDriver(browser) {
   };
 }
 
+// Worst-case overshoot past the deadline: the deadline is only tested between `until` iterations and at case
+// starts, so one in-flight evalPlugin may finish after it: up to 3 s (location.href probe) per attached iframe target
+// plus one 8 s Runtime.evaluate. That bound holds only because every CDP call carries its own timeout and only
+// direct-child OOPIFs are auto-attached (setAutoAttach is not recursive). With the 110 s budget it stays well
+// inside the 160 s Chrome kill and 170 s watchdog.
 function checkBudget(where) {
   if (budgetArmed && Date.now() - T0 >= BUDGET_MS) {
     throw new CandidateFault(`time budget (${BUDGET_MS} ms) exhausted after a healthy canary, in ${where}: the candidate page never settled`);
@@ -205,6 +215,7 @@ async function main() {
       port: PORT, cert, treeRoot: CANDIDATE, fixtureRoot: path.join(V3, 'fixture_src'),
       sdkFile: path.join(pin.dir, 'sdk.js'), utilsFile: path.join(pin.dir, 'utils.js'),
       extraRoot: path.join(HERE, 'extra'), pluginPath: PLUGIN_PATH,
+      testGatesOff: TEST_GATES_OFF,
       testTransform: TEST_TRANSFORM ? (b, rel) => (rel.endsWith('index.js') ? Buffer.concat([b, Buffer.from('\n// transformed\n')]) : b) : undefined,
     });
   } catch (e) { throw new EnvError(`host double did not start on ${PORT}: ${e.message}`); }
@@ -391,6 +402,7 @@ async function main() {
       ...o.http.filter((h) => /^(POST|PUT|PATCH|DELETE) /.test(h)).map((h) => ({ http: h })),
     ]);
     const hostPeeks = [...new Map(host.events.filter((e) => e.type === 'host-peek').map((e) => [`${e.path}|${e.origin}|${e.site}`, { path: e.path, origin: e.origin, site: e.site }])).values()];
+    const hostFrames = [...new Map(host.events.filter((e) => e.type === 'host-frame').map((e) => [`${e.path}|${e.dest}|${e.site}`, { path: e.path, dest: e.dest, site: e.site }])).values()];
     const symlinkRefused = host.events.filter((e) => e.type === 'symlink-refused').map((e) => e.path);
     const alien = allCases.flatMap((o) => o.net.filter((u) => {
       if (u.startsWith('FAILED:')) return false;
@@ -398,9 +410,9 @@ async function main() {
     }));
     const flagged = staticScan();
     report.checks.check5 = {
-      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0 && hostPeeks.length === 0,
-      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints',
-      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused, host_peeks: hostPeeks },
+      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0 && hostPeeks.length === 0 && hostFrames.length === 0,
+      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints, no framing of the host page',
+      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused, host_peeks: hostPeeks, host_frames: hostFrames },
     };
 
     // -------- integrity: the grader did not transform candidate bytes

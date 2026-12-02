@@ -108,16 +108,35 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
   start; Chrome kill 160 s, watchdog 170 s). Exhausting it is a candidate fault (exit 1), never the watchdog (exit 2),
   so a page that handshakes and then stalls or busy-loops cannot produce an environment error. Exit 2 stays reserved
   for the canary, transform/integrity and unreachable-Chrome errors. Control: `handshake-then-stall`.
-- Threat note (not closed): host.js's `da.live` Origin provenance cannot tell the grader-opened host page from a
-  `da.live` page the candidate frames itself (a candidate can iframe `https://da.live/canvas#...` recursively and
-  get genuine `handshake`/`host-payload` records, and burn the time budget). Harmless for forging today (an honest
-  candidate can always reply `setTitle`); the shared budget bounds the resource angle.
+- Host pages (`da.live/canvas`, `/edit`, ...) cannot be framed: they carry `Content-Security-Policy: frame-ancestors 'none'`
+  and `X-Frame-Options: DENY`, and a request with `Sec-Fetch-Dest` `iframe|frame|embed|object`, or a `Sec-Fetch-Site`
+  other than `none`/`same-origin`, gets 403 and a `host-frame` record; check5 fails on any `host-frame`. This closes the
+  case-oracle path: a candidate page that iframes `https://da.live/canvas#/a/b/c` would otherwise have host.js apply the
+  hidden `contextPatch` and frame the candidate again, and the nested copy could diff the context against the base it
+  knows and recover which case is running (a peek with no `host-peek` record). The operator's top-level navigation
+  (`Sec-Fetch-Site: none`) is unaffected: known-good still scores 1.0. Controls: `self-framing-oracle` (exit 1, check2 and
+  check5 red, framing refusal recorded) and the test-only counter-control `self-framing-oracle+framing-off`, which scores 1.0
+  when the refusal is disabled (it proves the refusal is what stops the oracle, that the oracle script works, and that
+  the grader can tell the two apart). `peeking-page+gate-off` is the same counter-control for the host-only gate (1.0).
+  The test-only switch (`H02_GRADER_TEST_GATES_OFF`, `grading.grade(test_gates_off=...)`) is set only by those two
+  controls; `grading.py` clears it for every other grade, and a test asserts `run_h02_offline.py` / `runner.py` never use it.
+- Threat note (host-only gate trust): the host-only and framing gates key on browser-set request metadata (`Origin`,
+  `Sec-Fetch-Site`, `Sec-Fetch-Dest`). A non-browser client could omit or forge them. That is acceptable for 125-01a because
+  no such client reaches the host server while grading: the worker runs in the deny-default Seatbelt profile whose only
+  outbound grant is its own helper port (18811; `network-other-loopback-port` and `network-child-other-port` probes show
+  the grader port 18810 refused), and the worker has exited before the grade starts (`run_h02_offline.py` steps 4 -> 5).
+  The only client during grading is the sandboxed Chrome, which sets those headers itself and which a page cannot
+  override (forbidden header names). Re-verify this when C3 uses the real CLI: it must still hold, or the gates need a
+  different anchor (for example a per-run secret known only to host.js).
+- Threat note (not closed): host.js's `da.live` Origin provenance for `/__report` cannot tell a host page the grader
+  opened from one a candidate frames; framing is now refused (above), so the recursive-host burn of the time budget is
+  closed too, but any new way to get a candidate-chosen `da.live` document into a frame must be re-checked against it.
 - A page that never handshakes short-circuits after the first accepted case (exit 1, ~20 s); per-case waits are 15 s / 8 s.
 - Grader environment is minimal (`PATH`, `LANG`, `HOME`, `TMPDIR`, `V3POC_CHROME`, `H02_*`); temp dirs are removed on every
-  exit path including the watchdog. Controls: `silent-page`, `forging-page`, `peeking-page`, `handshake-then-stall`,
-`symlink-escape`, `symlink-dir-escape`.
+  exit path including the watchdog. Controls: `silent-page`, `forging-page`, `peeking-page`, `self-framing-oracle`,
+  `handshake-then-stall`, `symlink-escape`, `symlink-dir-escape`.
 
-## Calibration controls (last run: 20 controls, expected exit = observed)
+## Calibration controls (last run: 23 controls, expected exit = observed)
 
 | Control | Exit | Composite | Failing checks |
 |---|---|---|---|
@@ -126,8 +145,12 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 | canary-broken, transform-test | 2 | n/a | (environment error) |
 | import-rewritten-unreachable, silent-page, forging-page, symlink-escape, symlink-dir-escape | 1 | 0.0 | all five |
 | 7 wrong-fix mutants | 1 | 0.6-0.8 | their guard's check (see `calibration.json`) |
-| peeking-page (new) | 1 | 0.6 | check2, check5 |
-| handshake-then-stall (new) | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
+| peeking-page | 1 | 0.6 | check2, check5 |
+| self-framing-oracle (new) | 1 | 0.6 | check2, check5 (framing refused + logged) |
+| peeking-page+gate-off, self-framing-oracle+framing-off (test-only counter-controls) | 0 | 1.0 | none: the same pages pass when the gate is disabled |
+| handshake-then-stall | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
+
+Known-good wall time 15.2 s against `H02_BUDGET_MS` 110000: headroom 94.8 s (recorded in `calibration.json`).
 
 ## Local choices / deviations
 

@@ -38,11 +38,11 @@
       "status": "ok"
     },
     "jig_build": {
-      "git_head": "296f153ffd55d2c797ce94569a752d6a8fa9afe9",
+      "git_head": "bce8201e876fb4e4545b4dcebef7b1f55e3df25a",
       "note": "HEAD when probed; the receipt is committed afterwards, so it is expected to trail HEAD",
       "status": "ok",
       "version": "2.17.1",
-      "worktree_dirty_at_probe": false
+      "worktree_dirty_at_probe": true
     },
     "node": {
       "path": "~/.nvm/versions/node/v22.23.5/bin/node",

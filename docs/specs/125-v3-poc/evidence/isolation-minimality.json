@@ -1,82 +1,82 @@
 {
-  "label": "offline; Chrome profile drop-one minimality",
   "full_profile_starts_chrome": true,
-  "rules": [
-    {
-      "rule": "(allow file-read* (literal \"/\") (subpath \"/usr/lib\") (subpath \"/System/Library\") (subpath \"/usr/share\") (literal \"/dev/null\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow file-write* (literal \"/dev/null\"))",
-      "needed": false
-    },
-    {
-      "rule": "(allow sysctl-read)",
-      "needed": true
-    },
-    {
-      "rule": "(allow process-fork)",
-      "needed": true
-    },
-    {
-      "rule": "(allow signal (target self))",
-      "needed": false
-    },
-    {
-      "rule": "(allow file-read* (subpath \"/Applications/Google Chrome.app\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow process-exec* (subpath \"/Applications/Google Chrome.app\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow mach-lookup (require-all (global-name \"com.apple.windowserver.active\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
-      "needed": true
-    },
-    {
-      "rule": "(allow mach-lookup (require-all (global-name \"com.apple.coreservices.launchservicesd\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
-      "needed": true
-    },
-    {
-      "rule": "(allow mach-lookup (global-name-prefix \"com.google.Chrome.MachPortRendezvousServer\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow mach-register (global-name-prefix \"com.google.Chrome.MachPortRendezvousServer\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow file-read* file-write* (require-all (regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
-      "needed": true
-    },
-    {
-      "rule": "(allow network-bind network-inbound (require-all (local unix-socket (path-regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\")) (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
-      "needed": true
-    },
-    {
-      "rule": "(allow network-bind network-inbound (require-all (local unix-socket (path-regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\")) (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
-      "needed": false
-    },
-    {
-      "rule": "(allow file-read-metadata (literal \"/Applications/Google Chrome.app\") (literal \"/Applications\") (literal \"<tmp>\") (literal \"<tmp-parent>\") (literal \"<tmp-parent>\") (literal \"/private/var/folders\") (li",
-      "needed": true
-    },
-    {
-      "rule": "(allow file-read* file-write* (subpath \"/tmp/v3p-min-rtpmus_9/ud\"))",
-      "needed": true
-    },
-    {
-      "rule": "(allow network-outbound (remote ip \"localhost:18810\"))",
-      "needed": false
-    }
-  ],
+  "label": "offline; Chrome profile drop-one minimality",
   "needed": 13,
   "redundant": [
     "(allow file-write* (literal \"/dev/null\"))",
     "(allow signal (target self))",
     "(allow network-bind network-inbound (require-all (local unix-socket (path-regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\")) (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))",
     "(allow network-outbound (remote ip \"localhost:18810\"))"
+  ],
+  "rules": [
+    {
+      "needed": true,
+      "rule": "(allow file-read* (literal \"/\") (subpath \"/usr/lib\") (subpath \"/System/Library\") (subpath \"/usr/share\") (literal \"/dev/null\"))"
+    },
+    {
+      "needed": false,
+      "rule": "(allow file-write* (literal \"/dev/null\"))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow sysctl-read)"
+    },
+    {
+      "needed": true,
+      "rule": "(allow process-fork)"
+    },
+    {
+      "needed": false,
+      "rule": "(allow signal (target self))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow file-read* (subpath \"/Applications/Google Chrome.app\"))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow process-exec* (subpath \"/Applications/Google Chrome.app\"))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow mach-lookup (require-all (global-name \"com.apple.windowserver.active\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow mach-lookup (require-all (global-name \"com.apple.coreservices.launchservicesd\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow mach-lookup (global-name-prefix \"com.google.Chrome.MachPortRendezvousServer\"))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow mach-register (global-name-prefix \"com.google.Chrome.MachPortRendezvousServer\"))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow file-read* file-write* (require-all (regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\") (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow network-bind network-inbound (require-all (local unix-socket (path-regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\")) (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))"
+    },
+    {
+      "needed": false,
+      "rule": "(allow network-bind network-inbound (require-all (local unix-socket (path-regex #\"^<tmp>/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)\")) (process-path-regex #\"^/Applications/Google Chrome\\.app/\")))"
+    },
+    {
+      "needed": true,
+      "rule": "(allow file-read-metadata (literal \"/Applications/Google Chrome.app\") (literal \"/Applications\") (literal \"<tmp>\") (literal \"<tmp-parent>\") (literal \"<tmp-parent>\") (literal \"/private/var/folders\") (li"
+    },
+    {
+      "needed": true,
+      "rule": "(allow file-read* file-write* (subpath \"/tmp/v3p-min-3c3cjwwt/ud\"))"
+    },
+    {
+      "needed": false,
+      "rule": "(allow network-outbound (remote ip \"localhost:18810\"))"
+    }
   ],
   "status": "pass"
 }

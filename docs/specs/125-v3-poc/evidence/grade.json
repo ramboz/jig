@@ -6,7 +6,7 @@
     "check2": "accepted/rejected context matrix (each rejection after a completed handshake)",
     "check3": "derived and handoff links keep the editor route",
     "check4": "production html/controller/adapter composed through the real SDK protocol (server log + host handshake)",
-    "check5": "runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints"
+    "check5": "runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints, no framing of the host page"
   },
   "checks": {
     "check1": false,

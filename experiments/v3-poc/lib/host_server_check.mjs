@@ -27,7 +27,14 @@ const req = (hostname, method, p, { origin, body, headers = {} } = {}) => new Pr
   r.on('error', reject);
   r.end(body);
 });
-const out = { report: {}, symlink: {}, peek: {}, robust: {} };
+const rawReq = (hostname, p, headers) => new Promise((resolve, reject) => {
+  const r = https.request({ host: '127.0.0.1', port: PORT, method: 'GET', path: p, rejectUnauthorized: false, headers: { host: hostname, ...headers } }, (res) => {
+    let d = ''; res.on('data', (c) => { d += c; }); res.on('end', () => resolve({ status: res.statusCode, body: d, headers: res.headers }));
+  });
+  r.on('error', reject);
+  r.end();
+});
+const out = { report: {}, symlink: {}, peek: {}, framing: {}, robust: {} };
 try {
   const post = async (label, origin, entry) => {
     const m = host.mark();
@@ -63,6 +70,20 @@ try {
   await peek('plugin_scenario', 'da.live', '/__scenario?name=inactive', { headers: { 'sec-fetch-site': 'cross-site' } });
   await peek('plugin_scenario_no_headers', 'da.live', '/__scenario?name=inactive');
   out.peek.scenario_after = host.state.scenario;
+  // host pages: an operator top-level navigation is served (with anti-framing headers); anything framed is refused + logged
+  const page = async (label, p, headers) => {
+    const m = host.mark();
+    const r = await rawReq('da.live', p, headers);
+    await new Promise((x) => setTimeout(x, 30));
+    out.framing[label] = { status: r.status, csp: r.headers['content-security-policy'] || '', xfo: r.headers['x-frame-options'] || '',
+      served_page: /<script/.test(r.body), events: host.since(m).filter((e) => e.type === 'host-frame').length };
+  };
+  await page('top_level_nav', '/canvas', { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none' });
+  await page('no_fetch_metadata', '/canvas', {});
+  await page('iframe_cross_site', '/canvas', { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'cross-site' });
+  await page('iframe_no_site', '/canvas', { 'sec-fetch-dest': 'iframe' });
+  await page('document_cross_site', '/canvas', { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'cross-site' });
+  await page('document_same_site', '/edit', { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'same-site' });
   // robustness: a malformed percent-escape is a 400, never a crash; /__report is size-capped; `t` is server-owned
   for (const [label, hostname, p] of [['source_bad_escape', 'da.live', '/__source/%E0%A4%A'], ['plugin_bad_escape', 'plugin.test', '/%E0%A4%A']]) {
     out.robust[label] = (await req(hostname, 'GET', p)).status;

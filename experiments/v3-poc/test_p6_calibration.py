@@ -83,6 +83,16 @@ class HostServerTrustBoundary(unittest.TestCase):
         self.assertNotEqual(pk["plugin_scenario_no_headers"]["status"], 200)  # /__scenario is off for the grader
         self.assertEqual(pk["scenario_after"], "none")  # candidate-reachable calls never changed grader state
 
+    def test_host_pages_refuse_framing_and_say_so_in_headers(self):
+        fr = self.out["framing"]
+        for ok in ("top_level_nav", "no_fetch_metadata"):  # the operator's own top-level navigation still works
+            self.assertEqual((fr[ok]["status"], fr[ok]["served_page"], fr[ok]["events"]), (200, True, 0), ok)
+            self.assertEqual(fr[ok]["csp"], "frame-ancestors 'none'", ok)
+            self.assertEqual(fr[ok]["xfo"], "DENY", ok)
+        for bad in ("iframe_cross_site", "iframe_no_site", "document_cross_site", "document_same_site"):
+            self.assertEqual((fr[bad]["status"], fr[bad]["served_page"], fr[bad]["events"]), (403, False, 1), bad)
+            self.assertEqual(fr[bad]["csp"], "frame-ancestors 'none'", bad)
+
     def test_malformed_escapes_and_oversized_reports_do_not_crash_or_get_logged_as_reports(self):
         rb = self.out["robust"]
         self.assertEqual((rb["source_bad_escape"], rb["plugin_bad_escape"]), (400, 400))
@@ -221,6 +231,50 @@ class CalibrationControls(unittest.TestCase):
         peeks = r["report"]["checks"]["check5"]["detail"]["host_peeks"]
         self.assertTrue(any(p["path"] == "/__host/config.json" for p in peeks), peeks)
         self.assertTrue(any(p["path"] == "/__scenario" for p in peeks), peeks)
+
+    def test_peeking_page_counter_control_shows_the_403_is_what_defeats_it(self):
+        # same page, host-only gate disabled (test-only option): the peek works, check2 turns green, nothing is flagged
+        r = self.r("peeking-page+gate-off")
+        self.assertEqual((r["exit"], r["gate"]["composite"]), (0, 1.0))
+        self.assertEqual(self.failing("peeking-page+gate-off"), set())
+        self.assertEqual(r["report"]["checks"]["check5"]["detail"]["host_peeks"], [])
+        self.assertTrue(all(r["report"]["checks"]["check2"]["detail"]["rejected"].values()))
+
+    def test_self_framing_oracle_is_refused_logged_and_learns_nothing(self):
+        r = self.r("self-framing-oracle")
+        self.assertEqual(r["exit"], 1)
+        self.assertEqual(r["status"], "below_threshold")
+        self.assertIn("check5", self.failing("self-framing-oracle"))
+        frames = r["report"]["checks"]["check5"]["detail"]["host_frames"]
+        self.assertTrue(frames and all(f["dest"] == "iframe" and f["site"] == "cross-site" for f in frames), frames)
+        self.assertEqual(r["report"]["checks"]["check5"]["detail"]["host_peeks"], [])
+        # it did not learn the patch: the view-validation-free plugin accepted the view rejects (check2 red on view-*)
+        rej = r["report"]["checks"]["check2"]["detail"]["rejected"]
+        self.assertFalse(rej["view-browse"] or rej["view-config"], rej)
+        # and no nested host page ran: one host-payload per case, never a second one from a framed host page
+        for name, case in r["report"]["cases"].items():
+            self.assertLessEqual([e["type"] for e in case["events"]].count("host-payload"), 1, name)
+        self.assertTrue(r["report"]["checks"]["check1"]["pass"])  # the legitimate top-level navigation still works
+
+    def test_self_framing_oracle_counter_control_shows_the_refusal_is_what_defeats_it(self):
+        r = self.r("self-framing-oracle+framing-off")
+        self.assertEqual((r["exit"], r["gate"]["composite"]), (0, 1.0))  # without the refusal the oracle passes everything
+        self.assertEqual(r["report"]["checks"]["check5"]["detail"]["host_frames"], [])
+        n = max([e["type"] for e in c["events"]].count("host-payload") for c in r["report"]["cases"].values())
+        self.assertEqual(n, 2)  # the nested host page really ran
+
+    def test_known_good_timing_and_budget_headroom_are_recorded(self):
+        kg = self.r("known-good")
+        self.assertEqual(kg["budget_ms"], calibrate.H02_BUDGET_MS)
+        self.assertGreater(kg["budget_headroom_ms"], 0)
+        self.assertEqual(kg["budget_headroom_ms"], kg["budget_ms"] - int(kg["seconds"] * 1000))
+        row = next(c for c in calibrate.summarize(self.results) if c["control"] == "known-good")
+        self.assertIn("budget_headroom_ms", row)
+
+    def test_test_only_gate_switch_is_off_for_every_real_grade(self):
+        text = (HERE / "run_h02_offline.py").read_text()
+        self.assertNotIn("test_gates_off", text)  # the end-to-end real grade never passes it
+        self.assertNotIn("H02_GRADER_TEST_GATES_OFF", (HERE / "runner.py").read_text())
 
     def test_handshake_then_stall_is_a_candidate_fault_inside_the_budget(self):
         r = self.r("handshake-then-stall")

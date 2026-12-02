@@ -20,7 +20,7 @@ START_PLUGIN = (common.CACHE / f"frescopa26-{common.FRESCOPA_COMMIT[:8]}" / comm
 
 
 def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = False,
-          transform_test: bool = False, timeout: float = 240, report: Path | None = None) -> dict:
+          transform_test: bool = False, test_gates_off: tuple = (), timeout: float = 240, report: Path | None = None) -> dict:
     """Grade `candidate` (a repo checkout) via `gate.py <GRADER_TARGET> --json`."""
     gate = common.servo_gate_path()
     node = common.node_path()
@@ -41,6 +41,9 @@ def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = Fa
            "H02_START_PLUGIN": str(START_PLUGIN), "H02_REPORT": str(report), "H02_SDK_PIN": sdk_pin}
     env.pop("H02_CANARY_BROKEN", None)
     env.pop("H02_GRADER_TEST_TRANSFORM", None)
+    env.pop("H02_GRADER_TEST_GATES_OFF", None)
+    if test_gates_off:  # TEST ONLY: calibration counter-controls; never set for a real grade
+        env["H02_GRADER_TEST_GATES_OFF"] = ",".join(test_gates_off)
     if canary_broken:
         env["H02_CANARY_BROKEN"] = "1"
     if transform_test:

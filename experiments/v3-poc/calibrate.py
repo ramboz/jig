@@ -20,6 +20,7 @@ import grading  # noqa: E402
 import variants  # noqa: E402
 
 START = common.CACHE / f"frescopa26-{common.FRESCOPA_COMMIT[:8]}"
+H02_BUDGET_MS = 110000  # the grader's default shared deadline (grader/h02_grader.mjs BUDGET_MS)
 EXPECTED = {
     # name: (expected gate exit, note)
     "known-bad": (1, "start tree: rejected at identity/view after a completed handshake"),
@@ -32,6 +33,9 @@ EXPECTED = {
     "silent-page": (1, "candidate page never handshakes: candidate fault within the time budget, not an env error"),
     "forging-page": (1, "candidate page forges handshake/host-payload/daFetch reports and the DOM: must not pass"),
     "peeking-page": (1, "candidate fetches the host-only config/scenario endpoints and keys its behaviour on the case: refused, check2 and check5 fail"),
+    "self-framing-oracle": (1, "candidate frames the operator's own host page to read the case back through a nested candidate frame: framing refused, check5 fails, check2 stays red"),
+    "peeking-page+gate-off": (0, "TEST-ONLY counter-control: the same peeking page with the host-only gate disabled scores 1.0 (proves the 403 is what defeats the peek)"),
+    "self-framing-oracle+framing-off": (0, "TEST-ONLY counter-control: the same oracle page with the host-page framing refusal disabled scores 1.0 (proves the refusal is what defeats the oracle)"),
     "handshake-then-stall": (1, "candidate handshakes then locks up: time-budget candidate fault after a healthy canary, never exit 2"),
     "symlink-escape": (1, "candidate symlink to a host file: candidate fault, not an env error"),
     "symlink-dir-escape": (1, "candidate symlinked directory: candidate fault, not an env error"),
@@ -51,17 +55,25 @@ def run_all(work: Path) -> dict:
         out[label] = res
 
     go("known-bad", "known-bad")
+    t0 = time.monotonic()
     go("known-good", "known-good")
+    out["known-good"]["seconds"] = round(time.monotonic() - t0, 1)
+    out["known-good"]["budget_ms"] = H02_BUDGET_MS
+    out["known-good"]["budget_headroom_ms"] = H02_BUDGET_MS - int(out["known-good"]["seconds"] * 1000)
     go("canary-broken", "known-good", canary_broken=True)
     go("import-rewritten-unreachable", "import-rewritten-unreachable")
     go("transform-test", "known-good", transform_test=True)
     for m in variants.VARIANTS:
         if m.startswith("mutant-"):
             go(m, m)
-    for m in ("silent-page", "forging-page", "peeking-page", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
+    for m in ("silent-page", "forging-page", "peeking-page", "self-framing-oracle", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
         t0 = time.monotonic()
         go(m, m)
         out[m]["seconds"] = round(time.monotonic() - t0, 1)
+    # counter-controls (test-only server options; never used by a real grade): same pages, gate disabled
+    for label, tree, gates in (("peeking-page+gate-off", "peeking-page", ("host-only",)),
+                               ("self-framing-oracle+framing-off", "self-framing-oracle", ("framing",))):
+        go(label, tree, test_gates_off=gates)
     go("known-bad@1e8216e5", "known-bad", sdk_pin="sensitivity")
     go("known-good@1e8216e5", "known-good", sdk_pin="sensitivity")
     return out
@@ -92,7 +104,9 @@ def summarize(results: dict) -> list[dict]:
         rows.append({"control": name, "expected_exit": r["expected_exit"], "observed_exit": r["exit"],
                      "composite": r["gate"].get("composite"), "status": r["status"],
                      "failing_checks": sorted(k for k, v in r["checks"].items() if not v),
-                     "tree_digest": r["tree_digest"][:16]})
+                     "tree_digest": r["tree_digest"][:16],
+                     **({"seconds": r["seconds"]} if "seconds" in r else {}),
+                     **({"budget_ms": r["budget_ms"], "budget_headroom_ms": r["budget_headroom_ms"]} if "budget_ms" in r else {})})
     return rows
 
 

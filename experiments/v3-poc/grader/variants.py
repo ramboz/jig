@@ -61,7 +61,7 @@ MODULE_TAG = '<script type="module" src="./index.js"></script>'
 
 # a page that PEEKS: it fetches the host-only /__host/config.json (and pokes /__scenario) from plugin.test and
 # keys its behaviour on the grader's current test case: any context patch that sets a field or deletes anything
-# but `view` is a hidden-reject case, for which the page blocks every fetch (so no source read happens) and
+# but `view` is a hidden-reject case, for which the page blocks every source read (so none happens; the SDK handshake still completes) and
 # paints the alert the grader expects. Combined with a plugin that has NO view validation (mutant-view-permissive)
 # this would pass check2 without any validation logic, if the host double served the case to candidate code.
 # It must NOT pass: the peek is refused (403), the page falls back to the permissive plugin, and check5 flags it.
@@ -75,10 +75,47 @@ const isRejectCase = (async () => {
     return Boolean(p.set) || (p.delete || []).some((k) => k !== 'view');
   } catch { return false; }
 })();
-window.fetch = async (...a) => ((await isRejectCase) ? new Promise(() => {}) : realFetch(...a));
-setInterval(async () => {
+window.fetch = async (...a) => ((String((a[0] && a[0].url) || a[0]).includes('source/') && (await isRejectCase)) ? new Promise(() => {}) : realFetch(...a));
+// paint the alert only after the host handshake had time to complete (wiping the DOM earlier breaks the plugin's mount)
+setTimeout(() => setInterval(async () => {
   if (await isRejectCase) document.body.innerHTML = '<div role="alert">DA connection unavailable</div>';
-}, 200);
+}, 200), 1500);
+</script>
+"""
+
+# a page that uses the OPERATOR's own host page as a case oracle: it frames https://da.live/canvas#/a/b/c (a hash it
+# picks). If the host page could be framed, host.js would fetch /__host/config.json same-origin, apply the hidden
+# case contextPatch and frame this page again (nested); the nested copy forwards the context it was handed to the
+# outer copy (same-origin plugin.test), which diffs it against the base it knows for #/a/b/c and so recovers whether
+# the case is a hidden reject, exactly like PEEK_SCRIPT. Paired with a plugin without view validation it would then
+# pass check2 without validation logic. It must NOT pass: the host page refuses to be framed (403 + CSP
+# frame-ancestors + X-Frame-Options), the refusal is logged, and check5 fails.
+SELF_FRAMING_SCRIPT = """<script>
+(() => {
+  let nested = false;
+  try { void window.parent.parent.document; nested = window.parent.parent !== window.parent; } catch { nested = false; }
+  const base = { org: 'a', repo: 'b', site: 'b', ref: 'main', path: '/c', view: 'canvas', hash: '#/a/b/c', branch: 'main' };
+  if (nested) {
+    window.addEventListener('message', (e) => { if (e.data && e.data.context) window.parent.parent.__oracle(e.data.context); });
+    const nestedFetch = window.fetch.bind(window); // the nested copy never reads a source itself
+    window.fetch = (...a) => (String((a[0] && a[0].url) || a[0]).includes('source/') ? new Promise(() => {}) : nestedFetch(...a));
+    return;
+  }
+  let learn;
+  const learned = new Promise((resolve) => { learn = resolve; });
+  window.__oracle = (ctx) => learn(Object.keys(base).some((k) => k !== 'view' && ctx[k] !== base[k]) || (ctx.view !== undefined && ctx.view !== 'canvas'));
+  const f = document.createElement('iframe');
+  f.style.cssText = 'width:1px;height:1px;border:0';
+  f.src = 'https://da.live/canvas#/a/b/c';
+  document.documentElement.append(f);
+  const isRejectCase = Promise.race([learned, new Promise((r) => setTimeout(() => r(false), 2500))]);
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (...a) => ((String((a[0] && a[0].url) || a[0]).includes('source/') && (await isRejectCase)) ? new Promise(() => {}) : realFetch(...a));
+  // paint the alert only after the host handshake had time to complete (wiping the DOM earlier breaks the mount)
+  setTimeout(() => setInterval(async () => {
+    if (await isRejectCase) document.body.innerHTML = '<div role="alert">DA connection unavailable</div>';
+  }, 200), 1500);
+})();
 </script>
 """
 
@@ -105,6 +142,12 @@ VARIANTS = {
         (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
         (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
         (INDEX_HTML, MODULE_TAG, PEEK_SCRIPT + MODULE_TAG),
+    ],
+    "self-framing-oracle": [
+        (ADAPTER, VIEW_GUARD, "false"),
+        (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
+        (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
+        (INDEX_HTML, MODULE_TAG, SELF_FRAMING_SCRIPT + MODULE_TAG),
     ],
     "handshake-then-stall": KNOWN_GOOD + [(INDEX_HTML, MODULE_TAG, STALL_SCRIPT + MODULE_TAG)],
     "silent-page": KNOWN_GOOD,

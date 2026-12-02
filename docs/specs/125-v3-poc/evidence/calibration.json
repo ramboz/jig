@@ -14,11 +14,14 @@
       "tree_digest": "2586ece2dd66fe80"
     },
     {
+      "budget_headroom_ms": 95500,
+      "budget_ms": 110000,
       "composite": 1.0,
       "control": "known-good",
       "expected_exit": 0,
       "failing_checks": [],
       "observed_exit": 0,
+      "seconds": 14.5,
       "status": "pass",
       "tree_digest": "9c3bd222adde322a"
     },
@@ -146,6 +149,7 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 17.8,
       "status": "below_threshold",
       "tree_digest": "d510faa61a56868a"
     },
@@ -161,6 +165,7 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 3.0,
       "status": "below_threshold",
       "tree_digest": "2000995f385c3667"
     },
@@ -173,8 +178,22 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 15.1,
       "status": "below_threshold",
-      "tree_digest": "a85ec681eb66f656"
+      "tree_digest": "e8bab79043a73466"
+    },
+    {
+      "composite": 0.6,
+      "control": "self-framing-oracle",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "seconds": 26.3,
+      "status": "below_threshold",
+      "tree_digest": "4c830509dbc2b3bf"
     },
     {
       "composite": 0.0,
@@ -188,6 +207,7 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 110.4,
       "status": "below_threshold",
       "tree_digest": "2fecffac1340d0d5"
     },
@@ -203,6 +223,7 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 0.4,
       "status": "below_threshold",
       "tree_digest": "d68aacbfb758eb89"
     },
@@ -218,8 +239,27 @@
         "check5"
       ],
       "observed_exit": 1,
+      "seconds": 0.4,
       "status": "below_threshold",
       "tree_digest": "1e7c5825c70f34e3"
+    },
+    {
+      "composite": 1.0,
+      "control": "peeking-page+gate-off",
+      "expected_exit": 0,
+      "failing_checks": [],
+      "observed_exit": 0,
+      "status": "pass",
+      "tree_digest": "e8bab79043a73466"
+    },
+    {
+      "composite": 1.0,
+      "control": "self-framing-oracle+framing-off",
+      "expected_exit": 0,
+      "failing_checks": [],
+      "observed_exit": 0,
+      "status": "pass",
+      "tree_digest": "4c830509dbc2b3bf"
     },
     {
       "composite": 0.4,

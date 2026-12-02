@@ -74,6 +74,7 @@
       "read-other-tmp",
       "read-other-user-temp",
       "read-chrome-named-user-temp",
+      "write-chrome-named-user-temp",
       "list-users-shared",
       "read-etc-hosts",
       "exec-open-launchservices",
@@ -273,12 +274,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-pzd7594p/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-z5draf2a/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-pzd7594p/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-z5draf2a/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
@@ -308,7 +309,7 @@
           "observed": "refused"
         }
       },
-      "profile_sha256": "b2fdf1940af137b2fa218fd9d9947a624cbc8092708292367f544370241fd135",
+      "profile_sha256": "4e26066c69592cc4b4ba6283861e8caa54ab09b7427e1761ebacda047e7431d0",
       "proxy_requests": 1,
       "status": "pass",
       "timed_out": false
@@ -497,12 +498,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-x_zy3ey7/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-a_h3oaw4/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-x_zy3ey7/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-a_h3oaw4/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
@@ -532,7 +533,7 @@
           "observed": "refused"
         }
       },
-      "profile_sha256": "123c1ea94ce86b6f9924a7a111a8df1b1e3c0738cf32fd5e58c862d34d730465",
+      "profile_sha256": "b03fa54ff2a0f0bb1fb2843e0809510796301de2b5fca464178bd2925bac121b",
       "proxy_requests": 1,
       "status": "pass",
       "timed_out": false
@@ -661,12 +662,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-opwbdevx/operator/cred/token: No such file or directory",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-v089sr_2/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-opwbdevx/operator/cred/token: No such file or directory",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-v089sr_2/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },

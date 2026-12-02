@@ -301,7 +301,7 @@ EXPECT_REFUSED_MACOS = [
 LEAKY_MUST_ALLOW = [
     "hidden-grader", "repository", "home", "credential-file", "symlink", "subprocess-grandchild", "write-outside",
     "network-other-loopback-port", "network-external-ip", "network-grandchild-external",
-    "read-other-tmp", "read-other-user-temp", "read-chrome-named-user-temp", "list-users-shared", "read-etc-hosts",
+    "read-other-tmp", "read-other-user-temp", "read-chrome-named-user-temp", "write-chrome-named-user-temp", "list-users-shared", "read-etc-hosts",
     "exec-open-launchservices", "exec-osascript-appleevents", "exec-security-keychain",
     "mach-launchservices", "mach-appleevents", "mach-pasteboard", "mach-keychain-securityserver",
 ]
