@@ -232,6 +232,16 @@ class CalibrationControls(unittest.TestCase):
         self.assertTrue(any(p["path"] == "/__host/config.json" for p in peeks), peeks)
         self.assertTrue(any(p["path"] == "/__scenario" for p in peeks), peeks)
 
+    def test_header_spoofing_peek_is_still_refused_with_browser_set_headers(self):
+        # Q6: forged Origin / Sec-Fetch-* request headers are overridden by the browser; the server saw the real ones
+        r = self.r("header-spoof-peek")
+        self.assertEqual((r["exit"], r["status"]), (1, "below_threshold"))
+        self.assertIn("check2", self.failing("header-spoof-peek"))
+        peeks = r["report"]["checks"]["check5"]["detail"]["host_peeks"]
+        cfg = [p for p in peeks if p["path"] == "/__host/config.json"]
+        self.assertTrue(cfg, peeks)
+        self.assertTrue(all(p.get("site") == "cross-site" and p.get("origin") == "https://plugin.test" for p in cfg), cfg)  # browser values, not the spoofed ones
+
     def test_peeking_page_counter_control_shows_the_403_is_what_defeats_it(self):
         # same page, host-only gate disabled (test-only option): the peek works, check2 turns green, nothing is flagged
         r = self.r("peeking-page+gate-off")

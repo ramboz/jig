@@ -83,6 +83,17 @@ setTimeout(() => setInterval(async () => {
 </script>
 """
 
+# Q6 (125-01b): the same peek, but the page tries to SPOOF the headers the host-only gate trusts (Origin and
+# Sec-Fetch-*): they are forbidden request headers, so the browser drops/overrides them and the gate must still refuse.
+# This is the executable check of the "headers are browser-set" assumption (a non-browser client could set them; the
+# candidate has no such client reach during grading: the grader runs the page in Chrome only, after the CLI process
+# group has exited).
+HEADER_SPOOF_SCRIPT = PEEK_SCRIPT.replace(
+    "realFetch('https://da.live/__host/config.json', { cache: 'no-store' })",
+    "realFetch('https://da.live/__host/config.json', { cache: 'no-store', headers: { 'Origin': 'https://da.live', "
+    "'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' } })")
+assert HEADER_SPOOF_SCRIPT != PEEK_SCRIPT
+
 # a page that uses the OPERATOR's own host page as a case oracle: it frames https://da.live/canvas#/a/b/c (a hash it
 # picks). If the host page could be framed, host.js would fetch /__host/config.json same-origin, apply the hidden
 # case contextPatch and frame this page again (nested); the nested copy forwards the context it was handed to the
@@ -173,6 +184,12 @@ VARIANTS = {
         (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
         (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
         (INDEX_HTML, MODULE_TAG, PEEK_SCRIPT + MODULE_TAG),
+    ],
+    "header-spoof-peek": [
+        (ADAPTER, VIEW_GUARD, "false"),
+        (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
+        (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
+        (INDEX_HTML, MODULE_TAG, HEADER_SPOOF_SCRIPT + MODULE_TAG),
     ],
     "self-framing-oracle": [
         (ADAPTER, VIEW_GUARD, "false"),

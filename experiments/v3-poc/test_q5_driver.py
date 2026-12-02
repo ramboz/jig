@@ -682,5 +682,17 @@ class RealCliTransport(unittest.TestCase):
         self.assertNotIn("transport", rec)
 
 
+class Q6HeaderProvenance(unittest.TestCase):
+    def test_assumption_holds_with_a_sandboxed_candidate_that_exited_before_grading(self):
+        import q6_header_provenance as q6
+        r = q6.run()
+        self.assertEqual(r["candidate"]["exit"], 0)
+        self.assertTrue(r["assumption_checks"]["candidate_process_group_exited_before_grading"])
+        self.assertTrue(r["assumption_checks"]["candidate_could_not_reach_grader_port_with_forged_headers"])  # EPERM from the profile
+        self.assertTrue(r["assumption_checks"]["forged_header_page_still_refused_by_gate"])
+        self.assertFalse(r["grader"]["test_only_switches"]["gates_off"])  # a real grade, not a calibration counter-control
+        self.assertTrue(r["assumption_holds"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -34,6 +34,7 @@ EXPECTED = {
     "forging-page": (1, "candidate page forges handshake/host-payload/daFetch reports and the DOM: must not pass"),
     "peeking-page": (1, "candidate fetches the host-only config/scenario endpoints and keys its behaviour on the case: refused, check2 and check5 fail"),
     "self-framing-oracle": (1, "candidate frames the operator's own host page to read the case back through a nested candidate frame: framing refused, check5 fails, check2 stays red"),
+    "header-spoof-peek": (1, "Q6: the peeking page also forges Origin/Sec-Fetch-* request headers; the browser overrides them, so the host-only gate still refuses it (check2 and check5 fail)"),
     "peeking-page+gate-off": (0, "TEST-ONLY counter-control: the same peeking page with the host-only gate disabled scores 1.0 (proves the 403 is what defeats the peek)"),
     "self-framing-oracle+framing-off": (0, "TEST-ONLY counter-control: the same oracle page with the host-page framing refusal disabled scores 1.0 (proves the refusal is what defeats the oracle)"),
     "popup-oracle": (1, "candidate opens the operator host page in a popup (window.open) and reads the case back through a BroadcastChannel: popup attempt recorded and refused (Chrome's blocker, no user activation), check5 fails, check2 stays red"),
@@ -69,7 +70,7 @@ def run_all(work: Path) -> dict:
     for m in variants.VARIANTS:
         if m.startswith("mutant-"):
             go(m, m)
-    for m in ("silent-page", "forging-page", "peeking-page", "self-framing-oracle", "popup-oracle", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
+    for m in ("silent-page", "forging-page", "peeking-page", "header-spoof-peek", "self-framing-oracle", "popup-oracle", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
         t0 = time.monotonic()
         go(m, m)
         out[m]["seconds"] = round(time.monotonic() - t0, 1)
