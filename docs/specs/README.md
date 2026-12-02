@@ -407,7 +407,7 @@
 
 | Spec | Slice | Blocked on |
 |------|-------|------------|
-| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | (1) arch escalation — the built Seatbelt profiles are allow-default |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | C3 needs owner gates O1/O2 (limits, frozen rubric, backend). |
 
 ## Richer-skill selection audit (spec 096-05)
 

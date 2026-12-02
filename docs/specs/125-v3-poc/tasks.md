@@ -49,7 +49,7 @@ the lifecycle source. Update this list at each checkpoint.
 | Item | Status | Depends on | Check / evidence | Next action |
 |---|---|---|---|---|
 | D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
-| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); **blocked** on arch escalation + 3 craft trust-boundary blockers | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 54 tests OK; `run_h02_offline.py` exit 0; reviews in [reviews/](reviews/) (compliance/craft needs-changes, arch fail+ESCALATE) | Owner decides the Seatbelt posture (A deny-default rebuild / B record allow-default + escape probes); then implementer fixes `/__report` forging, symlink escape, silent-page timeout and the compliance/craft items; re-run all three passes |
+| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); arch escalation decided (owner: option A, deny-default); rework in progress for A + compliance/craft findings | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 54 tests OK; `run_h02_offline.py` exit 0; reviews in [reviews/](reviews/) (compliance/craft needs-changes, arch fail+ESCALATE) | Implementer rebuilds both Seatbelt profiles deny-default (option A) and fixes `/__report` forging, symlink escape, silent-page timeout and the compliance/craft items; re-run all three passes |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Not started; paid gate closed | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
@@ -153,6 +153,8 @@ negative check. Keep prepared source, selected runtime and evaluator-owned
 grading target separate. Do not invoke servo's unsupported Copilot loop.
 
 ## Local decisions and stop rules
+
+**Owner decision (December 1, 2026): option A, deny-by-default now.** For the 125-01 arch escalation ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)) the owner replied "do the recommendation" to the parent's recommendation: enforce deny-by-default isolation now for both the worker and the Chrome/grader profiles; no temporary fake-worker-only exception. This decides only the isolation posture. It does not approve O1/O2, spend, a rubric, or C3.
 
 Choose routine filenames, fixture layouts and reversible glue locally, using
 existing repository conventions and the smallest implementation. Record the
