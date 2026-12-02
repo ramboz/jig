@@ -18,6 +18,7 @@
     "grade.json",
     "isolation.json",
     "preflight.json",
+    "summary.json",
     "worker.json"
   ],
   "stub_gate_score": 0

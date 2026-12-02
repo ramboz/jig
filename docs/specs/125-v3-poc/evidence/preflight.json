@@ -37,7 +37,7 @@
       "status": "ok"
     },
     "jig_build": {
-      "git_head": "1e5cff8a2bf046d9fb2c0ffee0a03113c6474385",
+      "git_head": "bea212243ca2c4053ca6fd0113d67c165451062d",
       "status": "ok",
       "version": "2.17.1"
     },
