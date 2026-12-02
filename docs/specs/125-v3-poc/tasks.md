@@ -122,6 +122,35 @@ Calibration table for the new controls (grader exit expected = observed; composi
 
 C3 (one model replay) stays blocked on O1/O2 after P7.
 
+### 125-01b work breakdown (December 2, 2026)
+
+Owner request, verbatim (relayed with direct-source provenance): "ok, do it". It
+accepts the parent's recommendation: "Approve bounded execution limits and freeze
+the scoring criteria. I recommend Sonnet 5.5 working, Opus 5.5 evaluating, one
+trial, no parallel runs or automatic retries", then close the CLI-isolation and
+grader preflight gaps, run that trial and capture outcome, failures and total usage.
+It does **not** supply numeric wall-time/credit ceilings, unknown-USD acceptance,
+in-task reviewer identities or a new rubric; those are asked once, concretely,
+before the first model call (see O1/O2 below). No thin profile, matrix or retry.
+
+Branch `v3-poc-first-replay` (checkpoint from `v3-poc` at `43b3412a`). Implementation:
+Claude Sonnet 5.5; independent reviews and the experiment evaluator: Claude Opus 5.5.
+Check for every row: `python3 -m unittest discover -s experiments/v3-poc -p 'test_<row file>.py'`
+(focused), then the offline whole suite and `run_h02_offline.py` once, never concurrently
+(fixed ports). Stop rule: three attempts without check improvement, or any stop rule below,
+ends the row as `stuck`/`blocked` with state preserved.
+
+| Step | Depends on | Delivers | Negative evidence required |
+|---|---|---|---|
+| Q1: test-gate switch is recorded and fenced | None | The grade report records whether `H02_GRADER_TEST_GATES_OFF` (or any test-only switch) was set; a real grade refuses (exit 2, explicit reason) when it is set outside an explicit calibration invocation | Setting the switch on a non-calibration grade yields 2, never 0/1; calibration counter-controls still record it |
+| Q2: browser popup refusal control | None | Calibration control page that uses `window.open` toward the operator host/case to read hidden state; it must score 1 with the leak refused and recorded | The control fails if popup refusal is removed |
+| Q3: deny-default CLI preflight profile | None | `preflight.py` CLI probe profile starts from `(deny default)` with only proven permits; required probes for the real CLI's own sandbox needs (`--version`, `--help`, isolated `COPILOT_HOME`, no-credential start) | No `(allow default)` outside the labelled permissive control; a missing permit yields `blocked` with the failing probe |
+| Q4: Chrome LaunchServices / host-escape limits | None | Probe, without operator side effects, that sandboxed Chrome cannot open URLs/apps through LaunchServices or other host-escape paths beyond the proven fragment; disclose what cannot be proven | A launch/open attempt is refused and receipted; no app/window opens for the operator |
+| Q5: real Copilot CLI driver/transport | Q3 | `c3_driver.py`: pinned CLI (path, sha256, version, `--no-auto-update`, `COPILOT_AUTO_UPDATE=false`), temp `COPILOT_HOME`, `env -i`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir` of a hashed read-only snapshot of the installed jig plugin (current jig runtime, not editable source), `--disable-builtin-mcps`, no personal instructions/skills/MCP/memory, `--no-ask-user`, `-p` autopilot with exact `--model`, `--max-ai-credits`, `--usage-output-file`, `--output-format json`, wall-time kill; inside the deny-default worker Seatbelt profile over the P2 export; model egress only through an operator-side credential-injecting proxy (credential held outside the candidate, never on disk in candidate reach); capture of final tree/dirty delta, raw exits, JSONL events, usage (per agent) and completion claim; then the existing trusted grader through standalone servo quality-gate after the candidate process tree has fully exited. A `--dry-run`/fake-CLI mode exercises the whole path with no model call | Candidate cannot read the credential, operator home/config, grader files or the repo; refusal receipts for each; missing identity/auth/backend yields `blocked` before any model call; no Auto, Claude CLI or fallback host |
+| Q6: host-only header provenance under the real CLI | Q5 | Re-verify the browser-set header assumption of the host-only gates with the real CLI candidate exited before grading | Recorded receipt; gate behaviour unchanged |
+| Q7: one model trial (C3) | Q1-Q6; recorded O1/O2 settings | Exactly one current-jig H02 candidate with Sonnet 5.5; trusted gate 0/1 (2 = environment error); receipts under `evidence/c3/` | No retry, rerun-to-green or hidden-feedback repair; every start/error retained |
+| Q8: independent Opus evaluation + reviews | Q7 | Qualitative Opus evaluation of the captured candidate against the frozen deterministic checks and approved factual fixtures only; compliance/craft/arch/reconciliation reviews of the delivered scope | Evaluator gets no hidden notes, solution history or controls source |
+
 ## Owner gates
 
 Record the decision, date, exact scope and durable approval reference here
