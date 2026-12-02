@@ -25,6 +25,7 @@ import socket
 import ssl
 import subprocess
 import threading
+import zlib
 from pathlib import Path
 
 OPENSSL = "/usr/bin/openssl"
@@ -55,6 +56,98 @@ ENDPOINT_RULES = (
         # Anthropic-style path. Exactly this path; no wildcard, no other /v1/*.
         ("POST", "/v1/messages"))),
 )
+
+
+MAX_DECODED_BODY = 16 * 1024 * 1024  # decode-for-inspection cap (zip-bomb guard); the original bytes are what is forwarded
+
+
+MAX_REQUEST_BODY = 64 * 1024 * 1024  # read bound for any request body
+
+
+def _recv_or_eof(s) -> bytes:
+    """recv that maps a TLS EOF without close_notify / a reset to b'' (early EOF); timeouts propagate."""
+    try:
+        return s.recv(65536)
+    except (socket.timeout, TimeoutError):
+        raise
+    except (ssl.SSLError, ConnectionError):
+        return b""
+
+
+class FramingError(ConnectionError):
+    """Malformed/short/oversize request framing: refused (400) and logged, never forwarded."""
+
+
+class BodyUndecodable(Exception):
+    """Raised with a reason class; the model check then fails closed (the request is refused, never forwarded)."""
+
+
+def _inflate(data: bytes, wbits: int) -> bytes:
+    d = zlib.decompressobj(wbits)
+    out = d.decompress(data, MAX_DECODED_BODY + 1)
+    if len(out) > MAX_DECODED_BODY or d.unconsumed_tail:
+        raise BodyUndecodable("decoded-size-limit")
+    return out
+
+
+def decode_for_inspection(body: bytes, content_encoding: str) -> bytes:
+    """Stdlib-only decode of a request body, for model-identity INSPECTION only (never forwarded). Unknown or undecodable
+    encodings raise BodyUndecodable(reason) so the caller fails closed."""
+    encs = [e.strip().lower() for e in (content_encoding or "").split(",") if e.strip()]
+    for enc in reversed(encs):  # encodings are listed in the order applied; undo last-first
+        try:
+            if enc == "identity":
+                continue
+            if enc in ("gzip", "x-gzip"):
+                body = _inflate(body, 31)
+            elif enc == "deflate":
+                try:
+                    body = _inflate(body, 15)
+                except zlib.error:
+                    body = _inflate(body, -15)
+            elif enc == "zstd":
+                try:
+                    from compression import zstd  # stdlib in Python 3.14+
+                except ImportError:
+                    raise BodyUndecodable("undecodable-encoding:zstd-unavailable") from None
+                body = zstd.ZstdDecompressor().decompress(body, max_length=MAX_DECODED_BODY + 1)
+                if len(body) > MAX_DECODED_BODY:
+                    raise BodyUndecodable("decoded-size-limit")
+            else:
+                raise BodyUndecodable(f"undecodable-encoding:{re.sub(r'[^a-z0-9.+-]', '?', enc)[:20]}")
+        except BodyUndecodable:
+            raise
+        except Exception:  # noqa: BLE001 - corrupt stream
+            raise BodyUndecodable(f"undecodable-encoding:{re.sub(r'[^a-z0-9.+-]', '?', enc)[:20]}") from None
+    return body
+
+
+def inspect_model_body(hdr: dict, body: bytes) -> tuple[object, dict]:
+    """(requested model or None, diagnostics). Diagnostics hold framing metadata and a failure-reason class only: never body
+    text, never a token; the first two bytes are logged as hex (magic only)."""
+    diag = {"content_type": hdr.get("content-type", "")[:80], "content_encoding": hdr.get("content-encoding", "")[:40],
+            "transfer_encoding": hdr.get("transfer-encoding", "")[:40], "content_length": hdr.get("content-length", "")[:20],
+            "expect": hdr.get("expect", "")[:40], "body_bytes": len(body), "body_magic_hex": body[:2].hex()}
+    if not body:
+        diag["parse_failure"] = "empty-body"
+        return None, diag
+    try:
+        raw = decode_for_inspection(body, hdr.get("content-encoding", ""))
+    except BodyUndecodable as e:
+        diag["parse_failure"] = str(e)
+        return None, diag
+    try:
+        obj = json.loads(raw)
+    except ValueError:
+        diag["parse_failure"] = "json-error"
+        return None, diag
+    if not isinstance(obj, dict):
+        diag["parse_failure"] = "not-dict"
+        return None, diag
+    if "model" not in obj:
+        diag["parse_failure"] = "no-model-key"
+        return None, diag
+    return obj.get("model"), diag
 
 
 def endpoint_allowed(host: str, method: str, path: str, rules=ENDPOINT_RULES) -> bool:
@@ -385,8 +478,18 @@ class InjectingProxy(threading.Thread):
                 head, rest = got
                 lines = head.decode(errors="replace").split("\r\n")
                 hdr = {h.split(":", 1)[0].lower(): h.split(":", 1)[1].strip() for h in lines[1:] if ":" in h}
-                body, rest = self._read_body(s, hdr, rest)
+                if hdr.get("expect", "").lower() == "100-continue" and not rest:
+                    s.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")  # otherwise a waiting client never sends its body
                 meth, path = lines[0].split(" ")[:2]
+                try:
+                    body, rest = self._read_body(s, hdr, rest)
+                except FramingError as fe:
+                    self.log.append({"event": "request", "host": host, "method": meth, "path": path.split("?")[0].split("#")[0][:80],
+                                     "refused": f"request framing: {fe}", "framing_error": str(fe), "injected": False,
+                                     "framing": {k: hdr.get(k, "")[:40] for k in ("transfer-encoding", "content-length", "expect",
+                                                                                   "content-encoding")}})
+                    s.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    return
                 self._serve(s, host, meth, path, hdr, body)
         except Exception as e:  # noqa: BLE001 - the proxy must never take the driver down
             self.log.append({"event": "error", "error": type(e).__name__})
@@ -400,30 +503,47 @@ class InjectingProxy(threading.Thread):
 
     @staticmethod
     def _read_body(s, hdr, rest):
-        if "chunked" in hdr.get("transfer-encoding", "").lower():
-            body = b""
-            while True:
-                while b"\r\n" not in rest:
-                    x = s.recv(65536)
-                    if not x:
-                        raise ConnectionError("peer closed mid chunked body")
-                    rest += x
-                size_line, _, rest = rest.partition(b"\r\n")
-                n = int(size_line.split(b";")[0], 16)
-                while len(rest) < n + 2:
-                    x = s.recv(65536)
-                    if not x:
-                        raise ConnectionError("peer closed mid chunked body")
-                    rest += x
-                body, rest = body + rest[:n], rest[n + 2:]
-                if n == 0:
-                    return body, rest
-        n = int(hdr.get("content-length", "0") or 0)
-        while len(rest) < n:
-            x = s.recv(65536)
-            if not x:
-                break
-            rest += x
+        """Bounded, fail-closed body read: an early EOF/timeout, a bad length or a body over MAX_REQUEST_BODY raises FramingError
+        (the request is then refused and logged, never forwarded truncated)."""
+        te = hdr.get("transfer-encoding", "").lower()
+        if te and te.strip() not in ("chunked", "identity"):
+            raise FramingError(f"unsupported-transfer-encoding:{re.sub(r'[^a-z0-9,-]', '?', te)[:20]}")
+        try:
+            if "chunked" in te:
+                body = b""
+                while True:
+                    while b"\r\n" not in rest:
+                        x = _recv_or_eof(s)
+                        if not x:
+                            raise FramingError("early-eof-in-chunked-body")
+                        rest += x
+                    size_line, _, rest = rest.partition(b"\r\n")
+                    n = int(size_line.split(b";")[0], 16)
+                    if n < 0 or len(body) + n > MAX_REQUEST_BODY:
+                        raise FramingError("body-too-large")
+                    while len(rest) < n + 2:
+                        x = _recv_or_eof(s)
+                        if not x:
+                            raise FramingError("early-eof-in-chunked-body")
+                        rest += x
+                    body, rest = body + rest[:n], rest[n + 2:]
+                    if n == 0:
+                        return body, rest
+            n = int(hdr.get("content-length", "0") or 0)
+        except ValueError:
+            raise FramingError("bad-length-or-chunk-size") from None
+        except (socket.timeout, TimeoutError):
+            raise FramingError("timeout-reading-body") from None
+        if n < 0 or n > MAX_REQUEST_BODY:
+            raise FramingError("body-too-large")
+        try:
+            while len(rest) < n:
+                x = _recv_or_eof(s)
+                if not x:
+                    raise FramingError("early-eof-short-body")
+                rest += x
+        except (socket.timeout, TimeoutError):
+            raise FramingError("timeout-reading-body") from None
         return rest[:n], rest[n:]
 
     def _serve(self, s, host, meth, path, hdr, body):
@@ -442,18 +562,17 @@ class InjectingProxy(threading.Thread):
             s.sendall(b'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n')
             return
         if meth == "POST" and MODEL_PATH.search(npath):
-            try:
-                obj = json.loads(body) if body else None
-            except ValueError:
-                obj = None
-            req_model = obj.get("model") if isinstance(obj, dict) else None
+            req_model, diag = inspect_model_body(hdr, body)
+            entry["body_diagnostics"] = diag
             entry["model_request"] = True
             entry["requested_model"] = req_model[:100] if isinstance(req_model, str) else None
             outside = (self.model_policy is not None and not model_is_auto_or_missing(req_model)
                        and not self.model_policy.permits(req_model))
             if model_is_auto_or_missing(req_model) or outside:
+                pf = diag.get("parse_failure", "")
                 entry["refused"] = ("model identity: model outside the allowed set" if outside
-                                    else "model identity: auto, empty or missing model")
+                                    else f"model identity: request body undecodable for inspection ({pf})"
+                                    if pf.startswith(("undecodable", "decoded-size")) else "model identity: auto, empty or missing model")
                 entry["model_identity_violation"] = True
                 if self.on_violation:
                     try:

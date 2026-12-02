@@ -43,6 +43,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import c3_profile  # noqa: E402
 import common  # noqa: E402
 import export_h02  # noqa: E402
 import grading  # noqa: E402
@@ -426,21 +427,6 @@ def retain_artifacts(dest: Path, patch_out: Path | None, *, repo: Path, export_t
     return info
 
 
-def _drain(proc, base: Path):
-    """Bounded post-kill communicate(): a surviving descendant holding the pipes must not hang the driver."""
-    for _ in range(2):
-        try:
-            return proc.communicate(timeout=10)
-        except subprocess.TimeoutExpired:
-            sweep_run_processes(base)
-    try:
-        proc.stdout.close()
-        proc.stderr.close()
-    except Exception:  # noqa: BLE001
-        pass
-    return "", "[driver: output pipes did not close after kill; output dropped]"
-
-
 # ------------------------------------------------------------------ the run
 def run_trial(**kw) -> dict:
     """_run_trial + receipt hygiene: any real secret the proxy ever held is scrubbed from the returned receipt."""
@@ -453,7 +439,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
               reasoning_effort: str | None, timeout_s: float, source: CredentialSource, upstream, plugin_src: Path,
               plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
               keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None,
-              max_model_requests: int | None = None, flag_model_requests_over: int | None = None) -> dict:
+              max_model_requests: int | None = None, flag_model_requests_over: int | None = None,
+              pin_profile: bool = False) -> dict:
     t0 = _iso()
     receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
     prep = receipt["operator_prep"]
@@ -490,7 +477,7 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
 
         def on_violation(entry: dict) -> None:
             guard["events"].append({"at": _iso(), "reason": entry.get("refused"), "requested_model": entry.get("requested_model"),
-                                    "ceiling": bool(entry.get("ceiling_reached"))})
+                                    "ceiling": bool(entry.get("ceiling_reached")), "profile": bool(entry.get("profile"))})
             if guard["pgid"]:
                 try:
                     os.killpg(guard["pgid"], signal.SIGKILL)
@@ -520,6 +507,17 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                           "profile_sha256": common.sha256_bytes(profile.encode()), "credential_source": source.name,
                           "upstream": getattr(upstream, "name", type(upstream).__name__)}
         prep["launch"]["argv"] = [common.sanitize_text(a.replace(str(base), "<run>")) for a in prep["launch"]["argv"]]
+        watch = c3_profile.ProfileWatch(Path(prep["plugin_snapshot"]["path"]), on_violation=lambda v: on_violation(
+            {"refused": f"profile violation: {v['kind']} {v['name']!r} (source {v['source']!r}): {v['reason']}", "profile": True,
+             "requested_model": None}))
+        if pin_profile:
+            try:  # builtin skills off, using the CLI's own control, under the run's temp home; fail closed
+                prep["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(
+                    Path(cli).resolve(), launch["env"], ws / "repo", launch["dirs"]["copilot_home"])
+            except c3_profile.ProfilePinError as e:
+                receipt["refused"] = f"profile pin failed before launch: {e}"
+                receipt["grader"] = {"status": "not_run", "reason": "profile pin failed: candidate not launched"}
+                return receipt
         # --- candidate ---------------------------------------------------------------------------
         cand = receipt["candidate"]
         cand["start_attempts"] = []
@@ -538,15 +536,44 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
             receipt["grader"] = {"status": "not_run", "reason": "candidate failed to start"}
             return receipt
         timed_out = False
+        out_lines: list[str] = []
+        err_parts: list[str] = []
+
+        def _read_out():  # streamed: the profile watch must be able to kill early
+            for ln in proc.stdout:
+                out_lines.append(ln)
+                watch.feed(ln.strip())
+
+        def _read_err():
+            err_parts.append(proc.stderr.read())
+        readers = [threading.Thread(target=_read_out, daemon=True), threading.Thread(target=_read_err, daemon=True)]
+        for th in readers:
+            th.start()
         try:
-            out, err = proc.communicate(timeout=timeout_s)
+            proc.wait(timeout=timeout_s)
         except subprocess.TimeoutExpired:
             timed_out = True
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-            out, err = _drain(proc, base)
+            proc.wait(timeout=10)
+        for th in readers:  # bounded: a surviving descendant holding the pipes must not hang the driver
+            th.join(timeout=10)
+        if any(th.is_alive() for th in readers):
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            sweep_run_processes(base)
+            for th in readers:
+                th.join(timeout=10)
+        for f in (proc.stdout, proc.stderr):
+            try:
+                f.close()
+            except (OSError, ValueError):
+                pass
+        out, err = "".join(out_lines), "".join(err_parts)
         rc = proc.returncode
         stragglers = sweep_run_processes(base)  # setsid descendants survive a process-group kill
         gone = group_gone(proc.pid)
@@ -554,6 +581,7 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                     raw_returncode=rc, timed_out=timed_out, wall_seconds=round(time.time() - started, 1),
                     process_group_exited=gone, no_automatic_retry=True, stragglers_killed_by_argv_sweep=stragglers,
                     interventions=[{"kind": ("killed process group: operator smoke cap reached (TRUNCATED)" if e["ceiling"]
+                                         else "killed process group on profile violation" if e.get("profile")
                                          else "killed process group on model-identity violation"), **e} for e in guard["events"]])
         lines = [ln for ln in (out or "").splitlines() if ln.strip()]
         (base / "out" / "stream.jsonl").write_text("\n".join(lines))
@@ -586,6 +614,12 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         elif mi["approved_model_not_among_requests"]:
             receipt["run_validity"] = ("invalid: no model request reached the proxy" if not mi["model_requests"]
                                        else "invalid: approved model not among the requests")
+        prof = watch.report(require_skills_event=pin_profile)
+        receipt["profile"] = prof
+        if pin_profile and not prof["verified"]:
+            why = ("profile: non-jig skill/agent enabled" if prof["violations"] else "profile: not verified (no skills_loaded event)")
+            rv = receipt.get("run_validity")
+            receipt["run_validity"] = f"invalid: {why}" if not rv else f"{rv}; invalid: {why}"
         if mi["ceiling_reached"]:
             cand["truncated_by"] = "operator smoke cap"
             receipt.setdefault("run_validity", "truncated: operator smoke cap")
@@ -851,7 +885,7 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
                     max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
                     timeout_s=cfg["timeout_s"], source=source, upstream=upstream, plugin_src=PLUGIN_SRC,
                     plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_LIMITS[kind]["hard_cap"],
-                    flag_model_requests_over=MODEL_REQUEST_LIMITS[kind]["flag_over"],
+                    flag_model_requests_over=MODEL_REQUEST_LIMITS[kind]["flag_over"], pin_profile=True,
                     retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
     rec["credential_identity"] = {"expected_login": expected, "verified_login": verified, "source": "gh auth token --user",
                                   "verified_via": "api.github.com/user"}
@@ -872,10 +906,38 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     return 0 if c.get("exit") == 0 and not rec.get("refused") else 1
 
 
+def profile_inventory(cli: Path, cache: Path, plugin_src: Path) -> dict:
+    """Offline (dead proxy, no credential, no model call): disable the builtin skills in a temp COPILOT_HOME and inventory what the
+    pinned CLI would load for the case repo. Writes nothing but the returned record."""
+    base = Path(tempfile.mkdtemp(prefix="v3p-c3inv-", dir="/tmp")).resolve()
+    try:
+        ident = check_identity(cli, {"sha256": PIN_CLI["sha256"], "version": PIN_CLI["version"]})
+        snap = snapshot_plugin(plugin_src, cache)
+        export_h02.export(base / "export")
+        ws = base / "ws"
+        ws.mkdir()
+        shutil.copytree(base / "export" / "tree", ws / "repo", symlinks=True)
+        for n in ("home", "copilot-home", "logs", "out"):
+            (base / n).mkdir()
+        ln = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(snap["path"]), ca_pem=base / "ca.pem", proxy_port=9,
+                          prompt="x", model="x", max_ai_credits="0", max_continues="0", reasoning_effort=None, dummy_token="dummy-inventory")
+        rec = {"status": "ok", "label": "offline profile inventory: no credential, no network, no model call", "cli": ident,
+               "plugin_snapshot_sha256": snap.get("sha256") or snap.get("digest")}
+        try:
+            rec["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(Path(cli).resolve(), ln["env"], ws / "repo", ln["dirs"]["copilot_home"])
+            rec["inventory"] = c3_profile.instruction_inventory(Path(cli).resolve(), ln["env"], ws / "repo")
+        except c3_profile.ProfilePinError as e:
+            rec.update(status="blocked", reason=str(e))
+        return rec
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+        _chmod_tree(cache, writable=True) if cache.exists() else None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
-    for m in ("dry-run", "preflight-only", "smoke", "trial"):
+    for m in ("dry-run", "preflight-only", "profile-inventory", "smoke", "trial"):
         g.add_argument(f"--{m}", action="store_true")
     ap.add_argument("--prompt-file", help="--trial only: the task prompt (explicit; frozen file: c3_prompts/h02-current-jig.md)")
     ap.add_argument("--i-have-owner-approval", help=f"--smoke/--trial only: must be exactly {APPROVAL_REF}")
@@ -889,6 +951,12 @@ def main(argv=None) -> int:
     cli = Path(common.copilot_cli_path() or "")
     if a.smoke or a.trial:
         return real_run("smoke" if a.smoke else "trial", a, cli, cache)
+    if a.profile_inventory:
+        rec = profile_inventory(cli, cache, PLUGIN_SRC)
+        out = Path(a.out) if a.out else EVIDENCE / "profile-inventory.json"
+        common.write_json(out, json.loads(json.dumps(rec).replace(str(Path.home()), "~")))
+        print(json.dumps({"status": rec["status"], "receipt": str(out)}))
+        return 0 if rec["status"] == "ok" else 1
     if a.preflight_only:
         rec = preflight_only(cli, cache, PLUGIN_SRC)
         out = Path(a.out) if a.out else EVIDENCE / f"preflight-only-{stamp}.json"

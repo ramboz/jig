@@ -1,0 +1,71 @@
+{
+  "builtin_skills_disabled": {
+    "all_disabled": true,
+    "commands": [
+      {
+        "cmd": "copilot skill disable customize-cloud-agent",
+        "exit": 0,
+        "stdout": "Disabled skill \"customize-cloud-agent\"."
+      },
+      {
+        "cmd": "copilot skill disable github-pr-media",
+        "exit": 0,
+        "stdout": "Disabled skill \"github-pr-media\"."
+      },
+      {
+        "cmd": "copilot skill disable pr-stack",
+        "exit": 0,
+        "stdout": "Disabled skill \"pr-stack\"."
+      }
+    ],
+    "method": "copilot skill disable (CLI-supported control)",
+    "state_after": {
+      "customize-cloud-agent": "disabled",
+      "github-pr-media": "disabled",
+      "pr-stack": "disabled"
+    },
+    "wrote": {
+      "content": {
+        "disabledSkills": [
+          "customize-cloud-agent",
+          "github-pr-media",
+          "pr-stack"
+        ]
+      },
+      "file": "<COPILOT_HOME>/settings.json",
+      "sha256": "42fc38f913607b14d5ca8be275758a239769130c19fc4b2d415b9004b0a75202"
+    }
+  },
+  "cli": {
+    "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+    "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "pinned_version": "1.0.115-7",
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5"
+  },
+  "inventory": {
+    "instruction_list": {
+      "exit": 0,
+      "output": "Repository instructions:\n  \u2022 AGENTS.md\n      from AGENTS.md\n  \u2022 CLAUDE.md\n      from CLAUDE.md\n"
+    },
+    "instruction_list_json": {
+      "exit": 0,
+      "output": "[\n  {\n    \"id\": \"model-agents-md\",\n    \"label\": \"AGENTS.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"AGENTS.md\",\n    \"defaultDisabled\": false\n  },\n  {\n    \"id\": \"model-claude-md\",\n    \"label\": \"CLAUDE.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"CLAUDE.md\",\n    \"defaultDisabled\": false\n  }\n]\n"
+    },
+    "instruction_source_sha256": {
+      "AGENTS.md": "c928719867d46b74781af31228f80b25c078c744add74baf5b0e3066cfc88c68",
+      "CLAUDE.md": "79d3c097013776985f64fdc596905ccdf770d80b27aefa06e13ec304111db778"
+    },
+    "note": "instruction sources are the case repo's own files (part of the case, not the profile); inventory only, `--no-custom-instructions` is not used",
+    "skill_list": {
+      "exit": 0,
+      "output": [
+        "customize-cloud-agent (disabled)",
+        "github-pr-media (disabled)",
+        "pr-stack (disabled)"
+      ]
+    }
+  },
+  "label": "offline profile inventory: no credential, no network, no model call",
+  "plugin_snapshot_sha256": null,
+  "status": "ok"
+}

@@ -10,6 +10,7 @@ import ssl
 import stat
 import sys
 import tempfile
+import time
 import threading
 import unittest
 from pathlib import Path
@@ -72,7 +73,7 @@ def via_proxy(proxy, ca: Path, host: str, request: str, *, connect_host=None) ->
         c.close()
         return first
     s = ssl.create_default_context(cafile=str(ca)).wrap_socket(c, server_hostname=host)
-    s.sendall(request.encode())
+    s.sendall(request if isinstance(request, bytes) else request.encode())
     out = b""
     s.settimeout(5)
     try:
@@ -768,6 +769,7 @@ class ModelIdentity(unittest.TestCase):
             self.assertEqual(calls, [], body)  # never forwarded
             self.assertTrue(mi["fallback_or_auto_observed"], body)
             self.assertEqual(mi["refused_auto_or_missing"], 1, body)
+            self.assertIn("model identity", [e for e in log if e.get("model_request")][0]["refused"], body)
 
     def test_the_guard_is_what_refuses(self):
         with mock.patch.object(px, "model_is_auto_or_missing", lambda m: False):
@@ -1105,6 +1107,137 @@ class V1Messages(unittest.TestCase):
         self.assertTrue(px.endpoint_allowed(self.H, "POST", "/v1/messages"))
 
 
+class BodyEncoding(unittest.TestCase):
+    """Compressed request bodies: inspected (stdlib decode, size-capped), forwarded byte-identical, fail closed otherwise."""
+    H = "api.enterprise.githubcopilot.com"
+
+    @staticmethod
+    def req(body: bytes, enc=None, path="/v1/messages", extra=""):
+        head = (f"POST {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {DUMMY}\r\nContent-Type: application/json\r\n"
+                + (f"Content-Encoding: {enc}\r\n" if enc else "") + extra + f"Content-Length: {len(body)}\r\n\r\n")
+        return head.encode() + body
+
+    def _go(self, raw):
+        got = []
+        up = lambda h, m, p, hd, b: got.append((hd.get("content-encoding"), b)) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+            r = via_proxy(h.proxy, h.ca, self.H, raw)
+            return r, got, h.proxy.model_identity(), [e for e in h.proxy.log if e.get("model_request")]
+
+    def test_gzip_body_with_the_approved_model_is_forwarded_byte_identical_and_counted(self):
+        import gzip
+        z = gzip.compress(b'{"model":"claude-sonnet-5.5","messages":[{"content":"SECRET-PROMPT"}]}')
+        r, got, mi, log = self._go(self.req(z, "gzip"))
+        self.assertIn(b"200", r.split(b"\r\n")[0])
+        self.assertEqual(got, [("gzip", z)])  # original bytes + header unchanged
+        self.assertEqual((mi["forwarded_model_requests"], mi["requested_models"]), (1, ["claude-sonnet-5.5"]))
+        d_ = log[0]["body_diagnostics"]
+        self.assertEqual((d_["content_encoding"], d_["body_bytes"], d_["body_magic_hex"]), ("gzip", len(z), "1f8b"))
+        self.assertNotIn("SECRET-PROMPT", json.dumps(log))
+
+    def test_deflate_and_zstd_bodies_are_inspected_too(self):
+        import zlib
+        from compression import zstd
+        j = b'{"model":"claude-sonnet-5.5"}'
+        for enc, z in (("deflate", zlib.compress(j)), ("zstd", zstd.compress(j))):
+            r, got, mi, _ = self._go(self.req(z, enc))
+            self.assertEqual((got, mi["forwarded_model_requests"]), ([(enc, z)], 1), enc)
+
+    def test_gzip_body_with_auto_is_refused_and_not_forwarded(self):
+        import gzip
+        r, got, mi, log = self._go(self.req(gzip.compress(b'{"model":"auto"}'), "gzip"))
+        self.assertIn(b"403", r.split(b"\r\n")[0])
+        self.assertEqual(got, [])
+        self.assertIn("model identity", log[0]["refused"])
+
+    def test_unknown_or_corrupt_encoding_is_refused_with_a_reason(self):
+        for enc, body, reason in (("br", b'{"model":"claude-sonnet-5.5"}', "undecodable-encoding:br"),
+                                  ("gzip", b"not gzip at all", "undecodable-encoding:gzip"),
+                                  ("gzip, br", b"x", "undecodable-encoding:br")):
+            r, got, mi, log = self._go(self.req(body, enc))
+            self.assertIn(b"403", r.split(b"\r\n")[0], enc)
+            self.assertEqual(got, [], enc)
+            self.assertEqual(log[0]["body_diagnostics"]["parse_failure"], reason)
+            self.assertIn(reason, log[0]["refused"])
+
+    def test_zip_bomb_hits_the_size_limit_and_is_refused(self):
+        import gzip
+        with mock.patch.object(px, "MAX_DECODED_BODY", 1000):
+            r, got, mi, log = self._go(self.req(gzip.compress(b'{"model":"claude-sonnet-5.5","pad":"' + b"a" * 100000 + b'"}'), "gzip"))
+        self.assertIn(b"403", r.split(b"\r\n")[0])
+        self.assertEqual((got, log[0]["body_diagnostics"]["parse_failure"]), ([], "decoded-size-limit"))
+
+    def test_failure_reason_classes_and_framing_diagnostics(self):
+        for body, reason in ((b"not json", "json-error"), (b"[1]", "not-dict"), (b'{"x":1}', "no-model-key")):
+            r, got, mi, log = self._go(self.req(body, extra=""))
+            self.assertEqual(log[0]["body_diagnostics"]["parse_failure"], reason)
+            self.assertEqual(got, [])
+        self.assertEqual(log[0]["body_diagnostics"]["content_type"], "application/json")
+        self.assertNotIn("DUMMY", json.dumps(log))
+
+    def test_guard_removed_unknown_encoding_is_not_decoded_for_free(self):
+        # without the decoder a gzip body can only be refused: the encoding branch is what lets a legitimate one through
+        import gzip
+        z = gzip.compress(b'{"model":"claude-sonnet-5.5"}')
+        with mock.patch.object(px, "decode_for_inspection", lambda b, e: b):
+            r, got, mi, _ = self._go(self.req(z, "gzip"))
+        self.assertEqual(got, [])
+
+
+class Framing(unittest.TestCase):
+    """Request framing is bounded and fail-closed: short/early-EOF/oversize/odd transfer-encoding bodies are never forwarded."""
+    H = "api.enterprise.githubcopilot.com"
+
+    def _raw(self, request: bytes, close=True, wait=1.5):
+        got = []
+        up = lambda h, m, p, hd, b: got.append(b) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+            c = socket.create_connection(("127.0.0.1", h.proxy.port), timeout=10)
+            c.sendall(f"CONNECT {self.H}:443 HTTP/1.1\r\nHost: x:443\r\n\r\n".encode())
+            c.recv(4096)
+            s = ssl.create_default_context(cafile=str(h.ca)).wrap_socket(c, server_hostname=self.H)
+            s.sendall(request)
+            if close:
+                s.close()
+            time.sleep(wait)
+            return got, [e for e in h.proxy.log if e.get("framing_error")]
+
+    HEAD = f"POST /v1/messages HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {DUMMY}\r\n"
+
+    def test_short_content_length_body_on_early_eof_is_refused_not_forwarded_truncated(self):
+        got, fe = self._raw((self.HEAD + "Content-Length: 50\r\n\r\n").encode() + b'{"model":"claude')
+        self.assertEqual(got, [])
+        self.assertEqual([e["framing_error"] for e in fe], ["early-eof-short-body"])
+
+    def test_chunked_early_eof_is_refused(self):
+        got, fe = self._raw((self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + b'10\r\n{"model":"cla')
+        self.assertEqual(got, [])
+        self.assertEqual([e["framing_error"] for e in fe], ["early-eof-in-chunked-body"])
+
+    def test_complete_chunked_body_is_forwarded(self):
+        body = b'{"model":"claude-sonnet-5.5"}'
+        raw = (self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\n\r\n"
+        got, fe = self._raw(raw, close=False)
+        self.assertEqual((got, fe), ([body], []))
+
+    def test_oversize_and_odd_transfer_encoding_are_refused(self):
+        with mock.patch.object(px, "MAX_REQUEST_BODY", 10):
+            got, fe = self._raw((self.HEAD + "Content-Length: 11\r\n\r\n").encode() + b"x" * 11)
+        self.assertEqual((got, [e["framing_error"] for e in fe]), ([], ["body-too-large"]))
+        got, fe = self._raw((self.HEAD + "Transfer-Encoding: gzip\r\nContent-Length: 2\r\n\r\n{}").encode())
+        self.assertEqual((got, [e["framing_error"] for e in fe][0][:32]), ([], "unsupported-transfer-encoding:gz"))
+        got, fe = self._raw((self.HEAD + "Content-Length: abc\r\n\r\n").encode())
+        self.assertEqual((got, [e["framing_error"] for e in fe]), ([], ["bad-length-or-chunk-size"]))
+
+    def test_guard_removed_a_truncated_body_would_be_inspected_and_forwarded(self):
+        # the old lenient reader returned whatever arrived; prove the strict reader is what stops it
+        def lenient(s, hdr, rest):
+            return rest, b""
+        with mock.patch.object(px.InjectingProxy, "_read_body", staticmethod(lenient)):
+            got, fe = self._raw((self.HEAD + "Content-Length: 50\r\n\r\n").encode() + b'{"model":"claude-sonnet-5.5"}', close=False)
+        self.assertEqual(len(got), 1)  # forwarded although the declared length was 50
+
+
 class SpendCeiling(unittest.TestCase):
     H = "api.individual.githubcopilot.com"
 
@@ -1314,19 +1447,87 @@ class Nits(unittest.TestCase):
                 p.kill()
             base.rmdir()
 
-    def test_post_kill_drain_is_bounded_when_pipes_stay_open(self):
-        class P:
-            stdout = stderr = mock.Mock()
 
-            def communicate(self, timeout=None):
-                import subprocess
-                raise subprocess.TimeoutExpired("x", timeout)
-        with mock.patch.object(d, "sweep_run_processes", return_value=0) as sw, mock.patch.object(d.subprocess.TimeoutExpired, "__init__",
-                                                                                                    lambda self, *a, **k: None):
-            out, err = d._drain(P(), Path("/tmp/none"))
-        self.assertEqual(out, "")
-        self.assertIn("did not close", err)
-        self.assertEqual(sw.call_count, 2)
+# ================================================================== O2 profile pinning (fake CLI streams)
+PROFILE_CLI = """#!/bin/sh
+PD=""; prev=""
+for a in "$@"; do [ "$prev" = "--plugin-dir" ] && PD="$a"; prev="$a"; done
+if [ "$1" = skill ]; then
+  case "$2" in
+    disable) [ -n "$FAKE_DISABLE_FAIL" ] && exit 1; echo "Disabled skill \\"$3\\""; echo '{"disabledSkills":["x"]}' > "$COPILOT_HOME/settings.json"; exit 0;;
+    list) for n in customize-cloud-agent github-pr-media pr-stack; do echo "  $n (disabled) - builtin"; done; exit 0;;
+  esac
+fi
+%s
+"""
+
+
+def profile_cli(t: Path, events: str, *, tail="exit 0", fail_disable=False) -> Path:
+    body = events + "\n" + tail
+    if fail_disable:
+        body = "exit 1"
+    s = PROFILE_CLI % body
+    return script(t, s.replace('[ -n "$FAKE_DISABLE_FAIL" ]', '[ "%s" = 1 ]' % (1 if fail_disable else 0)))
+
+
+def skills_event(skills: str) -> str:
+    return "printf '%s\\n' '{\"type\":\"session.skills_loaded\",\"data\":{\"skills\":[" + skills + "]}}'"
+
+
+JIG_SKILL = '{"name":"jig-x","source":"plugin","enabled":true,"path":"\'"$PD"\'/a.txt"}'
+BUILTIN_ON = '{"name":"pr-stack","source":"builtin","enabled":true,"path":"/nonexistent/builtin/pr-stack/SKILL.md"}'
+BUILTIN_OFF = '{"name":"pr-stack","source":"builtin","enabled":false,"path":"/nonexistent/builtin/pr-stack/SKILL.md"}'
+FOREIGN_ON = '{"name":"evil","source":"plugin","enabled":true,"path":"/tmp/other-plugin/SKILL.md"}'
+
+
+class ProfilePin(unittest.TestCase):
+    def run_it(self, events, *, pin=True, **kw):
+        with tempfile.TemporaryDirectory(prefix="v3p-prof-") as td:
+            t = Path(td)
+            return trial(t, profile_cli(t, events, **kw), pin_profile=pin, grade=False, timeout_s=60)
+
+    def test_jig_only_with_builtins_disabled_passes_and_records_inventory(self):
+        ev = skills_event(JIG_SKILL + "," + BUILTIN_OFF) + "\n" + "printf '%s\\n' '{\"type\":\"session.managed_settings_resolved\",\"data\":{\"source\":\"s\",\"managedKeys\":[\"model\"],\"settings\":{\"model\":\"m\"}}}'\nprintf '%s\\n' '{\"type\":\"instruction.update\",\"data\":{\"name\":\"sandbox-guidance\"}}'"
+        r = self.run_it(ev)
+        self.assertTrue(r["profile"]["verified"], r["profile"])
+        self.assertNotIn("profile", str(r.get("run_validity")))
+        self.assertTrue(r["operator_prep"]["builtin_skills_disabled"]["all_disabled"])
+        self.assertEqual(r["profile"]["managed_settings_resolved"]["settings"], {"model": "m"})
+        self.assertEqual(r["profile"]["instruction_updates"][0]["name"], "sandbox-guidance")
+        self.assertEqual({s["name"] for s in r["profile"]["skills"]}, {"jig-x", "pr-stack"})
+
+    def test_enabled_builtin_skill_invalidates_and_kills_early(self):
+        t0 = time.time()
+        r = self.run_it(skills_event(JIG_SKILL + "," + BUILTIN_ON), tail="sleep 50")
+        self.assertIn("invalid: profile", r["run_validity"])
+        self.assertTrue(any("profile violation" in str(i) for i in r["candidate"]["interventions"]), r["candidate"]["interventions"])
+        self.assertLess(time.time() - t0, 40)  # killed early, not waited out
+
+    def test_foreign_plugin_skill_invalidates(self):
+        r = self.run_it(skills_event(JIG_SKILL + "," + FOREIGN_ON))
+        self.assertIn("invalid: profile", r["run_validity"])
+        self.assertEqual(r["profile"]["violations"][0]["name"], "evil")
+
+    def test_foreign_agent_invalidates(self):
+        ev = skills_event(JIG_SKILL) + "\nprintf '%s\\n' '{\"type\":\"session.custom_agents_updated\",\"data\":{\"agents\":[{\"id\":\"o:z\",\"name\":\"o:z\",\"source\":\"plugin\"}]}}'"
+        r = self.run_it(ev)
+        self.assertIn("invalid: profile", r["run_validity"])
+
+    def test_no_skills_event_means_unverified_invalid(self):
+        r = self.run_it("true")
+        self.assertFalse(r["profile"]["verified"])
+        self.assertIn("not verified", r["run_validity"])
+
+    def test_disable_failure_blocks_before_launch(self):
+        r = self.run_it("true", fail_disable=True)
+        self.assertIn("profile pin failed", r["refused"])
+        self.assertEqual(r["grader"]["status"], "not_run")
+        self.assertNotIn("exit", r["candidate"])
+
+    def test_counter_control_pin_off_does_not_flag(self):
+        r = self.run_it(skills_event(JIG_SKILL + "," + BUILTIN_ON), pin=False)
+        self.assertNotIn("invalid: profile", str(r.get("run_validity")))  # the guard is what flags it
+
 
 
 # ================================================================== the real pinned CLI, offline (stub upstream only)
