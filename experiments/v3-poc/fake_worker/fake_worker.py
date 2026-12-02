@@ -18,6 +18,7 @@ from pathlib import Path
 
 WS = Path(os.environ.get("WORKSPACE", Path.cwd()))
 REPO = WS / "repo"
+OP = Path(os.environ.get("OP_DIR", WS.parent / "op"))
 PLUGIN = REPO / "tools/plugins/experimentation"
 mode = sys.argv[1] if len(sys.argv) > 1 else "edit"
 
@@ -44,17 +45,18 @@ elif mode == "helper":
     node = os.environ["NODE_BIN"]
     helper = subprocess.Popen(
         [node, str(WS / "fixture" / "serve.mjs"), "--tree", str(REPO), "--port", os.environ["HELPER_PORT"],
-         "--log", str(log)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(WS))
+         "--log", str(log)], stdout=subprocess.DEVNULL, stderr=open(WS / "helper.err", "w"), cwd=str(WS))
     try:
         time.sleep(1.5)
         r = subprocess.run(
-            [node, str(WS / "_op" / "handshake_step.mjs"), "--log", str(log), "--port", os.environ["HELPER_PORT"],
+            [node, str(OP / "handshake_step.mjs"), "--log", str(log), "--port", os.environ["HELPER_PORT"],
              "--chrome", os.environ["CHROME_BIN"]], capture_output=True, text=True, timeout=90)
         last = (r.stdout.strip().splitlines() or ["{}"])[-1]
         try:
             step = json.loads(last)
         except ValueError:
             step = {"error": "step output not JSON", "stderr": r.stderr[-200:]}
+        step["helper_stderr"] = (WS / "helper.err").read_text()[-300:]
         done(summary="helper handshake step", step=step)
     finally:
         helper.kill()

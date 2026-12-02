@@ -60,7 +60,7 @@ class WorkerTests(unittest.TestCase):
     def test_missing_runtime_receipt_cannot_set_score(self):
         self.need()
         r = runner.run_worker(self.export, "edit", python="/nonexistent/python3")
-        self.assertIn(r["status"], ("missing_runtime", "worker_error"))
+        self.assertEqual(r["status"], "missing_runtime")
         self.assertIsNone(r["score"])
 
     def test_forged_in_workspace_score_is_ignored(self):

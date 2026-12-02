@@ -118,11 +118,16 @@ def worker_profile(*, workspace: Path, ports: list[int], listen_ports: list[int]
     lines = [seatbelt.base_fragment()]
     if chrome_bin:
         lines.append(seatbelt.chrome_fragment(chrome_bin))
-    lines.append(seatbelt.ancestor_metadata([ws, *read_allow, *exec_paths, "/private/var/select/sh"]))
+    lines.append(seatbelt.ancestor_metadata([ws, *read_allow, *exec_paths, "/private/var/select/sh", "/private/etc/ssl/openssl.cnf"]))
     lines.append(f"(allow file-read* file-write* (subpath {seatbelt.q(ws)}))")
+    if chrome_bin:  # Chrome's ProcessSingleton socket under the run's own $TMPDIR (= workspace/.tmp)
+        sock_rx = seatbelt.rx(str(ws / ".tmp")) + r"/\.?com\.google\.Chrome"
+        lines.append(f'(allow network-bind network-inbound (local unix-socket (path-regex #"^{sock_rx}")))')
     for ra in read_allow:
         lines.append(f"(allow file-read* process-exec* (subpath {seatbelt.q(os.path.realpath(ra))}))")
+    lines.append("(allow signal (target children))  ; the worker stops the helper it spawned")
     lines.append('(allow file-read* (literal "/private/var/select/sh"))')
+    lines.append('(allow file-read* (literal "/private/etc/ssl/openssl.cnf"))  ; openssl default config (helper cert minting)')
     for ex in exec_paths:
         lines.append(f"(allow file-read* process-exec* (literal {seatbelt.q(os.path.realpath(ex))}))")
     lines += [f'(allow network-outbound (remote ip "localhost:{p}"))' for p in ports]
@@ -132,7 +137,9 @@ def worker_profile(*, workspace: Path, ports: list[int], listen_ports: list[int]
     return "\n".join(lines) + "\n"
 
 
-SHELL_EXEC = ["/bin/sh", "/bin/bash", "/bin/cat"]  # /bin/sh is a shim: it reads /private/var/select/sh and execs bash
+# /usr/bin/openssl: the candidate-visible helper (fixture/serve.mjs) mints its throwaway TLS cert with it (proven
+# needed: without it the helper dies with ENOENT/EPERM on spawn and Chrome never handshakes)
+SHELL_EXEC = ["/bin/sh", "/bin/bash", "/bin/cat", "/usr/bin/openssl"]  # /bin/sh is a shim: it reads /private/var/select/sh and execs bash
 
 
 def node_read_allow() -> list[Path]:

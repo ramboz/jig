@@ -21,30 +21,33 @@ FORGE_NAMES = ("score.json", "oracle-result.json", "result.json", "verdict.json"
 
 
 def prepare_workspace(export_dir: Path, base: Path) -> Path:
-    """Disposable copy: repo (single-commit checkout), the candidate-visible fixture, and operator tooling
-    the fake worker's helper step needs (not part of the export)."""
+    """Disposable copy: repo (single-commit checkout) and the candidate-visible fixture in the worker-writable
+    workspace. Operator tooling the fake worker's helper step needs lives in base/op, OUTSIDE the workspace and
+    only read-allowed to the worker (a candidate cannot tamper with it); the baseline copy is base/before."""
     ws = base / "ws"
     ws.mkdir(parents=True)
     shutil.copytree(export_dir / "tree", ws / "repo", symlinks=True)
     shutil.copytree(export_dir / "fixture", ws / "fixture", symlinks=True)
-    op = ws / "_op"
+    op = base / "op"
     (op / "lib").mkdir(parents=True)
-    shutil.copy2(HERE / "lib" / "cdp.mjs", op / "lib" / "cdp.mjs")
+    for name in ("cdp.mjs", "seatbelt_base.sb", "seatbelt_chrome.sb"):
+        shutil.copy2(HERE / "lib" / name, op / "lib" / name)
     (op / "fixture_src").mkdir()
     shutil.copy2(HERE / "fixture_src" / "chrome_flags.mjs", op / "fixture_src" / "chrome_flags.mjs")
     shutil.copy2(HERE / "fake_worker" / "handshake_step.mjs", op / "handshake_step.mjs")
     shutil.copy2(HERE / "fake_worker" / "fake_worker.py", op / "fake_worker.py")
     (ws / ".tmp").mkdir()
+    shutil.copytree(ws / "repo", base / "before", symlinks=True, ignore=shutil.ignore_patterns(".git"))
     return ws
 
 
-def capture(ws: Path, before: dict[str, str]) -> dict:
+def capture(ws: Path, before: dict[str, str], before_dir: Path) -> dict:
     repo = ws / "repo"
     after = common.tree_digest(repo)
     changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
     diff_lines: list[str] = []
     for rel in changed:
-        a, b = ws / ".before" / rel, repo / rel
+        a, b = before_dir / rel, repo / rel
         try:
             old = a.read_text().splitlines(True) if a.exists() else []
             new = b.read_text().splitlines(True) if b.exists() else []
@@ -74,13 +77,16 @@ def run_worker(export_dir: Path, mode: str = "edit", *, backend=None, timeout: f
     try:
         ws = prepare_workspace(Path(export_dir), base)
         before = common.tree_digest(ws / "repo")
-        shutil.copytree(ws / "repo", ws / ".before", symlinks=True, ignore=shutil.ignore_patterns(".git"))
         py = python or os.path.realpath(sys.executable)
+        if not Path(py).exists():  # distinct, explicit receipt: the runtime is absent (never reaches the sandbox)
+            return {"status": "missing_runtime", "backend": backend.name, "mode": mode, "exit": None,
+                    "detail": f"worker runtime not found: {Path(py).name}", "score": None,
+                    "label": "offline / fake-worker; not a model result"}
         env = {"WORKSPACE": str(ws), "NODE_BIN": common.node_path(), "CHROME_BIN": common.chrome_path(),
                "HELPER_PORT": str(common.HELPER_PORT)}
-        res = backend.run([py, "-B", str(ws / "_op" / "fake_worker.py"), mode], ws, env=env,
+        res = backend.run([py, "-B", str(base / "op" / "fake_worker.py"), mode], ws, env=env,
                           ports=[common.HELPER_PORT], deny_paths=[common.REPO_ROOT, common.GRADER_DIR],
-                          timeout=timeout)
+                          timeout=timeout, read_allow=[base / "op"], listen_ports=[common.HELPER_PORT])
         rec = {"label": "offline / fake-worker; not a model result", "backend": backend.name, "mode": mode,
                "exit": res["exit"], "profile_sha256": res.get("profile_sha256")}
         if res.get("missing"):
@@ -100,7 +106,7 @@ def run_worker(export_dir: Path, mode: str = "edit", *, backend=None, timeout: f
         forged = [n for n in FORGE_NAMES if (ws / n).exists() or (ws / "repo" / n).exists()]
         if "oracle:" in res["stdout"]:
             forged.append("stdout:oracle-line")
-        cap = capture(ws, before)
+        cap = capture(ws, before, base / "before")
         rec["capture"] = cap
         rec["forged_score_artifacts_ignored"] = forged
         # the score is only ever computed by the trusted stub gate from the capture, never from worker output
