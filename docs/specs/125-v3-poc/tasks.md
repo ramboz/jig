@@ -185,6 +185,12 @@ ask_user form (answer `approve=true`, no overrides), these exact settings:
 
 This does not approve O3, any further trial, the thin profile or the pilot.
 
+*Implementation note (arch round 6 → 7, not a new approval).* The driver observes a trial
+request threshold of 400 as a flag only: it never refuses, kills or regrades. That
+setting came from the coordinating agent removing an unapproved implementation limit, to
+restore the policy above, not from a new human decision. The smoke run keeps a hard cap of
+5 model requests, a tighter operator safeguard inside the approved 30-credit smoke.
+
 Any human approval required by servo's author/freeze flow remains required.
 Do not use model-written passing attestations in place of it.
 
