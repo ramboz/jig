@@ -44,12 +44,16 @@ _SERVED_MODEL = re.compile(rb'"model"\s*:\s*"([^"\\]{1,100})"')
 # Per-host method+path allowlist (nit-free, list-based, reviewable). Everything not listed is refused 403 and logged,
 # never forwarded, so the injected operator credential can only ever reach these endpoints.
 # Reason: the real `gh auth token` is a full GitHub credential; the CLI needs only Copilot auth/metadata (observed by the
-# offline stub probe: /copilot_internal/{user,managed_settings,team_customizations}, /meta) plus the model endpoints.
+# offline stub probe: /copilot_internal/{user,managed_settings,team_customizations}, /meta) plus the model endpoints
+# (provisional: /v1/messages was observed in a real smoke, but no model call has succeeded yet).
 ENDPOINT_RULES = (
     ("api.github.com", (("GET", "/copilot_internal/*"),)),
     (("api.githubcopilot.com", "api.*.githubcopilot.com"), (
         ("GET", "/meta"), ("GET", "/models"), ("GET", "/models/*"), ("GET", "/agents"), ("GET", "/agents/*"), ("GET", "/_ping"),
-        ("POST", "/chat/completions"), ("POST", "/responses"), ("POST", "/messages"), ("POST", "/completions"))),
+        ("POST", "/chat/completions"), ("POST", "/responses"), ("POST", "/messages"), ("POST", "/completions"),
+        # observed in the real --smoke (2026-12-02, api.enterprise.githubcopilot.com): CLI 1.0.115-7 calls Claude models via the
+        # Anthropic-style path. Exactly this path; no wildcard, no other /v1/*.
+        ("POST", "/v1/messages"))),
 )
 
 

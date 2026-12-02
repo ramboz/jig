@@ -1060,6 +1060,51 @@ class PathNormalization(unittest.TestCase):
         self.assertEqual(calls, [])  # refused by the model check even if the fragment gate were gone
 
 
+class V1Messages(unittest.TestCase):
+    """POST /v1/messages (observed in the real smoke on api.enterprise.githubcopilot.com): allowlisted, and a model request."""
+    H = "api.enterprise.githubcopilot.com"
+
+    def _go(self, path, body, policy=True, **kw):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b'{"model":"claude-sonnet-5.5"}')  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5") if policy else None, **kw) as h:
+            r = via_proxy(h.proxy, h.ca, self.H, post(path, DUMMY, body))
+            return r, calls, h.proxy.model_identity()
+
+    def test_forwarded_counted_and_model_checked(self):
+        r, calls, mi = self._go("/v1/messages", '{"model":"claude-sonnet-5.5"}')
+        self.assertIn(b"200", r.split(b"\r\n")[0])
+        self.assertEqual(calls, ["/v1/messages"])
+        self.assertEqual((mi["model_requests"], mi["forwarded_model_requests"], mi["requested_models"]), (1, 1, ["claude-sonnet-5.5"]))
+
+    def test_auto_missing_or_outside_model_is_refused(self):
+        for body in ('{"model":"auto"}', '{"messages":[]}', '{"model":"gpt-4o-mini"}'):
+            r, calls, mi = self._go("/v1/messages", body)
+            self.assertIn(b"403", r.split(b"\r\n")[0], body)
+            self.assertEqual(calls, [], body)
+
+    def test_other_v1_paths_stay_refused(self):
+        for path in ("/v1/other", "/v1/messages/batches", "/v1/models", "/v1/*"):
+            r, calls, _ = self._go(path, '{"model":"claude-sonnet-5.5"}')
+            self.assertIn(b"403", r.split(b"\r\n")[0], path)
+            self.assertEqual(calls, [], path)
+        self.assertFalse(px.endpoint_allowed("api.enterprise.githubcopilot.com", "GET", "/v1/messages"))
+        self.assertFalse(px.endpoint_allowed("api.github.com", "POST", "/v1/messages"))
+
+    def test_smoke_hard_cap_applies(self):
+        calls, hooks = [], []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b'{"model":"claude-sonnet-5.5"}')  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5"), on_violation=hooks.append, max_model_requests=5) as h:
+            rs = [via_proxy(h.proxy, h.ca, self.H, post("/v1/messages", DUMMY, '{"model":"claude-sonnet-5.5"}')) for _ in range(6)]
+        self.assertEqual([b"200" in r.split(b"\r\n")[0] for r in rs], [True] * 5 + [False])
+        self.assertEqual((len(calls), len(hooks)), (5, 1))
+
+    def test_guard_removed_the_allowlist_entry_is_what_permits_it(self):
+        rules = tuple((h, tuple(r for r in rs if r != ("POST", "/v1/messages"))) for h, rs in px.ENDPOINT_RULES)
+        self.assertFalse(px.endpoint_allowed(self.H, "POST", "/v1/messages", rules))
+        self.assertTrue(px.endpoint_allowed(self.H, "POST", "/v1/messages"))
+
+
 class SpendCeiling(unittest.TestCase):
     H = "api.individual.githubcopilot.com"
 
