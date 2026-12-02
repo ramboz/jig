@@ -34,7 +34,10 @@ def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = Fa
         os.close(fd)
         report = Path(name)
     report.write_text("{}")
-    env = {**os.environ, "H02_NODE": node, "H02_CANDIDATE_DIR": str(candidate),
+    # minimal, explicit environment: nothing from the operator's shell (credentials, tokens, proxies) reaches
+    # the gate, the grader or Chrome
+    env = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C", "HOME": tempfile.gettempdir(), "TMPDIR": tempfile.gettempdir(),
+           "V3POC_CHROME": common.chrome_path(), "H02_NODE": node, "H02_CANDIDATE_DIR": str(candidate),
            "H02_START_PLUGIN": str(START_PLUGIN), "H02_REPORT": str(report), "H02_SDK_PIN": sdk_pin}
     env.pop("H02_CANARY_BROKEN", None)
     env.pop("H02_GRADER_TEST_TRANSFORM", None)

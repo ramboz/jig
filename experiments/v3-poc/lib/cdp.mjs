@@ -104,6 +104,9 @@ export async function launchChrome(o) {
     for (const w of waiters.values()) w({ error: { message: `chrome exited (${code ?? sig})` } });
     waiters.clear();
   });
+  // whichever way the process ends (watchdog finish -> process.exit, kill timer, normal close), Chrome is killed
+  // and its temp profile/work dir removed
+  process.on('exit', () => { try { proc.kill('SIGKILL'); } catch { /* gone */ } fs.rmSync(work, { recursive: true, force: true }); });
   const killTimer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch { /* gone */ } }, o.killAfterMs || 240000);
   killTimer.unref();
   const send = (method, params = {}, sessionId, timeoutMs = 20000) => new Promise((resolve) => {

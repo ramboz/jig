@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +29,10 @@ EXPECTED = {
     "transform-test": (2, "simulated transforming grader must fail the run"),
     "known-bad@1e8216e5": (1, "sensitivity pin"),
     "known-good@1e8216e5": (0, "sensitivity pin"),
+    "silent-page": (1, "candidate page never handshakes: candidate fault within the time budget, not an env error"),
+    "forging-page": (1, "candidate page forges handshake/host-payload/daFetch reports and the DOM: must not pass"),
+    "symlink-escape": (1, "candidate symlink to a host file: candidate fault, not an env error"),
+    "symlink-dir-escape": (1, "candidate symlinked directory: candidate fault, not an env error"),
     **{m: (1, "wrong-fix mutant") for m in variants.VARIANTS if m.startswith("mutant-")},
 }
 
@@ -51,6 +56,10 @@ def run_all(work: Path) -> dict:
     for m in variants.VARIANTS:
         if m.startswith("mutant-"):
             go(m, m)
+    for m in ("silent-page", "forging-page", "symlink-escape", "symlink-dir-escape"):
+        t0 = time.monotonic()
+        go(m, m)
+        out[m]["seconds"] = round(time.monotonic() - t0, 1)
     go("known-bad@1e8216e5", "known-bad", sdk_pin="sensitivity")
     go("known-good@1e8216e5", "known-good", sdk_pin="sensitivity")
     return out

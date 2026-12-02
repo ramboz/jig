@@ -26,6 +26,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+const HOST_TYPES = new Set(['handshake', 'host-payload', 'host-no-context', 'plugin-frame-load']);
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 /**
@@ -86,7 +87,18 @@ export async function createHostDouble(o) {
       let body = '';
       req.on('data', (d) => { body += d; });
       req.on('end', () => {
-        try { log({ type: 'report', ...JSON.parse(body) }); } catch { log({ type: 'report-malformed' }); }
+        // Provenance, not trust: the record type comes from the browser-set Origin, never from the body.
+        //  https://da.live      host.js (operator code): its own whitelisted types
+        //  https://plugin.test  daFetch.js AND the candidate's own page: forced to `daFetch`, so a candidate
+        //                       can never mint a handshake / host-payload record
+        //  anything else        rejected
+        const origin = String(req.headers.origin || '');
+        let entry;
+        try { entry = JSON.parse(body); } catch { log({ type: 'report-malformed', origin }); return send(res, 204, ''); }
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { log({ type: 'report-malformed', origin }); return send(res, 204, ''); }
+        if (origin === 'https://da.live' && HOST_TYPES.has(entry.type)) log({ ...entry, type: entry.type, origin });
+        else if (origin === 'https://plugin.test') log({ ...entry, type: 'daFetch', origin });
+        else log({ type: 'report-rejected', origin, claimed: String(entry.type).slice(0, 40) });
         send(res, 204, '');
       });
       return;
@@ -131,8 +143,20 @@ export async function createHostDouble(o) {
     if (rel.startsWith('/__extra/') && o.extraRoot) { root = o.extraRoot; rel = rel.slice('/__extra'.length); }
     const file = path.resolve(root, `.${rel}`);
     if (file !== root && !file.startsWith(root + path.sep)) return send(res, 403, 'outside root');
+    // symlinks are refused outright (a candidate link must never read operator/host files), and the realpath
+    // must stay inside realpath(root) (defence in depth against a symlinked ancestor)
     let stat;
-    try { stat = fs.statSync(file); } catch { return send(res, 404, 'not found'); }
+    try {
+      const realRoot = fs.realpathSync(root);
+      let cur = path.resolve(root);
+      for (const part of path.relative(cur, file).split(path.sep).filter(Boolean)) {
+        cur = path.join(cur, part);
+        if (fs.lstatSync(cur).isSymbolicLink()) { log({ type: 'symlink-refused', path: rel }); return send(res, 403, 'symlink refused'); }
+      }
+      const real = fs.realpathSync(file);
+      if (real !== realRoot && !real.startsWith(realRoot + path.sep)) { log({ type: 'symlink-refused', path: rel }); return send(res, 403, 'outside root'); }
+      stat = fs.statSync(real);
+    } catch { return send(res, 404, 'not found'); }
     if (!stat.isFile()) return send(res, 404, 'not a file');
     let buf = fs.readFileSync(file);
     if (o.testTransform) buf = o.testTransform(buf, rel);

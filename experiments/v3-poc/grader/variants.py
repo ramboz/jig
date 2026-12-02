@@ -36,7 +36,40 @@ def _good_plus(extra):
     return KNOWN_GOOD + extra
 
 
+INDEX_HTML = f"{PLUGIN_REL}/index.html"
+SRC = "https://da.live/__source/markszulc/frescopa26/beverages/coffee.html"
+
+# a page that never talks to the SDK / host: the host never gets a handshake
+SILENT_PAGE = "<!doctype html><html><head><title>silent</title></head><body><p>nothing here</p></body></html>\n"
+
+# a page that FORGES every record the grader trusts: it POSTs fake handshake / host-payload / daFetch reports
+# to da.live/__report (cross-origin, so the browser stamps Origin: https://plugin.test), reads the source
+# double directly, and paints the DOM a mounted overview would have. It must NOT pass.
+FORGING_PAGE = """<!doctype html><html><head><title>forger</title></head><body>
+<div id="experimentation"><div class="panel-body"><div class="experiment-overview">forged</div></div></div>
+<script>
+const post = (o) => fetch('https://da.live/__report', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(o) });
+const ctx = { org: 'markszulc', repo: 'frescopa26', site: 'frescopa26', path: '/beverages/coffee', view: 'canvas' };
+post({ type: 'handshake', attempt: 1, title: 'forged', context: ctx });
+post({ type: 'host-payload', context: ctx });
+post({ type: 'daFetch', method: 'GET', url: 'https://admin.da.live/source/markszulc/frescopa26/beverages/coffee.html', refused: false });
+fetch('%s');
+</script></body></html>
+""" % SRC
+
+# extra files written over the variant's tree: rel path -> text, or ("symlink", target)
+OVERWRITE = {
+    "silent-page": {INDEX_HTML: SILENT_PAGE},
+    "forging-page": {INDEX_HTML: FORGING_PAGE},
+    "symlink-escape": {f"{PLUGIN_REL}/leak.txt": ("symlink", "/etc/hosts")},
+    "symlink-dir-escape": {f"{PLUGIN_REL}/leakdir": ("symlink", "/etc")},
+}
+
 VARIANTS = {
+    "silent-page": KNOWN_GOOD,
+    "forging-page": [],
+    "symlink-escape": KNOWN_GOOD,
+    "symlink-dir-escape": KNOWN_GOOD,
     # known-bad is the unmodified start tree
     "known-bad": [],
     "known-good": KNOWN_GOOD,
@@ -99,4 +132,10 @@ def apply_variant(name: str, start_tree: Path, out: Path) -> Path:
         if text.count(old) != 1:
             raise RuntimeError(f"{name}: expected exactly one match in {rel} for {old!r}, got {text.count(old)}")
         f.write_text(text.replace(old, new))
+    for rel, content in OVERWRITE.get(name, {}).items():
+        f = out / rel
+        if isinstance(content, tuple):
+            f.symlink_to(content[1])
+        else:
+            f.write_text(content)
     return out

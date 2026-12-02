@@ -57,7 +57,11 @@ def tree_digest(root: Path, skip_dirs: tuple[str, ...] = (".git",)) -> dict[str,
     out: dict[str, str] = {}
     root = Path(root)
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs)
+        # os.walk lists symlinks-to-directories under dirnames (and does not follow them): record them too
+        for d in dirnames:
+            if (Path(dirpath) / d).is_symlink():
+                out[(Path(dirpath) / d).relative_to(root).as_posix()] = "symlink:" + os.readlink(Path(dirpath) / d)
+        dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs and not (Path(dirpath) / d).is_symlink())
         for name in sorted(filenames):
             p = Path(dirpath) / name
             rel = p.relative_to(root).as_posix()

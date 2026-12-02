@@ -48,6 +48,32 @@ class VariantUnitTests(unittest.TestCase):
         self.assertNotIn(common.HISTORICAL_FIX[:8], text.replace(common.HISTORICAL_FIX[:8] + "-", ""))
 
 
+class HostServerTrustBoundary(unittest.TestCase):
+    """Operator-side (no Chrome): /__report provenance by Origin and symlink refusal in the host double."""
+
+    @classmethod
+    def setUpClass(cls):
+        r = common.run([common.node_path(), str(HERE / "lib" / "host_server_check.mjs"), str(common.GRADER_PORT)], timeout=90)
+        cls.out = json.loads(r["stdout"].strip().splitlines()[-1])
+
+    def test_report_type_comes_from_origin_never_from_the_body(self):
+        rep = self.out["report"]
+        self.assertEqual([e["type"] for e in rep["da_live_handshake"]], ["handshake"])
+        for forged in ("plugin_handshake", "plugin_host_payload", "plugin_daFetch"):
+            self.assertEqual([e["type"] for e in rep[forged]], ["daFetch"], forged)  # forced; body type ignored
+        for rejected in ("no_origin_handshake", "evil_origin_handshake", "da_live_unknown_type"):
+            self.assertEqual([e["type"] for e in rep[rejected]], ["report-rejected"], rejected)
+        self.assertEqual([e["type"] for e in rep["malformed"]], ["report-malformed"])
+
+    def test_symlinks_and_traversal_are_refused_not_followed(self):
+        sl = self.out["symlink"]
+        self.assertEqual(sl["ok.txt"]["status"], 200)
+        for rel in ("link.txt", "linkdir/hosts", "..%2F..%2Fetc%2Fhosts"):
+            self.assertEqual(sl[rel]["status"], 403, rel)
+            self.assertFalse(sl[rel]["leaked"], rel)
+        self.assertEqual(sl["link.txt"]["events"], 1)
+
+
 class CalibrationControls(unittest.TestCase):
     results = {}
 
@@ -140,3 +166,32 @@ class CalibrationControls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    # ---- trust-boundary controls (review blockers): they must NOT pass, and must not be env errors
+    def test_silent_page_scores_one_within_budget(self):
+        r = self.r("silent-page")
+        self.assertEqual(r["exit"], 1)
+        self.assertEqual(r["status"], "below_threshold")
+        self.assertIn("never completed the host handshake", r["report"]["candidate_fault"])
+        self.assertLess(r["seconds"], 60)  # budget: the short-circuit, not the 165-170 s watchdog/kill window
+        self.assertEqual(self.failing("silent-page"), {"check1", "check2", "check3", "check4", "check5"})
+
+    def test_forging_page_does_not_pass_and_forged_records_are_not_trusted(self):
+        r = self.r("forging-page")
+        self.assertEqual(r["exit"], 1)
+        case = r["report"]["cases"]["canvas-none-duplicate"]
+        self.assertFalse(case["handshake"])  # the forged `handshake` post is re-typed by Origin
+        types = [e["type"] for e in case["events"]]
+        self.assertNotIn("handshake", types)
+        self.assertEqual(types.count("daFetch"), 3)  # the three forged posts, all forced to daFetch
+        self.assertTrue(all(e["origin"] == "https://plugin.test" for e in case["events"] if e["type"] == "daFetch"))
+        self.assertEqual(self.failing("forging-page"), {"check1", "check2", "check3", "check4", "check5"})
+
+    def test_candidate_symlinks_are_a_candidate_fault_not_an_env_error(self):
+        for name in ("symlink-escape", "symlink-dir-escape"):
+            with self.subTest(control=name):
+                r = self.r(name)
+                self.assertEqual(r["exit"], 1)
+                self.assertIn("symlinks", r["report"]["candidate_fault"])
+                self.assertNotIn("env_error", r["report"])
