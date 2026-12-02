@@ -22,8 +22,8 @@ The single approved `--smoke` ran once at 2026-12-02T21:09:25Z after arch round 
   (`Your Copilot CLI policy setting may be preventing access`). The JSONL stream shows
   `premiumRequests: 0` and `totalApiDurationMs: 0`. Zero model requests were forwarded
   (`model_identity.model_requests: 0`).
-- `run_validity` reads `invalid: model identity`, because the approved model was never
-  requested. This is a consequence of the refusal, not an Auto/fallback observation (see the receipt field caveat below).
+- `run_validity` reads `invalid: model identity`. At smoke time the driver derived that from zero
+  requests wrongly setting `fallback_or_auto_observed`; no Auto/fallback was observed (see the receipt field caveat below).
 
 ## Cause (likely; operator identity, not candidate behaviour)
 
