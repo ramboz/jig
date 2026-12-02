@@ -1,31 +1,26 @@
 ---
 slice: 125-01 -- trusted-h02-replay
 pass: compliance
-verdict: needs-changes
+verdict: pass
 reviewer: claude-opus-5.5 (independent read-only subagent)
-reviewed_at: 2026-12-02T21:42:32Z
-prompt_source: review.py implementation docs/specs/125-v3-poc/spec.md 125-01 <Q1-Q6 deliverables> + partial-125-01b scope note
+reviewed_at: 2026-12-02T21:55:03Z
+prompt_source: review.py implementation docs/specs/125-v3-poc/spec.md 125-01 <Q1-Q6 deliverables> + partial-125-01b round-2 scope note
 ---
 
-Compliance pass, round 1, partial 125-01b (Q1–Q6 + preserved failed smoke; C3 and Q8 not run). Reviewed committed HEAD cf497bbc.
+VERDICT: pass
 
-VERDICT: needs-changes
+Compliance round 2 covers only the partial 125-01b increment: Q1–Q6, the O1/O2 record and its flag-only note, and the preserved failed smoke. C3 and Q8 have not run, so this does not pass the full slice. The login check refuses before launch: exit 2 when the login is missing, exit 3 on a mismatch, error or non-200. Only the proxy keeps the token in memory, and logs carry logins only. 12 `Modes` tests passed offline, including the counter-tests. The docs now describe the actual state: no trial, and the next action is the owner selecting a login and authorizing one replacement smoke.
 
-The Q1–Q6 deliverables are present and mostly meet their rows. test_q1_switch passed 6/6 and test_q3_cli_profile 5/5. test_q5_driver had 1 failure caused by a /tmp search that spans every run directory.
+Round-1 findings: 1, 2, 4, 5, 6, 7 and 8 are resolved. Finding 3 is mostly resolved; tasks.md line 69 is still stale.
 
-Findings:
-- tasks.md:142: the Q5 row says the smoke has not run.
-- tasks.md:99-107: the pre-C3 gap list is not updated for Q3/Q4/Q5/Q6, and the gaps that remain open are not named.
-- tasks.md:152: C3 is described as blocked on O1/O2.
-- tasks.md:50: test count "86 OK" is stale.
-- README.md:85-87: says LaunchServices was not probed.
-- docs/inbox.md:73: the round-6 escalation is still shown as open, though it was decided.
-- c3_driver.py:579-581: `fallback_or_auto_observed: true` is set when the approved model is never requested, including when zero model requests happen. The smoke receipt therefore says a fallback was seen, contradicting the finding prose.
-- test_q5_driver.py:473: the grading-wait test reads every /tmp/v3p-c3-* PID file; it must only read its own run's.
+Remaining issues (to fix or log):
+- tasks.md:69: the 125-01a row still says C3 is blocked on O1/O2 and that an owner decision on O1/O2 is needed.
+- tasks.md:38-40: states the cause as fact, while smoke-finding.md hedges it as "likely".
+- c3_driver.py:828 / c3_proxy.py:145: the --expected-login value is not checked against GitHub's login format before it goes into the gh argv.
 
-Reconciliation notes:
-- Q6 was checked with a stand-in for the real CLI; the real-CLI header check is left for the trial.
-- Q4 covers only an unregistered scheme.
-- The dual profile builders and the missing worker drop-one test have no tracking entry.
-- The committed calibration.json strips test_only_switches.
-- The endpoint list stays provisional (tls-handshake retries; exp.* refused).
+Deviation-log items:
+- --trial now exits with the grader's 0/1/2.
+- The vacuous ps test was removed.
+- The Q4 field was renamed (cannot_discriminate).
+- These stay open in the tasks.md STILL OPEN list: dual profile builders, no worker drop-one test, sandbox-exec deprecated, endpoint list provisional.
+- Q6 used a stand-in; the real-CLI recheck happens at the trial.
