@@ -112,6 +112,11 @@ class LeakCheckNegativeControls(unittest.TestCase):
         self.assertTrue(any("fix content marker" in p for p in probs), probs)
         self.assertFalse(any("historical fix SHA" in p for p in probs), probs)
 
+    def test_fix_content_markers_apply_to_the_candidate_visible_fixture_too(self):
+        probs = self._planted("fixture/host.js", "\nconst ok = ['edit', 'canvas'].includes(context.view);\n")
+        self.assertTrue(any(p.startswith("fixture/host.js") and "fix content marker" in p for p in probs), probs)
+        self.assertFalse(any("historical fix SHA" in p for p in probs), probs)
+
     def test_receipt_scan_detects_hidden_note_phrases_and_sha(self):
         notes = (common.REPO_ROOT / "docs/research/R-001-v3-poc/hidden/evaluator-notes.md").read_text()
         i = notes.index("H02")

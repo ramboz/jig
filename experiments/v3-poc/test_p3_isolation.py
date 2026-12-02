@@ -86,6 +86,40 @@ class DenyDefaultProfiles(unittest.TestCase):
         self.assertLessEqual(len(out), 60)
 
 
+    def test_sanitize_strips_a_bare_per_user_temp_dir(self):
+        out = common.sanitize_text('(literal "/private/var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T") (literal "/var/folders/ab/cd/T")')
+        self.assertNotIn("folders", out)
+        self.assertIn("<tmp>", out)
+
+
+class ProfileScoping(unittest.TestCase):
+    def test_chrome_per_user_temp_rules_are_scoped_to_the_chrome_bundle_by_process(self):
+        frag = isolation.seatbelt.chrome_fragment(common.chrome_path())
+        rules = [l for l in frag.splitlines() if "com\\.google\\.Chrome" in l and l.startswith("(allow")]
+        self.assertGreaterEqual(len(rules), 3)  # file rw + the two unix-socket spellings
+        for r in rules:
+            self.assertIn("(require-all", r, r)
+            self.assertIn("process-path-regex", r, r)
+
+    def test_worker_profile_grants_exec_only_to_runtimes_and_operator_dir_is_read_only(self):
+        prof = isolation.worker_profile(workspace=Path("/tmp"), ports=[], read_allow=[Path("/tmp")],
+                                        read_only=[Path("/private/etc")])
+        self.assertIn('(allow file-read* process-exec* (subpath "/private/tmp"))', prof)
+        self.assertIn('(allow file-read* (subpath "/private/etc"))', prof)
+        self.assertNotIn('process-exec* (subpath "/private/etc")', prof)
+
+    def test_node_and_python_roots_exclude_broad_dirs(self):
+        R = isolation.node_read_roots
+        for broad_bin in ("/usr/local/bin/node", "/opt/homebrew/bin/node", "/usr/bin/node"):
+            self.assertEqual(R(Path(broad_bin)), [Path(broad_bin)], broad_bin)  # only the specific binary
+        self.assertEqual(R(Path("/opt/homebrew/Cellar/node/22.1/bin/node")), [Path("/opt/homebrew/Cellar/node/22.1")])
+        for d in ("/", "/usr", "/usr/local", "/usr/bin", "/bin", "/usr/sbin", "/opt/homebrew", "/opt/homebrew/bin",
+                  "/System", "/Library", str(Path.home())):
+            self.assertTrue(isolation.is_broad(d), d)
+        for d in isolation._runtime_dirs(sys.executable):
+            self.assertFalse(isolation.is_broad(d), d)
+
+
 class ExecPermittedSuite(unittest.TestCase):
     def test_escape_binaries_are_refused_even_when_exec_is_allowed(self):
         rec = isolation.run_suite(isolation.ExecPermittedBackend())

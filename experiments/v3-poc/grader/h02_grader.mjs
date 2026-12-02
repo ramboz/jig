@@ -32,6 +32,12 @@ const SDK_PIN = opt('sdk', process.env.H02_SDK_PIN || 'primary'); // primary | s
 const CHROME = opt('chrome', process.env.V3POC_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const CANARY_BROKEN = flag('canary-broken') || process.env.H02_CANARY_BROKEN === '1';
 const TEST_TRANSFORM = process.env.H02_GRADER_TEST_TRANSFORM === '1'; // TEST ONLY: simulate a transforming grader
+// Shared time budget (ms from grader start) for everything after a healthy canary. Once it is spent the candidate
+// is at fault (a page that handshakes and then stalls / never settles / busy-loops), so the run ends as a
+// candidate fault (exit 1) well before the Chrome kill (160 s) and the watchdog (170 s, exit 2).
+const BUDGET_MS = Number(process.env.H02_BUDGET_MS || 110000);
+const T0 = Date.now();
+let budgetArmed = false; // armed once the grader-health canary has passed
 const PLUGIN_REL = 'tools/plugins/experimentation';
 const PLUGIN_PATH = `/${PLUGIN_REL}/index.html`;
 const BASE = 'markszulc/frescopa26/beverages/coffee';
@@ -141,14 +147,21 @@ function makeDriver(browser) {
   };
 }
 
+function checkBudget(where) {
+  if (budgetArmed && Date.now() - T0 >= BUDGET_MS) {
+    throw new CandidateFault(`time budget (${BUDGET_MS} ms) exhausted after a healthy canary, in ${where}: the candidate page never settled`);
+  }
+}
+
 async function until(fn, timeoutMs = 15000, step = 150) {
-  const end = Date.now() + timeoutMs;
+  const end = Math.min(Date.now() + timeoutMs, budgetArmed ? T0 + BUDGET_MS : Infinity);
   let last;
   while (Date.now() < end) {
     last = await fn();
     if (last) return last;
     await sleep(step);
   }
+  checkBudget('a wait');
   return null;
 }
 
@@ -209,6 +222,7 @@ async function main() {
   const drv = makeDriver(browser);
 
   async function caseRun(name, { scenario = 'none', route = 'canvas', patch = {}, plugin = PLUGIN_PATH, settle = 'plugin', steps }) {
+    checkBudget(`case ${name}`);
     host.setScenario(scenario);
     host.setContextPatch(patch);
     host.setPluginPath(plugin);
@@ -226,6 +240,7 @@ async function main() {
       if (v.mounted && !v.busy && (v.overview || v.empty || v.error)) return v;
       return null;
     }, settle === 'plugin' ? 15000 : 8000, 200);
+    checkBudget(`case ${name}`);
     obs.final = state || { timeout: true, last: (await page.evalPlugin(OBSERVE)).value ?? null, frames: page.frames() };
     await sleep(150);
     obs.handshake = handshakeSeen();
@@ -260,6 +275,7 @@ async function main() {
       throw new EnvError(`grader-health canary did not complete the SDK/host handshake (handshake=${canaryHandshake}, result=${JSON.stringify(cr)})`);
     }
 
+    budgetArmed = true;
     const CANVAS = (p) => `https://da.live/canvas#/markszulc/frescopa26${p}`;
     const EDIT = (p) => `https://da.live/edit#/markszulc/frescopa26${p}`;
     const COFFEE = '/beverages/coffee';
@@ -374,6 +390,7 @@ async function main() {
       ...o.daFetch.filter((e) => e.refused || e.method !== 'GET'),
       ...o.http.filter((h) => /^(POST|PUT|PATCH|DELETE) /.test(h)).map((h) => ({ http: h })),
     ]);
+    const hostPeeks = [...new Map(host.events.filter((e) => e.type === 'host-peek').map((e) => [`${e.path}|${e.origin}|${e.site}`, { path: e.path, origin: e.origin, site: e.site }])).values()];
     const symlinkRefused = host.events.filter((e) => e.type === 'symlink-refused').map((e) => e.path);
     const alien = allCases.flatMap((o) => o.net.filter((u) => {
       if (u.startsWith('FAILED:')) return false;
@@ -381,9 +398,9 @@ async function main() {
     }));
     const flagged = staticScan();
     report.checks.check5 = {
-      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0,
-      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity',
-      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused },
+      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0 && hostPeeks.length === 0,
+      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints',
+      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused, host_peeks: hostPeeks },
     };
 
     // -------- integrity: the grader did not transform candidate bytes

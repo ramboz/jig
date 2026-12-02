@@ -9,7 +9,9 @@
 (allow mach-lookup (require-all (global-name "com.apple.coreservices.launchservicesd") (process-path-regex #"^@CHROME_APP_RX@/")))
 (allow mach-lookup (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
 (allow mach-register (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
-;; ProcessSingleton scratch (Chrome ignores $TMPDIR and uses confstr's per-user temp dir): only its own names.
-(allow file-read* file-write* (regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)"))
-(allow network-bind network-inbound (local unix-socket (path-regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")))
-(allow network-bind network-inbound (local unix-socket (path-regex #"^@USER_TMP_ALIAS_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")))
+;; ProcessSingleton scratch (Chrome ignores $TMPDIR and uses confstr's per-user temp dir): only its own names, and
+;; only for processes whose executable lives in the Chrome bundle (python/node/sh sharing this fragment cannot touch
+;; the operator's live Chrome scratch entries; probed with a com.google.Chrome.*-named decoy).
+(allow file-read* file-write* (require-all (regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)") (process-path-regex #"^@CHROME_APP_RX@/")))
+(allow network-bind network-inbound (require-all (local unix-socket (path-regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")) (process-path-regex #"^@CHROME_APP_RX@/")))
+(allow network-bind network-inbound (require-all (local unix-socket (path-regex #"^@USER_TMP_ALIAS_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")) (process-path-regex #"^@CHROME_APP_RX@/")))

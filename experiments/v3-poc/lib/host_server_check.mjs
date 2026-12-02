@@ -20,14 +20,14 @@ fs.symlinkSync('/etc', path.join(tree, 'p', 'linkdir'));
 const cert = makeCert(path.join(work, 'cert'));
 const host = await createHostDouble({ port: PORT, cert, treeRoot: tree, fixtureRoot: path.join(HERE, '..', 'fixture_src') });
 
-const req = (hostname, method, p, { origin, body } = {}) => new Promise((resolve, reject) => {
-  const r = https.request({ host: '127.0.0.1', port: PORT, method, path: p, rejectUnauthorized: false, headers: { host: hostname, ...(origin ? { origin } : {}), 'content-type': 'text/plain' } }, (res) => {
+const req = (hostname, method, p, { origin, body, headers = {} } = {}) => new Promise((resolve, reject) => {
+  const r = https.request({ host: '127.0.0.1', port: PORT, method, path: p, rejectUnauthorized: false, headers: { host: hostname, ...(origin ? { origin } : {}), 'content-type': 'text/plain', ...headers } }, (res) => {
     let d = ''; res.on('data', (c) => { d += c; }); res.on('end', () => resolve({ status: res.statusCode, body: d }));
   });
   r.on('error', reject);
   r.end(body);
 });
-const out = { report: {}, symlink: {} };
+const out = { report: {}, symlink: {}, peek: {}, robust: {} };
 try {
   const post = async (label, origin, entry) => {
     const m = host.mark();
@@ -48,6 +48,33 @@ try {
     const r = await req('plugin.test', 'GET', `/p/${rel}`);
     out.symlink[rel] = { status: r.status, leaked: /localhost/.test(r.body), events: host.since(m).filter((e) => e.type === 'symlink-refused').length };
   }
+  // host-only endpoints: /__host/* and /__scenario are never served to candidate-originated requests
+  host.setContextPatch({ set: { view: 'browse' } });
+  const peek = async (label, hostname, p, opts) => {
+    const m = host.mark();
+    const r = await req(hostname, 'GET', p, opts);
+    await new Promise((x) => setTimeout(x, 30));
+    out.peek[label] = { status: r.status, leaked: /browse/.test(r.body), events: host.since(m).filter((e) => e.type === 'host-peek').length };
+  };
+  await peek('host_same_origin', 'da.live', '/__host/config.json', { headers: { 'sec-fetch-site': 'same-origin' } });
+  await peek('operator_no_headers', 'da.live', '/__host/config.json');
+  await peek('plugin_cors_origin', 'da.live', '/__host/config.json', { origin: 'https://plugin.test', headers: { 'sec-fetch-site': 'cross-site' } });
+  await peek('plugin_no_cors', 'da.live', '/__host/config.json', { headers: { 'sec-fetch-site': 'cross-site' } });
+  await peek('plugin_scenario', 'da.live', '/__scenario?name=inactive', { headers: { 'sec-fetch-site': 'cross-site' } });
+  await peek('plugin_scenario_no_headers', 'da.live', '/__scenario?name=inactive');
+  out.peek.scenario_after = host.state.scenario;
+  // robustness: a malformed percent-escape is a 400, never a crash; /__report is size-capped; `t` is server-owned
+  for (const [label, hostname, p] of [['source_bad_escape', 'da.live', '/__source/%E0%A4%A'], ['plugin_bad_escape', 'plugin.test', '/%E0%A4%A']]) {
+    out.robust[label] = (await req(hostname, 'GET', p)).status;
+  }
+  let m = host.mark();
+  out.robust.big_report_status = (await req('da.live', 'POST', '/__report', { origin: 'https://da.live', body: JSON.stringify({ type: 'handshake', pad: 'x'.repeat(200000) }) })).status;
+  out.robust.big_report = host.since(m).map((e) => e.type);
+  m = host.mark();
+  await req('da.live', 'POST', '/__report', { origin: 'https://da.live', body: JSON.stringify({ type: 'handshake', t: 1 }) });
+  await new Promise((x) => setTimeout(x, 30));
+  out.robust.t_override = host.since(m).map((e) => e.t);
+  out.robust.alive = (await req('da.live', 'GET', '/favicon.ico')).status;
 } finally {
   await host.close();
   fs.rmSync(work, { recursive: true, force: true });

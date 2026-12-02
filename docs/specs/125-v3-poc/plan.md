@@ -66,7 +66,7 @@ Docker (with the already-present `python:3.12-slim` image only) is a second
 backend for the same probe suite. Any other image is a C3 owner decision.
 `sandbox-exec` is deprecated by Apple; record this as a known limitation.
 
-**Owner decision (December 1, 2026): option A, deny-by-default now.** For the 125-01 arch escalation ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)) the owner replied "do the recommendation" to the parent's recommendation: enforce deny-by-default isolation now for both the worker and the Chrome/grader profiles; no temporary fake-worker-only exception. This decides only the isolation posture. It does not approve O1/O2, spend, a rubric, or C3. The first build shipped allow-default profiles; that is rejected and being rebuilt (history: [reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
+**Owner decision (December 1, 2026): option A, deny-by-default now.** For the 125-01 arch escalation ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)) the owner replied "do the recommendation" to the parent's recommendation: enforce deny-by-default isolation now for both the worker and the Chrome/grader profiles; no temporary fake-worker-only exception. This decides only the isolation posture. It does not approve O1/O2, spend, a rubric, or C3. The first build shipped allow-default profiles; that was rejected and has been rebuilt deny-by-default (arch passed round 2). Round-2 compliance and craft reviews returned needs-changes; that rework has landed offline and a round-3 re-review of all three passes is pending (history: [reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
 
 **Harness location: `experiments/v3-poc/`** (stdlib Python + node). It is
 outside `skills/`, so it ships in no host package and is not part of the

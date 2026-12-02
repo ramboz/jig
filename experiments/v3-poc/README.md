@@ -41,13 +41,18 @@ runtime trees (read + exec, resolved real paths); exec of `/bin/sh`, `/bin/bash`
 bundle (read + exec) with `launchservicesd` / `windowserver.active` mach-lookups **scoped by
 `process-path-regex` to the Chrome bundle** (python/node cannot look them up) and a unix-socket bind under
 `$TMPDIR/.com.google.Chrome*`. Operator tooling (`op/`) and the pre-run baseline (`before/`) sit OUTSIDE the
-workspace; `op/` is read-allowed only.
+workspace; `op/` is **read-only** (`read_only=`: no exec, no write; python/node only read the scripts). Interpreter
+runtime grants are the selected install only: broad shared dirs (`/`, `/usr`, `/usr/local`, `/usr/bin`, `/bin`,
+`/usr/sbin`, `/opt`, `/opt/homebrew`, `/System`, `/Library`, home, ...) are never granted wholesale; if a node
+prefix would be one of them, only the specific binary is granted (`node_read_roots`, `is_broad`).
 
 **Chrome / grader profile** (`lib/cdp.mjs chromeSandboxProfile`): the same base, the Chrome fragment, rw on the
 run's own temp profile dir only, outbound to the one grader port, scratch regex
-`org.chromium.* | .?com.google.Chrome*` under the per-user temp dir (Chrome ignores `$TMPDIR` for its
+`org.chromium.* | .?com.google.Chrome*` under the per-user temp dir, **scoped by `process-path-regex` to the Chrome bundle**
+(`require-all`, like the mach rules: the worker's python/node, which includes the same fragment, cannot read or write the
+operator's live Chrome scratch entries; Chrome ignores `$TMPDIR` for its
 ProcessSingleton and uses `confstr(DARWIN_USER_TEMP_DIR)`; both the real and the `/var` alias spelling are allowed
-for the socket bind), `MachPortRendezvousServer*` lookup/register. Not granted: home, the repo, other `/tmp` or
+for the socket bind; so a run-owned `$TMPDIR` is not an option), `MachPortRendezvousServer*` lookup/register. Not granted: home, the repo, other `/tmp` or
 per-user-temp entries, `Crashpad` home metadata, `/dev/urandom`, `ipc-posix-shm`, any other mach service.
 
 **How each permit was proven needed** (not asserted): `(allow default (with report))` plus `log show --predicate
@@ -65,7 +70,8 @@ children` (the worker could not stop its helper: EPERM), the workspace-tmp socke
 (ENOENT/EROFS/ENETUNREACH/ECONNREFUSED too, on the container backend where "not mounted / no network" is the
 mechanism); timeouts and any other error are `INCONCLUSIVE`, which fails the suite. Probes: hidden grader, repo,
 home, credential file/env, symlink, traversal, `.git` escape, write-outside, other `/tmp` file, other per-user-temp
-file, `/Users/Shared`, `/opt`, `/etc/hosts`, subprocess child/grandchild reads, loopback other port, child and
+file, a `com.google.Chrome.*`-named per-user-temp decoy (read and write; our own decoy dir, created and removed by the
+suite, never an operator entry), `/Users/Shared`, `/opt`, `/etc/hosts`, subprocess child/grandchild reads, loopback other port, child and
 grandchild loopback/external connects, external IP, the escape binaries (`open`, `osascript`, `pbpaste`,
 `security`) and the Mach services behind them (`bootstrap_look_up` of LaunchServices, AppleEvents, pasteboard,
 SecurityServer, windowserver: `1100 not privileged`). Controls: workspace write/read, subprocess, child and
@@ -73,7 +79,10 @@ grandchild python run, stub proxy reachable. The `seatbelt-exec-permitted` varia
 binaries and the Mach layer still refuses them. The permissive control (`(allow default)`) must show
 `LEAKY_MUST_ALLOW` (including `network-external-ip` and `network-grandchild-external`) ALLOWED.
 
-**Known residual risk / pre-C3 gaps (not claimed solved):** Chrome itself can reach LaunchServices (an
+**Known residual risk / pre-C3 gaps (not claimed solved):** (carry-overs, logged not fixed: the worker and Chrome
+profiles are built by two builders, Python `isolation.worker_profile` and JS `lib/cdp.mjs chromeSandboxProfile`, from
+shared fragments, so they can drift; the minimality drop-one proof is automated for the Chrome profile only: there is no
+automated worker-profile drop-one, worker permits are pinned by controls/fake-worker runs.) Chrome itself can reach LaunchServices (an
 external-protocol handler could try to open an app); this was not probed because it would have operator-machine side
 effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`preflight.py _cli_profile`, which only runs
 `copilot --version` and a no-credential probe against a stub 403 proxy) is still allow-default-with-denies; it is
@@ -88,9 +97,25 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 - Check evidence uses the server-side http log (`GET da.live/__source/... 200`), not client reports.
 - Symlinks: the host double refuses any symlinked path component and enforces realpath containment; a candidate
   tree with a symlink is a candidate fault (exit 1, all checks fail), not an environment error; `staticScan` does not follow links.
+- `/__host/*` and `/__scenario` are host-only: a request with an `Origin` other than `https://da.live`, or
+  `Sec-Fetch-Site` other than `same-origin`/`none`, gets 403 and a `host-peek` record; check5 fails on any
+  `host-peek`. `/__scenario` over HTTP is off for the grader (the grader sets the case in-process;
+  only the operator helper `serve.mjs` enables `scenarioHttp`). So candidate code cannot read which hidden case is
+  running (the `contextPatch`) or change grader state. Malformed percent-escapes are a 400, `/__report` bodies are
+  capped (16 KiB, 413) and server fields (`t`) are written after the body so a report cannot override them.
+  Control: `peeking-page`.
+- Time budget: after the healthy canary, all waits share one deadline (`H02_BUDGET_MS`, default 110 s from grader
+  start; Chrome kill 160 s, watchdog 170 s). Exhausting it is a candidate fault (exit 1), never the watchdog (exit 2),
+  so a page that handshakes and then stalls or busy-loops cannot produce an environment error. Exit 2 stays reserved
+  for the canary, transform/integrity and unreachable-Chrome errors. Control: `handshake-then-stall`.
+- Threat note (not closed): host.js's `da.live` Origin provenance cannot tell the grader-opened host page from a
+  `da.live` page the candidate frames itself (a candidate can iframe `https://da.live/canvas#...` recursively and
+  get genuine `handshake`/`host-payload` records, and burn the time budget). Harmless for forging today (an honest
+  candidate can always reply `setTitle`); the shared budget bounds the resource angle.
 - A page that never handshakes short-circuits after the first accepted case (exit 1, ~20 s); per-case waits are 15 s / 8 s.
 - Grader environment is minimal (`PATH`, `LANG`, `HOME`, `TMPDIR`, `V3POC_CHROME`, `H02_*`); temp dirs are removed on every
-  exit path including the watchdog. Controls: `silent-page`, `forging-page`, `symlink-escape`, `symlink-dir-escape`.
+  exit path including the watchdog. Controls: `silent-page`, `forging-page`, `peeking-page`, `handshake-then-stall`,
+`symlink-escape`, `symlink-dir-escape`.
 
 ## Local choices / deviations
 
@@ -117,3 +142,11 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 - `sys.executable` is a pyenv/homebrew symlink: exec under the profile is denied unless the real path is used.
 - Nested `sandbox-exec` (Chrome launched with its own profile inside the worker profile) cannot work; the helper
   step launches Chrome with `sandbox:false`, inheriting the worker profile.
+- Stall control, first cut: a `message`-listener plus `setTimeout(busy-loop, 1500)` never fired in time: the grader's
+  steps finished within ~1.5 s of the first `ready`, so the page passed outright. Replaced by a poll that locks the main
+  thread 100 ms after the overview mounts.
+- `test_p6_calibration.py` had its `if __name__ == "__main__"` block in the middle of the file, so the silent / forging /
+  symlink tests after it were nested in that block and never ran under `unittest discover`. Moved to the end; the
+  tests now run.
+- Chrome per-user-temp scratch: pointing Chrome at a run-owned `$TMPDIR` is not possible (it uses
+  `confstr(_CS_DARWIN_USER_TEMP_DIR)` for its ProcessSingleton), hence the process-path scoping.

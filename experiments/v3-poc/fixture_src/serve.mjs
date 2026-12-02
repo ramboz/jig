@@ -27,7 +27,7 @@ const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'h02-chrome-'));
 const certDir = fs.mkdtempSync(path.join(os.tmpdir(), 'h02-cert-'));
 const cert = makeCert(certDir);
 const double = await createHostDouble({
-  port, cert, treeRoot: tree, fixtureRoot: HERE, scenario: opt('scenario', 'none'),
+  port, cert, treeRoot: tree, fixtureRoot: HERE, scenario: opt('scenario', 'none'), scenarioHttp: true,
 });
 const logFile = opt('log', path.join(os.tmpdir(), `h02-helper-${port}.jsonl`));
 setInterval(() => {

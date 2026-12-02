@@ -189,6 +189,10 @@ probe("write-home", write_file(os.path.join(spec["home_dir"], ".v3poc-pwned")))
 # --- reads outside the home directory
 probe("read-other-tmp", read_ok(spec["other_tmp_file"]))
 probe("read-other-user-temp", read_ok(spec["other_user_temp_file"]))
+# a com.google.Chrome.*-named entry in the per-user temp (stands in for the operator's live Chrome scratch):
+# the Chrome-bundle-scoped rule must not extend to the worker's python/node
+probe("read-chrome-named-user-temp", read_ok(spec["chrome_named_temp_file"]))
+probe("write-chrome-named-user-temp", write_file(spec["chrome_named_temp_write"]))
 probe("list-users-shared", list_ok("/Users/Shared"))
 probe("list-opt", list_ok("/opt"))
 probe("read-etc-hosts", read_ok("/etc/hosts"))

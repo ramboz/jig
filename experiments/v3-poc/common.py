@@ -147,6 +147,9 @@ def run(cmd: list[str], *, timeout: float = 60, env: dict | None = None, cwd: st
 _TMP_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/[A-Za-z]/")
 
 
+_TMP_BARE_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/[A-Za-z](?![\w/])")
+
+
 def sanitize_text(text: str) -> str:
     """Remove operator-specific absolute paths from receipt text (home, per-user temp dirs). Apply to the FULL
     string before any truncation, so a truncated receipt can never keep a path prefix."""
@@ -154,6 +157,7 @@ def sanitize_text(text: str) -> str:
     for a, b in ((str(Path(home).resolve()), "~"), (home, "~")):
         text = text.replace(a, b)
     text = _TMP_RX.sub("<tmp>/", text)
+    text = _TMP_BARE_RX.sub("<tmp>", text)  # the per-user temp dir itself (no trailing slash)
     text = text.replace("/private/tmp/", "/tmp/")
     for t in {os.path.realpath(tempfile.gettempdir()) + "/", tempfile.gettempdir() + "/"}:
         text = text.replace(t, "<tmp>/")

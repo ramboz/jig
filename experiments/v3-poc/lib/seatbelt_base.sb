@@ -1,8 +1,11 @@
 (version 1)
 ;; v3-poc Seatbelt base (spec 125-01a, owner decision A): DENY BY DEFAULT.
 ;; Shared by the worker profile (isolation.py) and the Chrome/grader profile (lib/cdp.mjs).
-;; Every allow below was proven needed by drop-one runs (see experiments/v3-poc/README.md,
-;; "Deny-default isolation: how the allow lists were derived"); everything else is refused.
+;; Derived with an allow-with-report run read back from the unified log and checked by drop-one runs
+;; (isolation_minimality.py, receipt isolation-minimality.json; README "Isolation"). Not every allow is
+;; individually load-bearing for every consumer: /dev/null write and `signal self` are housekeeping that Chrome's
+;; bare start does not exercise (listed as `redundant` in that receipt); the worker side is pinned by controls.
+;; Everything not allowed is refused.
 (deny default)
 ;; system runtime, read-only: dyld/libSystem/frameworks, locale/zoneinfo data, the root vnode itself
 (allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (subpath "/usr/share") (literal "/dev/null"))

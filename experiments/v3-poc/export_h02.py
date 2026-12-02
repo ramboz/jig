@@ -212,7 +212,13 @@ def leak_check(out: Path) -> list[str]:
                         problems.append(f"{rel}: grader-only string {s!r}")
             if hidden and (hidden & _shingles(_norm_words(text))):
                 problems.append(f"{rel}: hidden-note text")
-    # content-level fix detection (not just the SHA): the fixed forms must be absent, the buggy forms present
+    # content-level fix detection (not just the SHA) over the whole candidate-visible fixture too (the pinned
+    # public producer sources included: they carry none of these forms today)
+    for p, text in _text_files(fixture):
+        for rx in FIX_CONTENT_MARKERS:
+            if rx.search(text):
+                problems.append(f"fixture/{p.relative_to(fixture).as_posix()}: fix content marker {rx.pattern!r}")
+    # the fixed forms must be absent from the plugin dir, the buggy forms present
     plugin = tree / common.PLUGIN_REL
     if plugin.exists():
         for p, text in _text_files(plugin):

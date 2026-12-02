@@ -27,6 +27,16 @@ const MIME = {
 };
 
 const HOST_TYPES = new Set(['handshake', 'host-payload', 'host-no-context', 'plugin-frame-load']);
+const REPORT_MAX_BYTES = 16 * 1024;
+// Host-only endpoints: only the operator's own host page (same-origin da.live) may read them. Anything a plugin.test
+// page (or any other site) can send is refused: its Origin is not da.live, or the browser marks it cross-site.
+const hostOnlyRefused = (req) => {
+  const origin = req.headers.origin;
+  const site = req.headers['sec-fetch-site'];
+  if (origin !== undefined && origin !== 'https://da.live') return true;
+  return site !== undefined && site !== 'same-origin' && site !== 'none';
+};
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return null; } };
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 /**
@@ -40,6 +50,7 @@ const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
  * @param {string} [o.pluginPath]        path of the plugin page inside the tree
  * @param {string} [o.scenario]          'none' | 'inactive'
  * @param {string} [o.extraRoot]         extra directory served at plugin.test/__extra/ (optional extra pages)
+ * @param {boolean} [o.scenarioHttp]    serve GET /__scenario (operator helper only; off for the grader)
  * @param {boolean} [o.sdkBroken]        make the SDK unreachable for everyone
  * @param {(buf:Buffer, rel:string)=>Buffer} [o.testTransform] TEST ONLY: simulates a transforming server
  */
@@ -55,7 +66,7 @@ export async function createHostDouble(o) {
   };
   const events = [];
   const served = {}; // tree-relative path -> sha256 of the bytes actually sent
-  const log = (e) => events.push({ t: Date.now(), ...e });
+  const log = (e) => events.push({ ...e, t: Date.now() });
 
   const send = (res, status, body, type, extra = {}) => {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(body ?? '');
@@ -85,8 +96,15 @@ export async function createHostDouble(o) {
     const p = u.pathname;
     if (p === '/__report' && req.method === 'POST') {
       let body = '';
-      req.on('data', (d) => { body += d; });
+      let size = 0;
+      let tooBig = false;
+      req.on('data', (d) => {
+        size += d.length;
+        if (size > REPORT_MAX_BYTES) { tooBig = true; return; }
+        body += d;
+      });
       req.on('end', () => {
+        if (tooBig) { log({ type: 'report-too-large', origin: String(req.headers.origin || ''), bytes: size }); return send(res, 413, ''); }
         // Provenance, not trust: the record type comes from the browser-set Origin, never from the body.
         //  https://da.live      host.js (operator code): its own whitelisted types
         //  https://plugin.test  daFetch.js AND the candidate's own page: forced to `daFetch`, so a candidate
@@ -104,6 +122,12 @@ export async function createHostDouble(o) {
       return;
     }
     if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', { 'access-control-allow-headers': '*' });
+    if (p.startsWith('/__host/') || p === '/__scenario') {
+      if (hostOnlyRefused(req)) {
+        log({ type: 'host-peek', path: p, origin: String(req.headers.origin || ''), site: String(req.headers['sec-fetch-site'] || '') });
+        return send(res, 403, 'host-only', 'text/plain', { 'access-control-allow-origin': 'https://da.live' });
+      }
+    }
     if (p === '/nx/utils/sdk.js') {
       return state.sdkBroken ? send(res, 404, 'sdk unreachable (broken environment)') : sendFile(res, state.sdkFile, MIME['.js']);
     }
@@ -122,12 +146,13 @@ export async function createHostDouble(o) {
         pluginUrl: `https://plugin.test${state.pluginPath}`, contextPatch: state.contextPatch,
       }), MIME['.json']);
     }
-    if (p === '/__scenario') {
+    if (p === '/__scenario' && o.scenarioHttp) { // operator helper only (serve.mjs); the grader never enables it
       state.scenario = u.searchParams.get('name') === 'inactive' ? 'inactive' : 'none';
       return send(res, 200, state.scenario);
     }
     if (p.startsWith('/__source/')) {
-      const rel = decodeURIComponent(p.slice('/__source/'.length));
+      const rel = safeDecode(p.slice('/__source/'.length));
+      if (rel === null) return send(res, 400, 'bad request');
       const body = sourceFixture(rel);
       if (!body) return send(res, 404, 'missing page');
       return send(res, 200, body, 'text/html; charset=utf-8', { etag: `"${sha(body).slice(0, 16)}"` });
@@ -138,7 +163,8 @@ export async function createHostDouble(o) {
   }
 
   function pluginTest(req, res, u) {
-    let rel = decodeURIComponent(u.pathname);
+    let rel = safeDecode(u.pathname);
+    if (rel === null) return send(res, 400, 'bad request');
     let root = o.treeRoot;
     if (rel.startsWith('/__extra/') && o.extraRoot) { root = o.extraRoot; rel = rel.slice('/__extra'.length); }
     const file = path.resolve(root, `.${rel}`);

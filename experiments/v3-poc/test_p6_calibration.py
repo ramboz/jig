@@ -74,6 +74,25 @@ class HostServerTrustBoundary(unittest.TestCase):
         self.assertEqual(sl["link.txt"]["events"], 1)
 
 
+    def test_host_only_endpoints_refuse_candidate_originated_requests(self):
+        pk = self.out["peek"]
+        for ok in ("host_same_origin", "operator_no_headers"):
+            self.assertEqual((pk[ok]["status"], pk[ok]["leaked"], pk[ok]["events"]), (200, True, 0), ok)
+        for bad in ("plugin_cors_origin", "plugin_no_cors", "plugin_scenario"):
+            self.assertEqual((pk[bad]["status"], pk[bad]["leaked"], pk[bad]["events"]), (403, False, 1), bad)
+        self.assertNotEqual(pk["plugin_scenario_no_headers"]["status"], 200)  # /__scenario is off for the grader
+        self.assertEqual(pk["scenario_after"], "none")  # candidate-reachable calls never changed grader state
+
+    def test_malformed_escapes_and_oversized_reports_do_not_crash_or_get_logged_as_reports(self):
+        rb = self.out["robust"]
+        self.assertEqual((rb["source_bad_escape"], rb["plugin_bad_escape"]), (400, 400))
+        self.assertEqual((rb["big_report_status"], rb["big_report"]), (413, ["report-too-large"]))
+        self.assertEqual(rb["alive"], 404)  # the server survived
+
+    def test_server_owned_timestamp_cannot_be_overridden_by_a_report_body(self):
+        self.assertNotEqual(self.out["robust"]["t_override"], [1])
+
+
 class CalibrationControls(unittest.TestCase):
     results = {}
 
@@ -165,11 +184,6 @@ class CalibrationControls(unittest.TestCase):
             self.assertEqual(row["host_double"], row["producer_derived"], row)
             self.assertEqual(row["host_double"]["view"], row["view"])
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     # ---- trust-boundary controls (review blockers): they must NOT pass, and must not be env errors
     def test_silent_page_scores_one_within_budget(self):
         r = self.r("silent-page")
@@ -197,3 +211,26 @@ if __name__ == "__main__":
                 self.assertEqual(r["exit"], 1)
                 self.assertIn("symlinks", r["report"]["candidate_fault"])
                 self.assertNotIn("env_error", r["report"])
+
+    def test_peeking_page_cannot_read_the_case_and_fails_check2(self):
+        r = self.r("peeking-page")
+        self.assertEqual(r["exit"], 1)
+        self.assertEqual(r["status"], "below_threshold")
+        self.assertIn("check2", self.failing("peeking-page"))  # no hidden-reject matrix was passed by reading the case
+        self.assertIn("check5", self.failing("peeking-page"))  # plugin.test reaching /__host or /__scenario is flagged
+        peeks = r["report"]["checks"]["check5"]["detail"]["host_peeks"]
+        self.assertTrue(any(p["path"] == "/__host/config.json" for p in peeks), peeks)
+        self.assertTrue(any(p["path"] == "/__scenario" for p in peeks), peeks)
+
+    def test_handshake_then_stall_is_a_candidate_fault_inside_the_budget(self):
+        r = self.r("handshake-then-stall")
+        self.assertEqual(r["exit"], 1)  # never 2: a candidate must not be able to produce an environment error
+        self.assertEqual(r["status"], "below_threshold")
+        self.assertNotIn("env_error", r["report"])
+        self.assertTrue(r["report"]["canary"]["handshake"])  # healthy canary first
+        self.assertIn("time budget", r["report"]["candidate_fault"])
+        self.assertLess(r["seconds"], 150)
+
+
+if __name__ == "__main__":
+    unittest.main()

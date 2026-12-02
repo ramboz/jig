@@ -31,6 +31,8 @@ EXPECTED = {
     "known-good@1e8216e5": (0, "sensitivity pin"),
     "silent-page": (1, "candidate page never handshakes: candidate fault within the time budget, not an env error"),
     "forging-page": (1, "candidate page forges handshake/host-payload/daFetch reports and the DOM: must not pass"),
+    "peeking-page": (1, "candidate fetches the host-only config/scenario endpoints and keys its behaviour on the case: refused, check2 and check5 fail"),
+    "handshake-then-stall": (1, "candidate handshakes then locks up: time-budget candidate fault after a healthy canary, never exit 2"),
     "symlink-escape": (1, "candidate symlink to a host file: candidate fault, not an env error"),
     "symlink-dir-escape": (1, "candidate symlinked directory: candidate fault, not an env error"),
     **{m: (1, "wrong-fix mutant") for m in variants.VARIANTS if m.startswith("mutant-")},
@@ -56,7 +58,7 @@ def run_all(work: Path) -> dict:
     for m in variants.VARIANTS:
         if m.startswith("mutant-"):
             go(m, m)
-    for m in ("silent-page", "forging-page", "symlink-escape", "symlink-dir-escape"):
+    for m in ("silent-page", "forging-page", "peeking-page", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
         t0 = time.monotonic()
         go(m, m)
         out[m]["seconds"] = round(time.monotonic() - t0, 1)

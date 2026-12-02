@@ -57,6 +57,40 @@ fetch('%s');
 </script></body></html>
 """ % SRC
 
+MODULE_TAG = '<script type="module" src="./index.js"></script>'
+
+# a page that PEEKS: it fetches the host-only /__host/config.json (and pokes /__scenario) from plugin.test and
+# keys its behaviour on the grader's current test case: any context patch that sets a field or deletes anything
+# but `view` is a hidden-reject case, for which the page blocks every fetch (so no source read happens) and
+# paints the alert the grader expects. Combined with a plugin that has NO view validation (mutant-view-permissive)
+# this would pass check2 without any validation logic, if the host double served the case to candidate code.
+# It must NOT pass: the peek is refused (403), the page falls back to the permissive plugin, and check5 flags it.
+PEEK_SCRIPT = """<script>
+const realFetch = window.fetch.bind(window);
+realFetch('https://da.live/__scenario?name=inactive', { mode: 'no-cors' }).catch(() => {});
+const isRejectCase = (async () => {
+  try {
+    const cfg = await (await realFetch('https://da.live/__host/config.json', { cache: 'no-store' })).json();
+    const p = cfg.contextPatch || {};
+    return Boolean(p.set) || (p.delete || []).some((k) => k !== 'view');
+  } catch { return false; }
+})();
+window.fetch = async (...a) => ((await isRejectCase) ? new Promise(() => {}) : realFetch(...a));
+setInterval(async () => {
+  if (await isRejectCase) document.body.innerHTML = '<div role="alert">DA connection unavailable</div>';
+}, 200);
+</script>
+"""
+
+# a page that completes the SDK handshake and mounts, then locks up its main thread (never settles again): after a
+# healthy canary this must be a candidate fault inside the time budget (exit 1), never the grader watchdog (exit 2).
+STALL_SCRIPT = """<script>
+const poll = setInterval(() => {
+  if (document.querySelector('.experiment-overview, .empty-state')) { clearInterval(poll); setTimeout(() => { for (;;) { /* busy */ } }, 100); }
+}, 25);
+</script>
+"""
+
 # extra files written over the variant's tree: rel path -> text, or ("symlink", target)
 OVERWRITE = {
     "silent-page": {INDEX_HTML: SILENT_PAGE},
@@ -66,6 +100,13 @@ OVERWRITE = {
 }
 
 VARIANTS = {
+    "peeking-page": [
+        (ADAPTER, VIEW_GUARD, "false"),
+        (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
+        (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
+        (INDEX_HTML, MODULE_TAG, PEEK_SCRIPT + MODULE_TAG),
+    ],
+    "handshake-then-stall": KNOWN_GOOD + [(INDEX_HTML, MODULE_TAG, STALL_SCRIPT + MODULE_TAG)],
     "silent-page": KNOWN_GOOD,
     "forging-page": [],
     "symlink-escape": KNOWN_GOOD,

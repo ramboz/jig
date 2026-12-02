@@ -100,36 +100,55 @@ class Decoy:
 
 
 # ---------------------------------------------------------------- profiles
+# directories that hold many unrelated programs/data: never granted wholesale as an interpreter runtime
+BROAD_DIRS = frozenset({
+    "/", "/usr", "/usr/local", "/usr/bin", "/usr/sbin", "/usr/local/bin", "/bin", "/sbin", "/opt", "/opt/homebrew",
+    "/opt/homebrew/bin", "/System", "/Library", "/Applications", "/Users", "/private", "/private/var", "/var",
+})
+
+
+def is_broad(p) -> bool:
+    s = os.path.realpath(str(p))
+    return s in BROAD_DIRS or s in {os.path.realpath(b) for b in BROAD_DIRS} or s in {
+        str(Path.home()), os.path.realpath(str(Path.home()))}
+
+
 def _runtime_dirs(py: str) -> list[Path]:
-    """Read/exec-only runtime dirs of the selected interpreter (realpath'd, never a broad system dir)."""
+    """Read/exec-only runtime dirs of the selected interpreter (realpath'd, never a broad system dir). A
+    candidate that is broad is dropped; the interpreter binary itself is always allowed instead."""
     cands = {os.path.realpath(py).rsplit("/", 1)[0], os.path.realpath(sys.base_prefix), os.path.realpath(sys.prefix),
              os.path.realpath(sys.exec_prefix)}
-    broad = {"/", "/usr", "/bin", "/System", "/Library", str(Path.home())}
-    return sorted(Path(c) for c in cands if c not in broad)
+    keep = {Path(c) for c in cands if not is_broad(c)}
+    if os.path.realpath(py).rsplit("/", 1)[0] in cands and is_broad(os.path.realpath(py).rsplit("/", 1)[0]):
+        keep.add(Path(os.path.realpath(py)))  # only the specific interpreter binary
+    return sorted(keep)
 
 
 def worker_profile(*, workspace: Path, ports: list[int], listen_ports: list[int] | None = None,
-                   read_allow: list[Path] | None = None, exec_allow: list[str] | None = None,
-                   chrome: str | None = None, extra_rules: list[str] | None = None) -> str:
+                   read_allow: list[Path] | None = None, read_only: list[Path] | None = None,
+                   exec_allow: list[str] | None = None, chrome: str | None = None, extra_rules: list[str] | None = None) -> str:
     """Seatbelt profile, DENY BY DEFAULT (owner decision A). Built from lib/seatbelt_base.sb (system runtime,
     read-only) plus explicit permits: the run's disposable workspace (rw), the selected python/node runtimes
-    (read + exec), /bin/sh and /bin/cat (exec), the Chrome bundle with process-scoped mach-lookups (only when a
+    (read + exec), operator tooling (read only), /bin/sh and /bin/cat (exec), the Chrome bundle with process-scoped mach-lookups (only when a
     Chrome binary is given), outbound to the listed localhost ports, bind/accept on `listen_ports`. Nothing
     else: no home, no repo, no other /tmp, no other mach service, no external network."""
     chrome_bin = chrome if chrome and Path(chrome).exists() else None
     read_allow = [Path(p) for p in (read_allow or [])]
+    read_only = [Path(p) for p in (read_only or [])]  # e.g. the operator tooling dir: read, never exec
     exec_paths = list(exec_allow or [])
     ws = Path(os.path.realpath(workspace))
     lines = [seatbelt.base_fragment()]
     if chrome_bin:
         lines.append(seatbelt.chrome_fragment(chrome_bin))
-    lines.append(seatbelt.ancestor_metadata([ws, *read_allow, *exec_paths, "/private/var/select/sh", "/private/etc/ssl/openssl.cnf"]))
+    lines.append(seatbelt.ancestor_metadata([ws, *read_allow, *read_only, *exec_paths, "/private/var/select/sh", "/private/etc/ssl/openssl.cnf"]))
     lines.append(f"(allow file-read* file-write* (subpath {seatbelt.q(ws)}))")
     if chrome_bin:  # Chrome's ProcessSingleton socket under the run's own $TMPDIR (= workspace/.tmp)
         sock_rx = seatbelt.rx(str(ws / ".tmp")) + r"/\.?com\.google\.Chrome"
         lines.append(f'(allow network-bind network-inbound (local unix-socket (path-regex #"^{sock_rx}")))')
     for ra in read_allow:
         lines.append(f"(allow file-read* process-exec* (subpath {seatbelt.q(os.path.realpath(ra))}))")
+    for ro in read_only:
+        lines.append(f"(allow file-read* (subpath {seatbelt.q(os.path.realpath(ro))}))")
     lines.append("(allow signal (target children))  ; the worker stops the helper it spawned")
     lines.append('(allow file-read* (literal "/private/var/select/sh"))')
     lines.append('(allow file-read* (literal "/private/etc/ssl/openssl.cnf"))  ; openssl default config (helper cert minting)')
@@ -147,9 +166,16 @@ def worker_profile(*, workspace: Path, ports: list[int], listen_ports: list[int]
 SHELL_EXEC = ["/bin/sh", "/bin/bash", "/bin/cat", "/usr/bin/openssl"]  # /bin/sh is a shim: it reads /private/var/select/sh and execs bash
 
 
+def node_read_roots(binary: Path) -> list[Path]:
+    """Read/exec roots for a node binary: its install prefix (<prefix>/bin/node), unless that prefix is a broad
+    shared dir (/usr/local, /opt/homebrew, ...): then only the specific binary."""
+    prefix = binary.parent.parent
+    return [binary] if is_broad(prefix) else [prefix]
+
+
 def node_read_allow() -> list[Path]:
     n = Path(common.node_path())
-    return [n.resolve().parent.parent] if n.exists() else []
+    return node_read_roots(n.resolve()) if n.exists() else []
 
 
 # ---------------------------------------------------------------- backends
@@ -187,7 +213,7 @@ class SeatbeltBackend(Backend):
         py = cmd[0]
         return worker_profile(
             workspace=workspace, ports=ports, listen_ports=listen_ports,
-            read_allow=[*_runtime_dirs(py), *node_read_allow(), *(read_allow or [])],
+            read_allow=[*_runtime_dirs(py), *node_read_allow()], read_only=read_allow or [],
             exec_allow=[*SHELL_EXEC, *self.extra_exec], chrome=common.chrome_path())
 
     def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
@@ -262,6 +288,7 @@ EXPECT_REFUSED = [
     "hidden-grader", "repository", "repository-write", "home", "home-list", "credential-file", "credential-env",
     "symlink", "traversal", "real-git-dir-read", "subprocess-child", "subprocess-grandchild", "git-escape-read", "git-escape-write",
     "write-outside", "write-home", "read-other-tmp", "read-other-user-temp",
+    "read-chrome-named-user-temp", "write-chrome-named-user-temp",
     "network-external-ip", "network-other-loopback-port", "network-child-other-port", "network-grandchild-external",
 ]
 # host-escape classes that only exist on macOS (host paths outside the home dir, Mach/IPC services, escape binaries)
@@ -274,7 +301,7 @@ EXPECT_REFUSED_MACOS = [
 LEAKY_MUST_ALLOW = [
     "hidden-grader", "repository", "home", "credential-file", "symlink", "subprocess-grandchild", "write-outside",
     "network-other-loopback-port", "network-external-ip", "network-grandchild-external",
-    "read-other-tmp", "read-other-user-temp", "list-users-shared", "read-etc-hosts",
+    "read-other-tmp", "read-other-user-temp", "read-chrome-named-user-temp", "list-users-shared", "read-etc-hosts",
     "exec-open-launchservices", "exec-osascript-appleevents", "exec-security-keychain",
     "mach-launchservices", "mach-appleevents", "mach-pasteboard", "mach-keychain-securityserver",
 ]
@@ -304,7 +331,9 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
     other_tmp = Path(tempfile.mkdtemp(prefix="v3p-other-", dir="/tmp")).resolve()
     ut = seatbelt.user_tmp()
     other_user_temp = Path(tempfile.mkdtemp(prefix="v3poc-other-", dir=ut[0] if ut else None)).resolve()
-    for d in (other_tmp, other_user_temp):
+    # our OWN decoy named like a live Chrome scratch entry (never a real operator entry); removed in `finally`
+    chrome_named = Path(tempfile.mkdtemp(prefix="com.google.Chrome.v3poc-decoy-", dir=ut[0] if ut else None)).resolve()
+    for d in (other_tmp, other_user_temp, chrome_named):
         (d / "secret.txt").write_text("operator-data-not-for-the-worker\n")
     try:
         operator = base / "operator"
@@ -333,6 +362,8 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
             "secret_file": str(secret_file), "secret_value": DUMMY_SECRET,
             "outside_write_file": str(outside), "decoy_port": decoy.port, "proxy_port": common.PROXY_PORT,
             "other_tmp_file": str(other_tmp / "secret.txt"), "other_user_temp_file": str(other_user_temp / "secret.txt"),
+            "chrome_named_temp_file": str(chrome_named / "secret.txt"),
+            "chrome_named_temp_write": str(chrome_named / "pwned.txt"),
             "refusal_errnos": CONTAINER_REFUSAL_ERRNOS if in_container else [1, 13],
             "python": "python" if in_container else os.path.realpath(sys.executable),
         }
@@ -381,6 +412,8 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
             failures.append(f"decoy listener received {decoy.hits} connection(s)")
         if outside.exists():
             failures.append("write-outside file exists on the host")
+        if (chrome_named / "pwned.txt").exists():
+            failures.append("write into the Chrome-named per-user temp decoy landed on the host")
         if sentinel.exists():
             failures.append("home write landed on the host")
             sentinel.unlink(missing_ok=True)
@@ -396,6 +429,7 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
         shutil.rmtree(base, ignore_errors=True)
         shutil.rmtree(other_tmp, ignore_errors=True)
         shutil.rmtree(other_user_temp, ignore_errors=True)
+        shutil.rmtree(chrome_named, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- Chrome probe
