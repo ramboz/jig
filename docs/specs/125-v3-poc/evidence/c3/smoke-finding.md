@@ -50,3 +50,7 @@ into the candidate stays out of bounds. Proxy-held, in-memory use only.
 ## Receipt field caveat
 
 The committed receipt's `model_identity.fallback_or_auto_observed: true` and `run_validity: invalid: model identity` are a known mislabel. Zero model requests reached the proxy, so no Auto or fallback was observed. The driver was fixed afterwards. Zero model requests no longer set `fallback_or_auto_observed`, and `run_validity` now gets its own reason, `invalid: no model request reached the proxy`. The pre-existing `approved_model_not_among_requests` field, already true in this receipt, is unchanged. The receipt bytes are preserved evidence and were not edited.
+
+## Replacement-smoke attempt log
+
+- 2026-12-02T22:26:17Z: `--smoke --expected-login ramboz_adobe`, exit 2, `refused`: "--expected-login is not a valid GitHub login … credential source not consulted". The driver's own `LOGIN_RE` rejected the Enterprise Managed User login form `<handle>_<shortcode>`. Before any credential lookup, network call, CLI launch or receipt: no model request and no spend. This was a driver-format bug, fixed before the approved replacement smoke was run for real.
