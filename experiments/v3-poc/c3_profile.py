@@ -40,6 +40,11 @@ def offline_env(env: dict) -> dict:
 
 def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, names=BUILTIN_SKILLS) -> dict:
     """`copilot skill disable <name>` for each builtin, then `copilot skill list` must show each as `(disabled)`."""
+    ch = Path(copilot_home).resolve()
+    if env.get("COPILOT_HOME") is None or Path(env["COPILOT_HOME"]).resolve() != ch:
+        raise ProfilePinError("COPILOT_HOME in the launch env is not the run's copilot-home")
+    if not ch.parent.name.startswith("v3p-") or ch.name != "copilot-home":
+        raise ProfilePinError("copilot-home is not inside a run base")
     e = offline_env(env)
     cmds = []
     for n in names:
@@ -92,6 +97,7 @@ class ProfileWatch:
         self.managed_settings: dict | None = None
         self.instruction_updates: list[dict] = []
         self.skills_seen = False
+        self.unparsed: list[str] = []  # reasons the stream could not be fully checked (fail closed)
 
     def _violate(self, v: dict) -> None:
         first = not self.violations
@@ -106,20 +112,53 @@ class ProfileWatch:
         rp = os.path.realpath(path) if path else ""
         return bool(rp) and (rp == self.snapshot or rp.startswith(self.snapshot + os.sep))
 
+    def _unverified(self, why: str) -> None:
+        first = not self.unparsed
+        self.unparsed.append(why)
+        if first and self.on_violation:
+            try:
+                self.on_violation({"kind": "unverifiable", "name": why, "source": None,
+                                   "reason": "profile event could not be checked: fail closed"})
+            except Exception:  # noqa: BLE001
+                pass
+
     def feed(self, line: str) -> None:
+        """Never raises: any parse/shape problem marks the profile unverified (and fires the early kill)."""
+        try:
+            self._feed(line)
+        except Exception as e:  # noqa: BLE001
+            self._unverified(f"feed-exception:{type(e).__name__}")
+
+    def _feed(self, line: str) -> None:
         if not line.startswith("{"):
             return
         try:
             ev = json.loads(line)
         except ValueError:
+            self._unverified("malformed-json-line")
             return
-        t, data = ev.get("type"), ev.get("data") or {}
+        if not isinstance(ev, dict):
+            self._unverified("event-not-object")
+            return
+        t, data = ev.get("type"), ev.get("data")
+        if t not in ("session.skills_loaded", "session.custom_agents_updated", "session.managed_settings_resolved", "instruction.update"):
+            return
+        if not isinstance(data, dict):
+            self._unverified(f"{t}:data-not-object")
+            return
         if t == "session.skills_loaded":
             self.skills_seen = True
-            for s in data.get("skills") or []:
+            items = data.get("skills")
+            if not isinstance(items, list):
+                self._unverified("skills_loaded:skills-not-list")
+                items = []
+            for s in items:
+                if not isinstance(s, dict):
+                    self._unverified("skills_loaded:entry-not-object")
+                    continue  # later entries are still checked
                 path = str(s.get("path") or "")
-                row = {"name": s.get("name"), "source": s.get("source"), "enabled": bool(s.get("enabled")),
-                       "path": path, "in_pinned_snapshot": self._in_snapshot(path), "sha256": None}
+                row = {"name": s.get("name"), "source": s.get("source"), "enabled": s.get("enabled", True) is not False,
+                       "path": path, "in_pinned_snapshot": self._in_snapshot(path), "sha256": None}  # missing `enabled` = enabled
                 try:
                     row["sha256"] = common.sha256_file(Path(path)) if path and Path(path).is_file() else None
                 except OSError:
@@ -129,11 +168,21 @@ class ProfileWatch:
                     self._violate({"kind": "skill", "name": row["name"], "source": row["source"],
                                    "reason": "enabled skill not from the pinned jig snapshot"})
         elif t == "session.custom_agents_updated":
-            for a in data.get("agents") or []:
-                row = {"id": a.get("id"), "name": a.get("name"), "source": a.get("source")}
+            items = data.get("agents")
+            if not isinstance(items, list):
+                self._unverified("custom_agents_updated:agents-not-list")
+                items = []
+            for a in items:
+                if not isinstance(a, dict):
+                    self._unverified("custom_agents_updated:entry-not-object")
+                    continue
+                apath = str(a.get("path") or a.get("sourcePath") or a.get("filePath") or "")
+                row = {"id": a.get("id"), "name": a.get("name"), "source": a.get("source"), "path": apath or None,
+                       "in_pinned_snapshot": self._in_snapshot(apath) if apath else None}
                 self.agents.append(row)
                 short = str(a.get("name") or "").split(":")[-1]
-                if not (a.get("source") == "plugin" and short in self.agent_names):
+                # name + source must match a snapshot agent; when the event carries a path it must also be inside the snapshot
+                if not (a.get("source") == "plugin" and short in self.agent_names) or (apath and not row["in_pinned_snapshot"]):
                     self._violate({"kind": "agent", "name": a.get("name"), "source": a.get("source"),
                                    "reason": "agent not from the pinned jig snapshot"})
         elif t == "session.managed_settings_resolved":
@@ -146,9 +195,10 @@ class ProfileWatch:
 
     def report(self, *, require_skills_event: bool = True) -> dict:
         unverified = require_skills_event and not self.skills_seen
-        return {"verified": not self.violations and not unverified, "skills_loaded_event_seen": self.skills_seen,
+        return {"verified": not self.violations and not unverified and not self.unparsed, "unparsed": self.unparsed, "skills_loaded_event_seen": self.skills_seen,
                 "violations": self.violations,
-                "problem": ("no session.skills_loaded event: profile could not be verified" if unverified else None),
+                "problem": ("no session.skills_loaded event: profile could not be verified" if unverified
+                                                    else "profile events could not be fully checked" if self.unparsed else None),
                 "skills": self.skills, "agents": self.agents,
                 "enabled_skill_count": sum(1 for s in self.skills if s["enabled"]),
                 "managed_settings_resolved": self.managed_settings,

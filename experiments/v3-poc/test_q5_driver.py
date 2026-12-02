@@ -1530,6 +1530,145 @@ class ProfilePin(unittest.TestCase):
 
 
 
+class ProfileWatchFailClosed(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory(prefix="v3p-pw-")
+        self.snap = Path(self.td.name) / "snap"
+        (self.snap / "agents").mkdir(parents=True)
+        (self.snap / "agents" / "architect.md").write_text("---\nname: architect\n---\nx")
+        (self.snap / "skills").mkdir()
+        (self.snap / "skills" / "s.md").write_text("s")
+        self.kills = []
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def watch(self):
+        import c3_profile as cp
+        return cp.ProfileWatch(self.snap, on_violation=self.kills.append)
+
+    def ev(self, typ, data):
+        return json.dumps({"type": typ, "data": data})
+
+    def good_skill(self):
+        return {"name": "jig-s", "source": "plugin", "enabled": True, "path": str(self.snap / "skills" / "s.md")}
+
+    def test_clean_profile_is_verified(self):
+        w = self.watch()
+        w.feed(self.ev("session.skills_loaded", {"skills": [self.good_skill()]}))
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "jig:architect", "name": "jig:architect", "source": "plugin",
+                                                                      "path": str(self.snap / "agents" / "architect.md")}]}))
+        self.assertTrue(w.report()["verified"], w.report())
+        self.assertEqual(self.kills, [])
+
+    def test_malformed_and_partial_events_are_unverified_and_fire_the_kill(self):
+        for bad in ('{"type":"session.skills_loaded","data":', json.dumps({"type": "session.skills_loaded", "data": []}),
+                    self.ev("session.skills_loaded", {"skills": "x"}), self.ev("session.custom_agents_updated", {"agents": 5}),
+                    self.ev("session.skills_loaded", {"skills": [7]})):
+            self.kills.clear()
+            w = self.watch()
+            w.feed(bad)
+            r = w.report(require_skills_event=False)
+            self.assertFalse(r["verified"], bad)
+            self.assertEqual(len(self.kills), 1, bad)
+
+    def test_a_malformed_entry_does_not_stop_later_entries_being_checked(self):
+        w = self.watch()
+        w.feed(self.ev("session.skills_loaded", {"skills": [7, {"name": "evil", "source": "builtin", "enabled": True, "path": "/x"}]}))
+        self.assertEqual([v["name"] for v in w.violations], ["evil"])
+        self.assertTrue(w.unparsed)
+
+    def test_missing_enabled_key_counts_as_enabled(self):
+        w = self.watch()
+        w.feed(self.ev("session.skills_loaded", {"skills": [{"name": "pr-stack", "source": "builtin", "path": "/x"}]}))
+        self.assertEqual([v["name"] for v in w.violations], ["pr-stack"])
+
+    def test_explicitly_disabled_foreign_skill_is_not_a_violation(self):
+        w = self.watch()
+        w.feed(self.ev("session.skills_loaded", {"skills": [self.good_skill(), {"name": "pr-stack", "source": "builtin", "enabled": False, "path": "/x"}]}))
+        self.assertTrue(w.report()["verified"])
+
+    def test_foreign_path_agent_with_a_snapshot_name_is_a_violation(self):
+        w = self.watch()
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "o:architect", "name": "o:architect", "source": "plugin",
+                                                                      "path": "/tmp/other-plugin/agents/architect.md"}]}))
+        self.assertEqual([v["kind"] for v in w.violations], ["agent"])
+
+    def test_feed_never_raises(self):
+        import c3_profile as cp
+        w = self.watch()
+        with mock.patch.object(cp.ProfileWatch, "_feed", side_effect=RuntimeError("boom")):
+            w.feed("{}")
+        self.assertFalse(w.report(require_skills_event=False)["verified"])
+        self.assertEqual(len(self.kills), 1)
+
+    def test_disable_refuses_a_copilot_home_that_is_not_the_runs(self):
+        import c3_profile as cp
+        with self.assertRaises(cp.ProfilePinError):
+            cp.disable_builtin_skills(Path("/x/copilot"), {"COPILOT_HOME": "/tmp/elsewhere"}, Path("/tmp"), Path("/tmp/v3p-x/copilot-home"))
+        with self.assertRaises(cp.ProfilePinError):
+            cp.disable_builtin_skills(Path("/x/copilot"), {"COPILOT_HOME": "/tmp/random/copilot-home"}, Path("/tmp"), Path("/tmp/random/copilot-home"))
+
+
+class FramingMore(Framing):
+    """Extra proxy-level framing/decoding cases (inherits the raw-socket helper; the inherited tests are not re-run here)."""
+
+    def test_identity_transfer_encoding_uses_content_length(self):
+        body = b'{"model":"claude-sonnet-5.5"}'
+        got, fe = self._raw((self.HEAD + f"Transfer-Encoding: identity\r\nContent-Length: {len(body)}\r\n\r\n").encode() + body, close=False)
+        self.assertEqual((got, fe), ([body], []))
+
+    def test_expect_100_continue_gets_an_interim_reply_then_the_body_is_forwarded(self):
+        body = b'{"model":"claude-sonnet-5.5"}'
+        got = []
+        up = lambda h, m, p, hd, b: got.append(b) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+            c = socket.create_connection(("127.0.0.1", h.proxy.port), timeout=10)
+            c.sendall(f"CONNECT {self.H}:443 HTTP/1.1\r\nHost: x:443\r\n\r\n".encode())
+            c.recv(4096)
+            s = ssl.create_default_context(cafile=str(h.ca)).wrap_socket(c, server_hostname=self.H)
+            s.sendall((self.HEAD + f"Expect: 100-continue\r\nContent-Length: {len(body)}\r\n\r\n").encode())
+            s.settimeout(5)
+            self.assertIn(b"100 Continue", s.recv(4096))
+            s.sendall(body)
+            s.recv(4096)
+        self.assertEqual(got, [body])
+
+    def test_chunk_terminator_must_be_crlf_and_trailers_are_consumed(self):
+        got, fe = self._raw((self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + b'3\r\nabcXX0\r\n\r\n')
+        self.assertEqual((got, [e["framing_error"] for e in fe]), ([], ["bad-chunk-terminator"]))
+        body = b'{"model":"claude-sonnet-5.5"}'
+        raw = (self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\nX-T: 1\r\n\r\n"
+        got, fe = self._raw(raw, close=False)
+        self.assertEqual((got, fe), ([body], []))
+
+    def test_overlong_chunk_size_line_and_head_are_refused(self):
+        got, fe = self._raw((self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + b"1" * 70000)
+        self.assertEqual(got, [])
+        self.assertTrue(fe and "too-long" in fe[0]["framing_error"], fe)
+
+    def test_gzip_trailing_garbage_and_second_member_are_refused(self):
+        import gzip
+        j = gzip.compress(b'{"model":"claude-sonnet-5.5"}')
+        for z in (j + b"garbage", j + gzip.compress(b'{"model":"auto"}'), j[:-4]):
+            got = []
+            up = lambda h, m, p, hd, b: got.append(b) or (200, {}, b"{}")  # noqa: E731
+            with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+                r = via_proxy(h.proxy, h.ca, self.H, BodyEncoding.req(z, "gzip"))
+            self.assertIn(b"403", r.split(b"\r\n")[0])
+            self.assertEqual(got, [])
+
+    def test_decoded_size_cap_at_proxy_level(self):
+        import gzip
+        z = gzip.compress(b'{"model":"claude-sonnet-5.5","pad":"' + b"a" * 5000 + b'"}')
+        got = []
+        up = lambda h, m, p, hd, b: got.append(b) or (200, {}, b"{}")  # noqa: E731
+        with mock.patch.object(px, "MAX_DECODED_BODY", 1000), ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+            r = via_proxy(h.proxy, h.ca, self.H, BodyEncoding.req(z, "gzip"))
+        self.assertIn(b"403", r.split(b"\r\n")[0])
+        self.assertEqual(got, [])
+
+
 # ================================================================== the real pinned CLI, offline (stub upstream only)
 def _real_cli():
     p = common.copilot_cli_path()

@@ -62,6 +62,7 @@ MAX_DECODED_BODY = 16 * 1024 * 1024  # decode-for-inspection cap (zip-bomb guard
 
 
 MAX_REQUEST_BODY = 64 * 1024 * 1024  # read bound for any request body
+MAX_HEAD = 64 * 1024  # request head / chunk-size line / trailer bound
 
 
 def _recv_or_eof(s) -> bytes:
@@ -87,6 +88,8 @@ def _inflate(data: bytes, wbits: int) -> bytes:
     out = d.decompress(data, MAX_DECODED_BODY + 1)
     if len(out) > MAX_DECODED_BODY or d.unconsumed_tail:
         raise BodyUndecodable("decoded-size-limit")
+    if not d.eof or d.unused_data:  # truncated stream, or trailing bytes/extra members that the upstream might read differently
+        raise zlib.error("truncated-or-trailing")
     return out
 
 
@@ -110,9 +113,12 @@ def decode_for_inspection(body: bytes, content_encoding: str) -> bytes:
                     from compression import zstd  # stdlib in Python 3.14+
                 except ImportError:
                     raise BodyUndecodable("undecodable-encoding:zstd-unavailable") from None
-                body = zstd.ZstdDecompressor().decompress(body, max_length=MAX_DECODED_BODY + 1)
+                zd = zstd.ZstdDecompressor()
+                body = zd.decompress(body, max_length=MAX_DECODED_BODY + 1)
                 if len(body) > MAX_DECODED_BODY:
                     raise BodyUndecodable("decoded-size-limit")
+                if not zd.eof or zd.unused_data:  # truncated frame, or trailing frames/garbage
+                    raise ValueError("truncated-or-trailing")
             else:
                 raise BodyUndecodable(f"undecodable-encoding:{re.sub(r'[^a-z0-9.+-]', '?', enc)[:20]}")
         except BodyUndecodable:
@@ -438,11 +444,15 @@ class InjectingProxy(threading.Thread):
     @staticmethod
     def _read_head(s: socket.socket, buf: bytes = b"") -> tuple[bytes, bytes] | None:
         while b"\r\n\r\n" not in buf:
+            if len(buf) > MAX_HEAD:
+                raise FramingError("head-too-large")
             x = s.recv(65536)
             if not x:
                 return None
             buf += x
         head, _, rest = buf.partition(b"\r\n\r\n")
+        if len(head) > MAX_HEAD:
+            raise FramingError("head-too-large")
         return head, rest
 
     def _handle(self, c: socket.socket):
@@ -513,11 +523,15 @@ class InjectingProxy(threading.Thread):
                 body = b""
                 while True:
                     while b"\r\n" not in rest:
+                        if len(rest) > MAX_HEAD:
+                            raise FramingError("chunk-line-too-long")
                         x = _recv_or_eof(s)
                         if not x:
                             raise FramingError("early-eof-in-chunked-body")
                         rest += x
                     size_line, _, rest = rest.partition(b"\r\n")
+                    if len(size_line) > MAX_HEAD:
+                        raise FramingError("chunk-line-too-long")
                     n = int(size_line.split(b";")[0], 16)
                     if n < 0 or len(body) + n > MAX_REQUEST_BODY:
                         raise FramingError("body-too-large")
@@ -526,9 +540,22 @@ class InjectingProxy(threading.Thread):
                         if not x:
                             raise FramingError("early-eof-in-chunked-body")
                         rest += x
-                    body, rest = body + rest[:n], rest[n + 2:]
+                    if n and rest[n:n + 2] != b"\r\n":
+                        raise FramingError("bad-chunk-terminator")
+                    body = body + rest[:n]
+                    rest = rest[n + 2:] if n else rest  # n == 0: the bytes after the size line are the trailer section
                     if n == 0:
-                        return body, rest
+                        while True:  # consume trailers up to the blank line
+                            while b"\r\n" not in rest:
+                                if len(rest) > MAX_HEAD:
+                                    raise FramingError("trailer-too-long")
+                                x = _recv_or_eof(s)
+                                if not x:
+                                    raise FramingError("early-eof-in-chunked-body")
+                                rest += x
+                            line, _, rest = rest.partition(b"\r\n")
+                            if not line:
+                                return body, rest
             n = int(hdr.get("content-length", "0") or 0)
         except ValueError:
             raise FramingError("bad-length-or-chunk-size") from None
