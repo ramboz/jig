@@ -93,12 +93,12 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - checks the format,
    - fetches the token with `gh auth token --hostname github.com --user LOGIN` (environment tokens stripped from that subprocess only; no `gh auth switch`),
    - verifies the login via `api.github.com/user`,
-   - fails closed before any launch (exit 2 or 3). On a block, only logins are printed to stdout and no receipt is written.
+   - fails closed before any launch (exit 2 or 3). On an identity-check block, only logins are printed to stdout and no receipt is written; a preflight-not-ready block still writes a `<kind>-blocked-<utc>.json` receipt.
 
-   This was tested offline with mocks only; the live path is unproven.
+   This was tested offline with mocks only; the live path is unproven. The login-format check (`LOGIN_RE`) and its tests came in `1642e296`, after the round-2 verdicts were recorded in `986b3db1`. That delta was reviewed in compliance and craft round 3 (see item 8).
 3. **Trial request threshold is flag-only.** Arch round 6 escalated an unapproved 400-request trial kill. The coordinating agent resolved it by removing that unapproved limit (option B), without a new human approval. The smoke keeps a hard cap of 5 requests. The provenance is recorded in tasks.md's O1/O2 implementation note and in trial receipts.
 4. **Receipt semantics.**
-   - A run with no model requests is now labelled `approved_model_not_among_requests` with its own `run_validity` reason, not as fallback.
+   - Zero model requests no longer set `fallback_or_auto_observed`. `run_validity` now gets its own reason (`invalid: no model request reached the proxy`, or `invalid: approved model not among the requests`). The existing `approved_model_not_among_requests` field is unchanged.
    - `--trial` exits with the trusted grader's 0/1/2.
    - The Q4 field was renamed to `no_effect_observed_unregistered_scheme`. The committed Q4 evidence keeps the old name; a caveat notes this.
    - A vacuous `ps` credential test was removed.
@@ -106,26 +106,39 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - Q4 shows no effect only for an unregistered scheme. It cannot tell a refusal apart from having no handler. Registered handlers and gesture-triggered handoff are unproven.
    - Q6 proves header provenance with a sandboxed stand-in for the real CLI. The real-CLI recheck is deferred to the trial.
    - The model endpoint allowlist stays provisional until a smoke reaches a model. The smoke saw two `tls-handshake-failed` retries and a refused `exp.individual.githubcopilot.com` CONNECT.
-6. **Disclosed residuals carried (arch round 8 open list).**
-   - `sandbox-exec` is deprecated.
-   - The credit cap is soft (`--max-ai-credits`).
-   - Usage counters are writable by the candidate.
-   - The SecurityServer permit remains.
-   - A setsid survivor can remain after the sweep.
-   - Response scrubbing works per chunk.
-   - There are two Seatbelt profile builders (Python and JS).
-   - The worker drop-one test is not automated.
+6. **Disclosed residuals carried.**
 
-   All of these fail safe or are disclosed in the README and tasks.md STILL OPEN list.
+   Arch round 8 open list (`reviews/slice-01-arch.md`):
+   - setsid-survivor-residual (README "Nits" paragraph)
+   - per-chunk-scrub (README residuals)
+   - smoke-single-attempt (now gated on the owner approving one replacement smoke)
+   - dual-profile-builders and worker-drop-one-unautomated (README isolation section; tasks.md STILL OPEN)
+   - identity-block-no-receipt (README wording fixed in `1642e296`)
+   - stale-seatbelt-rework-line (fixed in this slice header)
+
+   Other carried limits, and where each is disclosed:
+   - `sandbox-exec` deprecation: README and tasks.md STILL OPEN.
+   - The soft `--max-ai-credits` cap: README O1/O2 section.
+   - The `com.apple.SecurityServer` TLS permit: README and `evidence/c3/transport-finding.md`.
+   - Candidate-writable usage counters: only in `c3_driver.py` (comments near the usage capture) and in receipts; not in the README or tasks.md.
+   - The provisional endpoint allowlist: tasks.md STILL OPEN.
 7. **Nits left open (craft round 2).**
    - The smoke receipt's `grader: not_run` has no reason and no `outcome` field.
    - Plugin 2.16.2 is recorded but not enforced; the CLI is enforced by sha256.
    - The Q3 network-probe blocked path is untested.
    - There is no Q6-specific gate-off counter-control.
 8. **Reviews.** All are scoped to partial 125-01b, reviewed by `claude-opus-5.5` acting as an independent read-only reviewer:
-   - compliance round 1 needs-changes, round 2 pass
-   - craft round 1 needs-changes, round 2 pass
+   - compliance round 1 needs-changes, round 2 pass, round 3 pass (delta `1642e296` only)
+   - craft round 1 needs-changes, round 2 pass, round 3 pass (delta `1642e296` only)
    - arch round 8 pass
+   - reconciliation round 1 needs-changes (doc accuracy), round 2 pending at the time of writing
+
+   Carried round-3 nits:
+   - The grader-exit test's `ge=0` case doesn't distinguish the new path from the old one.
+   - The test stub assumes a Content-Length body (no chunked requests).
+   - `--expected-login` is stripped before validation, which is undocumented.
+   - Regenerated evidence JSON adds churn to the diff.
+   - The tests pass the login only as `--expected-login=` (the joined form).
 
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**
@@ -136,10 +149,19 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
 
 ### Reconciliation sweep
 
-- tasks.md: Next-safe-action and Q-rows rewritten to the blocked state. The pre-C3 gap list marks CLOSED, PARTIAL and STILL OPEN items.
-- README: C3 commands now include `--expected-login`. The LaunchServices scope and the control count were corrected.
+- tasks.md: Next-safe-action and Q-rows rewritten to the blocked state. The pre-C3 gap list marks CLOSED, PARTIAL and STILL OPEN items. Focused test counts are dated at `1642e296`.
+- README: C3 commands now include `--expected-login`, and the identity-block behaviour is described. The LaunchServices scope, Q4 field-rename caveat and control count were corrected.
 - inbox: the arch round-6 escalation is marked decided.
+- `evidence/c3/smoke-finding.md`: added a receipt-field caveat, hedged the cause as "likely", and attributed the TLS retries to the proxy log. The smoke receipt and `.patch` bytes are unchanged.
+- Regenerated evidence: `evidence/c3/{dry-run,preflight-only}.json` and the `evidence/*.json` refreshed during Q1–Q6.
+- Review records: `reviews/slice-01-{compliance,craft,arch}.md` were overwritten with the partial 125-01b rounds (git history keeps the 125-01a passes).
+- `docs/specs/README.md`: status board regenerated (blocker row).
 - Slice header, preconditions, invocation and the verification table now reflect a built driver and a blocked smoke. The stale "rework and arch re-review pending" line was corrected.
+- No-op, and why:
+  - `CLAUDE.md`/`AGENTS.md` primer: no new term or closure, since the spec is still in flight.
+  - `docs/refinement-todo.md`: the residuals are POC-local and tracked in tasks.md STILL OPEN and the README.
+  - ADR index: no new ADR.
+  - `docs/memory/`: no durable cross-spec learning beyond smoke-finding.md.
 - No closed-canon record was amended. `docs/conventions.md` is untouched.
 
 ### Close-out (post-DONE)

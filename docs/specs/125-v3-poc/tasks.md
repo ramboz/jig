@@ -33,7 +33,7 @@ packet. Do not mount that packet wholesale in a candidate.
 ## Next safe action
 
 **125-01b is blocked at the smoke step (December 2, 2026).** Q1-Q6 are built, and the
-driver/proxy boundary passed arch round 7 ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
+driver/proxy boundary passed arch rounds 7 and 8 ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
 The one approved `--smoke` ran and was refused by Copilot CLI account policy before any model
 call ([evidence/c3/smoke-finding.md](evidence/c3/smoke-finding.md)). The likely cause is that
 `gh auth token` handed the proxy the personal `ramboz` account, which is routed to an
@@ -50,7 +50,7 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
 concurrently, because they share ports:
-`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` (last focused runs: `test_q5_driver.py` 90 OK in about 375 s, `test_q3_cli_profile.py` 5 OK, `test_q4_probe.py`/`test_q1_switch.py` OK; the full-suite count is re-measured at the next full run) then
+`python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` (last focused runs: `test_q5_driver.py` 93 OK in about 386 s at `1642e296`, `test_q3_cli_profile.py` 5 OK, `test_q4_probe.py`/`test_q1_switch.py` OK; the full-suite count is re-measured at the next full run) then
 `python3 experiments/v3-poc/run_h02_offline.py` (exit 0, `problems: []`, 27/27
 calibration controls).
 

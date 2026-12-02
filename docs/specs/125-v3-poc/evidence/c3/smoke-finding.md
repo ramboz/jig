@@ -17,7 +17,7 @@ The single approved `--smoke` ran once at 2026-12-02T21:09:25Z after arch round 
     - `api.individual.githubcopilot.com`: `/meta`.
   - The proxy refused one CONNECT to `exp.individual.githubcopilot.com` (an experiments host,
     outside the allowlist).
-- The CLI emitted an org-policy `session.warning` and retried two `tls-handshake-failed` events (both visible in the retained stream).
+- The CLI emitted an org-policy `session.warning` and retried two `tls-handshake-failed` events (the retries are in the proxy log, `candidate.proxy_log` / `proxy-log.json`; the retained `stream.jsonl` holds only session.start, session.warning and result).
 - The CLI then exited 1 with `Error: Access denied by policy settings`
   (`Your Copilot CLI policy setting may be preventing access`). The JSONL stream shows
   `premiumRequests: 0` and `totalApiDurationMs: 0`. Zero model requests were forwarded
@@ -49,4 +49,4 @@ into the candidate stays out of bounds. Proxy-held, in-memory use only.
 
 ## Receipt field caveat
 
-The committed receipt's `model_identity.fallback_or_auto_observed: true` and `run_validity: invalid: model identity` are a known mislabel. Zero model requests reached the proxy, so no Auto or fallback was observed. The driver was fixed afterwards: it now sets `approved_model_not_among_requests` with `run_validity: invalid: no model request reached the proxy`. The receipt bytes are preserved evidence and were not edited.
+The committed receipt's `model_identity.fallback_or_auto_observed: true` and `run_validity: invalid: model identity` are a known mislabel. Zero model requests reached the proxy, so no Auto or fallback was observed. The driver was fixed afterwards. Zero model requests no longer set `fallback_or_auto_observed`, and `run_validity` now gets its own reason, `invalid: no model request reached the proxy`. The pre-existing `approved_model_not_among_requests` field, already true in this receipt, is unchanged. The receipt bytes are preserved evidence and were not edited.
