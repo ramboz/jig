@@ -159,10 +159,31 @@ clear a gate. Ask only the next necessary question.
 
 | Gate | State | Required decision |
 |---|---|---|
-| O1: appetite and execution limits | **Open, TBD** | Time/attention allowance; specific permitted paid batch, maximum calls/attempts, wall time, concurrency, spend/credit policy and treatment of unpriced native work. A one-trial approval does not approve the pilot. |
-| O2: model, review and scoring freeze | **Open, TBD** | Available worker/evaluator and every in-task reviewer identity; same host/policy across profiles; approved case fidelity/calibration, rubric/samples/cutoffs, profiles and isolation proof for the authorized batch. Renew for later batches; no need to invent B before the first A replay. Proposed Sol / Opus 5.5 are not frozen selections. |
+| O1: appetite and execution limits | **Approved for the single 125-01b H02 trial only (December 2, 2026); open for every later batch** | Time/attention allowance; specific permitted paid batch, maximum calls/attempts, wall time, concurrency, spend/credit policy and treatment of unpriced native work. A one-trial approval does not approve the pilot. |
+| O2: model, review and scoring freeze | **Approved for the single 125-01b H02 trial only (December 2, 2026); renew for later batches** | Available worker/evaluator and every in-task reviewer identity; same host/policy across profiles; approved case fidelity/calibration, rubric/samples/cutoffs, profiles and isolation proof for the authorized batch. Renew for later batches; no need to invent B before the first A replay. |
 | O3: pilot and decision criteria | **Open, TBD** | Approve or revise 4 cases x 2 profiles x 3 repeats = 24 scored trials; partitions, order, retry/replacement rules, practical outcome/cost tolerances and any real human-observation protocol. |
 | O4: product/release direction | **Open, later** | Decide what the evidence warrants. No architecture rewrite, safeguard removal or semver v3 release is pre-approved. |
+
+**O1/O2 record for 125-01b (December 2, 2026).** The owner's "ok, do it" (relayed with
+direct-source provenance) accepted one trial, Sonnet 5.5 worker, Opus 5.5 evaluator, no
+parallel runs or automatic retries. The owner then approved, through the coordinator's
+ask_user form (answer `approve=true`, no overrides), these exact settings:
+
+1. Candidate: `claude-sonnet-5.5`, reasoning effort `high`, Copilot CLI 1.0.115-7 (pinned
+   sha256), snapshot of the installed current jig plugin 2.16.2, autopilot, max 10 continuations.
+2. Caps: hard wall-time kill at 60 min; `--max-ai-credits 1500` (soft: one response can
+   overshoot, then calls stop). USD stays unknown and is recorded as `null`.
+3. One preflight smoke call (trivial prompt, 30-credit cap) proving auth/model/usage through
+   the isolation boundary; logged separately, not a trial.
+4. In-task subagents/reviewers: whatever the pinned jig profile declares, actual identities
+   recorded; Auto or model fallback stops the run. The same policy is reused for the later
+   thin profile.
+5. Scoring: the existing deterministic five-check H02 grader, frozen at its hashes at launch,
+   is the pass/fail authority (0 pass / 1 fail / 2 environment error). Opus 5.5 gives a
+   qualitative review only (no numeric weights), capped at 300 credits.
+6. A failed candidate is recorded as-is. No rerun.
+
+This does not approve O3, any further trial, the thin profile or the pilot.
 
 Any human approval required by servo's author/freeze flow remains required.
 Do not use model-written passing attestations in place of it.
