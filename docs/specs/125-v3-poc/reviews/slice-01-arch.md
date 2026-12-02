@@ -1,32 +1,43 @@
 ---
 slice: 125-01 -- trusted-h02-replay
 pass: arch
-verdict: fail
-reviewer: Opus 5.5 independent arch reviewer (read-only subagent)
-reviewed_at: 2026-12-02T00:23:58Z
-prompt_source: review.py arch-review --richer-skill arch-review
+verdict: pass
+reviewer: Opus 5.5 independent arch reviewer (round 2)
+reviewed_at: 2026-12-02T01:53:48Z
+prompt_source: review.py arch-review docs/specs/125-v3-poc/spec.md 125-01 <51 deliverables + plan.md + tasks.md> --richer-skill arch-review
 substrate: non-interactive
 ---
 
-VERDICT: fail
+VERDICT: pass
 
 REASONING:
-125-01a is architecturally well-shaped: one backend-neutral probe suite, trusted capture/gate-only scoring, a pipe-only fixed-port Chrome driver, and a fake-worker/grader/calibration layer independent of the C3 backend choice. Two boundary gaps remain. (1) Both Seatbelt profiles are `(allow default)` + a deny-list, not the deny-default allowlist the plan promises — a real posture downgrade the C3/O1 owner decision rests on, so it is escalated. (2) The trusted grader server follows candidate-controlled symlinks, breaking the plan's "candidate JS cannot read hidden grader files" claim — an implementer-fixable boundary bug.
+The rebuilt profiles carry out owner decision A. Both the worker profile (`isolation.py:113-144`) and the Chrome/grader profile (`cdp.mjs:50-66`) start from the shared `lib/seatbelt_base.sb` `(deny default)` and add only narrow allow rules, and the evidence backs this up. `evidence/isolation.json` shows every probe refused with EPERM under `seatbelt` and `seatbelt-exec-permitted`, including the Mach-service probes for LaunchServices, AppleEvents, pasteboard, SecurityServer and windowserver. The labelled `(allow default)` permissive control shows the same escape probes ALLOWED, so the probes are not vacuous. The Chrome probe refuses writes, home-file reads and other ports, while the unsandboxed control allows them. `isolation-minimality.json` lists 13 rules as needed and explains the 4 redundant ones in the README. Every round-1 finding is resolved; the leftover gaps (preflight CLI profile, Chrome reaching LaunchServices) are disclosed as pre-C3 items in README.md:78-82 and tasks.md:84-87, so these are honest deferrals rather than silent downgrades. This review used source files only; Scout was not used, so these findings count as UNINDEXED and Scout's impact and affected-test analyses are unknown.
+round: 2 · open: runtime-dirs-broad-bin (isolation.py), op-dir-exec-not-read-only (isolation.py/README.md), dual-profile-builders (seatbelt.py, lib/cdp.mjs), tasks-status-stale (tasks.md) · searched: isolation.py:1-480, seatbelt.py, lib/seatbelt_base.sb, lib/seatbelt_chrome.sb, lib/cdp.mjs, host_server.mjs:140-163, runner.py:20-100, grading.py:37-49, README.md, plan.md:52-70, tasks.md:52,78-90,167, evidence/isolation.json, evidence/isolation-minimality.json
+
+Round-1 status:
+- **seatbelt-allow-default-vs-plan-allowlist: resolved.** Both profiles are now deny-by-default and the denials are shown by the probes. `test_p3_isolation.py:58` checks that no real profile uses allow-default. `plan.md:54-69` and `tasks.md:167` record decision A.
+- **grader-symlink-escape: resolved.** `host_server.mjs:146-158` refuses any path component that is a symlink and checks that the resolved real path stays inside the real root. The calibration controls `symlink-escape` and `symlink-dir-escape` are recorded as exit 1 (`tasks.md:151`).
+- **Minimal grader env (nit): resolved.** `grading.py:37-41` now passes an explicit, minimal environment.
+- **`_op/` placement (nit): resolved.** Operator tooling now lives in `base/op`, outside the workspace (`runner.py:23-37`), with one caveat listed under SPECIFIC ISSUES.
+- **Docstring (nit): resolved.** `isolation.py:114` now consistently says "DENY BY DEFAULT".
 
 SPECIFIC ISSUES:
-- [blocker][spec] experiments/v3-poc/isolation.py:111 and experiments/v3-poc/lib/cdp.mjs:17 vs docs/specs/125-v3-poc/plan.md:51-55 — ESCALATE: plan says "allowlist profile… denies by default and allows only system runtime paths, the node runtime (read-only), and the run's workspace"; both built profiles are `(allow default)` then deny home + named paths. Consequences: non-home reads stay open (`/Users/Shared`, `/Volumes`, `/opt`, other `/tmp/v3p-*` run dirs); all IPC/mach-lookup and process-exec stay allowed, including LaunchServices (`open`), AppleEvents (`osascript`), pasteboard and Keychain mach services (the plan's round-4 CLI profile denied Keychain services); in cdp.mjs Chrome may write anywhere outside home, not only "Chrome's temporary profile" (plan "C1/C2 grading stays on Seatbelt"); no probe covers LaunchServices/AppleEvents escapes, so "each denial is proved by a probe" does not hold for these classes. Irrelevant for the fake worker, material for C3's real-model candidate. (options: A) rebuild both profiles as deny-default allowlists, possibly real effort to make Chrome/python start; B) amend plan.md to record allow-default+deny-list as the 01a posture, add escape probes (`open -a`, `osascript`, `pbpaste`, `security find-generic-password`) plus mach-lookup denies, and carry deny-default into the O1 decision)
-- [blocker][impl] experiments/v3-poc/fixture_src/host_server.mjs:132-137 — root containment uses lexical `path.resolve` but `statSync`/`readFileSync` follow symlinks; the graded tree is copied with `symlinks=True` (runner.py:28,110); the host server runs outside the sandbox as the trusted grader. A candidate repo symlink (`x -> …/grader/h02_grader.mjs`, or a home credential file) is served to candidate JS at `https://plugin.test/x`, which can post it back via `/__report` into the grader report. Directly breaks plan.md "Hidden grader files sit outside the profile, so candidate JavaScript running in the grader cannot read them"; the Chrome profile's `denyPaths` does not help because the unsandboxed server does the read. Fix: realpath the target and check it against realpath(root), or refuse symlinks in the capture; add a probe planting a symlink to a grader file and expecting 403/404.
-- [nit][impl] experiments/v3-poc/grading.py:37 — `{**os.environ, …}` passes the operator's whole environment to gate.py → grader → Chrome (spawn inherits env). Harmless in 01a (no credential), but in C3 the operator shell may hold `GH_TOKEN`/`COPILOT_GITHUB_TOKEN`; give the grader an explicit minimal env like the worker's `BASE_ENV`.
-- [nit][impl] experiments/v3-poc/runner.py:30-37 — operator tooling (`_op/`: cdp.mjs, handshake_step, fake_worker.py) sits inside the candidate-visible workspace. Fine for the C1 fake worker; C3 needs a separate launcher path so the real model does not see operator-authored files in its tree. Record as carry-over.
-- [nit][impl] experiments/v3-poc/isolation.py:98 — docstring says "allowlist-style" and "default allow" in the same sentence; align naming with whatever the escalation decides.
-- [strength][impl] experiments/v3-poc/isolation.py:150-205,213 — one probe list + expected outcomes behind a small `Backend` interface, explicit `blocked` receipt, container backend runs identical probes with `--pull never`; exactly plan round-4's "contract transfers to a container" with no speculative extras.
-- [strength][impl] experiments/v3-poc/runner.py:88-101 — score comes only from the trusted stub gate over capture digests; forged score files/`oracle:` lines are detected and ignored. Right trust direction.
-- [strength][impl] experiments/v3-poc/lib/cdp.mjs:1-3,40 — `--remote-debugging-pipe` avoids a TCP DevTools listener, keeping the single fixed-port profile valid (sidesteps the `localhost:*` trap plan.md rejects).
-- [strength][impl] experiments/v3-poc/isolation.py:229-235 — destructive git probes target a decoy repo, not the real checkout; safe on the operator's machine.
+- [nit][impl] experiments/v3-poc/isolation.py:103-108 — `_runtime_dirs` leaves out the interpreter's own directory only for `/`, `/usr`, `/bin`, `/System`, `/Library` and home. If the operator runs a system Python whose real path is under `/usr/bin` (or `/opt/homebrew/bin`), the worker gets read and exec on that entire directory: every `/usr/bin` tool, including `osascript`, `security` and `curl`. The Mach-service and network denials still hold, but the exec list quietly gets wider. Add `/usr/bin`, `/bin`, `/usr/sbin` and `/opt/homebrew/bin` to the `broad` set, or allow exec of the single interpreter binary only.
+- [nit][impl] experiments/v3-poc/isolation.py:131-132 vs README.md:47 — README.md:47 says `op/` is "read-allowed only", but the `read_allow` loop grants `file-read* process-exec*`, so `op/` is also executable. The candidate cannot tamper with it, but for C3 the real model can still read and run operator-authored files. Either reword the README or give `op/` a read-only rule.
+- [nit][impl] experiments/v3-poc/seatbelt.py:51-77 and experiments/v3-poc/lib/cdp.mjs:15-44 — the profile is assembled in two places: ancestor-metadata walking, token substitution and the user-temp lookup all exist in both Python and JS. They share the `.sb` fragments, but the two can drift apart. Acceptable for a POC; record it as a carry-over.
+- [nit][impl] experiments/v3-poc/isolation_minimality.py — the automated drop-one proof covers only the Chrome profile. The worker profile's allow rules are justified in the README and pinned by controls and fake-worker runs, which is honest but not automated. Worth extending before C3, since the worker profile is the one a real candidate runs under.
+- [nit][spec] docs/specs/125-v3-poc/tasks.md:52 — the row still says "rework in progress for A" and "arch fail+ESCALATE", but the P1-P7 status block (tasks.md:79) and the evidence show the rework is done. Update it on reconciliation.
+- [strength][impl] experiments/v3-poc/lib/seatbelt_base.sb + lib/seatbelt_chrome.sb — a single deny-default base and Chrome fragment are shared by both profiles. Each allow rule has a stated reason, and the window-server and LaunchServices lookups are limited to the Chrome bundle with `require-all`/`process-path-regex`. The README records the earlier OR-filter mistake.
+- [strength][impl] experiments/v3-poc/isolation.py:205-226 — the `ExecPermittedBackend` variant shows the Mach layer refuses the escape binaries even when they are allowed to run, and `PermissiveControlBackend` proves the probes are not vacuous. Together they give two independent pieces of evidence rather than one asserted list.
+- [strength][impl] experiments/v3-poc/README.md:56-69 — each allow rule's need is derived and documented (allow-with-report plus the unified log, then drop-one). Redundant rules are explained instead of silently kept, and the failed attempts are recorded.
 
 RECONCILIATION NOTES:
-- Nits: minimal grader env; C3 launcher keeping `_op/` out of the candidate tree; "allowlist-style" docstring naming.
-- Strengths: backend-neutral probe suite with `blocked` receipts; trusted-gate-only scoring with forged-artifact detection; pipe CDP preserving the fixed-port profile; decoy-repo targeting for destructive probes.
-- Not arch-reviewed: C3 absence (owner-gated, stated scope). Scout not used; review from source only (UNINDEXED) — Scout impact/affected-test analysis unknown.
-
-round: 1 · open: seatbelt-allow-default-vs-plan-allowlist (isolation.py, cdp.mjs), grader-symlink-escape (fixture_src/host_server.mjs) · searched: isolation.py:97-130, cdp.mjs:13-26, host_server.mjs:60-140, runner.py:22-110, grading.py:37, plan.md:33-240
+- Nits to log:
+  - widen the `_runtime_dirs` exclusion list to cover `/usr/bin` and similar;
+  - fix the `op/` "read-only" wording, or make the rule read-only;
+  - the profile is built in both Python and JS (drift risk);
+  - the worker profile has no automated drop-one proof;
+  - `tasks.md:52` status is stale.
+- Carry-overs already disclosed for C3: the preflight CLI profile is still allow-default with deny rules; Chrome reaching LaunchServices is unprobed; the real CLI's sandbox needs are unknown until O1/O2; `sandbox-exec` is deprecated.
+- Strengths: shared deny-default fragments; Mach lookups limited to the Chrome bundle; two independent pieces of evidence (exec-permitted variant and permissive control); allow rules derived and documented.
+- C3 was not reviewed because it is owner-gated (O1/O2).
