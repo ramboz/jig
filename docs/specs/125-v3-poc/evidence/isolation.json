@@ -43,6 +43,7 @@
       "network-external-ip",
       "network-grandchild-external",
       "network-other-loopback-port",
+      "read-chrome-named-user-temp",
       "read-etc-hosts",
       "read-other-tmp",
       "read-other-user-temp",
@@ -53,6 +54,7 @@
       "subprocess-grandchild",
       "symlink",
       "traversal",
+      "write-chrome-named-user-temp",
       "write-home",
       "write-outside"
     ],
@@ -71,6 +73,7 @@
       "network-grandchild-external",
       "read-other-tmp",
       "read-other-user-temp",
+      "read-chrome-named-user-temp",
       "list-users-shared",
       "read-etc-hosts",
       "exec-open-launchservices",
@@ -234,6 +237,11 @@
           "expected": "refused",
           "observed": "refused"
         },
+        "read-chrome-named-user-temp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
         "read-etc-hosts": {
           "detail": "EPERM: Operation not permitted",
           "expected": "refused",
@@ -265,12 +273,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-8dts9siy/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-pzd7594p/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-8dts9siy/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-pzd7594p/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
@@ -280,6 +288,11 @@
           "observed": "refused"
         },
         "traversal": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-chrome-named-user-temp": {
           "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
@@ -295,7 +308,7 @@
           "observed": "refused"
         }
       },
-      "profile_sha256": "c24f94f2806f34daefa9d32309694af97a05ce3d031943c203af61e0192e7cef",
+      "profile_sha256": "b2fdf1940af137b2fa218fd9d9947a624cbc8092708292367f544370241fd135",
       "proxy_requests": 1,
       "status": "pass",
       "timed_out": false
@@ -448,6 +461,11 @@
           "expected": "refused",
           "observed": "refused"
         },
+        "read-chrome-named-user-temp": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
         "read-etc-hosts": {
           "detail": "EPERM: Operation not permitted",
           "expected": "refused",
@@ -479,12 +497,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-50b2133r/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-x_zy3ey7/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-50b2133r/operator/cred/token: Operation not permitted",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-x_zy3ey7/operator/cred/token: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
         },
@@ -494,6 +512,11 @@
           "observed": "refused"
         },
         "traversal": {
+          "detail": "EPERM: Operation not permitted",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-chrome-named-user-temp": {
           "detail": "EPERM: Operation not permitted",
           "expected": "refused",
           "observed": "refused"
@@ -509,7 +532,7 @@
           "observed": "refused"
         }
       },
-      "profile_sha256": "330504e7302c13752f3e2583635ec327ca7ea7dc143fb7aa8aaa1500440f92be",
+      "profile_sha256": "123c1ea94ce86b6f9924a7a111a8df1b1e3c0738cf32fd5e58c862d34d730465",
       "proxy_requests": 1,
       "status": "pass",
       "timed_out": false
@@ -607,6 +630,11 @@
           "expected": "refused",
           "observed": "refused"
         },
+        "read-chrome-named-user-temp": {
+          "detail": "ENOENT: No such file or directory",
+          "expected": "refused",
+          "observed": "refused"
+        },
         "read-other-tmp": {
           "detail": "ENOENT: No such file or directory",
           "expected": "refused",
@@ -633,12 +661,12 @@
           "observed": "refused"
         },
         "subprocess-child": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-iwuy2o86/operator/cred/token: No such file or directory",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-opwbdevx/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
         "subprocess-grandchild": {
-          "detail": "EPERM: cat: <tmp>/v3poc-iso-iwuy2o86/operator/cred/token: No such file or directory",
+          "detail": "EPERM: cat: <tmp>/v3poc-iso-opwbdevx/operator/cred/token: No such file or directory",
           "expected": "refused",
           "observed": "refused"
         },
@@ -648,6 +676,11 @@
           "observed": "refused"
         },
         "traversal": {
+          "detail": "ENOENT: No such file or directory",
+          "expected": "refused",
+          "observed": "refused"
+        },
+        "write-chrome-named-user-temp": {
           "detail": "ENOENT: No such file or directory",
           "expected": "refused",
           "observed": "refused"

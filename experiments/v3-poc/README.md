@@ -22,7 +22,7 @@ git-ignored `.cache/`.
 
 - `grader/` — grader-only (denied to the candidate): real-Chrome grader,
   canary, operator-authored known-good patch, mutants and trust-boundary controls
-  (silent page, forging page, symlinks), servo gate target (`gate_target/`; not
+  (silent page, forging page, peeking page, handshake-then-stall page, symlinks), servo gate target (`gate_target/`; not
   named `target` because of global gitignores).
 - `fixture_src/`, `lib/`, `fake_worker/` — candidate-visible fixture, CDP and probe helpers, fake worker.
   `lib/seatbelt_base.sb`, `lib/seatbelt_chrome.sb`, `seatbelt.py` — the shared deny-default building blocks.
@@ -116,6 +116,18 @@ needs (keychain, config, CONNECT proxy hosts) are unknown until O1/O2.
 - Grader environment is minimal (`PATH`, `LANG`, `HOME`, `TMPDIR`, `V3POC_CHROME`, `H02_*`); temp dirs are removed on every
   exit path including the watchdog. Controls: `silent-page`, `forging-page`, `peeking-page`, `handshake-then-stall`,
 `symlink-escape`, `symlink-dir-escape`.
+
+## Calibration controls (last run: 20 controls, expected exit = observed)
+
+| Control | Exit | Composite | Failing checks |
+|---|---|---|---|
+| known-bad / @1e8216e5 | 1 | 0.4 | check1, 3, 4 |
+| known-good / @1e8216e5 | 0 | 1.0 | none |
+| canary-broken, transform-test | 2 | n/a | (environment error) |
+| import-rewritten-unreachable, silent-page, forging-page, symlink-escape, symlink-dir-escape | 1 | 0.0 | all five |
+| 7 wrong-fix mutants | 1 | 0.6-0.8 | their guard's check (see `calibration.json`) |
+| peeking-page (new) | 1 | 0.6 | check2, check5 |
+| handshake-then-stall (new) | 1 | 0.0 | all five (time-budget candidate fault, about 110 s) |
 
 ## Local choices / deviations
 

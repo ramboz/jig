@@ -88,8 +88,13 @@ class DenyDefaultProfiles(unittest.TestCase):
 
     def test_sanitize_strips_a_bare_per_user_temp_dir(self):
         out = common.sanitize_text('(literal "/private/var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T") (literal "/var/folders/ab/cd/T")')
-        self.assertNotIn("folders", out)
+        self.assertNotIn("l6", out)
+        self.assertNotIn("j_gn", out)
+        self.assertNotIn("/ab/cd", out)
         self.assertIn("<tmp>", out)
+        parents = common.sanitize_text('(literal "/private/var/folders/l6/j_gn614s5t7615hkpq674ys00000gq") (literal "/private/var/folders/l6")')
+        self.assertNotIn("l6", parents)
+        self.assertNotIn("j_gn", parents)
 
 
 class ProfileScoping(unittest.TestCase):

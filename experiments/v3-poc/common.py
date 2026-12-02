@@ -150,6 +150,9 @@ _TMP_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/[A-Za-z]/
 _TMP_BARE_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/[A-Za-z](?![\w/])")
 
 
+_TMP_PARENT_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+(?:/[^/\s\"']+)?(?![\w/])")
+
+
 def sanitize_text(text: str) -> str:
     """Remove operator-specific absolute paths from receipt text (home, per-user temp dirs). Apply to the FULL
     string before any truncation, so a truncated receipt can never keep a path prefix."""
@@ -158,6 +161,7 @@ def sanitize_text(text: str) -> str:
         text = text.replace(a, b)
     text = _TMP_RX.sub("<tmp>/", text)
     text = _TMP_BARE_RX.sub("<tmp>", text)  # the per-user temp dir itself (no trailing slash)
+    text = _TMP_PARENT_RX.sub("<tmp-parent>", text)  # its machine-specific ancestors (/var/folders/xx[/yyyy])
     text = text.replace("/private/tmp/", "/tmp/")
     for t in {os.path.realpath(tempfile.gettempdir()) + "/", tempfile.gettempdir() + "/"}:
         text = text.replace(t, "<tmp>/")

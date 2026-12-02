@@ -49,7 +49,7 @@ the lifecycle source. Update this list at each checkpoint.
 | Item | Status | Depends on | Check / evidence | Next action |
 |---|---|---|---|---|
 | D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
-| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); arch escalation decided (owner: option A, deny-default); rework in progress for A + compliance/craft findings | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 54 tests OK; `run_h02_offline.py` exit 0; reviews in [reviews/](reviews/) (compliance/craft needs-changes, arch fail+ESCALATE) | Implementer rebuilds both Seatbelt profiles deny-default (option A) and fixes `/__report` forging, symlink escape, silent-page timeout and the compliance/craft items; re-run all three passes |
+| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); deny-by-default isolation (owner option A) built; round-2 reviews recorded (arch pass; compliance and craft needs-changes); their findings are reworked offline and round-3 re-review of all three passes is pending. Not DONE: C3 is unmeasured and blocked on O1/O2 | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 80 tests OK; `run_h02_offline.py` exit 0, `problems: []`; reviews in [reviews/](reviews/) (round 2: compliance/craft needs-changes, arch pass; the records predate the rework) | Re-run the compliance, craft and arch passes on the reworked offline harness (host-only endpoints, shared time budget, Chrome-temp process scoping and the doc/receipt fixes); C3 stays blocked on O1/O2 and nothing is marked DONE |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Not started; paid gate closed | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
@@ -82,9 +82,19 @@ all seven rows are built and executed offline; the evidence is in `evidence/`
 `grade`, `calibration`, `summary`). Added beyond the original rows after review:
 `worker-modes.json` (helper-handshake, malformed, timeout, `missing_runtime`, forged-score
 each with its own receipt), and calibration controls `silent-page`, `forging-page`,
-`symlink-escape`, `symlink-dir-escape`. Pre-C3 gaps: the preflight CLI probe profile is
+`peeking-page`, `handshake-then-stall`, `symlink-escape`, `symlink-dir-escape`. Pre-C3 gaps: the preflight CLI probe profile is
 still allow-default-with-denies; Chrome-to-LaunchServices side effects are unprobed; the real
-CLI's own sandbox needs are unknown until O1/O2.
+CLI's own sandbox needs are unknown until O1/O2; the worker and Chrome profiles come from two
+builders (Python and JS) over shared fragments, and only the Chrome profile has an automated
+drop-one minimality proof. The candidate-framing-`da.live` provenance limit is a threat note,
+not closed.
+
+Calibration table for the new controls (grader exit expected = observed; composite = passed checks / 5):
+
+| Control | Exit | Composite | Failing checks | What it proves |
+|---|---|---|---|---|
+| `peeking-page` | 1 | 0.6 | check2, check5 | candidate code cannot read the hidden case from `/__host/config.json` or drive `/__scenario`; the peeks are refused (403) and flagged, and a view-permissive plugin that keys on the case no longer passes the reject matrix |
+| `handshake-then-stall` | 1 | 0.0 | all five | after a healthy canary, a page that handshakes, mounts and then locks up its main thread is a candidate fault when the shared 110 s budget ends (about 110 s), never the watchdog (exit 2) |
 
 C3 (one model replay) stays blocked on O1/O2 after P7.
 
@@ -147,8 +157,8 @@ model result.** C3-C6 remain unbuilt draft contracts in
 
 | Command (repo root) | Observed | Evidence |
 |---|---|---|
-| `python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` | 67 tests OK, exit 0, 437 s (7m17s wall) | unittest output |
-| `python3 experiments/v3-poc/run_h02_offline.py` | exit 0, 5m51s; fake-worker stub gate 0; real H02 grade of fake worker exit 1, composite 0.4 (check1/3/4 fail); calibration ran, 18 control runs expected = observed (known-bad 0.4/1, known-good 1.0/0, canary-broken 2, transform 2, import-rewritten 0.0/1, 7 mutants 1, silent/forging/2 symlink 1, 1e8216e5 pin agrees); deny-default isolation suites, permissive control and minimality receipt recorded; `problems: []` | [evidence/](evidence/) `summary.json`, `grade.json`, `calibration.json` |
+| `python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` | 80 tests OK, exit 0, 570 s (9m30s wall) | unittest output |
+| `python3 experiments/v3-poc/run_h02_offline.py` | exit 0, 8m42s; fake-worker stub gate 0; real H02 grade of fake worker exit 1, composite 0.4 (check1/3/4 fail); calibration ran, 20 control runs expected = observed (known-bad 0.4/1, known-good 1.0/0, canary-broken 2, transform 2, import-rewritten 0.0/1, 7 mutants 1, silent/forging/2 symlink 1 at 0.0, peeking-page 0.6/1, handshake-then-stall 0.0/1, 1e8216e5 pin agrees); deny-default isolation suites, permissive control and minimality receipt recorded; `problems: []` | [evidence/](evidence/) `summary.json`, `grade.json`, `calibration.json` |
 | Per step: `preflight.py`, `export_h02.py`, `isolation.py`, `runner.py`, `calibrate.py` | see [experiments/v3-poc/README.md](../../../experiments/v3-poc/README.md) | `evidence/*.json` |
 
 Identities (P1 receipt): Copilot CLI 1.0.115-7 (cache path, not on PATH; only

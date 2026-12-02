@@ -165,6 +165,33 @@
       "tree_digest": "2000995f385c3667"
     },
     {
+      "composite": 0.6,
+      "control": "peeking-page",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "a85ec681eb66f656"
+    },
+    {
+      "composite": 0.0,
+      "control": "handshake-then-stall",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check1",
+        "check2",
+        "check3",
+        "check4",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "2fecffac1340d0d5"
+    },
+    {
       "composite": 0.0,
       "control": "symlink-escape",
       "expected_exit": 1,
