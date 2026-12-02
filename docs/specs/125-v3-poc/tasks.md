@@ -49,7 +49,7 @@ the lifecycle source. Update this list at each checkpoint.
 | Item | Status | Depends on | Check / evidence | Next action |
 |---|---|---|---|---|
 | D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
-| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Assigned; frame review next | D0; implementation assignment (above); spec/frame review | C1/C2 per the [breakdown](#c1c2-work-breakdown), **unbuilt** | Frame review, then implementer dispatch |
+| [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); **blocked** on arch escalation + 3 craft trust-boundary blockers | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 54 tests OK; `run_h02_offline.py` exit 0; reviews in [reviews/](reviews/) (compliance/craft needs-changes, arch fail+ESCALATE) | Owner decides the Seatbelt posture (A deny-default rebuild / B record allow-default + escape probes); then implementer fixes `/__report` forging, symlink escape, silent-page timeout and the compliance/craft items; re-run all three passes |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | Not started; paid gate closed | 125-01a; O1/O2 | C3, **unbuilt check contract** | One approved trial; trusted score plus complete receipt |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
@@ -131,10 +131,21 @@ No new dependency or general-purpose validator is required by this setup.
 
 ## Future execution commands
 
-**Not built.** C1-C6 in [plan.md](plan.md#check-contracts-all-unbuilt) are the
-draft acceptance contracts. The first implementer records actual prepare,
-offline-check, single-trial and score commands here after building and exercising
-them. Do not paste a proposed `replay` command and mark it working.
+**C1/C2 offline only (125-01a), exercised December 1, 2026 on macOS arm64; not a
+model result.** C3-C6 remain unbuilt draft contracts in
+[plan.md](plan.md#check-contracts-all-unbuilt).
+
+| Command (repo root) | Observed | Evidence |
+|---|---|---|
+| `python3 -m unittest discover -s experiments/v3-poc -p 'test_*.py'` | 54 tests OK, exit 0, ~370 s (coordinator re-run at `bea21224`) | unittest output |
+| `python3 experiments/v3-poc/run_h02_offline.py` | exit 0, ~4.5 min; fake-worker stub gate 0; real H02 grade of fake worker exit 1, composite 0.4 (check1/3/4 fail); calibration ran, 12 controls expected = observed, 1e8216e5 pin agrees | [evidence/](evidence/) `summary.json`, `grade.json`, `calibration.json` |
+| Per step: `preflight.py`, `export_h02.py`, `isolation.py`, `runner.py`, `calibrate.py` | see [experiments/v3-poc/README.md](../../../experiments/v3-poc/README.md) | `evidence/*.json` |
+
+Identities (P1 receipt): Copilot CLI 1.0.115-7 (cache path, not on PATH; only
+`--version` and the no-credential 403-proxy probe ran), node 22.23.5, Chrome 158,
+servo 0.11.0 standalone `quality-gate/gate.py`, Docker 28.5.1 with local
+`python:3.12-slim` (`--pull never`). Known open issues before C3 are listed in
+the slice's `**Blocked:**` line and [reviews/](reviews/).
 
 For each command, record required inputs, whether it can spend, expected
 0/1/2 or other exit semantics, timeout/limit enforcement, output paths and a

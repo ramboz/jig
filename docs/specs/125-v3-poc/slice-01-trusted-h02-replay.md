@@ -5,9 +5,19 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
+blocked_by: arch escalation (see inbox); C3 owner gates O1/O2
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
+
+**Blocked:** (1) arch escalation — the built Seatbelt profiles are allow-default
+plus denies, not the deny-default allowlist plan.md promises; owner picks A
+(rebuild deny-default) or B (record the 01a posture, add `open`/`osascript`/
+`pbpaste`/`security` escape probes and mach-lookup denies, carry deny-default into
+O1). See [reviews/slice-01-arch.md](reviews/slice-01-arch.md). Waiting with it:
+craft blockers (forgeable `/__report` handshake records, host-double symlink
+escape, silent page scoring `2` not `1`) and compliance items. (2) C3 needs O1/O2.
+Offline C1/C2 ran (fake worker only); not a model result, not DONE.
 
 **Goal:** Produce one isolated current-jig H02 replay with a trusted score and
 a complete receipt, so later comparison work has a real execution path.

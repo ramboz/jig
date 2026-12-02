@@ -401,12 +401,20 @@
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-06 — classd-advisory-fallback | Pick up once the incident-minimum (112-01..03) and Class-B |
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-07 — durable-landed-anchor | Pick up when (a) Class C (112-03) is demoted to advisory |
 
+## Blocked slices
+
+> Actionable slices stuck on a named thing. Clear by removing the `blocked_by:` annotation.
+
+| Spec | Slice | Blocked on |
+|------|-------|------------|
+| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | (1) arch escalation — the built Seatbelt profiles are allow-default |
+
 ## Richer-skill selection audit (spec 096-05)
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
 - **0** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
-- **25** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
+- **27** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
   - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
