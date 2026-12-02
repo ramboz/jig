@@ -2,6 +2,7 @@
 (no `gh auth token`, no keychain, no ~/.copilot read). The real-CLI class runs the pinned CLI offline against the
 in-process stub (never a real upstream) and skips if the pinned CLI is absent."""
 import io
+import re
 import json
 import os
 import socket
@@ -374,11 +375,18 @@ class Proxy(unittest.TestCase):
                 c, _ = srv.accept()
                 s = sctx.wrap_socket(c, server_side=True)
                 req = b""
-                while not req.endswith(b"{}"):  # read the whole request (head + body) so close() cannot RST the client
+                need = None
+                while True:  # read the whole request (head + Content-Length body) so close() cannot RST the client
                     x = s.recv(65536)
                     if not x:
                         break
                     req += x
+                    if need is None and b"\r\n\r\n" in req:
+                        head, _, _ = req.partition(b"\r\n\r\n")
+                        m = re.search(rb"(?i)content-length:\s*(\d+)", head)
+                        need = len(head) + 4 + (int(m.group(1)) if m else 0)
+                    if need is not None and len(req) >= need:
+                        break
                 got["req"] = req
                 s.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: text/event-stream\r\n\r\n"
                           b"3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n")
@@ -627,7 +635,7 @@ class Modes(unittest.TestCase):
     # ---- credential identity pinning (--expected-login) --------------------------------------------------------
     TOKEN = "gho_" + "Z" * 36  # made-up; the mocked gh/identity upstream only
 
-    def _main(self, kind, *extra, login="octo", me_login="Octo", status=200, raises=False, gh_token=None):
+    def _main(self, kind, *extra, login="octo", me_login="Octo", status=200, raises=False, gh_token=None, grader=None):
         launched, stdout = [], io.StringIO()
         runs, upcalls = [], []
 
@@ -639,7 +647,7 @@ class Modes(unittest.TestCase):
 
         def fake_run(**kw):
             launched.append(kw)
-            return {"mode": kw["mode"], "candidate": {"exit": 0}, "grader": {"status": "not_run"}, "operator_prep": {}}
+            return {"mode": kw["mode"], "candidate": {"exit": 0}, "grader": grader or {"status": "not_run"}, "operator_prep": {}}
 
         def fake_subprocess(cmd, **kw):
             runs.append((cmd, kw.get("env")))
@@ -647,7 +655,7 @@ class Modes(unittest.TestCase):
         args = [kind, *(["--prompt-file", self.frozen] if kind == "--trial" else []), "--i-have-owner-approval", d.APPROVAL_REF,
                 "--out", self.out, *extra]
         if login:
-            args += ["--expected-login", login]
+            args += [f"--expected-login={login}"]
         with mock.patch.object(d, "preflight_only", return_value={"status": "ready", "transport_mechanism": {}}), \
                 mock.patch.object(d, "RealUpstream", return_value=up), mock.patch.object(d, "run_trial", fake_run), \
                 mock.patch.object(px.subprocess, "run", fake_subprocess), \
@@ -661,6 +669,23 @@ class Modes(unittest.TestCase):
             rc, launched, runs, upcalls, out = self._main(kind, login=None)
             self.assertEqual((rc, launched, runs, upcalls), (2, [], [], []), kind)
             self.assertIn("--expected-login", out)
+
+    def test_malformed_expected_login_is_refused_before_any_credential_lookup(self):
+        for bad in ("-x", "--user", "a--b", "x-", "a" * 40, "a b", "a/b", "a;b"):
+            for kind in ("--smoke", "--trial"):
+                rc, launched, runs, upcalls, out = self._main(kind, login=bad)
+                self.assertEqual((rc, launched, runs, upcalls), (2, [], [], []), (kind, bad))
+                self.assertIn("GitHub login", out)
+        rc, launched, *_ = self._main("--smoke", login="a-b-1", me_login="a-b-1")
+        self.assertEqual((rc, len(launched)), (0, 1))  # a valid login passes the pattern
+        with mock.patch.object(d, "LOGIN_RE", re.compile(".*")):  # guard removed -> option-like value reaches gh
+            rc, launched, runs, *_ = self._main("--smoke", login="--user", me_login="--user")
+        self.assertTrue(runs)
+
+    def test_trial_exit_code_is_the_graders_exit(self):
+        for ge in (0, 1, 2):
+            rc, *_ = self._main("--trial", grader={"status": "x", "exit": ge})
+            self.assertEqual(rc, ge)
 
     def test_mismatched_login_blocks_with_no_cli_launch_and_no_token_in_output(self):
         for kind in ("--smoke", "--trial"):
@@ -961,6 +986,20 @@ class ModelPolicyTests(unittest.TestCase):
         self.assertTrue(rec["model_identity"]["approved_model_not_among_requests"])
         self.assertFalse(rec["model_identity"]["fallback_or_auto_observed"])  # zero requests is not a fallback
         self.assertEqual(rec["run_validity"], "invalid: no model request reached the proxy")
+
+    def test_approved_model_missing_when_other_models_were_requested_has_its_own_validity(self):
+        real = d.InjectingProxy.model_identity
+
+        def other(self_):
+            mi = real(self_)
+            mi.update(model_requests=1, requested_models=["claude-sonnet-5.5-x"], approved_model_requested=False,
+                      fallback_or_auto_observed=False)
+            return mi
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d.InjectingProxy, "model_identity", other):
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI), mode="smoke", model="claude-sonnet-5.5")
+        self.assertTrue(rec["model_identity"]["approved_model_not_among_requests"])
+        self.assertFalse(rec["model_identity"]["fallback_or_auto_observed"])
+        self.assertEqual(rec["run_validity"], "invalid: approved model not among the requests")
 
     def test_violation_kills_the_candidate_process_group_and_records_an_intervention(self):
         real = d.InjectingProxy

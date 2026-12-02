@@ -773,6 +773,9 @@ def _stamp() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
+
+
 def verify_identity(token: str, expected_login: str, upstream) -> tuple[str | None, str | None]:
     """GET api.github.com/user through an injectable upstream. -> (verified_login | None, problem | None). Only the login
     is ever returned/logged; the token is not kept."""
@@ -806,6 +809,10 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     if not expected:
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --expected-login LOGIN (the owner-chosen GitHub "
                                                           "account whose credential the proxy may hold); credential source not consulted"}))
+        return 2
+    if not LOGIN_RE.fullmatch(expected):
+        print(json.dumps({"status": "refused", "detail": "--expected-login is not a valid GitHub login "
+                                                          "(letters/digits/single hyphens, 1-39 chars); credential source not consulted"}))
         return 2
     prompt = SMOKE["prompt"]
     if kind == "trial":

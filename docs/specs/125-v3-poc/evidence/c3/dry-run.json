@@ -11,7 +11,7 @@
         "changed": [],
         "removed": []
       },
-      "digest_incl_git": "c643426873e4276751fff4564f60f1b8f2241120d269a61d657bc31c41893c81",
+      "digest_incl_git": "2e17468bb8657a9b3b1972081ef96bb99135d253d4651387b1929a9c0c0ef31f",
       "files": 2893,
       "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
     },
@@ -126,7 +126,7 @@
   },
   "operator_prep": {
     "cli": {
-      "path": "/private/tmp/v3p-c3f-tc8jh7wk/fake-copilot",
+      "path": "/private/tmp/v3p-c3f-tiizp16a/fake-copilot",
       "pinned_sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd",
       "pinned_version": "fake",
       "sha256": "4697340575cc2b8b99fa3a9c574a87a269947bac7c34d122af99bbcbb011c9dd"
@@ -143,7 +143,7 @@
     },
     "launch": {
       "argv": [
-        "/tmp/v3p-c3f-tc8jh7wk/fake-copilot",
+        "/tmp/v3p-c3f-tiizp16a/fake-copilot",
         "-p",
         "<prompt>",
         "--mode",
@@ -225,7 +225,7 @@
         "api.githubcopilot.com",
         "api.*.githubcopilot.com"
       ],
-      "profile_sha256": "8d099930db28f6220e14a769bc1f501e0b0a10989a98938b30da9ddbc65297a5",
+      "profile_sha256": "bc3c6ac6841755abd124caa8dc208285d0d95e1f3c29112e63a1da1d2b46528b",
       "upstream": "refusing-stub"
     },
     "model_policy": {
@@ -250,7 +250,7 @@
       "symlinks": [],
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     },
-    "start_tree_digest_incl_git": "c643426873e4276751fff4564f60f1b8f2241120d269a61d657bc31c41893c81"
+    "start_tree_digest_incl_git": "2e17468bb8657a9b3b1972081ef96bb99135d253d4651387b1929a9c0c0ef31f"
   },
-  "started": "2026-12-02T21:51:39Z"
+  "started": "2026-12-02T22:09:51Z"
 }

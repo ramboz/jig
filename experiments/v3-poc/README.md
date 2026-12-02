@@ -87,6 +87,8 @@ effects. `sandbox-exec` is deprecated by Apple. The preflight CLI profile (`pref
 the worker profile plus the two TLS permits below (see "C3 driver"). The real CLI's own needs are now proven offline
 (evidence `c3/transport-finding.md`); host coverage of the real model backend stays provisional until the `--smoke` receipt. **The first `--smoke` (December 2, 2026) was refused by Copilot CLI account policy before any model call:** `gh auth token` supplied the personal account, which was routed to an individual plan with CLI access denied (`evidence/c3/smoke-finding.md`). The real model endpoint path is still unexercised.
 
+Q4 receipt caveat: `evidence/c3/q4-launchservices.json` predates a rename; its field `handoff_refused_for_unregistered_scheme` is the old name of `no_effect_observed_unregistered_scheme` (evidence left as committed).
+
 ## C3 driver (125-01b Q5, Q6)
 
 **Follow-up hardening (before any paid call).** (1) `--smoke`/`--trial` retain the candidate's final `repo/` (symlinks and `.git`
@@ -136,10 +138,10 @@ the same boundary, logged as preflight usage), `--trial` (the single approved H0
 operator-side credential is obtained and verified (consulted only after both).
 
 **Credential identity (required).** `--smoke`/`--trial` need `--expected-login LOGIN` (the owner-chosen account; the driver never
-picks one). Missing: refused, exit 2, credential source never consulted. The proxy credential is `gh auth token --hostname github.com
+picks one). Missing or not a valid GitHub login (`^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$`, so `-x`/`--user` are out): refused, exit 2, credential source never consulted. The proxy credential is `gh auth token --hostname github.com
 --user LOGIN` with `GH_TOKEN`/`GITHUB_TOKEN`/`GH_ENTERPRISE_TOKEN`/`GITHUB_ENTERPRISE_TOKEN` removed from that subprocess's env only (no
 `gh auth switch`/refresh, no global gh state change). Before anything launches the token is checked with `GET api.github.com/user`
-(login compared case-insensitively); a mismatch, error or non-200 blocks (exit 3), the token is dropped, and the receipt records
+(login compared case-insensitively); a mismatch, error or non-200 blocks (exit 3) and the token is dropped. A blocked identity check writes no receipt: the logins appear on stdout only. A launched run's receipt records
 `credential_identity` (logins only). Commands:
 
 ```

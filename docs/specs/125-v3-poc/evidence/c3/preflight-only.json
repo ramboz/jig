@@ -18,7 +18,7 @@
         "egress_forwarded_requests": 0,
         "exit": 1,
         "model_call_made": false,
-        "output_head": "{\"type\":\"result\",\"timestamp\":\"2026-12-02T21:51:27.290Z\",\"sessionId\":\"eb58932c-132e-448a-b425-f03a48c93478\",\"exitCode\":1,\"usage\":{\"premiumRequests\":0,\"totalApiDu",
+        "output_head": "{\"type\":\"result\",\"timestamp\":\"2026-12-02T22:09:39.627Z\",\"sessionId\":\"48cd2127-a68d-41d2-991a-354964aed416\",\"exitCode\":1,\"usage\":{\"premiumRequests\":0,\"totalApiDu",
         "profile": "deny-default",
         "refused_attempts": [
           "file-read-data /Library/Preferences/.GlobalPreferences.plist",
@@ -67,7 +67,7 @@
       "tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
     }
   },
-  "started": "2026-12-02T21:51:23Z",
+  "started": "2026-12-02T22:09:35Z",
   "status": "ready",
   "transport": {
     "cli_exit": 1,
@@ -94,7 +94,7 @@
       "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
     ],
     "model_call_made": false,
-    "output_head": "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"e07dc444-63b2-4f96-9363-5aead154a628\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-02T21:51:38.096Z\",\"selectedModel\":\"none\",\"contextTier\":null,\"session",
+    "output_head": "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"c5446c07-28cd-4fc0-b0e9-172f42dbec24\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-02T22:09:50.452Z\",\"selectedModel\":\"none\",\"contextTier\":null,\"session",
     "proxy_events": [
       "connect",
       "request",
