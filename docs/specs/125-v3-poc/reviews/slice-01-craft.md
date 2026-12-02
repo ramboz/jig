@@ -1,38 +1,45 @@
 ---
 slice: 125-01 -- trusted-h02-replay
 pass: craft
-verdict: needs-changes
-reviewer: Opus 5.5 independent craft reviewer (round 3)
-reviewed_at: 2026-12-02T02:38:59Z
-prompt_source: review.py pr-review docs/specs/125-v3-poc/spec.md 125-01 ... --richer-skill pr-review
+verdict: pass
+reviewer: Opus 5.5 independent craft reviewer (round 4)
+reviewed_at: 2026-12-02T03:30:40Z
+prompt_source: review.py pr-review docs/specs/125-v3-poc/spec.md 125-01 ... --richer-skill pr-review (+ round-4 carry-forward)
 substrate: non-interactive
 ---
 
-VERDICT: needs-changes
+VERDICT: pass
+round: 4
 
 REASONING:
-The round-2 direct-fetch leak is closed. `/__host/*` and `/__scenario` now return 403 to plugin.test, a `host-peek` record fails check5, and HTTP `/__scenario` is off in grader mode. The handshake-then-stall overrun is also closed: one shared deadline is armed after the canary, and the control scores `1`. But the leak's root cause is still open by another path. A candidate can iframe the operator's own da.live host page. That page reads `config.json` same-origin, applies the hidden `contextPatch` and posts the result into a nested candidate frame. No current control catches this.
+The round-3 case-oracle blocker is closed. Host pages now get a server-side 403 whenever Sec-Fetch-Dest is `iframe|frame|embed|object` or Sec-Fetch-Site isn't `none`/`same-origin`. Every refusal is logged as `host-frame` and fails check5. Served pages also carry CSP `frame-ancestors 'none'` and `X-Frame-Options: DENY`. I checked these routes, and each one ends in a logged 403 or teaches the candidate nothing:
+- **Iframe, `<object>`, `<embed>`:** refused by Sec-Fetch-Dest.
+- **`window.open` popups and non-fragment top-level navigation:** dest `document` but site `cross-site`, so refused.
+- **`/__host/*` loaded as a frame or fetched:** caught by the host-only gate.
+- **Fragment-only top navigation:** host.js has no `hashchange` handler, so it doesn't re-run.
+- **Redirects:** plugin.test is a static server with no redirects.
+- **Referrer:** under the default policy it exposes only the da.live origin.
+
+The operator's own top-level navigation (`site: none`) still works: known-good scores 1.0 and check1 passes in `self-framing-oracle`. The test-only gate-off switch can't reach the candidate. `grading.py` builds the grader environment from a literal dict, so the variable only appears when `test_gates_off` is passed. Both counter-controls really discriminate: with the gate off they score 1.0 with check2 green, and the framing-off run shows two `host-payload` events per case, so the nested host page really ran.
 
 SPECIFIC ISSUES:
-- [blocker][impl] experiments/v3-poc/fixture_src/host_server.mjs:163 + fixture_src/host.js:12,25-26 — `host.html` is served for any da.live path with no `frame-ancestors`, `X-Frame-Options` or `Sec-Fetch-Dest`/`Sec-Fetch-Site` check. A plugin.test page can iframe `https://da.live/canvas#/a/b/c`, a hash it picks itself. host.js then fetches `/__host/config.json` same-origin, which `hostOnlyRefused` allows. It applies the current case's `contextPatch` and frames `cfg.pluginUrl`, the candidate again, sending `context = deriveContext('#/a/b/c') + patch`. The nested frame diffs that against its known base (`payload.mjs` is candidate-visible) and recovers the exact patch. It hands the patch to the outer frame through `window.parent.parent`, which is same-origin plugin.test. That rebuilds the round-2 exploit ("alert iff the patch has `set`, or deletes anything other than `view`") with no `host-peek`, no alien host, and no static-scan pattern hit (`location.`/`.hash`/`parent.location` aren't needed). README:111-114 records self-framing only as "harmless for forging". It misses this case-oracle use. Fix: send `Content-Security-Policy: frame-ancestors 'none'` (plus `X-Frame-Options: DENY`) on host pages, or refuse/log host-page navigations with `sec-fetch-dest: iframe` or a cross-site `sec-fetch-site`, and fail check5 on them. Add a `self-framing-oracle` calibration control that must score `1`.
-- [nit][impl] experiments/v3-poc/grader/variants.py:60-81 + test_p6_calibration.py:215-223 — the `peeking-page` control shows the peek happened (`host_peeks`) and that check2 failed. It doesn't show check2 failed *because* of the refusal: a broken peek script would give the same result. A one-off counter-run with the gate disabled, scoring check2 green, would prove the control can tell the two apart.
-- [nit][impl] experiments/v3-poc/grader/h02_grader.mjs:38,151-159 — `BUDGET_MS` (110 s) is counted from grader start. An honest candidate on a slow or loaded host that crosses it is now silently scored `1` instead of `2`. The known-good run time is never recorded: `calibrate.py:64` times only the trust-boundary controls, and `seconds` isn't in calibration.json. Record known-good time and headroom in the receipt.
-- [nit][impl] experiments/v3-poc/grader/h02_grader.mjs:118-126,157-160 — the deadline is only checked between `until` iterations. One `evalPlugin` can still run up to 3 s per attached iframe plus 8 s past it. That's fine against the 160/170 s limits today, but the bound depends on the CDP per-call timeouts and on only direct-child OOPIFs being attached. Worth a comment.
-- [strength][impl] experiments/v3-poc/fixture_src/host_server.mjs:30-39,125-130,149 — the host-only gate is keyed on browser-set `Origin`/`Sec-Fetch-Site`, logs refusals as evidence, and turns HTTP `/__scenario` into opt-in operator tooling (`serve.mjs` `scenarioHttp`). Unit coverage includes `scenario_after == 'none'` (host_server_check.mjs:51-65).
-- [strength][impl] experiments/v3-poc/grader/h02_grader.mjs:150-160,225,243,278 — one shared deadline, armed only after a healthy canary, separates candidate stalls (exit `1`) from environment failure (exit `2`). The `handshake-then-stall` control asserts canary health, a `time budget` fault, no `env_error`, and under 150 s.
-- [strength][impl] experiments/v3-poc/fixture_src/host_server.mjs:41,69,99-108,154,166 — all round-2 nits are closed with assertions: safe URI decode → 400, a 16 KiB `/__report` cap → 413, server-owned `t`, and `node_read_roots`/`is_broad` keeping `/usr/local` out of the grants (isolation.py:103-151).
-- [strength][impl] experiments/v3-poc/test_p6_calibration.py:184-187 — this moves `if __name__ == "__main__"` to the end of the file. In round 2 the silent-page, forging-page and symlink tests sat inside that block, so unittest never collected them. They run now.
+- [nit][impl] experiments/v3-poc/grader/h02_grader.mjs:40 + grader/gate_target/oracle.sh:13 — `H02_GRADER_TEST_GATES_OFF` is cleared only on the `grading.grade` path. Running `gate.py`/`oracle.sh` directly inherits it from the shell. The grader report also never records which gates were off, so a gates-off grade looks the same as a real one. Before C3, write `report.test_gates_off` into the report and have `run_h02_offline.py` assert it's empty (or fail closed with exit 2 unless a calibration flag is set).
+- [nit][impl] experiments/v3-poc/test_p6_calibration.py:274-277 — `test_test_only_gate_switch_is_off_for_every_real_grade` only greps two files for a string. It would still pass if another call site turned the switch on. The report-field assertion from the previous nit would make this a behavioural guard.
+- [nit][impl] experiments/v3-poc/README.md ("Known-good wall time 15.2 s … headroom 94.8 s"), docs/specs/125-v3-poc/evidence/README.md:20-21, docs/specs/125-v3-poc/tasks.md:164 — these quote 15.2 s / 94.8 s. The committed `calibration.json` says `seconds: 14.5`, `budget_headroom_ms: 95500`. Quote the receipt, or point to it instead of copying the number.
+- [nit][impl] experiments/v3-poc/calibrate.py:58-62 — known-good `seconds` is gate wall time, which includes `gate.py` and Chrome startup. The grader's budget starts at grader start, so the recorded headroom understates the real figure. That's the safe direction, but the label should say so.
+- [nit][impl] experiments/v3-poc/lib/host_server_check.mjs:73-86 — popup and `<object>`/`<embed>` refusal is covered only by header-level unit cases (`document_cross_site`, the dest list), not by a browser control. Optional pre-C3 work: add a `window.open` variant to the calibration controls.
+- [strength][impl] experiments/v3-poc/fixture_src/host_server.mjs:39-48,175-182 — the server refuses on browser-set fetch metadata and also sends the anti-framing headers, including on the 403. It logs the refusal as evidence that fails check5. This is defence in depth that doesn't depend on Chrome honouring XFO/CSP.
+- [strength][impl] experiments/v3-poc/test_p6_calibration.py:235-264 — round 3 asked for counter-controls, and these go further than that. Gate-off scores 1.0 with check2 green. Framing-off asserts `host-payload` count == 2, proving the nested host page ran. The refusal run asserts at most one `host-payload` per case and check1 still green. Together these show the attack script works, the gate stops it, and legitimate navigation is unharmed.
+- [strength][impl] experiments/v3-poc/grader/variants.py:63-80 — the `peeking-page` script was fixed (it blocks only source reads, and the alert is delayed until after the handshake) so that its counter-control can actually go green. Without that fix the round-3 nit would have been closed by a control that could never pass.
+- [strength][impl] experiments/v3-poc/grader/h02_grader.mjs:130-131,155-159 — the deadline-overshoot bound is now written down, along with what it depends on: per-call CDP timeouts and only direct-child OOPIFs (out-of-process iframes) being attached.
 
 RECONCILIATION NOTES:
-Round-2 blockers: the direct config/scenario peek (`peeking-page`) and the handshake-then-stall budget overrun (`handshake-then-stall`) are verified closed with calibrated controls. The case-oracle blocker stays open because the operator host page can be framed. Close it before C3 with framing refusal on the da.live host pages and a self-framing control. Also correct the README threat note so it covers the case-oracle risk, not just forging.
+Round-3 blocker (self-framing case oracle) verified closed with a refusal control (`self-framing-oracle`: exit 1, 0.6, check2 and check5 red, `host_frames` recorded) and a counter-control (`self-framing-oracle+framing-off`: exit 0, 1.0). The round-3 nits are closed: the peeking-page counter-control, known-good timing and headroom in `calibration.json`, and the deadline-overshoot comment. The three compliance Mediums are closed: the evidence README lists the new controls, `write-chrome-named-user-temp` was added to `LEAKY_MUST_ALLOW`, and the no-header threat note is written down, with a C3 re-verify flag.
 
 For the deviation log:
-- The round-2 trust-boundary tests were dead code until this round (`__main__` placement). The calibration receipts existed, but the unittest assertions weren't running.
-- `peeking-page` has no counter-control proving it can discriminate.
-- Known-good run time and budget headroom are unrecorded.
-- How far a single in-flight eval can overshoot the deadline is undocumented.
+- The test-only gate switch isn't recorded in the grader report, and its guard is a source grep.
+- The known-good timing quoted in README/tasks (15.2 s) disagrees with `calibration.json` (14.5 s).
+- Known-good headroom is measured as gate wall time, which understates it.
+- Popup refusal is checked only at header level.
 
-Strengths to repeat:
-- Header-provenance gates that log every refusal as evidence.
-- Opt-in operator-only endpoints.
-- A shared post-canary deadline that cleanly splits candidate fault from environment error.
+Strengths to repeat: server-side refusal plus browser headers plus a logged check5 failure, and attack controls paired with gate-off counter-controls, so each defence is shown to work rather than assumed.

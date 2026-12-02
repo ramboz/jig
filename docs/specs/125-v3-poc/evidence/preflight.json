@@ -38,7 +38,7 @@
       "status": "ok"
     },
     "jig_build": {
-      "git_head": "bce8201e876fb4e4545b4dcebef7b1f55e3df25a",
+      "git_head": "5d97fb5dfe4097f99a2cda3edc2b661e0fa3f951",
       "note": "HEAD when probed; the receipt is committed afterwards, so it is expected to trail HEAD",
       "status": "ok",
       "version": "2.17.1",

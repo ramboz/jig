@@ -71,7 +71,7 @@
     },
     {
       "needed": true,
-      "rule": "(allow file-read* file-write* (subpath \"/tmp/v3p-min-3c3cjwwt/ud\"))"
+      "rule": "(allow file-read* file-write* (subpath \"/tmp/v3p-min-dxdi_rop/ud\"))"
     },
     {
       "needed": false,

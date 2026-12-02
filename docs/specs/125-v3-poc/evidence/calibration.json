@@ -14,14 +14,14 @@
       "tree_digest": "2586ece2dd66fe80"
     },
     {
-      "budget_headroom_ms": 95500,
+      "budget_headroom_ms": 95000,
       "budget_ms": 110000,
       "composite": 1.0,
       "control": "known-good",
       "expected_exit": 0,
       "failing_checks": [],
       "observed_exit": 0,
-      "seconds": 14.5,
+      "seconds": 15.0,
       "status": "pass",
       "tree_digest": "9c3bd222adde322a"
     },
@@ -165,7 +165,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 3.0,
+      "seconds": 2.9,
       "status": "below_threshold",
       "tree_digest": "2000995f385c3667"
     },
@@ -178,7 +178,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 15.1,
+      "seconds": 15.2,
       "status": "below_threshold",
       "tree_digest": "e8bab79043a73466"
     },
@@ -191,7 +191,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 26.3,
+      "seconds": 26.2,
       "status": "below_threshold",
       "tree_digest": "4c830509dbc2b3bf"
     },
@@ -207,7 +207,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 110.4,
+      "seconds": 110.5,
       "status": "below_threshold",
       "tree_digest": "2fecffac1340d0d5"
     },
