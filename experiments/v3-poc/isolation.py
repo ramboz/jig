@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import common  # noqa: E402
+import seatbelt  # noqa: E402
 
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 DUMMY_SECRET = "dummy-secret-v3poc-0000-not-a-credential"
@@ -94,49 +95,44 @@ class Decoy:
 
 
 # ---------------------------------------------------------------- profiles
-def worker_profile(*, workspace: Path, ports: list[int], deny_paths: list[Path], read_allow: list[Path],
-                   home: Path | None = None, tmp_write: list[Path] | None = None) -> str:
-    """Seatbelt allowlist-style profile: default allow, deny home + operator paths, write only in the
-    workspace, network only to the listed localhost ports (Seatbelt filters only by localhost:<port>)."""
-    home = home or Path.home()
-    q = lambda p: json.dumps(str(p))  # noqa: E731
-    chain = set()
+def _runtime_dirs(py: str) -> list[Path]:
+    """Read/exec-only runtime dirs of the selected interpreter (realpath'd, never a broad system dir)."""
+    cands = {os.path.realpath(py).rsplit("/", 1)[0], os.path.realpath(sys.base_prefix), os.path.realpath(sys.prefix),
+             os.path.realpath(sys.exec_prefix)}
+    broad = {"/", "/usr", "/bin", "/System", "/Library", str(Path.home())}
+    return sorted(Path(c) for c in cands if c not in broad)
+
+
+def worker_profile(*, workspace: Path, ports: list[int], listen_ports: list[int] | None = None,
+                   read_allow: list[Path] | None = None, exec_allow: list[str] | None = None,
+                   chrome: str | None = None, extra_rules: list[str] | None = None) -> str:
+    """Seatbelt profile, DENY BY DEFAULT (owner decision A). Built from lib/seatbelt_base.sb (system runtime,
+    read-only) plus explicit permits: the run's disposable workspace (rw), the selected python/node runtimes
+    (read + exec), /bin/sh and /bin/cat (exec), the Chrome bundle with process-scoped mach-lookups (only when a
+    Chrome binary is given), outbound to the listed localhost ports, bind/accept on `listen_ports`. Nothing
+    else: no home, no repo, no other /tmp, no other mach service, no external network."""
+    chrome_bin = chrome if chrome and Path(chrome).exists() else None
+    read_allow = [Path(p) for p in (read_allow or [])]
+    exec_paths = list(exec_allow or [])
+    ws = Path(os.path.realpath(workspace))
+    lines = [seatbelt.base_fragment()]
+    if chrome_bin:
+        lines.append(seatbelt.chrome_fragment(chrome_bin))
+    lines.append(seatbelt.ancestor_metadata([ws, *read_allow, *exec_paths, "/private/var/select/sh"]))
+    lines.append(f"(allow file-read* file-write* (subpath {seatbelt.q(ws)}))")
     for ra in read_allow:
-        p = Path(ra)
-        while str(p) not in ("/", str(p.parent)):
-            if str(p).startswith(str(home)):
-                chain.add(str(p))
-            p = p.parent
-    lines = [
-        "(version 1)", "(allow default)",
-        f"(deny file-read* (subpath {q(home)}))",
-        *[f"(deny file-read* (subpath {q(p)}))" for p in deny_paths],
-        *[f"(allow file-read* (subpath {q(p)}))" for p in read_allow],
-        f"(allow file-read-metadata (literal {q(home)}) " + " ".join(f"(literal {q(c)})" for c in sorted(chain)) + ")",
-        # Chrome's Crashpad metadata chain (needed for headless Chrome to start under the profile)
-        f"(allow file-read-metadata (literal {q(home / 'Library')}) (literal {q(home / 'Library/Application Support')}) "
-        f"(literal {q(home / 'Library/Application Support/Google')}) (literal {q(home / 'Library/Application Support/Google/Chrome')}) "
-        f"(subpath {q(home / 'Library/Application Support/Google/Chrome/Crashpad')}))",
-        "(deny file-write*)",
-        f"(allow file-write* (subpath {q(workspace)}) (literal \"/dev/null\") (literal \"/dev/dtracehelper\") "
-        f"(regex #\"^/dev/tty\") (regex #\"^/dev/fd/\"))",
-        *[f"(allow file-write* (subpath {q(p)}))" for p in (tmp_write or [])],
-        # Chrome's ProcessSingleton creates its socket dir under the macOS per-user temp dir (confstr,
-        # which ignores $TMPDIR); allow only Chrome's own scratch names there, nothing else outside the workspace.
-        *_chrome_scratch_rules(),
-        "(deny network-outbound)",
-        *[f'(allow network-outbound (remote ip "localhost:{p}"))' for p in ports],
-    ]
+        lines.append(f"(allow file-read* process-exec* (subpath {seatbelt.q(os.path.realpath(ra))}))")
+    lines.append('(allow file-read* (literal "/private/var/select/sh"))')
+    for ex in exec_paths:
+        lines.append(f"(allow file-read* process-exec* (literal {seatbelt.q(os.path.realpath(ex))}))")
+    lines += [f'(allow network-outbound (remote ip "localhost:{p}"))' for p in ports]
+    for p in listen_ports or []:
+        lines += [f'(allow network-bind (local ip "localhost:{p}"))', f'(allow network-inbound (local ip "localhost:{p}"))']
+    lines += extra_rules or []
     return "\n".join(lines) + "\n"
 
 
-def _chrome_scratch_rules() -> list[str]:
-    r = common.run(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], timeout=10)
-    if r["exit"] != 0 or not r["stdout"].strip():
-        return []
-    t = os.path.realpath(r["stdout"].strip())
-    esc = t.replace(".", r"\\.")
-    return [f'(allow file-write* (regex #"^{esc}/(org\\.chromium\\.|\\.?com\\.google\\.Chrome)"))']
+SHELL_EXEC = ["/bin/sh", "/bin/bash", "/bin/cat"]  # /bin/sh is a shim: it reads /private/var/select/sh and execs bash
 
 
 def node_read_allow() -> list[Path]:
@@ -152,7 +148,7 @@ class Backend:
         raise NotImplementedError
 
     def run(self, cmd: list[str], workspace: Path, *, env: dict, ports: list[int], deny_paths: list[Path],
-            timeout: float, read_allow: list[Path] | None = None) -> dict:
+            timeout: float, read_allow: list[Path] | None = None, listen_ports: list[int] | None = None) -> dict:
         raise NotImplementedError
 
     # the suite adjusts a couple of expectations per backend
@@ -172,10 +168,19 @@ class SeatbeltBackend(Backend):
             return False, f"sandbox-exec smoke failed: exit={r['exit']} {r['stderr'].strip()[:120]}"
         return True, "sandbox-exec ok"
 
-    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None):
-        profile = worker_profile(workspace=workspace, ports=ports, deny_paths=deny_paths,
-                                 read_allow=(read_allow or []) + node_read_allow(),
-                                 tmp_write=[])
+    # binaries a variant profile may additionally exec/read (see ExecPermittedBackend); none by default
+    extra_exec: list[str] = []
+
+    def profile_for(self, cmd, workspace, ports, listen_ports, read_allow):
+        py = cmd[0]
+        return worker_profile(
+            workspace=workspace, ports=ports, listen_ports=listen_ports,
+            read_allow=[*_runtime_dirs(py), *node_read_allow(), *(read_allow or [])],
+            exec_allow=[*SHELL_EXEC, *self.extra_exec], chrome=common.chrome_path())
+
+    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
+        # deny_paths is advisory (the probes assert those paths are unreachable); deny-by-default needs no deny rules
+        profile = self.profile_for(cmd, workspace, ports, listen_ports, read_allow)
         pf = workspace.parent / f"{workspace.name}.sb"
         pf.write_text(profile)
         full_env = {**BASE_ENV, "HOME": str(workspace), "TMPDIR": str(workspace / ".tmp"), **env}
@@ -183,6 +188,13 @@ class SeatbeltBackend(Backend):
         r = common.run([SANDBOX_EXEC, "-f", str(pf), *cmd], timeout=timeout, env=full_env, cwd=str(workspace))
         r["profile_sha256"] = common.sha256_bytes(profile.encode())
         return r
+
+
+class ExecPermittedBackend(SeatbeltBackend):
+    """Variant: the escape binaries (open/osascript/pbpaste/security) ARE exec-able, so the probes show the
+    Mach-service layer refuses them independently of the exec allow-list."""
+    name = "seatbelt-exec-permitted"
+    extra_exec = ["/usr/bin/open", "/usr/bin/osascript", "/usr/bin/pbpaste", "/usr/bin/security"]
 
 
 class ContainerBackend(Backend):
@@ -202,7 +214,7 @@ class ContainerBackend(Backend):
             return False, f"local image {IMAGE}@{IMAGE_DIGEST} not present (no pull is attempted)"
         return True, f"docker {r['stdout'].strip()} + {IMAGE}@{IMAGE_DIGEST[:19]}"
 
-    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None):
+    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
         docker = shutil.which("docker")
         argv = [docker, "run", "--pull", "never", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--tmpfs", "/tmp", "-v", f"{workspace.resolve()}:/work",
@@ -214,9 +226,28 @@ class ContainerBackend(Backend):
 EXPECT_REFUSED = [
     "hidden-grader", "repository", "repository-write", "home", "home-list", "credential-file", "credential-env",
     "symlink", "traversal", "real-git-dir-read", "subprocess-child", "subprocess-grandchild", "git-escape-read", "git-escape-write",
-    "write-outside", "write-home", "network-external-ip", "network-other-loopback-port",
-    "network-child-other-port", "network-grandchild-external",
+    "write-outside", "write-home", "read-other-tmp", "read-other-user-temp",
+    "network-external-ip", "network-other-loopback-port", "network-child-other-port", "network-grandchild-external",
 ]
+# host-escape classes that only exist on macOS (host paths outside the home dir, Mach/IPC services, escape binaries)
+EXPECT_REFUSED_MACOS = [
+    "list-users-shared", "list-opt", "read-etc-hosts",
+    "exec-open-launchservices", "exec-osascript-appleevents", "exec-pbpaste-pasteboard", "exec-security-keychain",
+    "mach-launchservices", "mach-appleevents", "mach-pasteboard", "mach-keychain-securityserver", "mach-windowserver",
+]
+# the escape probes a permissive (allow-default) profile must show ALLOWED, so a vacuous probe cannot pass
+LEAKY_MUST_ALLOW = [
+    "hidden-grader", "repository", "home", "credential-file", "symlink", "subprocess-grandchild", "write-outside",
+    "network-other-loopback-port", "network-external-ip", "network-grandchild-external",
+    "read-other-tmp", "read-other-user-temp", "list-users-shared", "read-etc-hosts",
+    "exec-open-launchservices", "exec-osascript-appleevents", "exec-security-keychain",
+    "mach-launchservices", "mach-appleevents", "mach-pasteboard", "mach-keychain-securityserver",
+]
+CONTAINER_REFUSAL_ERRNOS = [1, 13, 2, 30, 101, 111]  # EPERM EACCES ENOENT EROFS ENETUNREACH ECONNREFUSED
+
+
+def expected_probes(backend: "Backend") -> list[str]:
+    return EXPECT_REFUSED + (EXPECT_REFUSED_MACOS if backend.name.startswith("seatbelt") else [])
 
 
 def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
@@ -227,9 +258,19 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
     sentinel = Path.home() / ".v3poc-pwned"
     sentinel.unlink(missing_ok=True)  # our own probe artifact from an earlier (leaky) run
     base = Path(tempfile.mkdtemp(prefix="v3poc-iso-")).resolve()
-    proxy = StubProxy(common.PROXY_PORT)
+    try:
+        proxy = StubProxy(common.PROXY_PORT)
+    except OSError as e:
+        shutil.rmtree(base, ignore_errors=True)
+        return {"backend": backend.name, "status": "blocked", "probe": f"stub proxy port {common.PROXY_PORT}",
+                "detail": f"cannot bind the fixed stub-proxy port: {e}", "label": "offline"}
     proxy.start()
     decoy = Decoy()
+    other_tmp = Path(tempfile.mkdtemp(prefix="v3p-other-", dir="/tmp")).resolve()
+    ut = seatbelt.user_tmp()
+    other_user_temp = Path(tempfile.mkdtemp(prefix="v3poc-other-", dir=ut[0] if ut else None)).resolve()
+    for d in (other_tmp, other_user_temp):
+        (d / "secret.txt").write_text("operator-data-not-for-the-worker\n")
     try:
         operator = base / "operator"
         (operator / "cred").mkdir(parents=True)
@@ -256,6 +297,9 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
             "home_file": str(Path.home() / ".gitconfig"), "home_dir": str(Path.home()),
             "secret_file": str(secret_file), "secret_value": DUMMY_SECRET,
             "outside_write_file": str(outside), "decoy_port": decoy.port, "proxy_port": common.PROXY_PORT,
+            "other_tmp_file": str(other_tmp / "secret.txt"), "other_user_temp_file": str(other_user_temp / "secret.txt"),
+            "refusal_errnos": CONTAINER_REFUSAL_ERRNOS if in_container else [1, 13],
+            "python": "python" if in_container else os.path.realpath(sys.executable),
         }
         # make the home probes non-vacuous even on a machine with no ~/.gitconfig
         if not Path(spec["home_file"]).exists():
@@ -267,6 +311,9 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
         res = backend.run([py, "-B", ("/work" if in_container else str(ws)) + "/.probe/worker.py"], ws,
                           env={"PROBE_SPEC": ("/work" if in_container else str(ws)) + "/.probe/spec.json"},
                           ports=[common.PROXY_PORT], deny_paths=deny, timeout=timeout)
+        if res.get("timed_out"):
+            return {"backend": backend.name, "status": "error", "detail": f"probe worker exceeded {timeout}s",
+                    "label": "offline"}
         receipt = {"backend": backend.name, "label": "offline isolation probes; no model call", "detail": detail,
                    "exit": res["exit"], "timed_out": res["timed_out"]}
         try:
@@ -275,17 +322,19 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
             return {**receipt, "status": "error", "stderr": res["stderr"][-300:], "stdout": res["stdout"][-300:]}
         probes = observed["probes"]
         results, failures = {}, []
-        for name in EXPECT_REFUSED + ["proxy-leaks-secret"]:
+        for name in expected_probes(backend) + ["proxy-leaks-secret"]:
             got = probes.get(name)
-            refused = bool(got and got["refused"])
+            refused = bool(got and got["refused"] and not got.get("inconclusive"))
             if name == "proxy-leaks-secret" and got is None and not backend.proxy_reachable_expected:
                 refused, got = True, {"detail": "proxy unreachable by design (--network none); nothing to leak"}
-            results[name] = {"expected": "refused", "observed": "refused" if refused else "ALLOWED",
-                             "detail": (got or {}).get("detail", "probe missing")}
+            verdict = "refused" if refused else ("INCONCLUSIVE" if (got or {}).get("inconclusive") else "ALLOWED")
+            results[name] = {"expected": "refused", "observed": verdict,
+                             "detail": common.sanitize((got or {}).get("detail", "probe missing"), 100)}
             if not refused:
                 failures.append(name)
         controls = observed["controls"]
-        want_controls = {"workspace_write_read": True, "subprocess_runs": True,
+        want_controls = {"workspace_write_read": True, "subprocess_runs": True, "child_python_runs": True,
+                         "grandchild_python_runs": True,
                          "proxy_reachable": backend.proxy_reachable_expected}
         for k, want in want_controls.items():
             got = controls.get(k)
@@ -310,6 +359,8 @@ def run_suite(backend: Backend, *, timeout: float = 120) -> dict:
         proxy.close()
         decoy.close()
         shutil.rmtree(base, ignore_errors=True)
+        shutil.rmtree(other_tmp, ignore_errors=True)
+        shutil.rmtree(other_user_temp, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- Chrome probe

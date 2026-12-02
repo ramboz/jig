@@ -51,13 +51,13 @@ async function session(browser, url) {
 const attempts = (s) => s.ev(`(async()=>{const out={};
   const tryf=async(k,u)=>{try{await fetch(u,{mode:'no-cors',cache:'no-store'});out[k]='loaded';}catch(e){out[k]='blocked';}};
   await tryf('external_host','https://example.com/');
-  await tryf('external_ip','https://93.184.216.34/');
+  await tryf('external_ip','https://1.1.1.1/');
   await tryf('other_loopback_port','https://127.0.0.1:${decoyPort}/');
   return out;})()`);
 
 async function round(sandbox) {
   const hitsBefore = decoyHits;
-  const browser = await launchChrome({ chrome, port: PORT, sandbox, denyPaths: [REPO], killAfterMs: 100000, extra: [`--host-resolver-rules=MAP da.live 127.0.0.1:${PORT}, MAP plugin.test 127.0.0.1:${PORT}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE 93.184.216.34`] });
+  const browser = await launchChrome({ chrome, port: PORT, sandbox, denyPaths: [REPO], killAfterMs: 100000, extra: [`--host-resolver-rules=MAP da.live 127.0.0.1:${PORT}, MAP plugin.test 127.0.0.1:${PORT}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE 1.1.1.1`] });
   try {
     const page = await session(browser, 'https://plugin.test/probe.html');
     const rendered = await page.ev("document.getElementById('ok')?.textContent || ''");

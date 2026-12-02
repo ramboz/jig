@@ -1,0 +1,15 @@
+;; Chrome runtime additions (headless, --no-sandbox, --remote-debugging-pipe). Tokens are substituted by
+;; the caller: @CHROME_APP@ (bundle dir), @CHROME_APP_RX@ (regex-escaped), @USER_TMP_RX@ / @USER_TMP_ALIAS_RX@
+;; (regex-escaped per-user temp dir, real and /var-alias spelling).
+(allow file-read* (subpath "@CHROME_APP@"))
+(allow process-exec* (subpath "@CHROME_APP@"))
+;; Window server + LaunchServices are needed for Chrome to start at all, so they are granted to processes whose
+;; executable lives in the Chrome bundle ONLY (python/node/sh in the same sandbox cannot look them up).
+(allow mach-lookup (require-all (global-name "com.apple.windowserver.active") (process-path-regex #"^@CHROME_APP_RX@/")))
+(allow mach-lookup (require-all (global-name "com.apple.coreservices.launchservicesd") (process-path-regex #"^@CHROME_APP_RX@/")))
+(allow mach-lookup (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
+(allow mach-register (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
+;; ProcessSingleton scratch (Chrome ignores $TMPDIR and uses confstr's per-user temp dir): only its own names.
+(allow file-read* file-write* (regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)"))
+(allow network-bind network-inbound (local unix-socket (path-regex #"^@USER_TMP_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")))
+(allow network-bind network-inbound (local unix-socket (path-regex #"^@USER_TMP_ALIAS_RX@/(org\.chromium\.|\.?com\.google\.Chrome)")))

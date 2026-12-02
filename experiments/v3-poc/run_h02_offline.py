@@ -32,12 +32,7 @@ LABEL = "offline / fake-worker; not a model result"
 
 
 def sanitize(obj):
-    text = json.dumps(obj, indent=2, sort_keys=True)
-    home = str(Path.home())
-    for a, b in ((str(Path(home).resolve()), "~"), (home, "~"), ("/private/tmp/", "/tmp/"),
-                 (os.path.realpath(tempfile.gettempdir()) + "/", "<tmp>/"), (tempfile.gettempdir() + "/", "<tmp>/")):
-        text = text.replace(a, b)
-    return text + "\n"
+    return common.sanitize_text(json.dumps(obj, indent=2, sort_keys=True)) + "\n"
 
 
 def write(evidence: Path, name: str, obj) -> None:
@@ -105,8 +100,8 @@ def main(argv=None) -> int:
                 "check_detail": {k: v.get("what") for k, v in (rep.get("checks") or {}).items()},
                 "note": "gate exit 0 pass / 1 below threshold / 2 environment error; this is a grader score on fake-worker output",
             })
-            if g["exit"] == 2:
-                problems.append(f"grader environment error: {g['gate']}")
+            if g["exit"] not in (0, 1):  # 2 = environment error; None = gate timeout/crash; anything else is unknown
+                problems.append(f"grader exit {g['exit']} is not a score (0/1): {g['gate'].get('status')} {g['gate'].get('reason', '')}")
         write(evidence, "grade.json", grade)
 
         # 6. calibration controls (P6)

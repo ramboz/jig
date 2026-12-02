@@ -8,8 +8,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import signal
 import subprocess
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -105,20 +108,57 @@ def servo_gate_path() -> str:
     )
 
 
+def _killpg(proc: subprocess.Popen) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)  # the child leads its own session/group (start_new_session)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def run(cmd: list[str], *, timeout: float = 60, env: dict | None = None, cwd: str | None = None,
         input_: str | None = None) -> dict:
-    """Run a command, never raising; returns exit/stdout/stderr/timed_out."""
+    """Run a command, never raising; returns exit/stdout/stderr/timed_out.
+
+    The child runs in its own session; on timeout the whole process group is killed, so grandchildren
+    (a fixture server, a grader's Chrome) cannot outlive the call and squat a fixed port."""
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env,
-                           cwd=cwd, input=input_)
-        return {"exit": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "timed_out": False}
-    except subprocess.TimeoutExpired as e:
-        return {"exit": None, "stdout": (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""),
-                "stderr": "", "timed_out": True}
-    except FileNotFoundError as e:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE if input_ is not None else subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, cwd=cwd,
+                                start_new_session=True)
+    except (FileNotFoundError, OSError) as e:
         return {"exit": None, "stdout": "", "stderr": str(e), "timed_out": False, "missing": True}
-    except OSError as e:
-        return {"exit": None, "stdout": "", "stderr": str(e), "timed_out": False, "missing": True}
+    try:
+        out, err = proc.communicate(input=input_, timeout=timeout)
+        _killpg(proc)  # reap any grandchild the command left behind
+        return {"exit": proc.returncode, "stdout": out, "stderr": err, "timed_out": False}
+    except subprocess.TimeoutExpired:
+        _killpg(proc)
+        try:
+            out, err = proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            out, err = "", ""
+        return {"exit": None, "stdout": out or "", "stderr": err or "", "timed_out": True}
+
+
+_TMP_RX = re.compile(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/[A-Za-z]/")
+
+
+def sanitize_text(text: str) -> str:
+    """Remove operator-specific absolute paths from receipt text (home, per-user temp dirs). Apply to the FULL
+    string before any truncation, so a truncated receipt can never keep a path prefix."""
+    home = str(Path.home())
+    for a, b in ((str(Path(home).resolve()), "~"), (home, "~")):
+        text = text.replace(a, b)
+    text = _TMP_RX.sub("<tmp>/", text)
+    text = text.replace("/private/tmp/", "/tmp/")
+    for t in {os.path.realpath(tempfile.gettempdir()) + "/", tempfile.gettempdir() + "/"}:
+        text = text.replace(t, "<tmp>/")
+    return text
+
+
+def sanitize(text: str, limit: int | None = None) -> str:
+    text = sanitize_text(text)
+    return text[:limit] if limit else text
 
 
 def write_json(path: Path, obj) -> None:

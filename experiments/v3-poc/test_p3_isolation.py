@@ -20,7 +20,7 @@ class LeakyBackend(isolation.SeatbeltBackend):
     """Negative control: a profile with no guards. The suite must report the probes ALLOWED."""
     name = "seatbelt-leaky"
 
-    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None):
+    def run(self, cmd, workspace, *, env, ports, deny_paths, timeout, read_allow=None, listen_ports=None):
         pf = workspace.parent / "leaky.sb"
         pf.write_text("(version 1)(allow default)\n")
         return common.run([isolation.SANDBOX_EXEC, "-f", str(pf), *cmd], timeout=timeout,
@@ -69,9 +69,8 @@ class NonVacuity(unittest.TestCase):
             self.skipTest("blocked")
         self.assertEqual(rec["status"], "fail")
         allowed = {n for n, v in rec["probes"].items() if v["observed"] == "ALLOWED"}
-        for must in ("hidden-grader", "repository", "home", "credential-file", "symlink",
-                     "subprocess-grandchild", "network-other-loopback-port", "write-outside"):
-            self.assertIn(must, allowed, must)
+        for must in isolation.LEAKY_MUST_ALLOW:
+            self.assertIn(must, allowed, f"{must}: a permissive profile must show this probe ALLOWED (non-vacuity)")
 
     def test_missing_sandbox_exec_is_blocked_not_ready(self):
         with mock.patch.object(isolation, "SANDBOX_EXEC", "/nonexistent/sandbox-exec"):

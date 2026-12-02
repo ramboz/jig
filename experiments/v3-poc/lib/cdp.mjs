@@ -1,7 +1,8 @@
 // Chrome under a Seatbelt profile, driven over --remote-debugging-pipe (fd 3/4, NUL-delimited
 // JSON): no TCP debugging listener, so a fixed-port profile stays valid (spec 125-01a plan,
 // "Interaction driver"). Stdlib only.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,36 +10,74 @@ import { chromeFlags } from '../fixture_src/chrome_flags.mjs';
 
 export class ChromeStartError extends Error {}
 
-/** Seatbelt profile for Chrome: home denied, outbound only to localhost:<port>. */
-export function chromeSandboxProfile({ port, denyPaths = [], home = os.homedir() }) {
-  const q = (p) => JSON.stringify(p);
-  const lines = [
-    '(version 1)',
-    '(allow default)',
-    `(deny file-read* (subpath ${q(home)}))`,
-    `(deny file-write* (subpath ${q(home)}))`,
-    ...denyPaths.flatMap((p) => [`(deny file-read* (subpath ${q(p)}))`, `(deny file-write* (subpath ${q(p)}))`]),
-    // Metadata-only (stat) access to the Crashpad path chain; without it headless Chrome exits silently.
-    `(allow file-read-metadata (literal ${q(home)}) (literal ${q(`${home}/Library`)}) (literal ${q(`${home}/Library/Application Support`)}) (literal ${q(`${home}/Library/Application Support/Google`)}) (literal ${q(`${home}/Library/Application Support/Google/Chrome`)}) (subpath ${q(`${home}/Library/Application Support/Google/Chrome/Crashpad`)}))`,
-    '(deny network-outbound)',
+const LIBDIR = path.dirname(fileURLToPath(import.meta.url));
+const rxEsc = (s) => s.replace(/[.+()[\]^$|?*{}\\]/g, '\\$&');
+const q = (p) => JSON.stringify(String(p));
+
+export function chromeApp(chromeBin) {
+  const m = /^(.*?\.app)(\/|$)/.exec(chromeBin);
+  return m ? m[1] : path.dirname(chromeBin);
+}
+
+function userTemp() {
+  try {
+    const raw = execFileSync('/usr/bin/getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8' }).trim().replace(/\/$/, '');
+    const real = fs.realpathSync(raw);
+    return { real, alias: real.startsWith('/private/') ? real.slice('/private'.length) : real };
+  } catch { return { real: '/nonexistent-v3poc', alias: '/nonexistent-v3poc' }; }
+}
+
+/** Metadata-only (stat) visibility of the ancestors of allowed paths (realpath/lstat walks). */
+function ancestorMetadata(paths) {
+  const seen = [];
+  for (const p of paths) {
+    let cur = fs.existsSync(p) ? fs.realpathSync(p) : p;
+    for (;;) {
+      if (cur !== '/' && !seen.includes(cur)) seen.push(cur);
+      const up = path.dirname(cur);
+      if (up === cur) break;
+      cur = up;
+    }
+    for (const alias of ['/var', '/tmp', '/etc']) if (cur.startsWith(`/private${alias}`) || p.startsWith(`/private${alias}`)) seen.push(alias);
+  }
+  return `(allow file-read-metadata ${[...new Set(seen)].map((s) => `(literal ${q(s)})`).join(' ')})\n`;
+}
+
+/**
+ * Seatbelt profile for Chrome: DENY BY DEFAULT (owner decision A, spec 125-01a). Built from the shared
+ * fragments lib/seatbelt_base.sb + lib/seatbelt_chrome.sb; the only run-specific permits are Chrome's own
+ * temporary profile dir (read/write) and outbound to localhost:<port>. No home, no repo, no other path.
+ */
+export function chromeSandboxProfile({ port, chrome, userDataDir }) {
+  const app = chromeApp(chrome);
+  const t = userTemp();
+  const frag = fs.readFileSync(path.join(LIBDIR, 'seatbelt_chrome.sb'), 'utf8')
+    .replaceAll('@CHROME_APP_RX@', rxEsc(app)).replaceAll('@CHROME_APP@', app)
+    .replaceAll('@USER_TMP_RX@', rxEsc(t.real)).replaceAll('@USER_TMP_ALIAS_RX@', rxEsc(t.alias));
+  const ud = fs.existsSync(userDataDir) ? fs.realpathSync(userDataDir) : userDataDir;
+  return [
+    fs.readFileSync(path.join(LIBDIR, 'seatbelt_base.sb'), 'utf8'),
+    frag,
+    ancestorMetadata([app, t.real, ud]),
+    `(allow file-read* file-write* (subpath ${q(ud)}))`,
     `(allow network-outbound (remote ip "localhost:${port}"))`,
-  ];
-  return `${lines.join('\n')}\n`;
+    '',
+  ].join('\n');
 }
 
 /**
  * @param {object} o
  * @param {string} o.chrome  Chrome binary
  * @param {number} o.port    the one allowed loopback port
- * @param {string[]} [o.denyPaths] extra paths Chrome must not read (hidden grader/run material)
  * @param {boolean} [o.sandbox=true] false only for the unsandboxed control probes
  * @param {number} [o.killAfterMs]
  */
 export async function launchChrome(o) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'h02-cdp-'));
   const userDataDir = path.join(work, 'ud');
+  fs.mkdirSync(userDataDir);
   const profileFile = path.join(work, 'chrome.sb');
-  fs.writeFileSync(profileFile, chromeSandboxProfile({ port: o.port, denyPaths: o.denyPaths || [] }));
+  fs.writeFileSync(profileFile, chromeSandboxProfile({ port: o.port, chrome: o.chrome, userDataDir }));
   const flags = chromeFlags({ port: o.port, userDataDir, extra: ['--remote-debugging-pipe', ...(o.extra || [])] });
   const cmd = o.sandbox === false ? o.chrome : '/usr/bin/sandbox-exec';
   const argv = o.sandbox === false ? [...flags, 'about:blank'] : ['-f', profileFile, o.chrome, ...flags, 'about:blank'];

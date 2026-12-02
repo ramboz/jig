@@ -1,0 +1,12 @@
+(version 1)
+;; v3-poc Seatbelt base (spec 125-01a, owner decision A): DENY BY DEFAULT.
+;; Shared by the worker profile (isolation.py) and the Chrome/grader profile (lib/cdp.mjs).
+;; Every allow below was proven needed by drop-one runs (see experiments/v3-poc/README.md,
+;; "Deny-default isolation: how the allow lists were derived"); everything else is refused.
+(deny default)
+;; system runtime, read-only: dyld/libSystem/frameworks, locale/zoneinfo data, the root vnode itself
+(allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (subpath "/usr/share") (literal "/dev/null"))
+(allow file-write* (literal "/dev/null"))
+(allow sysctl-read)
+(allow process-fork)
+(allow signal (target self))
