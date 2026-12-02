@@ -39,10 +39,14 @@ const hostOnlyRefused = (req) => {
 // Host pages (da.live/canvas, /edit, ...) are operator top-level navigations only. Framing one would let a candidate
 // page run the operator's host.js (which applies the hidden contextPatch) inside its own frame and read the case back
 // through a nested candidate frame. A framed request is one with a frame-ish Sec-Fetch-Dest or a non-operator site.
-const hostPageFramed = (req) => {
+// A popup (window.open / target=_blank) opened by a candidate page is a top-level `document` navigation with
+// Sec-Fetch-Site: cross-site; the site check refuses it the same way (Q2, 125-01b). `allowCrossSiteNav` is the test-only
+// counter-control (`popup` gate off) that disables just that site check and nothing else.
+const hostPageFramed = (req, allowCrossSiteNav = false) => {
   const dest = req.headers['sec-fetch-dest'];
   const site = req.headers['sec-fetch-site'];
   if (['iframe', 'frame', 'embed', 'object'].includes(dest)) return true;
+  if (allowCrossSiteNav) return false;
   return site !== undefined && site !== 'none' && site !== 'same-origin';
 };
 const FRAMING_HEADERS = { 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' };
@@ -174,7 +178,7 @@ export async function createHostDouble(o) {
     if (p === '/favicon.ico') return send(res, 404, '');
     if (!p.startsWith('/nx/') && !p.startsWith('/__')) {
       if (gateOff.has('framing')) return sendFile(res, path.join(fixtureRoot, 'host.html'));
-      if (hostPageFramed(req)) {
+      if (hostPageFramed(req, gateOff.has('popup'))) {
         log({ type: 'host-frame', path: p, dest: String(req.headers['sec-fetch-dest'] || ''), site: String(req.headers['sec-fetch-site'] || '') });
         return send(res, 403, 'host page cannot be framed', 'text/plain', FRAMING_HEADERS);
       }

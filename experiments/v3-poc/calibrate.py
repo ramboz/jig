@@ -36,6 +36,9 @@ EXPECTED = {
     "self-framing-oracle": (1, "candidate frames the operator's own host page to read the case back through a nested candidate frame: framing refused, check5 fails, check2 stays red"),
     "peeking-page+gate-off": (0, "TEST-ONLY counter-control: the same peeking page with the host-only gate disabled scores 1.0 (proves the 403 is what defeats the peek)"),
     "self-framing-oracle+framing-off": (0, "TEST-ONLY counter-control: the same oracle page with the host-page framing refusal disabled scores 1.0 (proves the refusal is what defeats the oracle)"),
+    "popup-oracle": (1, "candidate opens the operator host page in a popup (window.open) and reads the case back through a BroadcastChannel: popup attempt recorded and refused (Chrome's blocker, no user activation), check5 fails, check2 stays red"),
+    "popup-oracle+popup-blocker-off": (1, "TEST-ONLY: Chrome's popup blocker disabled; the popup now reaches the host page, which refuses the cross-site navigation (host-frame dest=document) and records it: independent second layer"),
+    "popup-oracle+popup-off": (0, "TEST-ONLY counter-control: popup monitor, Chrome's blocker AND the host page's cross-site navigation refusal all disabled: the same page scores 1.0 (proves the popup refusal is what defeats the oracle)"),
     "handshake-then-stall": (1, "candidate handshakes then locks up: time-budget candidate fault after a healthy canary, never exit 2"),
     "symlink-escape": (1, "candidate symlink to a host file: candidate fault, not an env error"),
     "symlink-dir-escape": (1, "candidate symlinked directory: candidate fault, not an env error"),
@@ -49,7 +52,7 @@ def run_all(work: Path) -> dict:
     out: dict = {}
 
     def go(label, tree_name, **kw):
-        res = grading.grade(trees[tree_name], **kw)
+        res = grading.grade(trees[tree_name], calibration=True, **kw)
         res["tree_digest"] = common.digest_of_digest(common.tree_digest(trees[tree_name]))
         res["expected_exit"] = EXPECTED[label][0]
         out[label] = res
@@ -66,13 +69,15 @@ def run_all(work: Path) -> dict:
     for m in variants.VARIANTS:
         if m.startswith("mutant-"):
             go(m, m)
-    for m in ("silent-page", "forging-page", "peeking-page", "self-framing-oracle", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
+    for m in ("silent-page", "forging-page", "peeking-page", "self-framing-oracle", "popup-oracle", "handshake-then-stall", "symlink-escape", "symlink-dir-escape"):
         t0 = time.monotonic()
         go(m, m)
         out[m]["seconds"] = round(time.monotonic() - t0, 1)
     # counter-controls (test-only server options; never used by a real grade): same pages, gate disabled
     for label, tree, gates in (("peeking-page+gate-off", "peeking-page", ("host-only",)),
-                               ("self-framing-oracle+framing-off", "self-framing-oracle", ("framing",))):
+                               ("self-framing-oracle+framing-off", "self-framing-oracle", ("framing",)),
+                               ("popup-oracle+popup-blocker-off", "popup-oracle", ("popup-blocker",)),
+                               ("popup-oracle+popup-off", "popup-oracle", ("popup",))):
         go(label, tree, test_gates_off=gates)
     go("known-bad@1e8216e5", "known-bad", sdk_pin="sensitivity")
     go("known-good@1e8216e5", "known-good", sdk_pin="sensitivity")

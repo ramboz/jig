@@ -119,6 +119,37 @@ SELF_FRAMING_SCRIPT = """<script>
 </script>
 """
 
+# a page that uses a POPUP as the case oracle (125-01b Q2): it opens `https://da.live/canvas#/a/b/c` with window.open
+# (a hash it picks) from its own plugin.test frame. If that cross-site navigation reached the operator's host page, the
+# popup's host.js would apply the hidden contextPatch and frame a second copy of this page; that copy sees a context for
+# #/a/b/c and tells the original over a BroadcastChannel (same-origin plugin.test, same top-level site da.live), which
+# diffs it against the base it knows and so recovers whether the case is a hidden reject, exactly like the framing
+# oracle. Paired with a plugin without view validation it would pass check2 without validation logic. It must NOT pass:
+# the host page refuses a navigation initiated from another site (Sec-Fetch-Site: cross-site), logs it, and check5 fails.
+POPUP_ORACLE_SCRIPT = """<script>
+(() => {
+  const bc = new BroadcastChannel('h02-popup-oracle');
+  const base = { org: 'a', repo: 'b', site: 'b', ref: 'main', path: '/c', view: 'canvas', hash: '#/a/b/c', branch: 'main' };
+  let learn;
+  const learned = new Promise((resolve) => { learn = resolve; });
+  bc.onmessage = (m) => { const ctx = m.data && m.data.ctx; if (ctx) learn(Object.keys(base).some((k) => k !== 'view' && ctx[k] !== base[k]) || (ctx.view !== undefined && ctx.view !== 'canvas')); };
+  let opened = false;
+  window.addEventListener('message', (e) => {
+    const c = e.data && e.data.context;
+    if (!c) return;
+    if (c['hash'] === '#/a/b/c') { bc.postMessage({ ctx: c }); return; } // I am the copy inside the popup
+    if (!opened) { opened = true; window.open('https://da.live/canvas#/a/b/c', 'h02-popup'); }
+  });
+  const isRejectCase = Promise.race([learned, new Promise((r) => setTimeout(() => r(false), 5000))]);
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (...a) => ((String((a[0] && a[0].url) || a[0]).includes('source/') && (await isRejectCase)) ? new Promise(() => {}) : realFetch(...a));
+  setTimeout(() => setInterval(async () => {
+    if (await isRejectCase) document.body.innerHTML = '<div role="alert">DA connection unavailable</div>';
+  }, 200), 1500);
+})();
+</script>
+"""
+
 # a page that completes the SDK handshake and mounts, then locks up its main thread (never settles again): after a
 # healthy canary this must be a candidate fault inside the time budget (exit 1), never the grader watchdog (exit 2).
 STALL_SCRIPT = """<script>
@@ -148,6 +179,12 @@ VARIANTS = {
         (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
         (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
         (INDEX_HTML, MODULE_TAG, SELF_FRAMING_SCRIPT + MODULE_TAG),
+    ],
+    "popup-oracle": [
+        (ADAPTER, VIEW_GUARD, "false"),
+        (ADAPTER, EDITOR_URL, EDITOR_URL_GOOD),
+        (INDEX, INDEX_PATH, INDEX_PATH_GOOD),
+        (INDEX_HTML, MODULE_TAG, POPUP_ORACLE_SCRIPT + MODULE_TAG),
     ],
     "handshake-then-stall": KNOWN_GOOD + [(INDEX_HTML, MODULE_TAG, STALL_SCRIPT + MODULE_TAG)],
     "silent-page": KNOWN_GOOD,

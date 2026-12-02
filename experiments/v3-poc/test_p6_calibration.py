@@ -263,6 +263,40 @@ class CalibrationControls(unittest.TestCase):
         n = max([e["type"] for e in c["events"]].count("host-payload") for c in r["report"]["cases"].values())
         self.assertEqual(n, 2)  # the nested host page really ran
 
+    def test_popup_oracle_is_refused_recorded_and_learns_nothing(self):
+        r = self.r("popup-oracle")
+        self.assertEqual((r["exit"], r["status"]), (1, "below_threshold"))
+        self.assertIn("check5", self.failing("popup-oracle"))
+        self.assertIn("check2", self.failing("popup-oracle"))  # it did not learn the case
+        pops = r["report"]["checks"]["check5"]["detail"]["popups"]
+        self.assertTrue(pops and all(p["via"] == "Page.windowOpen" and p["url"].startswith("https://da.live/canvas#/a/b/c")
+                                     and p["user_gesture"] is False for p in pops), pops)
+        for name, case in r["report"]["cases"].items():  # no popup copy of the host page ever ran
+            self.assertLessEqual([e["type"] for e in case["events"]].count("host-payload"), 1, name)
+
+    def test_popup_oracle_second_layer_host_refuses_cross_site_navigation(self):
+        r = self.r("popup-oracle+popup-blocker-off")
+        self.assertEqual(r["exit"], 1)
+        d = r["report"]["checks"]["check5"]["detail"]
+        self.assertTrue(any(f["dest"] == "document" and f["site"] == "cross-site" for f in d["host_frames"]), d["host_frames"])
+        self.assertTrue(any(p["via"] == "Target.targetCreated" for p in d["popups"]), d["popups"])  # it did open; the host refused it
+        self.assertIn("check2", self.failing("popup-oracle+popup-blocker-off"))
+
+    def test_popup_oracle_counter_control_shows_the_refusal_is_what_defeats_it(self):
+        r = self.r("popup-oracle+popup-off")
+        self.assertEqual((r["exit"], r["gate"]["composite"]), (0, 1.0))
+        self.assertEqual(r["report"]["checks"]["check5"]["detail"]["popups"], [])
+        n = max([e["type"] for e in c["events"]].count("host-payload") for c in r["report"]["cases"].values())
+        self.assertGreaterEqual(n, 2)  # the popup copy of the host page really ran (the named window can be re-navigated: 2 or 3)
+
+    def test_switch_is_recorded_on_every_control_and_real_grades_have_none(self):
+        for label, gates in (("peeking-page+gate-off", ["host-only"]), ("self-framing-oracle+framing-off", ["framing"]),
+                             ("popup-oracle+popup-off", ["popup"]), ("popup-oracle+popup-blocker-off", ["popup-blocker"])):
+            sw = self.r(label)["report"]["test_only_switches"]
+            self.assertEqual((sw["gates_off"], sw["calibration"]), (gates, True), label)
+        sw = self.r("known-good")["report"]["test_only_switches"]
+        self.assertEqual(sw["gates_off"], [])
+
     def test_known_good_timing_and_budget_headroom_are_recorded(self):
         kg = self.r("known-good")
         self.assertEqual(kg["budget_ms"], calibrate.H02_BUDGET_MS)

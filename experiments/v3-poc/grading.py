@@ -15,13 +15,25 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
+TEST_ONLY_ENV = ("H02_GRADER_TEST_GATES_OFF", "H02_GRADER_TEST_TRANSFORM", "H02_CANARY_BROKEN")
 GATE_TARGET = common.GRADER_DIR / "gate_target"
 START_PLUGIN = (common.CACHE / f"frescopa26-{common.FRESCOPA_COMMIT[:8]}" / common.PLUGIN_REL)
 
 
 def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = False,
-          transform_test: bool = False, test_gates_off: tuple = (), timeout: float = 240, report: Path | None = None) -> dict:
-    """Grade `candidate` (a repo checkout) via `gate.py <GRADER_TARGET> --json`."""
+          transform_test: bool = False, test_gates_off: tuple = (), timeout: float = 240, report: Path | None = None,
+          calibration: bool = False) -> dict:
+    """Grade `candidate` (a repo checkout) via `gate.py <GRADER_TARGET> --json`.
+
+    Q1 (125-01b): a test-only switch (`test_gates_off`, `transform_test`, `canary_broken`, or the matching ambient
+    environment variables) is allowed only for an explicit `calibration=True` invocation. Otherwise this refuses with
+    exit 2 and an explicit reason before the gate runs; the grade report records every switch either way."""
+    switches = {"gates_off": list(test_gates_off), "transform": bool(transform_test), "canary_broken": bool(canary_broken),
+                "calibration": bool(calibration), "ambient": sorted(k for k in TEST_ONLY_ENV if os.environ.get(k))}
+    if (test_gates_off or transform_test or canary_broken or switches["ambient"]) and not calibration:
+        return {"status": "refused", "exit": 2, "probe": "test-only switch",
+                "detail": f"test-only grader switch set outside an explicit calibration invocation: {switches}",
+                "test_only_switches": switches, "gate": {}, "report": {}, "checks": {}}
     gate = common.servo_gate_path()
     node = common.node_path()
     if not Path(gate).exists():
@@ -42,6 +54,9 @@ def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = Fa
     env.pop("H02_CANARY_BROKEN", None)
     env.pop("H02_GRADER_TEST_TRANSFORM", None)
     env.pop("H02_GRADER_TEST_GATES_OFF", None)
+    env.pop("H02_CALIBRATION", None)
+    if calibration:
+        env["H02_CALIBRATION"] = "1"
     if test_gates_off:  # TEST ONLY: calibration counter-controls; never set for a real grade
         env["H02_GRADER_TEST_GATES_OFF"] = ",".join(test_gates_off)
     if canary_broken:
@@ -61,6 +76,6 @@ def grade(candidate: Path, *, sdk_pin: str = "primary", canary_broken: bool = Fa
         rep = {}
     if own:
         report.unlink(missing_ok=True)
-    return {"exit": r["exit"], "gate": gate_json, "report": rep,
+    return {"exit": r["exit"], "gate": gate_json, "report": rep, "test_only_switches": switches,
             "checks": {k: v.get("pass") for k, v in (rep.get("checks") or {}).items()},
             "status": gate_json.get("status")}

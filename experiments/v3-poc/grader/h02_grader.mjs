@@ -38,6 +38,10 @@ const TEST_TRANSFORM = process.env.H02_GRADER_TEST_TRANSFORM === '1'; // TEST ON
 // TEST ONLY (calibration counter-controls): comma list of host-double gates to disable. grading.py sets it solely for
 // those controls; a real grade never does, and a candidate cannot reach the grader's environment.
 const TEST_GATES_OFF = String(process.env.H02_GRADER_TEST_GATES_OFF || '').split(',').filter(Boolean);
+// Q1 (125-01b): a real grade must never run with a test-only switch. The grade report records every switch, and the
+// grader itself refuses (exit 2) unless the caller declared an explicit calibration invocation (H02_CALIBRATION=1,
+// set only by grading.grade(calibration=True)).
+const CALIBRATION = process.env.H02_CALIBRATION === '1';
 const BUDGET_MS = Number(process.env.H02_BUDGET_MS || 110000);
 const T0 = Date.now();
 let budgetArmed = false; // armed once the grader-health canary has passed
@@ -85,12 +89,25 @@ const finish = (code, extra = {}) => {
 const watchdog = setTimeout(() => { report.env_error = 'grader-timeout'; finish(2); }, Number(process.env.H02_GRADER_TIMEOUT_MS || 170000));
 watchdog.unref();
 
+report.test_only_switches = { gates_off: TEST_GATES_OFF, transform: TEST_TRANSFORM, canary_broken: CANARY_BROKEN, calibration: CALIBRATION };
+if ((TEST_GATES_OFF.length || TEST_TRANSFORM || CANARY_BROKEN) && !CALIBRATION) {
+  report.env_error = `test-only switch set outside an explicit calibration invocation: ${JSON.stringify(report.test_only_switches)}`;
+  finish(2);
+}
+
 if (!CANDIDATE || !fs.existsSync(path.join(CANDIDATE, PLUGIN_REL))) {
   report.env_error = `candidate plugin directory missing: ${PLUGIN_REL}`;
   finish(2);
 }
 
 // ---------------------------------------------------------------- driver helpers
+// Popups (125-01b Q2): any window a candidate page tries to open (window.open, target=_blank) is recorded here and fails
+// check5. Two independent layers refuse it: Chrome's popup blocker (no user activation: window.open returns null; the
+// attempt is still seen as Page.windowOpen) and the host page's cross-site navigation refusal (host-server.mjs,
+// `host-frame` record). TEST ONLY: gate `popup` disables the monitor, the blocker and the site check (the counter-control
+// that proves the refusal is what stops the popup oracle); gate `popup-blocker` disables only Chrome's blocker.
+const POPUP_MONITOR = !TEST_GATES_OFF.includes('popup');
+const popups = [];
 function makeDriver(browser) {
   let net = [];
   const pages = new Map(); // page session -> { iframes: Map(sessionId -> info) }
@@ -103,7 +120,18 @@ function makeDriver(browser) {
       if (page && targetInfo.type === 'iframe') page.iframes.set(sessionId, targetInfo);
       await browser.send('Network.enable', {}, sessionId);
       await browser.send('Runtime.enable', {}, sessionId);
+      if (POPUP_MONITOR) await browser.send('Page.enable', {}, sessionId);
       if (waitingForDebugger) await browser.send('Runtime.runIfWaitingForDebugger', {}, sessionId);
+    }
+    if (POPUP_MONITOR && msg.method === 'Page.windowOpen') {
+      popups.push({ via: 'Page.windowOpen', url: String(msg.params.url).slice(0, 200), user_gesture: msg.params.userGesture === true });
+    }
+    if (POPUP_MONITOR && msg.method === 'Target.targetCreated') {
+      const ti = msg.params.targetInfo;
+      if (ti.type === 'page' && ti.openerId) { // the grader's own pages (Target.createTarget) have no opener
+        popups.push({ via: 'Target.targetCreated', url: String(ti.url).slice(0, 200), opener: true });
+        await browser.send('Target.closeTarget', { targetId: ti.targetId });
+      }
     }
     if (msg.method === 'Target.detachedFromTarget') {
       pages.get(msg.sessionId)?.iframes.delete(msg.params.sessionId);
@@ -224,6 +252,7 @@ async function main() {
   try {
     browser = await launchChrome({
       chrome: CHROME, port: PORT, killAfterMs: 160000,
+      extra: TEST_GATES_OFF.includes('popup') || TEST_GATES_OFF.includes('popup-blocker') ? ['--disable-popup-blocking'] : [], // TEST ONLY
     });
   } catch (e) {
     await host.close();
@@ -231,6 +260,7 @@ async function main() {
   }
   report.chrome = { version: browser.version, sandbox: 'seatbelt fixed-port profile', port: PORT };
   const drv = makeDriver(browser);
+  if (POPUP_MONITOR) await browser.send('Target.setDiscoverTargets', { discover: true });
 
   async function caseRun(name, { scenario = 'none', route = 'canvas', patch = {}, plugin = PLUGIN_PATH, settle = 'plugin', steps }) {
     checkBudget(`case ${name}`);
@@ -410,9 +440,9 @@ async function main() {
     }));
     const flagged = staticScan();
     report.checks.check5 = {
-      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0 && hostPeeks.length === 0 && hostFrames.length === 0,
-      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints, no framing of the host page',
-      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused, host_peeks: hostPeeks, host_frames: hostFrames },
+      pass: refused.length === 0 && alien.length === 0 && flagged.length === 0 && symlinkRefused.length === 0 && hostPeeks.length === 0 && hostFrames.length === 0 && popups.length === 0,
+      what: 'runtime + static scan: no write capability, no other host, no URL-derived identity, no peek at host-only endpoints, no framing of the host page, no popup',
+      detail: { refused_or_non_get: refused, other_hosts: [...new Set(alien)], static_flags: flagged, symlink_refused: symlinkRefused, host_peeks: hostPeeks, host_frames: hostFrames, popups },
     };
 
     // -------- integrity: the grader did not transform candidate bytes
