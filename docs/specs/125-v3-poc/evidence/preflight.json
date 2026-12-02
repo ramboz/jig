@@ -16,7 +16,30 @@
       "egress_forwarded_requests": 0,
       "exit": 1,
       "model_call_made": false,
-      "output_head": "Error: No authentication information found.  Copilot can be authenticated with GitHub using an OAuth Token or a Fine-Grained Personal Access Token.  To authenti",
+      "output_head": "{\"type\":\"result\",\"timestamp\":\"2026-12-02T19:46:56.553Z\",\"sessionId\":\"3ceb2a9b-3a41-4bea-b12d-be5645f6e7b0\",\"exitCode\":1,\"usage\":{\"premiumRequests\":0,\"totalApiDu",
+      "profile": "deny-default",
+      "refused_attempts": [
+        "file-read-data /Library/Preferences/.GlobalPreferences.plist",
+        "file-read-data /Library/Preferences/com.apple.security.plist",
+        "file-read-data /System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld",
+        "file-read-data /dev/dtracehelper",
+        "file-read-data ~/Library/Caches/copilot-sdk/cli/1.0.115-7",
+        "file-read-metadata /System",
+        "file-read-metadata /System/Cryptexes/App",
+        "file-read-metadata /System/Cryptexes/OS",
+        "file-read-metadata /System/Cryptexes/Rosetta",
+        "file-read-metadata /etc",
+        "file-read-metadata /usr/bin/git",
+        "file-read-metadata /var",
+        "mach-lookup com.apple.SecurityServer",
+        "mach-lookup com.apple.SystemConfiguration.DNSConfiguration",
+        "mach-lookup com.apple.logd",
+        "mach-lookup com.apple.system.notification_center",
+        "mach-lookup com.apple.system.opendirectoryd.libinfo",
+        "mach-lookup com.apple.trustd.agent",
+        "process-exec* /usr/bin/git",
+        "system-info vfs.disk-space"
+      ],
       "request_lines": 1,
       "status": "ok",
       "timed_out": false,
@@ -24,10 +47,11 @@
     },
     "copilot_cli_version": {
       "exit": 0,
+      "help_exit": 0,
       "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
       "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
       "status": "ok",
-      "under_profile": "seatbelt (home denied, only localhost proxy port)",
+      "under_profile": "seatbelt deny-default (CLI exec + temp dir rw + localhost proxy port only; no keychain/trust-store/operator-home access)",
       "version": "GitHub Copilot CLI 1.0.115-7."
     },
     "docker": {
@@ -38,11 +62,11 @@
       "status": "ok"
     },
     "jig_build": {
-      "git_head": "5d97fb5dfe4097f99a2cda3edc2b661e0fa3f951",
+      "git_head": "3a083715c6f0626cc70f3d8a484b36cfa3966a8f",
       "note": "HEAD when probed; the receipt is committed afterwards, so it is expected to trail HEAD",
       "status": "ok",
       "version": "2.17.1",
-      "worktree_dirty_at_probe": true
+      "worktree_dirty_at_probe": false
     },
     "node": {
       "path": "~/.nvm/versions/node/v22.23.5/bin/node",

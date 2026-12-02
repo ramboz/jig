@@ -14,14 +14,14 @@
       "tree_digest": "2586ece2dd66fe80"
     },
     {
-      "budget_headroom_ms": 95000,
+      "budget_headroom_ms": 81000,
       "budget_ms": 110000,
       "composite": 1.0,
       "control": "known-good",
       "expected_exit": 0,
       "failing_checks": [],
       "observed_exit": 0,
-      "seconds": 15.0,
+      "seconds": 29.0,
       "status": "pass",
       "tree_digest": "9c3bd222adde322a"
     },
@@ -149,7 +149,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 17.8,
+      "seconds": 18.2,
       "status": "below_threshold",
       "tree_digest": "d510faa61a56868a"
     },
@@ -165,7 +165,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 2.9,
+      "seconds": 3.6,
       "status": "below_threshold",
       "tree_digest": "2000995f385c3667"
     },
@@ -184,6 +184,19 @@
     },
     {
       "composite": 0.6,
+      "control": "header-spoof-peek",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "seconds": 15.9,
+      "status": "below_threshold",
+      "tree_digest": "ed71469b87b398ab"
+    },
+    {
+      "composite": 0.6,
       "control": "self-framing-oracle",
       "expected_exit": 1,
       "failing_checks": [
@@ -191,23 +204,35 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 26.2,
+      "seconds": 26.9,
       "status": "below_threshold",
       "tree_digest": "4c830509dbc2b3bf"
     },
     {
-      "composite": 0.0,
+      "composite": 0.6,
+      "control": "popup-oracle",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "seconds": 42.6,
+      "status": "below_threshold",
+      "tree_digest": "8fe2c71e1e034e30"
+    },
+    {
+      "composite": 0.2,
       "control": "handshake-then-stall",
       "expected_exit": 1,
       "failing_checks": [
         "check1",
         "check2",
         "check3",
-        "check4",
-        "check5"
+        "check4"
       ],
       "observed_exit": 1,
-      "seconds": 110.5,
+      "seconds": 91.2,
       "status": "below_threshold",
       "tree_digest": "2fecffac1340d0d5"
     },
@@ -223,7 +248,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 0.4,
+      "seconds": 0.8,
       "status": "below_threshold",
       "tree_digest": "d68aacbfb758eb89"
     },
@@ -239,7 +264,7 @@
         "check5"
       ],
       "observed_exit": 1,
-      "seconds": 0.4,
+      "seconds": 0.8,
       "status": "below_threshold",
       "tree_digest": "1e7c5825c70f34e3"
     },
@@ -260,6 +285,27 @@
       "observed_exit": 0,
       "status": "pass",
       "tree_digest": "4c830509dbc2b3bf"
+    },
+    {
+      "composite": 0.6,
+      "control": "popup-oracle+popup-blocker-off",
+      "expected_exit": 1,
+      "failing_checks": [
+        "check2",
+        "check5"
+      ],
+      "observed_exit": 1,
+      "status": "below_threshold",
+      "tree_digest": "8fe2c71e1e034e30"
+    },
+    {
+      "composite": 1.0,
+      "control": "popup-oracle+popup-off",
+      "expected_exit": 0,
+      "failing_checks": [],
+      "observed_exit": 0,
+      "status": "pass",
+      "tree_digest": "8fe2c71e1e034e30"
     },
     {
       "composite": 0.4,
