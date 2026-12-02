@@ -407,7 +407,7 @@
 
 | Spec | Slice | Blocked on |
 |------|-------|------------|
-| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | C3 needs owner gates O1/O2 (limits, frozen rubric, backend). |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | the one approved smoke was refused by Copilot CLI account policy before any model call (evidence/c3/smoke-finding.md). The owner must choose the proxy credential and approve a second smoke before the single trial can run. |
 
 ## Richer-skill selection audit (spec 096-05)
 
