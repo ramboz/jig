@@ -284,10 +284,13 @@ def mint_ca(d: Path) -> Path:
 class InjectingProxy(threading.Thread):
     def __init__(self, ca_dir: Path, tokens: TokenMap, upstream, allow_hosts, port: int = 0, idle_s: float = 300,
                  endpoint_rules=ENDPOINT_RULES, model_policy: ModelPolicy | None = None, on_violation=None,
-                 max_model_requests: int | None = None):
+                 max_model_requests: int | None = None, flag_model_requests_over: int | None = None):
         super().__init__(daemon=True)
-        # operator safeguard (NOT an owner-approved spend policy): ceiling on forwarded model requests
-        self.max_model_requests, self._forwarded_models, self._count_lock = max_model_requests, 0, threading.Lock()
+        # max_model_requests: HARD operator cap (smoke only: a tighter safeguard inside the approved 30-credit smoke).
+        # flag_model_requests_over: FLAG-ONLY operator observation (trial): never refuses, kills or changes grading;
+        # the trial is ended only by the owner-approved 60-min kill and soft 1500-credit cap.
+        self.max_model_requests, self.flag_model_requests_over = max_model_requests, flag_model_requests_over
+        self._forwarded_models, self._model_attempts, self._count_lock = 0, 0, threading.Lock()
         self.endpoint_rules, self.model_policy, self.on_violation = endpoint_rules, model_policy, on_violation
         self.ca_dir, self.tokens, self.upstream, self.allow_hosts = Path(ca_dir), tokens, upstream, tuple(allow_hosts)
         self.idle_s = idle_s
@@ -446,12 +449,16 @@ class InjectingProxy(threading.Thread):
                 s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
                           + f"Content-Length: {len(msg)}\r\n\r\n".encode() + msg)
                 return
-        if entry.get("model_request") and self.max_model_requests is not None:
+        if entry.get("model_request"):
             with self._count_lock:
-                self._forwarded_models += 1
-                over = self._forwarded_models > self.max_model_requests
+                self._model_attempts += 1
+                over = self.max_model_requests is not None and self._model_attempts > self.max_model_requests
+                if not over:
+                    self._forwarded_models += 1  # always counted, capped or not
+                    if self.flag_model_requests_over is not None and self._forwarded_models > self.flag_model_requests_over:
+                        entry["ceiling_exceeded"] = True  # flag only: still forwarded
             if over:
-                entry["refused"] = f"operator ceiling: more than {self.max_model_requests} model requests"
+                entry["refused"] = f"operator smoke cap: more than {self.max_model_requests} model requests"
                 entry["ceiling_reached"] = True
                 if self.on_violation:
                     try:
@@ -512,9 +519,11 @@ class InjectingProxy(threading.Thread):
                 "approved_model_requested": bool(pol and pol.approved in requested),
                 "allowed_models": sorted(pol.allowed) if pol else None,
                 "fallback_or_auto_observed": bool(refused or mismatch or outside),
-                "forwarded_model_requests": self._forwarded_models if self.max_model_requests is None
-                else min(self._forwarded_models, self.max_model_requests),
-                "ceiling": self.max_model_requests, "ceiling_reached": any(e.get("ceiling_reached") for e in reqs)}
+                "forwarded_model_requests": self._forwarded_models, "model_request_attempts": self._model_attempts,
+                "hard_cap": self.max_model_requests, "ceiling": self.max_model_requests,
+                "ceiling_reached": any(e.get("ceiling_reached") for e in reqs),
+                "flag_over": self.flag_model_requests_over,
+                "ceiling_exceeded": any(e.get("ceiling_exceeded") for e in reqs)}
 
     def close(self):
         self._stop_evt.set()

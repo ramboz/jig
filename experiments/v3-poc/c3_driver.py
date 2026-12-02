@@ -51,7 +51,12 @@ import preflight  # noqa: E402
 from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy, NoCredential,  # noqa: E402,F401
                       ENDPOINT_RULES, ModelPolicy, RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact, redact_text)
 
-MODEL_REQUEST_CEILING = {"smoke": 5, "trial": 400}  # operator safeguard on forwarded model requests, not owner-approved spend policy
+# Operator model-request limits. smoke: HARD cap, a tighter operator safeguard inside the approved 30-credit smoke.
+# trial: FLAG-ONLY observation, not an owner-approved limit (the trial ends only at the owner-approved 60-min hard kill / soft
+# 1500-credit cap). The trial threshold was made flag-only by the coordinating agent removing an unapproved implementation
+# limit (arch round 6, option B), not by a new human approval.
+MODEL_REQUEST_LIMITS = {"smoke": {"hard_cap": 5, "flag_over": None}, "trial": {"hard_cap": None, "flag_over": 400}}
+MODEL_REQUEST_CEILING = {"smoke": 5, "trial": 400}  # back-compat view of the numbers above
 FROZEN_PROMPT = HERE / "c3_prompts" / "h02-current-jig.md"
 FROZEN_PROMPT_SHA256 = "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb"  # --trial refuses any other prompt file (re-pin deliberately if the file changes)
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
@@ -449,7 +454,7 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
               reasoning_effort: str | None, timeout_s: float, source: CredentialSource, upstream, plugin_src: Path,
               plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
               keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None,
-              max_model_requests: int | None = None) -> dict:
+              max_model_requests: int | None = None, flag_model_requests_over: int | None = None) -> dict:
     t0 = _iso()
     receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
     prep = receipt["operator_prep"]
@@ -493,8 +498,13 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                 except ProcessLookupError:
                     pass
         proxy = InjectingProxy(ca_op, tokens, upstream, allow_hosts, port=proxy_port, model_policy=policy, on_violation=on_violation,
-                               max_model_requests=max_model_requests)
-        prep["model_request_ceiling"] = {"max": max_model_requests, "kind": "operator safeguard, NOT an owner-approved spend policy"}
+                               max_model_requests=max_model_requests, flag_model_requests_over=flag_model_requests_over)
+        prep["model_request_ceiling"] = {
+            "max": max_model_requests, "flag_over": flag_model_requests_over,
+            "kind": ("hard cap: a tighter operator safeguard inside the approved 30-credit smoke" if max_model_requests is not None else
+                     "flag-only operator observation, not an owner-approved limit" if flag_model_requests_over is not None else "none"),
+            "provenance": "trial flag-only: set by the coordinating agent removing an unapproved implementation limit, "
+                          "not by a new human approval"}
         proxy.start()
         launch = build_launch(cli=Path(cli).resolve(), base=base, ws=ws, snapshot=Path(prep["plugin_snapshot"]["path"]),
                               ca_pem=ca_dir_public / "ca.pem", proxy_port=proxy.port, prompt=prompt, model=model,
@@ -543,7 +553,7 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         cand.update(exit=rc if rc is not None and rc >= 0 else None, signal=(-rc if rc is not None and rc < 0 else None),
                     raw_returncode=rc, timed_out=timed_out, wall_seconds=round(time.time() - started, 1),
                     process_group_exited=gone, no_automatic_retry=True, stragglers_killed_by_argv_sweep=stragglers,
-                    interventions=[{"kind": ("killed process group: operator model-request ceiling reached" if e["ceiling"]
+                    interventions=[{"kind": ("killed process group: operator smoke cap reached (TRUNCATED)" if e["ceiling"]
                                          else "killed process group on model-identity violation"), **e} for e in guard["events"]])
         lines = [ln for ln in (out or "").splitlines() if ln.strip()]
         (base / "out" / "stream.jsonl").write_text("\n".join(lines))
@@ -572,6 +582,13 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         receipt["model_identity"] = mi
         if mi["fallback_or_auto_observed"]:
             receipt["run_validity"] = "invalid: model identity"
+        if mi["ceiling_reached"]:
+            cand["truncated_by"] = "operator smoke cap"
+            receipt.setdefault("run_validity", "truncated: operator smoke cap")
+        if mi["ceiling_exceeded"]:  # informational only: nothing is refused, killed or re-graded
+            cand["interventions"].append({"kind": "informational: forwarded model requests exceeded the flag-only operator "
+                                                  "observation threshold (no action taken)",
+                                          "count": mi["forwarded_model_requests"], "threshold": mi["flag_over"]})
         if keep:
             shutil.copytree(ws / "repo", keep, symlinks=True, dirs_exist_ok=True)
         if retain is not None and gone:
@@ -592,7 +609,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                                  "composite": (g.get("gate") or {}).get("composite"), "test_only_switches": g.get("test_only_switches"),
                                  "via": "standalone servo quality-gate (existing trusted grader)",
                                  "label": "grader score on the candidate tree" + (" (DRY RUN: not a model result)" if mode == "dry-run" else "")
-                                          + (" [INVALID RUN: model identity]" if receipt.get("run_validity") else "")}
+                                          + (" [INVALID RUN: model identity]" if str(receipt.get("run_validity", "")).startswith("invalid") else "")
+                                          + (" [TRUNCATED: operator smoke cap]" if cand.get("truncated_by") else "")}
         return receipt
     except DriverRefusal as e:
         receipt["refused"] = {"probe": e.probe, "detail": e.detail}
@@ -783,12 +801,15 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     rec = run_trial(mode=kind, cli=cli, pin=PIN_CLI, prompt=prompt, model=cfg["model"], max_ai_credits=cfg["max_ai_credits"],
                     max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
                     timeout_s=cfg["timeout_s"], source=source, upstream=RealUpstream(), plugin_src=PLUGIN_SRC,
-                    plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_CEILING[kind],
+                    plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_LIMITS[kind]["hard_cap"],
+                    flag_model_requests_over=MODEL_REQUEST_LIMITS[kind]["flag_over"],
                     retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
     rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
     rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}
     rec["label"] = ("--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary "
                     "(preflight usage, NOT a trial)" if kind == "smoke" else "--trial: the single approved 125-01b H02 trial (C3)")
+    if (rec.get("candidate") or {}).get("truncated_by"):
+        rec["label"] = "[TRUNCATED: operator smoke cap] (not a clean success) " + rec["label"]
     out = Path(a.out) if a.out else EVIDENCE / f"{kind}-{stamp}.json"
     common.write_json(out, redact(json.loads(json.dumps(rec).replace(str(Path.home()), "~")), []))
     c = rec.get("candidate") or {}

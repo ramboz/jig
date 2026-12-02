@@ -119,9 +119,14 @@ carried over; the CLI's own helper calls to a model outside the allowed set (e.g
 
 **Round 5.** The request path is normalized once (`#`/`?` stripped) for the allowlist, the model check and the token-path check, and any
 path containing `#` is refused outright (`/responses#x`, `/chat/completions#x` are 403; `/responses?x` still gets the model check). The
-proxy also enforces an **operator safeguard** (not an owner-approved spend policy) on forwarded model requests: smoke 5, trial 400
-(`c3_driver.MODEL_REQUEST_CEILING`). At the ceiling the next request is 403'd, the candidate process group is killed and an intervention is
-recorded; the ceiling is in `operator_prep.model_request_ceiling` and `model_identity.ceiling*`.
+proxy always counts forwarded model requests (`model_identity.forwarded_model_requests`, capped or not).
+**Round 6 (option B).** `--smoke` has a hard cap of 5 forwarded model requests: "a tighter operator safeguard inside the approved
+30-credit smoke". The 6th is 403'd, the process group killed, an intervention recorded, and the run is labelled
+`[TRUNCATED: operator smoke cap]` (`run_validity` truncated, not a clean success). `--trial` has only a **flag-only operator observation,
+not an owner-approved limit** at 400: request 401+ is still forwarded, and the receipt gets `ceiling_exceeded: true`, the count and an
+informational intervention; nothing is refused, killed or re-graded. The trial ends only at the owner-approved 60-minute hard kill or
+soft 1500-credit cap. The trial change to flag-only was made by the coordinating agent removing an unapproved implementation limit, not
+by a new human approval. Limits: `c3_driver.MODEL_REQUEST_LIMITS`; receipt: `operator_prep.model_request_ceiling`, `model_identity.*`.
 
 `c3_driver.py` (+ `c3_proxy.py`) is the real Copilot CLI driver. Modes: `--dry-run` (fake CLI, whole path incl. grading),
 `--preflight-only` (real CLI, **no model call, no real credential**), `--smoke` (one trivial authenticated prompt through
