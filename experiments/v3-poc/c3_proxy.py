@@ -36,6 +36,21 @@ OPENSSL = "/usr/bin/openssl"
 # silent widening.
 HOST_PATTERNS = ("api.github.com", "api.githubcopilot.com", "api.*.githubcopilot.com")
 TOKEN_PATH = "/copilot_internal/v2/token"
+# Model-request endpoints: the proxy reads ONLY the `model` field of these POST bodies (never the prompt content).
+MODEL_PATH = re.compile(r"(^|/)(chat/completions|responses|messages|completions)$")
+_SERVED_MODEL = re.compile(rb'"model"\s*:\s*"([^"\\]{1,100})"')
+
+
+def model_is_auto_or_missing(m) -> bool:
+    if not isinstance(m, str) or not m.strip():
+        return True
+    m = m.strip().lower()
+    return m == "auto" or m.startswith("auto-") or m.endswith("-auto") or m == "copilot-auto"
+
+
+def same_model(requested: str, served: str) -> bool:
+    r, s = requested.strip().lower(), served.strip().lower()
+    return r == s or s.startswith(r) or r.startswith(s)
 
 
 def host_allowed(host: str, patterns) -> bool:
@@ -137,6 +152,12 @@ class TokenMap:
         for s in self.secrets():
             data = data.replace(s.encode(), self.dummy_pat.encode())
         return data
+
+
+def redact_text(text: str, secrets_: list[str]) -> str:
+    for s in secrets_:
+        text = text.replace(s, "<redacted>")
+    return text
 
 
 def redact(obj, secrets_: list[str]):
@@ -344,6 +365,21 @@ class InjectingProxy(threading.Thread):
             entry["refused"] = "unknown token" if kind == "unknown" else "no operator credential available"
             s.sendall(b'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n')
             return
+        if meth == "POST" and MODEL_PATH.search(path.split("?")[0]):
+            try:
+                obj = json.loads(body) if body else None
+            except ValueError:
+                obj = None
+            req_model = obj.get("model") if isinstance(obj, dict) else None
+            entry["model_request"] = True
+            entry["requested_model"] = req_model[:100] if isinstance(req_model, str) else None
+            if model_is_auto_or_missing(req_model):
+                entry["refused"] = "model identity: auto, empty or missing model"
+                entry["model_identity_violation"] = True
+                msg = b'{"message":"refused: model must be explicit (no auto)"}'
+                s.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
+                          + f"Content-Length: {len(msg)}\r\n\r\n".encode() + msg)
+                return
         if real_auth:
             hdr["authorization"] = real_auth
         status, rh, rb = self.upstream(host, meth, path, hdr, body)
@@ -360,17 +396,37 @@ class InjectingProxy(threading.Thread):
                         entry["token_endpoints_api"] = str(ep)[:80]
             except ValueError:
                 pass
+        if entry.get("model_request") and isinstance(rb, (bytes, bytearray)):
+            m = _SERVED_MODEL.search(bytes(rb)[:65536])
+            entry["served_model"] = m.group(1).decode(errors="replace") if m else None
         head = f"HTTP/1.1 {status} X\r\n" + "".join(f"{k}: {v}\r\n" for k, v in rh.items())
         if isinstance(rb, (bytes, bytearray)):
             rb = self.tokens.scrub(bytes(rb))
             s.sendall(head.encode() + f"Content-Length: {len(rb)}\r\n\r\n".encode() + rb)
             return
         s.sendall(head.encode() + b"Transfer-Encoding: chunked\r\n\r\n")
+        peeked = 0
         for ch in rb:
+            if entry.get("model_request") and "served_model" not in entry and peeked < 3:
+                peeked += 1  # the served model rides in the first SSE chunks; look at the first three only
+                m = _SERVED_MODEL.search(ch)
+                if m:
+                    entry["served_model"] = m.group(1).decode(errors="replace")
             ch = self.tokens.scrub(ch)
             if ch:
                 s.sendall(f"{len(ch):x}\r\n".encode() + ch + b"\r\n")
         s.sendall(b"0\r\n\r\n")
+
+    def model_identity(self) -> dict:
+        reqs = [e for e in self.log if e.get("model_request")]
+        requested = sorted({e["requested_model"] for e in reqs if e.get("requested_model")})
+        served = sorted({e["served_model"] for e in reqs if e.get("served_model")})
+        refused = [e for e in reqs if e.get("model_identity_violation")]
+        mismatch = [{"requested": e["requested_model"], "served": e["served_model"]} for e in reqs
+                    if e.get("requested_model") and e.get("served_model") and not same_model(e["requested_model"], e["served_model"])]
+        return {"model_requests": len(reqs), "requested_models": requested, "served_models": served,
+                "refused_auto_or_missing": len(refused), "served_differs_from_requested": mismatch,
+                "fallback_or_auto_observed": bool(refused or mismatch)}
 
     def close(self):
         self._stop_evt.set()

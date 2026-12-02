@@ -49,7 +49,7 @@ import grading  # noqa: E402
 import isolation  # noqa: E402
 import preflight  # noqa: E402
 from c3_proxy import (HOST_PATTERNS, FakeCredential, GhAuthToken, InjectingProxy, NoCredential,  # noqa: E402,F401
-                      RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact)
+                      RealUpstream, RefusingUpstream, TokenMap, mint_ca, new_dummy_pat, redact, redact_text)
 
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
 PLUGIN_SRC = Path.home() / ".copilot" / "installed-plugins" / "jig" / "jig"
@@ -281,6 +281,84 @@ exit 0
 """
 
 
+# ------------------------------------------------------------------ artifact retention
+def _model_metrics_keys(raw) -> list[str]:
+    keys: set[str] = set()
+
+    def walk(o):
+        if isinstance(o, dict):
+            mm = o.get("modelMetrics")
+            if isinstance(mm, dict):
+                keys.update(str(k) for k in mm)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(raw)
+    return sorted(keys)
+
+
+def _text_files(root: Path):
+    for dp, dns, fns in os.walk(root):
+        dns[:] = sorted(d for d in dns if d not in (".git", "node_modules"))
+        for fn in sorted(fns):
+            f = Path(dp) / fn
+            if f.is_symlink():
+                continue
+            yield f.relative_to(root)
+
+
+def text_patch(export_tree: Path, repo: Path, secrets_: list[str]) -> str:
+    """Operator-side candidate-vs-export diff (difflib; excludes .git and node_modules; no git run on the candidate repo)."""
+    import difflib
+    a = {str(r): r for r in _text_files(export_tree)}
+    b = {str(r): r for r in _text_files(repo)}
+    chunks: list[str] = []
+    for name in sorted(set(a) | set(b)):
+        def rd(root, m):
+            if name not in m:
+                return None
+            data = (root / m[name]).read_bytes()
+            return None if b"\0" in data else data.decode("utf-8", "replace").splitlines(keepends=True)
+        old, new = rd(export_tree, a), rd(repo, b)
+        if name in a and name in b and (export_tree / name).read_bytes() == (repo / name).read_bytes():
+            continue
+        if (name in a and old is None) or (name in b and new is None):
+            chunks.append(f"Binary file {name} differs\n")
+            continue
+        chunks.extend(difflib.unified_diff(old or [], new or [], f"a/{name}" if old is not None else "/dev/null",
+                                           f"b/{name}" if new is not None else "/dev/null"))
+    return redact_text("".join(chunks), secrets_)
+
+
+def retain_artifacts(dest: Path, patch_out: Path | None, *, repo: Path, export_tree: Path, out_dir: Path, stderr: str,
+                     proxy_log: list, head: str, secrets_: list[str]) -> dict:
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(repo, dest / "repo", symlinks=True, dirs_exist_ok=True)
+    files = {
+        "stream.jsonl": (out_dir / "stream.jsonl").read_text() if (out_dir / "stream.jsonl").exists() else "",
+        "usage.json": (out_dir / "usage.json").read_text() if (out_dir / "usage.json").exists() else "",
+        "proxy-log.json": json.dumps(proxy_log, indent=2, default=str),
+        "stderr.txt": stderr,
+        "export-head.txt": head + "\n",
+    }
+    sums = {}
+    for name, text in files.items():
+        data = redact_text(text, secrets_)
+        (dest / name).write_text(data)
+        sums[name] = common.sha256_bytes(data.encode())
+    info = {"dir": str(dest), "sha256": sums,
+            "repo_tree_digest_incl_git": common.digest_of_digest(common.tree_digest(dest / "repo", skip_dirs=())),
+            "note": "repo/ is a verbatim copy (redaction applies to the text files only); gitignored cache"}
+    if patch_out is not None:
+        patch = text_patch(export_tree, repo, secrets_)
+        patch_out.parent.mkdir(parents=True, exist_ok=True)
+        patch_out.write_text(patch)
+        info["patch"] = {"path": str(patch_out), "sha256": common.sha256_bytes(patch.encode()), "bytes": len(patch)}
+    return info
+
+
 # ------------------------------------------------------------------ the run
 def run_trial(**kw) -> dict:
     """_run_trial + receipt hygiene: any real secret the proxy ever held is scrubbed from the returned receipt."""
@@ -292,7 +370,7 @@ def run_trial(**kw) -> dict:
 def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: str, model: str, max_ai_credits: str, max_continues: str,
               reasoning_effort: str | None, timeout_s: float, source: CredentialSource, upstream, plugin_src: Path,
               plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
-              keep: Path | None = None) -> dict:
+              keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None) -> dict:
     t0 = _iso()
     receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
     prep = receipt["operator_prep"]
@@ -378,8 +456,21 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                               "delta_vs_start": tree_delta(before, after),
                               "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"}
         cand["proxy_log"] = [dict(e) for e in proxy.log]
+        mi = proxy.model_identity()
+        metrics = _model_metrics_keys((cand["usage"] or {}).get("raw"))
+        mi["usage_model_metrics_keys"] = metrics
+        if metrics and not set(metrics) <= (set(mi["requested_models"]) or {model}):
+            mi["fallback_or_auto_observed"] = True
+            mi["usage_models_differ_from_requested"] = True
+        receipt["model_identity"] = mi
+        if mi["fallback_or_auto_observed"]:
+            receipt["run_validity"] = "invalid: model identity"
         if keep:
             shutil.copytree(ws / "repo", keep, symlinks=True, dirs_exist_ok=True)
+        if retain is not None and gone:
+            receipt["artifacts"] = retain_artifacts(retain, patch_out, repo=ws / "repo", export_tree=base / "export" / "tree",
+                                                    out_dir=base / "out", stderr=err or "", proxy_log=cand["proxy_log"],
+                                                    head=exp["head"], secrets_=tokens.secrets())
         # --- grader (only after the candidate's process group is verified gone) ----------------------
         if not gone:
             receipt["grader"] = {"status": "not_run", "reason": "candidate process group still alive: refusing to grade"}
@@ -388,7 +479,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
             receipt["grader"] = {"status": g.get("status"), "exit": g.get("exit"), "checks": g.get("checks"),
                                  "composite": (g.get("gate") or {}).get("composite"), "test_only_switches": g.get("test_only_switches"),
                                  "via": "standalone servo quality-gate (existing trusted grader)",
-                                 "label": "grader score on the candidate tree" + (" (DRY RUN: not a model result)" if mode == "dry-run" else "")}
+                                 "label": "grader score on the candidate tree" + (" (DRY RUN: not a model result)" if mode == "dry-run" else "")
+                                          + (" [INVALID RUN: model identity]" if receipt.get("run_validity") else "")}
         return receipt
     except DriverRefusal as e:
         receipt["refused"] = {"probe": e.probe, "detail": e.detail}
@@ -531,7 +623,7 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     prompt = SMOKE["prompt"]
     if kind == "trial":
         if not a.prompt_file:
-            print(json.dumps({"status": "refused", "detail": "--trial needs --prompt-file"}))
+            print(json.dumps({"status": "refused", "detail": "--trial needs --prompt-file (frozen: c3_prompts/h02-current-jig.md)"}))
             return 2
         prompt = Path(a.prompt_file).read_text()
     stamp = _stamp()
@@ -550,7 +642,8 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     rec = run_trial(mode=kind, cli=cli, pin=PIN_CLI, prompt=prompt, model=cfg["model"], max_ai_credits=cfg["max_ai_credits"],
                     max_continues=cfg["max_autopilot_continues"], reasoning_effort=cfg["reasoning_effort"],
                     timeout_s=cfg["timeout_s"], source=source, upstream=RealUpstream(), plugin_src=PLUGIN_SRC,
-                    plugin_cache=cache, grade=(kind == "trial"))
+                    plugin_cache=cache, grade=(kind == "trial"),
+                    retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
     rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
     rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}
     rec["label"] = ("--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary "
@@ -568,7 +661,7 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     for m in ("dry-run", "preflight-only", "smoke", "trial"):
         g.add_argument(f"--{m}", action="store_true")
-    ap.add_argument("--prompt-file", help="--trial only: the task prompt (explicit, no default)")
+    ap.add_argument("--prompt-file", help="--trial only: the task prompt (explicit; frozen file: c3_prompts/h02-current-jig.md)")
     ap.add_argument("--i-have-owner-approval", help=f"--smoke/--trial only: must be exactly {APPROVAL_REF}")
     ap.add_argument("--out", help="receipt path (default: evidence/c3/<mode>-<utc>.json)")
     a = ap.parse_args(argv)

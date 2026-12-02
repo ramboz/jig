@@ -90,6 +90,16 @@ the worker profile plus the two TLS permits below (see "C3 driver"). The real CL
 
 ## C3 driver (125-01b Q5, Q6)
 
+**Follow-up hardening (before any paid call).** (1) `--smoke`/`--trial` retain the candidate's final `repo/` (symlinks and `.git`
+kept), `stream.jsonl`, `usage.json`, `proxy-log.json`, `stderr.txt`, `export-head.txt` (text files redacted) under the gitignored
+`.cache/c3-runs/<mode>-<stamp>/`, plus a committed operator-side difflib `evidence/c3/<mode>-<stamp>.patch` (no `.git`/`node_modules`;
+no git run in the candidate repo); dir path and sha256s go in `receipt.artifacts`, only after the process group is gone.
+(2) The proxy reads only the `model` field of model POSTs (`chat/completions`, `responses`, `messages`, `completions`): `auto`, empty
+or missing is refused 403 and logged; served model is read from the JSON body or first SSE chunks. `receipt.model_identity` carries
+requested/served models, usage `modelMetrics` keys and `fallback_or_auto_observed`; true sets `run_validity = "invalid: model identity"`
+(the grade is still recorded and labelled). (3) Frozen prompt `c3_prompts/h02-current-jig.md` (packet + fixed operator-note appendix;
+pass it as `--prompt-file`); `ws/fixture` is candidate-readable (tested).
+
 `c3_driver.py` (+ `c3_proxy.py`) is the real Copilot CLI driver. Modes: `--dry-run` (fake CLI, whole path incl. grading),
 `--preflight-only` (real CLI, **no model call, no real credential**), `--smoke` (one trivial authenticated prompt through
 the same boundary, logged as preflight usage), `--trial` (the single approved H02 trial). `--smoke`/`--trial` take

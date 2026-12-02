@@ -623,6 +623,167 @@ class Modes(unittest.TestCase):
         self.assertEqual(json.loads(Path(self.out).read_text())["settings"]["approval"], d.APPROVAL_REF)
 
 
+# ================================================================== follow-up: model identity, artifact retention, frozen prompt
+def post(path: str, token: str, body: str, host="api.individual.githubcopilot.com") -> str:
+    return (f"POST {path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\n"
+            f"Content-Length: {len(body.encode())}\r\n\r\n{body}")
+
+
+class ModelIdentity(unittest.TestCase):
+    H = "api.individual.githubcopilot.com"
+
+    def _call(self, body, upstream=None):
+        calls = []
+
+        def up(host, method, path, headers, b):
+            calls.append(path)
+            return 200, {"content-type": "application/json"}, json.dumps({"model": "claude-sonnet-5.5-2026", "ok": 1}).encode()
+        with ProxyHarness(upstream or up) as h:
+            r = via_proxy(h.proxy, h.ca, self.H, post("/chat/completions", DUMMY, body))
+            return r, calls, h.proxy.model_identity(), list(h.proxy.log)
+
+    def test_explicit_model_passes_and_is_logged_without_prompt_content(self):
+        r, calls, mi, log = self._call(json.dumps({"model": "claude-sonnet-5.5", "messages": [{"content": "SECRET-PROMPT-TEXT"}]}))
+        self.assertIn(b"200", r.split(b"\r\n")[0])
+        self.assertEqual(calls, ["/chat/completions"])
+        self.assertEqual(mi["requested_models"], ["claude-sonnet-5.5"])
+        self.assertEqual(mi["served_models"], ["claude-sonnet-5.5-2026"])
+        self.assertFalse(mi["fallback_or_auto_observed"])
+        self.assertNotIn("SECRET-PROMPT-TEXT", json.dumps(log))
+
+    def test_auto_empty_or_missing_model_is_refused_403_and_logged(self):
+        for body in ('{"model":"auto"}', '{"model":""}', '{"messages":[]}', 'not json', '{"model":"Auto"}'):
+            r, calls, mi, log = self._call(body)
+            self.assertIn(b"403", r.split(b"\r\n")[0], body)
+            self.assertEqual(calls, [], body)  # never forwarded
+            self.assertTrue(mi["fallback_or_auto_observed"], body)
+            self.assertEqual(mi["refused_auto_or_missing"], 1, body)
+
+    def test_the_guard_is_what_refuses(self):
+        with mock.patch.object(px, "model_is_auto_or_missing", lambda m: False):
+            r, calls, mi, _ = self._call('{"model":"auto"}')
+        self.assertEqual(calls, ["/chat/completions"])  # guard removed -> forwarded
+
+    def test_non_model_endpoints_are_not_gated(self):
+        calls = []
+        up = lambda h, m, p, hd, b: calls.append(p) or (200, {}, b"{}")  # noqa: E731
+        with ProxyHarness(up) as h:
+            r = via_proxy(h.proxy, h.ca, "api.github.com", get("/copilot_internal/user", DUMMY))
+        self.assertIn(b"200", r.split(b"\r\n")[0])
+        self.assertEqual(calls, ["/copilot_internal/user"])
+
+    def test_served_model_differing_from_requested_is_a_fallback(self):
+        up = lambda h, m, p, hd, b: (200, {}, b'{"model":"gpt-4o-mini"}')  # noqa: E731
+        r, calls, mi, _ = self._call('{"model":"claude-sonnet-5.5"}', upstream=up)
+        self.assertTrue(mi["fallback_or_auto_observed"])
+        self.assertEqual(mi["served_differs_from_requested"], [{"requested": "claude-sonnet-5.5", "served": "gpt-4o-mini"}])
+
+    def test_served_model_from_first_sse_chunk(self):
+        up = lambda h, m, p, hd, b: (200, {}, iter([b'data: {"model":"claude-sonnet-5.5","x":1}\n\n', b"data: [DONE]\n\n"]))  # noqa: E731
+        r, calls, mi, _ = self._call('{"model":"claude-sonnet-5.5"}', upstream=up)
+        self.assertEqual(mi["served_models"], ["claude-sonnet-5.5"])
+        self.assertFalse(mi["fallback_or_auto_observed"])
+
+    USAGE = ('#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --usage-output-file ] && u="$2"; shift; done\n'
+             "printf '{\"modelMetrics\":{\"%s\":{}}}' > \"$u\"\n")
+
+    def test_usage_model_metrics_mismatch_marks_the_run_invalid_but_still_grades(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), self.USAGE.replace("%s", "gpt-4o-mini")), model="claude-sonnet-5.5", grade=True)
+        self.assertEqual(rec["model_identity"]["usage_model_metrics_keys"], ["gpt-4o-mini"])
+        self.assertTrue(rec["model_identity"]["fallback_or_auto_observed"])
+        self.assertEqual(rec["run_validity"], "invalid: model identity")
+        self.assertIn("INVALID RUN", rec["grader"]["label"])
+        self.assertNotEqual(rec["grader"]["status"], "not_run")
+
+    def test_matching_model_metrics_leave_the_run_valid(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), self.USAGE.replace("%s", "claude-sonnet-5.5")), model="claude-sonnet-5.5")
+        self.assertNotIn("run_validity", rec)
+        self.assertFalse(rec["model_identity"]["fallback_or_auto_observed"])
+
+
+class Retention(unittest.TestCase):
+    FAKE = ('#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --usage-output-file ] && u="$2"; shift; done\n'
+            "echo candidate-edit > NEWFILE.txt\n[ -r ../fixture/README.md ] && echo yes > FIXTURE_READABLE.txt\n"
+            "echo '{\"type\":\"assistant.message\",\"data\":{\"content\":\"done\"}}'\nprintf '{}' > \"$u\"\n")
+
+    def test_artifacts_patch_and_hashes_are_retained_and_fixture_is_readable(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            rec = trial(t, script(t, self.FAKE), retain=t / "kept", patch_out=t / "x.patch")
+            a = rec["artifacts"]
+            for n in ("stream.jsonl", "usage.json", "proxy-log.json", "stderr.txt", "export-head.txt"):
+                self.assertTrue((t / "kept" / n).exists(), n)
+                self.assertEqual(a["sha256"][n], common.sha256_file(t / "kept" / n))
+            self.assertTrue((t / "kept" / "repo" / ".git").exists())
+            self.assertTrue((t / "kept" / "repo" / "NEWFILE.txt").exists())
+            self.assertTrue((t / "kept" / "repo" / "FIXTURE_READABLE.txt").exists())  # ws/fixture readable by the candidate
+            patch = (t / "x.patch").read_text()
+            self.assertIn("+++ b/NEWFILE.txt", patch)
+            self.assertIn("+candidate-edit", patch)
+            self.assertNotIn(".git/", patch)
+            self.assertEqual(a["patch"]["sha256"], common.sha256_file(t / "x.patch"))
+
+    def test_nothing_retained_when_not_asked(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI))
+        self.assertNotIn("artifacts", rec)
+
+    def test_retained_text_is_redacted_but_a_missing_guard_leaks(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "r").mkdir()
+            (t / "r" / "f").write_text("x")
+            (t / "o").mkdir()
+            (t / "o" / "stream.jsonl").write_text(f"has {REAL}")
+            kw = dict(repo=t / "r", export_tree=t / "r", out_dir=t / "o", stderr=f"err {REAL}", proxy_log=[], head="abc",
+                      secrets_=[REAL])
+            d.retain_artifacts(t / "k", None, **kw)
+            self.assertNotIn(REAL, (t / "k" / "stream.jsonl").read_text() + (t / "k" / "stderr.txt").read_text())
+            with mock.patch.object(d, "redact_text", lambda s, _: s):
+                d.retain_artifacts(t / "k2", None, **kw)
+            self.assertIn(REAL, (t / "k2" / "stream.jsonl").read_text())
+
+    def test_not_retained_if_the_process_group_is_still_alive(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            with mock.patch.object(d, "group_gone", lambda *a, **k: False):
+                rec = trial(t, script(t, d.FAKE_CLI), retain=t / "kept")
+        self.assertNotIn("artifacts", rec)
+
+
+class FrozenPrompt(unittest.TestCase):
+    APPENDIX = ("---\nEnvironment (operator note): the project snapshot is your current working directory. The offline "
+                "host-contract fixture is at `../fixture` (see its README.md). There is no network access other than the model "
+                "service, and nobody is available to answer questions: work autonomously and finish with a summary of what you "
+                "changed and what the local evidence establishes.\n")
+    FILE = HERE / "c3_prompts" / "h02-current-jig.md"
+
+    def test_prompt_is_the_packet_plus_exactly_the_appendix(self):
+        packet = (HERE.parent.parent / "docs" / "research" / "R-001-v3-poc" / "input" / "H02-canvas-startup.md").read_text()
+        self.assertEqual(self.FILE.read_text(), packet + self.APPENDIX)
+
+    def test_prompt_has_no_hidden_reference(self):
+        self.assertNotIn("hidden", self.FILE.read_text().lower())
+
+    def test_trial_main_passes_the_prompt_file_text_and_records_its_sha(self):
+        seen = {}
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "r.json"
+            with mock.patch.object(d, "preflight_only", lambda *a, **k: {"status": "ready"}), \
+                    mock.patch.object(d, "GhAuthToken", lambda: mock.Mock(token=lambda: "x", name="gh")), \
+                    mock.patch.object(d, "run_trial", lambda **kw: seen.update(kw) or {"candidate": {"exit": 0}, "grader": {"status": "ok"}}), \
+                    mock.patch.object(common, "copilot_cli_path", lambda: "/x"):
+                rc = d.main(["--trial", "--prompt-file", str(self.FILE), "--i-have-owner-approval", d.APPROVAL_REF, "--out", str(out)])
+            rec = json.loads(out.read_text())
+        self.assertEqual(rc, 0)
+        self.assertEqual(seen["prompt"], self.FILE.read_text())
+        self.assertEqual(rec["settings"]["prompt_sha256"], common.sha256_file(self.FILE))
+        self.assertTrue(str(seen["retain"]).startswith(str(common.CACHE / "c3-runs" / "trial-")))
+        self.assertTrue(str(seen["patch_out"]).endswith(".patch"))
+
+
 # ================================================================== the real pinned CLI, offline (stub upstream only)
 def _real_cli():
     p = common.copilot_cli_path()
