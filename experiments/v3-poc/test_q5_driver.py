@@ -440,6 +440,37 @@ def node_real() -> str:
     return os.path.realpath(common.node_path())
 
 
+class Completion(unittest.TestCase):
+    def ev(self, typ, **data):
+        return json.dumps({"type": typ, "data": data})
+
+    def test_task_complete_summary_wins_over_a_trailing_empty_assistant_message(self):
+        lines = [self.ev("assistant.message", content="interim"), self.ev("session.task_complete", summary="DONE: fixed X", success=True),
+                 self.ev("assistant.message", content=""), self.ev("result")]
+        c = d.completion_claim(lines)
+        self.assertEqual((c["text"], c["completion_claim_source"], c["success"]), ("DONE: fixed X", "session.task_complete", True))
+
+    def test_task_complete_failure_flag_is_recorded(self):
+        c = d.completion_claim([self.ev("session.task_complete", summary="could not", success=False)])
+        self.assertIs(c["success"], False)
+
+    def test_without_task_complete_the_last_non_empty_assistant_message_is_used(self):
+        lines = [self.ev("assistant.message", content="first"), self.ev("assistant.message", content="second"),
+                 self.ev("assistant.message", content="")]
+        c = d.completion_claim(lines)
+        self.assertEqual((c["text"], c["completion_claim_source"]), ("second", "assistant.message"))
+
+    def test_neither_gives_null_with_a_reason(self):
+        c = d.completion_claim([self.ev("assistant.message", content=""), "not json", self.ev("result")])
+        self.assertEqual((c["text"], c["completion_claim_source"]), (None, None))
+        self.assertIn("no session.task_complete", c["reason"])
+
+    def test_driver_receipt_carries_the_source(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = trial(Path(t), script(Path(t), d.FAKE_CLI))
+        self.assertIn(rec["candidate"]["completion_claim_source"], ("assistant.message", "session.task_complete"))
+
+
 class Trial(unittest.TestCase):
     def test_dry_run_capture_shape_without_grading(self):
         with tempfile.TemporaryDirectory() as t:

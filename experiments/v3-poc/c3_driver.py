@@ -227,21 +227,33 @@ def normalise_usage(path: Path) -> dict:
     return rec
 
 
-def last_assistant_message(lines: list[str]) -> dict:
-    for ln in reversed(lines):
+def completion_claim(lines: list[str]) -> dict:
+    """The CLI's own completion claim: `session.task_complete.data.summary` (+ `success`) when present; else the last NON-EMPTY
+    assistant message (a trailing empty one is common); else null with a reason."""
+    objs = []
+    for ln in lines:
         try:
             o = json.loads(ln)
         except ValueError:
             continue
-        if not isinstance(o, dict):
-            continue
+        if isinstance(o, dict):
+            objs.append(o)
+    for o in reversed(objs):
+        d = o.get("data")
+        if o.get("type") == "session.task_complete" and isinstance(d, dict) and isinstance(d.get("summary"), str) and d["summary"].strip():
+            return {"text": d["summary"], "event_type": "session.task_complete", "completion_claim_source": "session.task_complete",
+                    "success": d.get("success")}
+    for o in reversed(objs):
         t = str(o.get("type", ""))
-        if "assistant" in t and "message" in t:
-            d = o.get("data", o)
-            c = d.get("content") if isinstance(d, dict) else None
-            if isinstance(c, str):
-                return {"text": c, "event_type": t}
-    return {"text": None, "reason": "no assistant message event found in the JSONL stream"}
+        d = o.get("data", o)
+        c = d.get("content") if isinstance(d, dict) else None
+        if "assistant" in t and "message" in t and isinstance(c, str) and c.strip():
+            return {"text": c, "event_type": t, "completion_claim_source": "assistant.message", "success": None}
+    return {"text": None, "completion_claim_source": None, "success": None,
+            "reason": "no session.task_complete summary and no non-empty assistant message in the JSONL stream"}
+
+
+last_assistant_message = completion_claim  # old name kept for callers
 
 
 def tree_delta(before: dict, after: dict) -> dict:
@@ -596,7 +608,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         cand["stderr_tail"] = common.sanitize_text((err or "")[-400:])
         cand["usage"] = normalise_usage(base / "out" / "usage.json")
         cand["usage"]["note"] = "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter"
-        cand["completion_claim"] = last_assistant_message(lines)
+        cand["completion_claim"] = completion_claim(lines)
+        cand["completion_claim_source"] = cand["completion_claim"]["completion_claim_source"]
         after = common.tree_digest(ws / "repo", skip_dirs=())
         cand["final_tree"] = {"digest_incl_git": common.digest_of_digest(after), "files": len(after),
                               "delta_vs_start": tree_delta(before, after),
