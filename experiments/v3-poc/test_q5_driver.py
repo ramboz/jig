@@ -2175,10 +2175,11 @@ class ProfileBModes(unittest.TestCase):
                 self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", "")), 2)
 
     def test_b_live_needs_both_a_pinned_digest_and_a_b_approval_reference(self):
-        self.assertIsNone(d.B_APPROVAL_REF)
+        self.assertEqual(d.B_APPROVAL_REF, "tasks.md#b-approval-record-for-125-02")
+        self.assertNotEqual(d.B_APPROVAL_REF, d.APPROVAL_REF)
         p1, p2, p3, p4 = self.boom()
         with p1, p2, p3, p4:
-            with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64):  # digest pinned, no approval reference: still refused
+            with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64), mock.patch.object(d, "B_APPROVAL_REF", None):  # digest pinned, no approval reference: still refused
                 self.assertEqual(d.main(self.live("smoke", "--i-have-owner-approval", d.APPROVAL_REF)), 2)
             with mock.patch.object(d, "B_APPROVAL_REF", "tasks.md#b-approval"):  # reference set, digest unpinned: still refused
                 self.assertEqual(d.main(self.live("smoke", "--i-have-owner-approval", "tasks.md#b-approval")), 2)
@@ -2190,6 +2191,21 @@ class ProfileBModes(unittest.TestCase):
                                                   str(Path(self.t.name) / "o.json"))), 3)
                 self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", d.APPROVAL_REF, "--out",
                                                   str(Path(self.t.name) / "o.json"))), 2)  # the A reference is not the B one
+
+    def test_real_b_reference_passes_the_gate_and_other_references_do_not(self):
+        out = str(Path(self.t.name) / "o.json")
+        p1, p2, p3, p4 = self.boom()
+        with p1, p2, p3, p4, mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64):  # real B_APPROVAL_REF, digest pinned
+            for kind in ("smoke", "trial"):
+                for ref in ("tasks.md#o1o2-record-for-125-01b", d.APPROVAL_REF, ""):
+                    self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", ref)), 2)
+                self.assertEqual(d.main(self.live(kind)), 2)
+        with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64), \
+                mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["x"]}), \
+                mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")):
+            for kind in ("smoke", "trial"):
+                self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", "tasks.md#b-approval-record-for-125-02",
+                                                  "--out", out)), 3)
 
     def test_profile_a_gating_is_unchanged(self):
         with mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["x"]}), \

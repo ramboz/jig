@@ -68,7 +68,7 @@ A_PROFILE_DIGEST = "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca8
 A_CACHE_DEFAULT = common.CACHE / "jig-plugin-d80803ea045b"
 B_START_SKILL = HERE / "profiles" / "b" / "start" / "SKILL.md"
 B_EXPECTED_DIGEST = "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc"  # offline build; None = "unfrozen"
-B_APPROVAL_REF = None  # no owner approval exists for a B live run; --smoke/--trial under b refuse while this is None
+B_APPROVAL_REF = "tasks.md#b-approval-record-for-125-02"  # owner renewal of O1/O2 for exactly one B smoke and, if clean, one B trial; --smoke/--trial under b refuse unless --i-have-owner-approval equals this
 B_VERSION_OLD, B_VERSION_NEW = b'"version": "2.16.2"', b'"version": "2.16.2+thin-b.1"'
 # Owner-approved settings (tasks.md "O1/O2 record for 125-01b", December 2, 2026). Fixed constants: --smoke/--trial take no
 # numeric overrides, so the operator cannot pass anything but the approved values.
@@ -963,10 +963,10 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     an operator credential exists; the credential source is consulted only after both."""
     profile = getattr(a, "profile", "a") or "a"
     if profile == "b":
-        # A live B run needs a pinned B digest AND its own approval reference; neither exists yet, and A's reference does not carry over.
+        # A live B run needs a pinned B digest AND its own approval reference; A's (and 125-01b's) reference does not carry over.
         if B_EXPECTED_DIGEST is None or B_APPROVAL_REF is None or a.i_have_owner_approval != B_APPROVAL_REF:
-            print(json.dumps({"status": "refused", "detail": f"--{kind} --profile b is not approved: it needs a pinned B digest and a B "
-                                                              "approval reference (neither is set); credential source not consulted"}))
+            print(json.dumps({"status": "refused", "detail": f"--{kind} --profile b is not approved: it needs the pinned B digest and "
+                                                              f"--i-have-owner-approval {B_APPROVAL_REF}; credential source not consulted"}))
             return 2
     elif a.i_have_owner_approval != APPROVAL_REF:
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --i-have-owner-approval {APPROVAL_REF}"}))
