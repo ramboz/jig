@@ -1,3 +1,8 @@
+"""Count top-level tool starts, skill/start/task calls and jig literals in a native stream.
+
+Usage: python3 b-exposure-count.py <stream.jsonl>
+Expected (b-comparison.md): A 64 top-level starts, B 86; both 0 skill/task calls.
+"""
 import json,sys,collections,hashlib,re
 p=sys.argv[1]; raw=open(p,'rb').read()
 c=collections.Counter(); sub=collections.Counter(); skills=[]; tasks=[]; types=collections.Counter(); lit=collections.Counter()

@@ -35,7 +35,7 @@ The 400-request threshold stayed flag-only and was not reached. Host-side usage 
 
 ## Treatment exposure (same method for A and B)
 
-Counted with [b-exposure-count.py](b-exposure-count.py), using top-level `tool.execution_start` events only (events with a `parentToolCallId` are excluded) from the retained native streams. The streams are gitignored and kept outside git:
+Counted with [b-exposure-count.py](b-exposure-count.py), using top-level `tool.execution_start` events only (events with a `parentToolCallId` are excluded) from the retained native streams. The streams are gitignored and kept outside git. Paths are relative to the named jig worktree under `.worktrees/`; the sha256 is the portable identity. Usage: `python3 b-exposure-count.py <stream.jsonl>`.
 - A: `studious-dollop/experiments/v3-poc/.cache/c3-runs/trial-20261203T004259Z/stream.jsonl`, sha256 `c1bfbcb767ae49fa6a29f28918c3ed7a461f636a7b7ca14f24628ed99caac747`
 - B: `silver-barnacle/experiments/v3-poc/.cache/c3-runs/trial-b-20261203T152854Z/stream.jsonl`, sha256 `2cea3382d684dcf3300c4c3c653d6bdf55040428dc58841393489df93d099316`
 
@@ -150,6 +150,8 @@ The judge's verbatim "partially meets" stands above as the blind result. The ope
 ## Labels and what this does not show
 
 - **Quality:** PARITY-ON-QUALITY. Exposure is labelled separately: TREATMENT NOT EXERCISED.
+- **What the label rests on.** "No critical finding" on false completion comes from the operator's non-blind stream check, not from the blind judge, who rated B "partially meets" on patch-only evidence.
+- **Receipt label.** The B trial receipt's label reads "the single approved 125-01b H02 trial" because it is hardcoded at `c3_driver.py:1029`. `settings.approval` names the correct B reference. The label fix is deferred.
 - **Descriptive differences.** B used more wall time, requests and native credits, and wrote a browser-level bootstrap test. A's test used the fixture payload and pinned SDK. These are reported, not explained.
 - **No causal, cost-benefit, v3-release or general-adopter claim** follows from this one pair.
 - **Confounds** (plan.md):
