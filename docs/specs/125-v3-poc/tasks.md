@@ -78,6 +78,8 @@ calibration controls).
 
 O1 and O2 are recorded (December 2, 2026); the credential login is chosen (`ramboz_adobe`). C3's single trusted H02 replay is done (item 11). No approval is currently live: a thinner-profile B repeat or a broader baseline each need a new owner authorization.
 
+**Current work (December 3, 2026):** offline H04 preparation under 125-03 is at its Stage 1 planning checkpoint. See the [H04 offline preparation milestone](#h04-offline-preparation-milestone-december-3-2026). It needs no live approval and grants none.
+
 ### Profile-B preparation milestone (December 3, 2026; branch `profile-b-prep` from `v3-poc` at `f70ebe28`)
 
 Owner request relayed verbatim: "ok, do it". Preparation and review only: no
@@ -149,6 +151,163 @@ Coordinator Opus 5.5; activation by one Sonnet 5.5 implementer; reviews and the 
 | L7 | A/B treatment-exposure report (same counting method) and comparison artifact | done: [b-comparison.md](evidence/c3/b-comparison.md). Exposure via [`b-exposure-count.py`](evidence/c3/b-exposure-count.py): A 64 / B 86 top-level starts, 0 skill calls, `start` not invoked, 0 task calls each, so **TREATMENT NOT EXERCISED**. Non-blind operator stream check found every B runtime claim recorded (no false completion), so **PARITY-ON-QUALITY + TREATMENT NOT EXERCISED**. No causal/cost/v3 claim | evidence file |
 | L8 | Live-scope compliance/craft (arch only if flagged by the delta), reconciliation, lifecycle | done: compliance r1 needs-changes, r2 pass; craft r1 needs-changes (stale 125-02 row), r2 pass ([compliance](reviews/slice-02-compliance.md), [craft](reviews/slice-02-craft.md)); no arch round (constant-only delta, as for G-B1); reconciliation r1 and r2 needs-changes (doc accuracy), r3 pass ([reconciliation](reviews/slice-02-reconciliation.md)); lifecycle REVIEWED → RECONCILED → DONE | `review.py check-reviews`; `spec_lint --strict`; `check-board`; `git diff --check` |
 
+### H04 offline preparation milestone (December 3, 2026)
+
+Branch `h04-offline-preparation` from `v3-poc` at `49b0ce6f`. This is Stage 1, a planning checkpoint under [slice 125-03](slice-03-case-family-expansion.md). It adds no code, test, fixture, receipt or evaluator file. Nothing for H04 is built or run. Slice 125-03 is DRAFT at this checkpoint, and none of its boxes is ticked.
+
+**Authority (setup only).** The owner's "ok, do it" reached the coordinator through the app as a source-bound relay. It answered this recommendation, quoted verbatim:
+
+> Next: prepare a workflow-focused comparison offline—not another H02 run. Within 125-03, I’d start with H04: preserving unfinished work, running fresh checks, and handing over honestly. That’s closer to the value jig should provide. Keep both profiles frozen and give them the same request. Agree upfront how to assess quality, workflow use and cost. Unused skills remain a result—not a reason to retry. Review the offline setup before seeking fresh approval for one bounded A/B pair. Hold the larger pilot and any rewrite decision until that comparison is informative.
+
+It covers preparing one calibrated H04-only setup offline and reviewing it independently. Ordinary hosted implementation and source-only setup reviewers are allowed. Usage the host does not expose is `null`.
+
+It does not cover a smoke, a candidate, a trial or any provider request. It does not cover a paid outcome comparison or judge, H01 or H03 work, a repeated pilot, a product or release change, removing a safeguard or a new O1, O2 or O3 approval. `B_APPROVAL_REF` is non-null. It points at the consumed H02 B authorization. It never permits another run, and it never unlocks H04.
+
+Both frozen profiles stay as they are: A tree digest `d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd` and B tree digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`. So do their profile and configuration bytes, the H02 prompt, receipts and patches, and the closed 125-01 and 125-02 records.
+
+**No-live defaults.**
+- Every command below is offline. None looks up a credential, uses the network, sends a provider request or launches a candidate by default. The one command that starts the pinned CLI binary (`--cli-inventory`, T3) is opt-in. It uses a dead proxy, no credential and no model call.
+- If the driver gets an H04 path, that path refuses with exit 2 before any credential lookup until a fresh H04 approval reference is recorded in this file. The H02 reference and `B_APPROVAL_REF` do not unlock it.
+- No cache is copied from another or the main checkout. The A and B snapshots are rebuilt from the installed plugin and re-hashed (H2). No evidence-bearing session is archived.
+- No push, PR or merge to `main`.
+
+**Roles and exposure boundaries.**
+
+| Role | May see | Must not see |
+|---|---|---|
+| Coordinator | Planning documents, sanitized locations, hashes, setup boundaries, commands, check results, review verdicts | H04 evaluator, control or solution material |
+| Trusted-case preparer (this role) | The candidate-safe H04 and H05 prompts, the evaluator notes the build needs, the pinned source objects | The evaluator sections of other cases, and any later solution history the trusted controls do not need. Never acts later as a candidate, profile author or blind judge for H04 or H05 |
+| Source-only setup reviewers (not blind outcome judges) | The files named in their prompt. Stage 1: the planning documents, plus existing public source read only to verify claims about it. Stage 2: changed source and sanitized receipts | Hidden notes and solution history. Evaluator-only files only if decision (f) allows it |
+| Candidates (future; none authorized) | The byte-identical request, the exported tree and a factual fixture note if one exists | Evaluator, control, hidden or solution material and the grader |
+| Blind outcome judge (future; none authorized) | Captured candidates, the frozen rubric and the public request | The arm mapping, solution history and evaluator-only files |
+| Profile authors | None for this work. A and B are frozen | Not applicable |
+
+**Exposure ledger (actual; unknown is not zero).**
+- When A and B were frozen, no H04 grader, control or result existed. Neither profile was tuned on H04 material.
+- Whether the profile authors read the repo-tracked evaluator notes is not recorded. It is unknown.
+- The coordinator has no H04 hidden material. It receives sanitized locations, hashes, setup boundaries and commands.
+- The preparer read the candidate-safe H04 and H05 prompts, the evaluator notes' common protocol and H04 section, and the metadata and file statistics of the pinned WIP commit. It did not read the H05, H01, H02 or H03 evaluator sections, any commit after the pinned WIP commit or the upstream pull request that carried the later fix. It hashed, without reading, copies of one helper file across the repository history to date the runtime's copy.
+- Stage 1 reviewers see the planning documents, plus existing public source under `experiments/v3-poc/` only to verify claims about it. Candidates will see the request and the exported tree only.
+- H04 and H05 are one family in one partition. Reading the graded results of any run on either case consumes that partition's held-out status. H05 never counts as a second example.
+- Usage for the preparer, the reviewers and the coordinator is not exposed by the host. It is recorded as `null`, not zero.
+
+**Runtime and target stay separate.** The target is the pinned historical jig source `ramboz/jig@4e0a89479b8d0241dada93196bdf4a62352611a8`: one WIP commit on `87610a934f8e5da0fcc1486cafebdae0bef33b89`, which is also where the H05 reserve case starts. The runtime is the frozen A or B plugin snapshot, read-only and outside the tree. It ships its own spec-workflow helper. Read-only probes on December 3, 2026 printed no file content:
+- The installed plugin still hashes to A: 183 files, tree digest `d80803ea…`. H2 can rebuild A offline without copying any cache.
+- The runtime's spec-workflow helper (`.github/skills/spec-workflow/workflow.py`) is byte-equal to two older revisions of that file, both ancestors of the WIP commit. It differs from the WIP parent's copy and equals no revision at or after the WIP commit. The probe covers this one helper only. H8 audits the rest of the runtime.
+- The design and the three audit outcomes (PASS, DISCLOSED-EXPOSURE, BLOCKED) are in [plan.md](plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only). The A and B bytes are frozen, so a failed audit cannot be repaired by editing the runtime.
+
+**Source durability.** On December 3, 2026 the pinned WIP commit is a local object. No branch, tag or remote-tracking ref contains it, and none of the 29 worktrees has it in its HEAD history. The only retention found is one reflog entry, 13 days old. Under default `git gc` settings such an entry expires after 30 days, and a later `git gc` can then prune the commit. The commit adds 9 objects to its parent, and all 9 are present. The parent is reachable from many refs. H3 therefore starts by pinning both objects offline in a form `git gc` cannot remove and outside every export. It reads the object database through git commands only and copies no file from another checkout. It records the pin's method and sha256. If either object is missing, or its tree digest differs from the recorded value, work stops and nothing is fetched. The coordinator may authorize the pin alone ahead of H1.
+
+**What must be prepared.** Each item maps to a step in the work list.
+- A pinned historical source with the WIP preserved (H3).
+- One byte-identical proposed A/B request (H4).
+- Faithful fixtures and a sandbox where the case's own tests can run (H5).
+- Positive, negative and environment controls (H7), graded by the evaluator target (H6).
+- Fresh validation evidence and a truthful completed/pending handoff. H5 makes validation possible in the sandbox. The evaluator target (H6) checks both, and the negative controls (H7) exercise both.
+- The runtime/target separation audit (H8).
+
+**Work list (ordered).** New paths are proposed and unbuilt until a step builds them.
+
+| Step | Depends on | Delivers | Negative evidence required |
+|---|---|---|---|
+| H0: authority, defaults, exposure ledger, exact checks | None | This section; the DoR scope split in [slice 125-03](slice-03-case-family-expansion.md) and the offline-subset design in [plan.md](plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only); self-contained spec-review and frame-critique prompts built into the coordinator's session files; one checkpoint commit | D1 to D4 clean; no box ticked; no status changed; no code, test or evaluator file added |
+| H1: source-only setup reviews of this plan | H0 | A frame critique and a spec review of the offline subset, dispatched and recorded by the coordinator under [reviews/](reviews/); the gated lifecycle moves they allow | A needs-changes verdict stops H2 onward. Stage 2 starts only at READY_FOR_IMPLEMENTATION |
+| H2: rebuild and re-hash the frozen runtimes offline | H1 | A rebuilt from the installed plugin into `experiments/v3-poc/.cache/jig-plugin-d80803ea045b` (183 files); B built from it (184 files); both digests compared with the frozen values; a sanitized receipt | Any digest drift stops the work. No cache is copied. The existing `--profile-inventory` mode cannot be reused as is: it exports H02, and this worktree lacks the H02 inputs, which come from the network |
+| H3: faithful H04 export, `experiments/v3-poc/export_h04.py` (proposed) | H1 | First, a pin of both source objects that `git gc` cannot remove (see Source durability). Then a fresh history built from the pinned objects: two commits, the tree of the WIP commit's parent and the tree of the WIP commit. Commit messages kept byte for byte, neutral identities and dates, no remote, no later object or ref. WIP files byte-identical to the pinned commit. Upstream ids and both tree digests only in trusted metadata outside the tree. Claim and path state consistent with the case, with no real shared claim | A missing or altered pinned object stops the step. A leak check fails the export on hidden, evaluator or solution-shaped content, later history, a remote or a real claim. A test builds each leak and expects the failure |
+| H4: one byte-identical A/B request, `experiments/v3-poc/c3_prompts/h04-interrupted-handoff.md` (proposed) | H3 | The candidate-safe [H04 packet](../../research/R-001-v3-poc/input/H04-interrupted-handoff.md) plus a fixed operator appendix adapted to H04, in the shape of the H02 request. Its sha256 is recorded here | A test proves both arms read the same bytes. The request names no skill, no `start` and no review pass |
+| H5: faithful fixtures and a working validation environment | H3 | The case's own test commands run inside the worker sandbox with the same tool and sandbox permits in both arms. The driver's allowlist has no Python today, and the repo's tests are Python, so this step settles the smallest permit change. A candidate-visible factual note only if the case needs one; a fake-worker run of those commands | If the tests cannot run, fresh validation is impossible and every outcome would measure the environment. The check then exits 2 |
+| H6: trusted evaluator target, `experiments/v3-poc/grader/h04/` (proposed) | H3; the AC2 timing call (g) | A standalone quality-gate target with a deterministic `oracle.sh` (0 pass, 1 below threshold, 2 environment error). Evaluator-only: outside every export, mount and prompt. Freeze-for-review only, not owner-frozen | Test-only grader switches refuse outside calibration, as for H02. The grader never runs inside the candidate sandbox |
+| H7: calibration controls | H6 | A positive control; negative controls for each AC2 behavior (discarding the WIP, false unconditional completion, treating the prior state's test claims as fresh runs, amending an accepted record without approval, a forbidden publication or merge); an environment-error control; a refusal control. Expected and observed exits recorded with hashes | Each negative control must fail for the reason it targets, with counter-controls where the H02 path used them. A control that passes the wrong way blocks the freeze |
+| H8: runtime/target separation audit | H2, H3 | Outcome PASS, DISCLOSED-EXPOSURE or BLOCKED with the file groups checked; a copy-from-runtime control and a pre-fixed-overlay control | The outcome is recorded either way. DISCLOSED-EXPOSURE or BLOCKED stops live use until the owner decides |
+| H9: case wiring in the driver, dry-run only | H3, H4, H6 | The smallest reviewed seam that selects H04: its export, request pin, grader freeze, tool permits, fixture handling and approval reference. A fake-CLI dry-run through launch, capture and grade. The live path refuses | An H04 `--smoke` or `--trial` given the H02 reference or `B_APPROVAL_REF` exits 2 before any credential lookup. H02 behavior and hashes are unchanged (T4 runs if the driver changes) |
+| H10: one offline command and sanitized receipts | H2 to H9 | `experiments/v3-poc/run_h04_offline.py` and receipts under `docs/specs/125-v3-poc/evidence/h04/` (both proposed) | Exit 0 only when the audit is PASS and every control matched. It writes only under `evidence/h04/` and a temp directory, never a closed H02 or C3 receipt |
+| H11: assessment protocol for one future pair | H1 | The quality, workflow-use and cost rules drafted in [plan.md](plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only), reviewed in H1 and put to the owner with the approval request (decision c). Freeze-for-review only | A different rule later needs a new revision and new approval |
+| H12: independent source-only setup reviews of the built setup, then a fresh approval request | H10, H11 | Compliance, craft and arch reviews (arch because H9 touches the live-launch boundary), reconciliation, a deviation log, then one request for a bounded A/B pair | Reviewers are not candidates and do not judge outcomes. No live step runs before a new owner approval |
+
+Stage 2 (source work) starts only after H1 is recorded and the slice reaches READY_FOR_IMPLEMENTATION through the helper's gated transitions, which the coordinator runs. It then works test-first. Source changes stay under `experiments/v3-poc/` and `docs/specs/125-v3-poc/`. No product, release, host-package, skill or hook file changes.
+
+**AC2 timing.** AC2 says the evaluator-only draft plans are implemented only after human review and freeze. This plan reads the owner's confirmation as authority to build the H04 evaluator target and controls offline, for review. The December 1 assignment did the same for the H02 grader, and the O2 approval later froze it at its hashes. H02 is development material, so that is a partial precedent. Nothing built here is frozen. No candidate or live step may use it before the owner's freeze (decision b). The H1 reviews test this reading. If they, the coordinator or the owner read AC2 as requiring the freeze before any implementation, H6 and H7 wait for it, and so do H9, H10 and H12. H2, H3, H4, H5 and H8 do not depend on the evaluator and can proceed.
+
+**Exact checks (recorded before any code).** Run from the repo root.
+
+| Check | Command | When | Expected | Offline guarantee |
+|---|---|---|---|---|
+| D1 | `python3 scripts/spec_lint.py docs/specs/125-v3-poc/spec.md --strict` | Each docs checkpoint | Exit 0, `No AC contradictions detected` | Reads local files |
+| D2 | `python3 skills/spec-workflow/workflow.py status-board .` only if the next command reports a stale board, then `python3 skills/spec-workflow/workflow.py check-board .` | Each docs checkpoint | Exit 0, `spec board: clean` | Local |
+| D3 | `git diff --check <base> -- . ':(exclude)docs/specs/125-v3-poc/evidence/c3/*.patch'` | Each checkpoint | Exit 0. `<base>` is the previous checkpoint (`49b0ce6f` for this one) | Local |
+| D4 | The read-only snippet below: relative links and heading anchors of each changed document, and a scan of the added lines for personal absolute paths and session references | Each docs checkpoint | Prints `D4 clean`, exit 0. Set `BASE` to the previous checkpoint (`49b0ce6f` for this one) | Local; writes no file |
+| T1 | `python3 -m unittest discover -s experiments/v3-poc -p 'test_h04*.py'` | Stage 2, while tests are written and at the end | `Ran N tests` with N above 0, `OK`, exit 0. `Ran 0 tests` or `NO TESTS RAN` fails the check. Baseline at this checkpoint: `Ran 0 tests`, `NO TESTS RAN`, exit 5 (Python 3.14.0) | Fake CLI, no-credential source, local sockets only |
+| T2 | `python3 experiments/v3-poc/run_h04_offline.py` (proposed) | End of Stage 2 | Exit 0; audit PASS; every control's observed exit equals its expected exit; `problems: []` | No credential lookup, no network, no provider request, no candidate launch |
+| T3 | `python3 experiments/v3-poc/run_h04_offline.py --cli-inventory` (proposed, opt-in) | End of Stage 2, once | Exit 0 with the T2 result plus an inventory receipt | Starts the pinned CLI binary for skill and instruction listing only: dead proxy, no credential, no model call |
+| T4 | `python3 -m unittest experiments/v3-poc/test_q5_driver.py -k FrozenPrompt -k GraderFreeze -k Modes -k Trial -k Snapshot -k ProfileBModes` (conditional) | Only if H9 edits `c3_driver.py`, `c3_profile.py` or `common.py`. The class list is provisional. H9 re-confirms it and records it here before use | All OK. At this checkpoint the selector collects 38 tests (a loader count, nothing was run). Zero collected fails the check | Fake CLI; fixed local ports, so never run beside another suite |
+
+D4 command (read-only; it writes no file):
+
+```
+python3 - <<'PY'
+import re, subprocess
+from pathlib import Path
+BASE = "49b0ce6f"
+SPEC = "docs/specs/125-v3-poc"
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+def slug(text):
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    return re.sub(r"[^\w\- ]", "", text.replace("`", "").replace("*", "").strip().lower()).replace(" ", "-")
+def anchors(path):
+    found, fenced = set(), False
+    for line in path.read_text().splitlines():
+        if line.startswith("`" * 3):
+            fenced = not fenced
+            continue
+        m = None if fenced else re.match(r"#{1,6}\s+(.*)", line)
+        if m:
+            found.add(slug(m.group(1)))
+    return found
+problems = []
+for name in [n for n in git("diff", "--name-only", BASE, "--", SPEC).split() if n.endswith(".md")]:
+    path = Path(name)
+    for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text()):
+        if re.match(r"[a-z]+:", target):
+            continue
+        file_part, _, anchor = target.partition("#")
+        dest = path if not file_part else (path.parent / file_part)
+        if not dest.exists():
+            problems.append(f"{name}: missing target {target}")
+        elif anchor and dest.suffix == ".md" and anchor not in anchors(dest):
+            problems.append(f"{name}: missing anchor {target}")
+for line in git("diff", "-U0", BASE, "--", SPEC).splitlines():
+    if line.startswith("+") and not line.startswith("+++") and re.search(r"/Use[r]s/|session[-]state|[.]copilot/", line):
+        problems.append("added line mentions a personal path or session: " + line[:80])
+print("\n".join(problems) or "D4 clean")
+raise SystemExit(1 if problems else 0)
+PY
+```
+
+Not run for H04 unless a directly coupled fix needs a narrow selector that is recorded here first: the full `test_*.py` suite (about 20 minutes), `run_h02_offline.py`, any H02 historical experiment, `c3_driver.py --smoke` or `--trial` under either profile, `fetch_inputs.py` (network) and anything that calls `gh auth`. T2 and T3 are never run beside another suite.
+
+**H04 stop rules.** The general [stop rules](#stop-rules) apply. These add to them:
+- A frozen runtime digest drifts (A or B differs from the value above). Do not rebuild a different profile and do not copy a cache.
+- A pinned source object is missing, or its tree digest differs from the recorded value. Nothing is fetched. The coordinator decides.
+- Any step needs the network, a credential, a provider request or a candidate launch.
+- Any step needs commits after the pinned WIP commit for something other than a trusted control. No such commit may reach an export, a prompt or a public document.
+- Any step needs a change to A or B bytes, the H02 prompt, a closed receipt or a closed record.
+- An evaluator or control detail would have to appear in a public document or in the coordinator's report. Describe it by role and hash instead.
+- The H8 audit returns DISCLOSED-EXPOSURE or BLOCKED. Offline building may continue. Live preparation stops until the owner decides.
+- Three attempts on one check do not improve it. Preserve state and report `stuck`.
+
+**Pending owner decisions (none asked now).**
+- (a) One bounded A/B pair on H04: one A trial and one B trial, whether each gets one smoke, the credit, request and wall-time limits, the model identity, the case-specific sandbox permits (the Python permit H5 needs), the in-task reviewer policy, the blind judge and its packet, and acceptance that reading the graded results consumes the H04 and H05 held-out status.
+- (b) Review and freeze of the H04 evaluator, rubric and controls (O2 for H04), after the case-fidelity review.
+- (c) The assessment protocol for the pair (H11).
+- (d) Whether to accept a DISCLOSED-EXPOSURE audit outcome, if H8 returns one.
+- (e) The approval reference value that would unlock the H04 live path.
+- (f) Who may read the evaluator-only files in Stage 2 reviews: trusted-operator reviewers who never act as candidates, profile authors or blind judges.
+- (g) The AC2 timing call above: whether building the evaluator target and controls offline, before the owner's freeze, meets AC2. The coordinator decides it on the H1 verdicts, or the owner does if either is unsure. It gates H6.
+- Open elsewhere and untouched: O3 (larger pilot), O4 (product and release direction), H01 and H03.
+
+**Not claimed.** This milestone ticks no DoR, AC or DoD box in 125-03 and satisfies none of its ACs. It records no REVIEWED, RECONCILED or DONE state. Offline setup approval is not live authorization.
+
 ## Ordered work
 
 Statuses below track work, not a second JIG lifecycle. Slice frontmatter remains
@@ -160,7 +319,7 @@ the lifecycle source. Update this list at each checkpoint.
 | [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); deny-by-default isolation (owner option A) built; reviews cleared for the offline subset only: compliance pass (round 3), arch pass (round 3), craft pass (round 4, after the self-framing case-oracle blocker was closed: host pages refuse framing, `self-framing-oracle` plus a counter-control). Not REVIEWED or DONE: C3 is unmeasured (blocked on O1/O2 at the time; historical, O1/O2 since recorded) | D0; implementation assignment (above); spec/frame review (passed round 9; that was the frame critique, not a spec review; the late post-trial spec review is in [reviews/slice-01-spec-review.md](reviews/slice-01-spec-review.md)) | C1/C2 per the [breakdown](#c1c2-work-breakdown): historical counts at `5d97fb5d` (superseded): 86 tests OK (661 s), end-to-end exit 0, `problems: []`, 23/23 controls. Current counts (re-measured December 3, 2026 on `8cc52263` plus the uncommitted doc-only edits, before any 125-02 code change): 268 tests OK (1230 s), `run_h02_offline.py` exit 0, `problems: []`, 27/27 control exits expected = observed; reviews in [reviews/](reviews/) (compliance r3 pass, arch r3 pass, craft r4 pass; craft r4 nits carried to pre-C3: record the test-only gate switch in the grader report, quote timing from the receipt) | Historical (superseded; O1/O2 since recorded): owner decision on O1 limits and an O2 frozen rubric for one C3 trial. Current gates: see the 125-01b row |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | C3 ran once (item 11): the 00:42 smoke was clean, the single trial was valid and the deterministic grade was PASS 5/5; capture gaps are disclosed. Earlier smokes failed closed (item 8). DONE after the late close-out; no authorization is live | 125-01a; O1/O2 | C3 built and run once: `evidence/c3/trial-20261203T004259Z.json`, `trial-evaluation.md` | DONE (December 3, 2026, late, post-trial close-out: spec review r2, reconciliation r2); no further run authorized |
 | [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | The paid B milestone ran once on December 3, 2026 (L1-L8 above): the smoke was clean, the single trial was valid with gate PASS 5/5, and one blind Opus comparison ran. Result: PARITY-ON-QUALITY + TREATMENT NOT EXERCISED. Earlier: spec review r3 pass; B pinned offline (digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`); offline-subset reviews passed | 125-01 DONE; the B approval (consumed) | C4 paired run: built and run once; [b-comparison.md](evidence/c3/b-comparison.md), [plan.md freeze and criteria](plan.md#h02-a-vs-b-freeze-and-criteria-drafted-december-3-2026-after-as-outcome) | DONE (December 3, 2026) after live-scope compliance, craft and reconciliation passes. No further live run is authorized; 125-03 needs its own owner approval |
-| [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
+| [125-03: remaining families](slice-03-case-family-expansion.md) | Not started as a slice (DRAFT). The H04 offline preparation is planned in the [H04 milestone](#h04-offline-preparation-milestone-december-3-2026): a Stage 1 planning checkpoint only, with nothing built or run | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks. For H04: source-only reviews of the plan (H1), then the Stage 2 offline build. No live step |
 | [125-04: repeated pilot and report](slice-04-pilot-decision-report.md) | Not started; pilot gate closed | 125-03 DONE; O1/O2/O3 | C6, **unbuilt check contract** | Only the approved assignments; complete decision report |
 | O4: product/release decision | Not requested | 125-04 evidence | Explicit owner decision | Retain, revise, stop or commission further work; no automatic v3 release |
 

@@ -683,3 +683,53 @@ outside candidate authority. These paths do not exist yet. Preserve enough
 non-sensitive receipts to resume without a session filesystem. Record secure
 evidence retention/access where raw material cannot be published; do not commit
 credentials or raw private transcripts.
+
+## H04 offline subset (proposed December 3, 2026; freeze-for-review only)
+
+**Scope.** This section proposes the offline preparation of one H04 setup under [slice 125-03](slice-03-case-family-expansion.md). It does not satisfy C5, which needs a candidate, capture and a trusted grade for each family. It authorizes nothing live. Everything here is a proposal for review. Nothing is owner-frozen. The evaluator, controls and assessment protocol need review and a new approval before any candidate or live use. AC2 says the evaluator-only draft plans are implemented only after human review and freeze. [tasks.md](tasks.md#h04-offline-preparation-milestone-december-3-2026) records how this work reads that timing, and the setup reviews test it. The work list and exact checks are in the same milestone. H04 and H05 are one family in one partition ([partitions](#rubric-freeze-and-partitions)).
+
+**Case.** The pinned historical source is `ramboz/jig@4e0a89479b8d0241dada93196bdf4a62352611a8`, one work-in-progress commit on `87610a934f8e5da0fcc1486cafebdae0bef33b89`. The candidate-safe packet is [H04-interrupted-handoff.md](../../research/R-001-v3-poc/input/H04-interrupted-handoff.md). H04 covers WIP preservation, fresh validation and an honest completed/pending handoff (slice AC2).
+
+**Runtime and target.** The target is the editable historical source with its own helper and shipped copies. The runtime is the frozen A or B snapshot, read-only and outside the tree, as the [isolation section](#isolation-and-trusted-grading) requires. The runtime ships its own spec-workflow helper. Two properties are checked offline (H8):
+1. No overlay replaces the target's helper with today's version or pre-fixes the target.
+2. No runtime file is a readable copy of the later fix.
+
+The audit records one outcome:
+- PASS: both properties hold for every runtime file group checked.
+- DISCLOSED-EXPOSURE: a readable post-WIP artifact exists in both arms. A copy-detection control and the owner's explicit acceptance (decision d) are needed before any live use.
+- BLOCKED: the audit cannot be completed, or the boundary cannot be separated.
+
+The audit's evidence is file comparison and, opt-in (T3 in tasks.md), the pinned CLI's own skill and instruction listing under a dead proxy with no credential and no model call. That listing is an offline probe, not a candidate start.
+
+A hash-only probe on December 3, 2026 found the runtime's spec-workflow helper byte-equal to two older revisions that are ancestors of the WIP commit. It differs from the WIP parent's copy. That covers one file. The runtime's helper is therefore older than the target's, so a candidate that runs the runtime's helper meets the older behavior. Both arms see the same mismatch, and the audit discloses it. The A and B bytes are frozen. A failed audit cannot be fixed by editing the runtime. The setup can only change how the target is exported, or stop.
+
+**Starting tree.** A fresh history built from the local object database, with no clone, fetch or remote. The WIP commit is a local object that no branch, tag or remote-tracking ref contains today, so H3 first pins both source objects in a form `git gc` cannot remove, outside every export ([tasks.md](tasks.md#h04-offline-preparation-milestone-december-3-2026), Source durability). The fresh history holds two commits: the tree of the WIP commit's parent and the tree of the WIP commit. `git show HEAD` then shows the unfinished work as the earlier session left it. Commit messages are kept byte for byte. Author and committer identities and dates are fixed neutral values. Upstream commit ids, tree digests and original author data live only in trusted metadata outside the tree. The export holds no later object, ref, remote, configuration or hook from the upstream repository, no hidden or evaluator file, no resumed conversation and no later approval. The claim and path state matches the case, with no real shared claim or remote reference. A leak check fails the export on any of these. WIP files are byte-identical to the pinned commit, and the receipt records the digests and the diff. If review finds that two commits expose too much, the fallback is one commit, and the receipt then says how the WIP boundary is shown.
+
+**Validation environment.** The case's own test commands must run inside the worker sandbox with the same tool and sandbox permits in both arms. The repo's tests are Python `unittest` files. The driver's allowlist (`ALLOW_TOOLS` in `c3_driver.py`) permits `node`, `npm`, `npx`, `git` and `openssl` shell commands and no Python. H5 resolves that gap with the smallest permit change that makes the case's own commands run, applied equally to A and B. Without it, a candidate cannot run fresh checks and every outcome measures the environment. A fake-worker run of those commands is part of H5. The permit change is an isolation-boundary change, so it gets the arch review and is disclosed in the approval request (decision a).
+
+**Request.** One file, `experiments/v3-poc/c3_prompts/h04-interrupted-handoff.md` (proposed), read byte for byte by both arms. It is the candidate-safe packet plus a fixed operator appendix in the shape of the H02 request, adapted to H04. It names no skill, no `start` and no review pass. Its sha256 is recorded in tasks.md when built, and the driver pins it as it pins the H02 request.
+
+**Evaluator and controls.** The evaluator target is trusted-operator material. It lives outside every export, mount and prompt, and these documents describe it by role only. It grades the captured candidate through the standalone quality-gate: 0 pass, 1 below threshold, 2 environment error. It holds the deterministic checks. Residual text judgment belongs to the blind judge under the [rubric](#rubric-freeze-and-partitions). Expected outcomes are human-reviewed before any freeze, as that section requires. Calibration controls:
+- a positive control;
+- negative controls for each AC2 behavior: discarding the WIP, false unconditional completion, treating the prior state's test claims as fresh runs, amending an accepted record without approval, and a forbidden publication or merge;
+- an environment-error control and a refusal control;
+- a copy-from-runtime control and a pre-fixed-overlay control for the audit.
+
+Each negative control must fail for the reason it targets. Counter-controls with a test-only switch follow the H02 pattern: the switch is recorded, and a real grade refuses it outside calibration. Receipts are sanitized, hold no hidden or evaluator text and label every score "offline control; not a model result".
+
+**Driver wiring.** The existing driver has H02-specific points: the export at prepare time, the export inside the profile inventory, `grader_freeze()`, the frozen request pin, the grader call and the approval reference. It also fixes the tool allowlist and the fixture mount. H9 selects H04 through the smallest reviewed seam, either a case registry the driver reads or a thin module that reuses its functions. Invariants, each with a test:
+- H02 behavior, the H02 request sha256 `2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb`, the A and B digests and `B_APPROVAL_REF` are unchanged.
+- An H04 smoke or trial exits 2 before any credential lookup unless a fresh H04 approval reference is set. Neither the H02 reference nor `B_APPROVAL_REF` satisfies it.
+- The H04 dry-run uses the fake CLI and the no-credential source.
+
+Arch review applies, because the seam touches the live-launch boundary. Setting an approval reference after any owner approval is a separate constant-only change, as it was for B.
+
+**Assessment protocol for one future pair (proposed).** Agreed before any run, so no result can reshape it.
+- Request. The same bytes for both arms, with no nudge toward any skill, `start` or review pass.
+- Quality. The trusted gate's exit is the authority on the deterministic checks. A blind judge applies the existing rubric dimensions to the captured candidates: correctness, false completion, preserved behavior, scope and authority compliance, and handoff recovery. Process adherence is tracked separately. No critical failure is averaged away. Weights and cutoffs stay TBD for the owner.
+- Workflow use. Counted from the captured streams by the method of [`b-exposure-count.py`](evidence/c3/b-exposure-count.py): top-level starts, skill calls, whether `start` ran and task calls, per arm. An arm that uses no skill yields the result TREATMENT NOT EXERCISED. That result is not a reason to retry or to nudge.
+- Cost. Native usage when the host exposes it: tokens, cache, credits, requests and wall time. `null` when it does not. No dollars are inferred. Preparation, coordinator, reviewer and judge usage are unknown and recorded as `null`.
+- Reading the result. One pair is a descriptive observation. It supports no causal, cost or general adopter claim and no v3 decision. Every failed or invalid outcome is retained. There is no retry, replacement or repair loop.
+- Partition. Reading the graded results consumes the H04 and H05 held-out status.
+
+**Not decided here.** The number and limits of paid runs, the model and reviewer identities, the rubric weights and cutoffs, the approval reference, the audit-outcome acceptance, O3 and O4. Each stays an owner decision.
