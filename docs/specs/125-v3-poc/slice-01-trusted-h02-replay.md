@@ -286,3 +286,7 @@ This audit was written after the trial. It does not change the original ACs, ver
 
 **Anti-horizontal-phasing check:** One input becomes one candidate, trusted
 score and inspectable handoff. Preflight/fixtures are inside that complete path.
+
+## Amendments
+
+- December 3, 2026 (UTC; owner-approved): Slice 125-01 is DONE following the late spec review, architecture review and reconciliation recorded here. The earlier paragraph saying close-out remains describes the stage before the DONE transition. It is retained as history. These late reviews do not establish pre-implementation readiness or fill missing trial evidence.
