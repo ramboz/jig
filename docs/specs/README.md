@@ -360,8 +360,8 @@
 | [123-custom-test-command-contract](123-custom-test-command-contract/spec.md) | 123-02 — dead-end-policy-recipe | **DONE** | Built-in runner list is closed (pytest, vitest, jest, node); no per-framework adapters. No-runner `detect`/`run` end with a hint line of at most 300 characters (`bug.py` quotes it). `skills/tdd-loop/test-command-recipes.md` holds ONE Gradle wrapper example (header counts of the first `<testsuite>` per report; stub-tested only, not real Gradle); not a catalogue. JUnit-XML reader demand-gated in refinement-todo. |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-01 — owner-review pass | **DONE** |  |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
-| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | IN_PROGRESS (v3-poc-replay) |  |
-| [125-v3-poc](125-v3-poc/spec.md) | 125-02 -- thin-h02-comparison | READY_FOR_REVIEW (profile-b-prep) |  |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | **DONE** |  |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-02 -- thin-h02-comparison | READY_FOR_IMPLEMENTATION |  |
 | [125-v3-poc](125-v3-poc/spec.md) | 125-03 -- case-family-expansion | DRAFT |  |
 | [125-v3-poc](125-v3-poc/spec.md) | 125-04 -- pilot-decision-report | DRAFT |  |
 

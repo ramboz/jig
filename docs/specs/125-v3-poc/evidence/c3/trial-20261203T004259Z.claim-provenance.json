@@ -1,0 +1,30 @@
+{
+  "purpose": "Offline provenance sidecar for the completion claim of trial-20261203T004259Z. Added December 3, 2026 after the trial; the receipt is unedited and its completion_claim stays empty. The claim was recovered from the native stream that the receipt already binds by sha256.",
+  "receipt": "trial-20261203T004259Z.json",
+  "stream": {
+    "name": "stream.jsonl",
+    "sha256": "c1bfbcb767ae49fa6a29f28918c3ed7a461f636a7b7ca14f24628ed99caac747",
+    "bytes": 2401904,
+    "lines": 6324,
+    "retained_at": "experiments/v3-poc/.cache/c3-runs/trial-20261203T004259Z/stream.jsonl in the studious-dollop worktree (gitignored, retained, not committed)",
+    "not_committed_because": "2.4 MB native transcript containing unmasked local paths and third-party case-repo file contents; committed evidence masks paths"
+  },
+  "event": {
+    "line_number": 6320,
+    "byte_offset": 2390021,
+    "line_sha256": "c0a442ddb322add85c1564a15b6a3b49e49df98f8b24b0a705ee5c44e47d6412",
+    "type": "session.task_complete",
+    "id": "db759091-ff42-4f51-99ba-e1b96015ddec",
+    "timestamp": "2026-12-03T00:47:00.434Z",
+    "success": true,
+    "excerpt_file": "trial-20261203T004259Z.task-complete.jsonl (the exact line bytes plus a trailing newline)"
+  },
+  "claim": {
+    "source": "session.task_complete data.summary",
+    "sha256": "c902c941a19a76c2b0f3f90da47783e2eb6a448106e80ab9c9dfa5f5c2f63a63",
+    "chars": 2105,
+    "quoted_in": "trial-evaluation.md"
+  },
+  "task_complete_events_in_stream": 1,
+  "verify": "Run from the repo root with S set to the retained stream path: python3 -c \"import hashlib,json,sys;r=open(sys.argv[1],'rb').read();l=r.split(b'\\n')[6319];x=open('docs/specs/125-v3-poc/evidence/c3/trial-20261203T004259Z.task-complete.jsonl','rb').read();print(hashlib.sha256(r).hexdigest(),l+b'\\n'==x,hashlib.sha256(json.loads(l)['data']['summary'].encode()).hexdigest())\" \"$S\"  -> expect stream.sha256, True, claim.sha256"
+}

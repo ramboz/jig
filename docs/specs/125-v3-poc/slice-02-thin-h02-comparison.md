@@ -1,10 +1,9 @@
 ---
-status: READY_FOR_REVIEW
+status: READY_FOR_IMPLEMENTATION
 dependencies: [125-01]
 last_verified:
 frame_review: true
 arch_review: true
-claimed_by: profile-b-prep
 ---
 
 ## Slice 125-02 -- thin-h02-comparison
@@ -18,6 +17,17 @@ existing deterministic checks, with comparable receipts from both profiles.
       work. A prior single-trial approval is insufficient.
 - [ ] The profile author has only approved H02 development feedback, not the
       remaining families' hidden graders or solution history.
+
+DoR scope split (added December 3, 2026; the boxes above are unchanged). The
+second box bundles two different preconditions. Offline preparation (building
+the B snapshot, the `--profile` option, the tightly coupled completion-claim
+capture fixes, their tests, reviews and the hash freeze; no provider
+invocation, credential, network probe, smoke, candidate start or scored
+evaluation) needs 125-01 DONE, spec/frame review and the third box. O1/O2
+renewal is needed before ANY provider invocation for this slice, and the
+paired-run ACs 2 and 4 (and the live parts of 3 and 5) stay unfulfilled until
+then. Entering IN_PROGRESS for the offline subset is partial preparation, not
+an exception to the paired-run DoR and not a claim that it is met.
 
 **Acceptance Criteria:**
 
@@ -44,7 +54,7 @@ existing deterministic checks, with comparable receipts from both profiles.
 
 ## B proposal (December 3, 2026; drafted after A's outcome was known)
 
-The frame-critique passed in round 2 and the slice is READY_FOR_REVIEW (a spec review is still needed). Nothing here is built, approved or run. The author knew A's outcome and the H02 task when writing this. The freeze and outcome rules are in [plan.md](plan.md#h02-a-vs-b-freeze-and-criteria-drafted-december-3-2026-after-as-outcome).
+The frame-critique passed in round 2 and the slice is READY_FOR_REVIEW. Spec review round 1 and round 2 returned needs-changes. Round 3 passed (December 3, 2026), recorded in [reviews/slice-02-spec-review.md](reviews/slice-02-spec-review.md). The next status is READY_FOR_IMPLEMENTATION. IN_PROGRESS for the offline subset waits for 125-01 DONE. Nothing here is built, approved or run. The author knew A's outcome and the H02 task when writing this. The freeze and outcome rules are in [plan.md](plan.md#h02-a-vs-b-freeze-and-criteria-drafted-december-3-2026-after-as-outcome).
 
 ### 1. A, as actually run
 
@@ -55,15 +65,15 @@ A is the installed jig plugin 2.16.2 snapshot `.cache/jig-plugin-d80803ea045b`:
 
 Discrepancy: spec.md describes A as source commit `18afc406` "staged as pinned runtime". The run used the installed-package snapshot instead. The comparison is defined against `d80803ea`.
 
-The coordinator re-verified on December 3 that the retained cache and the currently installed plugin both hash to `d80803ea`. But the driver re-snapshots the installed plugin on every run, and the install can auto-update. So B must be derived from the retained cache bytes and must refuse if their digest is not `d80803ea`. That cache lives outside this worktree, in the `studious-dollop` worktree at `experiments/v3-poc/.cache/jig-plugin-d80803ea045b`. It must be kept until B is frozen; if it is lost, B cannot be built from the same bytes. A's snapshot and evidence stay unchanged.
+The coordinator re-verified on December 3 that the retained cache and the currently installed plugin both hash to `d80803ea`. But the driver re-snapshots the installed plugin on every run, and the install can auto-update. So B must be derived from the retained cache bytes and must refuse if their digest is not `d80803ea`. The authoritative retained original is in the `studious-dollop` worktree at `experiments/v3-poc/.cache/jig-plugin-d80803ea045b`. This worktree holds a byte-identical copy at the same relative path. Both were verified against digest `d80803ea…`. The copy here is the default `--profile-a-cache`. Both must be kept until B is frozen; if both are lost, B cannot be built from the same bytes. A's snapshot and evidence stay unchanged.
 
 ### 2. What B changes (prose and default routing only)
 
 - (a) One new short, case-neutral front-door skill, `start` (text in section 6).
-- (b) B's default enabled set is `start` plus the five skills on jig's own documented session path: `spec-workflow`, `tdd-loop`, `bug-fix`, `independent-review`, `memory-sync`. The other 15 jig skills stay in the snapshot byte for byte and are disabled in B's run home. The selection rule is jig's documented session workflow (CLAUDE.md/AGENTS.md "Session workflow", [docs/workflow.md](../../workflow.md)), not H02. `bug-fix` is relevant to H02. It is included because the documented default path routes any defect to it.
+- (b) B's default enabled set is `start` plus the five skills on jig's own documented session path: `spec-workflow`, `tdd-loop`, `bug-fix`, `independent-review`, `memory-sync`. The other 15 jig skills stay in the snapshot byte for byte and are disabled in B's run home. The selection rule is jig's documented session workflow (CLAUDE.md/AGENTS.md "Session workflow"; for `independent-review`, the post-implementation review in [docs/workflow.md](../../workflow.md), which names `jig:independent-review` directly), not H02. `bug-fix` is relevant to H02. It is included because the documented default path routes any defect to it.
 - (c) `plugin.json` `version` becomes `2.16.2+thin-b.1`, a distinct identity. Nothing else in `plugin.json` changes.
 
-Design rationale. In A's retained candidate stream there were no skill-tool invocations and no subagent (`task`) calls. Counted `tool.execution_start` events: `bash` 25, `view` 25, `edit` 8, `create` 3, `glob` 1, `grep` 1, `task_complete` 1. The effect of the hooks is not observable in the stream (unknown). So in A, jig's visible surface was skill descriptions in context (about 15.3k characters over 20 descriptions), hooks and agent listings. This is an observation, not a cause.
+Design rationale. In A's retained candidate stream there were no skill-tool invocations and no subagent (`task`) calls. Counted `tool.execution_start` events: `bash` 25, `view` 25, `edit` 8, `create` 3, `glob` 1, `grep` 1, `task_complete` 1. The effect of the hooks is not observable in the stream (unknown). So in A, the observable jig surface was skill descriptions in context (about 15.3k characters over 20 descriptions), hooks and agent listings. This is an observation, not a cause.
 
 Parent audit caveat. A read-only audit of the retained A stream found 64 `tool.execution_start` events: bash 25, view 25, edit 8, create 3, glob 1, grep 1, task_complete 1. None of their serialized arguments contain SKILL.md, workflow.py, bug.py, tdd.py, review.py, jig:, .jig, skills/, spec-workflow, bug-fix, independent-review, AGENTS.md or CLAUDE.md (case-insensitive literal check). This is top-level invocation evidence only. It does not rule out implicit prompt loading, dynamic paths or other jig influence (hooks). So A shows that current jig was *available*, not that its lifecycle machinery was engaged. A single B result cannot measure the cost of the large spec-workflow body (about 61.5k characters) or jig's general rigidity, unless the exposure field (see plan) shows that machinery was engaged in A or B.
 
@@ -83,19 +93,67 @@ The only byte differences from A are the new `.github/skills/start/SKILL.md` and
 
 Preferred: `copilot skill disable <name>` for each of the 15 skills in the run home. The pre-launch `skill list --json` inventory must then show exactly 6 enabled jig skills and 3 disabled builtins, and the run refuses otherwise.
 
+Under `--profile b`, both the pre-launch inventory check (`c3_profile.skill_inventory`) and the stream `ProfileWatch` take B's allowed set of 6 (`start`, `spec-workflow`, `tdd-loop`, `bug-fix`, `independent-review`, `memory-sync`). Either one flags any enabled jig skill outside that set. Matching accepts both the bare `name` and the `jig:name` form. The freeze records the form the offline probe actually observes. A missing allowed skill fails the "exactly 6" check, and so does any extra one. This matters because the 15 disabled skills are inside the snapshot. Today's rule only flags a skill outside the snapshot, so it would miss one of them. Default `a` keeps today's rule.
+
+The offline CLI inventory and disable probe is allowed. It uses the real pinned CLI with a dead proxy, no credential and no provider, like the existing offline probe in `c3_driver.py` (`profile_inventory`, about line 933). It is not a network probe or a model call.
+
 Unknown: whether the pinned CLI 1.0.115-7 accepts disabling plugin skills, and under which name form (for example `jig:analyze`). This is checked offline at materialization (dead proxy, no credential).
 
 Fallback if unsupported: a separate B revision whose snapshot omits the 15 `SKILL.md` files (helpers kept). That changes the boundary, so it needs a re-freeze and re-review.
 
 ### 5. Minimal driver change (future, at materialization, under IN_PROGRESS)
 
-One `--profile {a,b}` option. The default `a` keeps today's A behavior exactly. `b` builds or uses the B snapshot from the retained A cache, the frozen `start/SKILL.md` and the version string. It verifies the expected B digest, applies the extra disables, and records the profile id, both digests and the enable set in the receipt.
+One `--profile {a,b}` option. The default `a` keeps today's A behavior exactly. `b` builds the B snapshot from the retained A cache, the frozen `start/SKILL.md` and the version string. It verifies the expected B digest, applies the extra disables, and records the profile id, both digests and the enable set in the receipt.
 
-Focused regressions: A default unchanged (same argv, env and profile); a B digest mismatch refuses; a B inventory with an extra enabled skill refuses; `ProfileWatch` stays fail-closed. No other driver expansion.
+Build inputs:
+- **A cache.** An explicit `--profile-a-cache PATH` argument. The default is `experiments/v3-poc/.cache/jig-plugin-d80803ea045b` in the current worktree (the byte-identical copy, see section 1). The driver checks that the tree digest equals `d80803ea…` before it copies anything, and refuses otherwise.
+- **B output.** `experiments/v3-poc/.cache/jig-plugin-<b12>`, where `b12` is the first 12 hex characters of the B tree digest. The build happens in a temp dir and is then moved into place. The receipt `source` string reads like "built from A snapshot d80803ea… + experiments/v3-poc/profiles/b". The A cache is never written: `plugin.json` is edited only on the copy, and A's digest is re-checked after the build (refuse if it changed). The existing `snapshot_plugin` `rmtree` and the `profile_inventory` chmod paths (`c3_driver.py` about lines 116-119 and 959) must not touch A. A regression test covers this.
+- **Start text.** The frozen text lives at `experiments/v3-poc/profiles/b/start/SKILL.md`.
+- **B digest.** It is pinned in plan.md's freeze section and in tasks.md after the first offline build. It is also set in code as a constant at freeze time. Once pinned, the driver refuses a B build with a different digest. Before it is pinned, offline modes build B and record `b_digest_status: unfrozen`, and `--smoke`/`--trial` refuse. The mismatch test injects the expected digest.
+- **Receipt names.** Under `b`, every mode with a default `--out` gets its own default receipt name with a profile suffix, for example `profile-inventory-b.json`. A's defaults stay byte-unchanged, so the cited `evidence/c3/profile-inventory.json` is never overwritten.
+- **No installed-plugin snapshot under `b`.** The installed plugin (`PLUGIN_SRC`) is not snapshotted. B is built only from the A cache.
+- **Live approval gate.** Under `--profile b`, `--smoke` and `--trial` refuse (exit 2, before the credential source is consulted) unless both hold: the B digest constant is pinned, and a separate B approval-reference constant exists and equals `--i-have-owner-approval`. That B reference is not the 125-01b reference `tasks.md#o1o2-record-for-125-01b` (`c3_driver.py` about lines 64 and 863). It is set only when the owner renews O1/O2 for B. In this preparation it stays unset (`None`), so B live modes always refuse. This keeps the provider-approval boundary unchanged. Profile `a` gating is unchanged.
+- **Version change.** An exact in-place byte replace of `"version": "2.16.2"` with `"version": "2.16.2+thin-b.1"` in `.plugin/plugin.json`. There must be exactly one occurrence. The driver refuses otherwise. It is not a JSON rewrite, so no other byte moves.
+- **Modes.** `--profile` is accepted by every mode that snapshots the plugin. In `c3_driver.py` those are `--dry-run`, `--preflight-only`, `--profile-inventory`, `--smoke` and `--trial`. (The snapshot calls are in `_run_trial`, `transport_probe`, `preflight_only` and `profile_inventory`.) The default is `a` in all of them.
+
+Completion-claim follow-ups to `4d8c4a55` (these are the deferred craft nits; all are in scope):
+- The claim text goes through `common.sanitize_text`, and the sha256 of the raw, unsanitized summary is recorded.
+- `success` is type-checked (bool or null) and kept when the summary is empty.
+- `completion_claim_source` is stored once.
+- The null branch carries `event_type`.
+
+Doc and comment fix, also in scope: the stale "provisional" and "not yet real-run" wording at `c3_proxy.py:47-49` and README:108. The trial disproved the first, and README:108 conflicts with README:114. The late arch round 9 flagged both ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
+
+Focused regressions:
+- A default unchanged (same argv, env and profile).
+- A B digest mismatch refuses.
+- A B inventory with an extra enabled skill refuses. A missing allowed skill refuses too.
+- `--trial --profile b --i-have-owner-approval tasks.md#o1o2-record-for-125-01b` exits 2 before any credential lookup. The same holds for `--smoke`.
+- Profile `a` live gating is unchanged.
+- The A cache digest is the same after a B build, and the B build never writes to the A cache. The same test shows that `PLUGIN_SRC` is not snapshotted under `b`.
+- The default receipt names under `b` carry the profile suffix, and A's default names are unchanged.
+- Under `b`, a stream that shows `analyze` enabled is a violation. The same stream under `a` is not.
+- `ProfileWatch` stays fail-closed.
+- A whitespace-only summary falls back to the last non-empty `assistant.message`.
+- With several `task_complete` events, the current rule stands: the last one with a non-blank summary wins (`c3_driver.py`, about line 241). The test pins it.
+- Non-dict `data` is ignored safely.
+
+Out of scope: the receipt quirk where the new test file appears under both `added` and `changed` in the delta (slice 125-01, item 10). It is unrelated, not fixed here and stays disclosed.
+
+No other driver expansion beyond the items listed in this section.
 
 ### 6. Proposed `start` SKILL.md text
 
 Frozen at review. The author must not tailor it to H02.
+
+Source basis for the lines (existing jig text, checked December 3, 2026):
+- "Reproduce... write a failing test first and watch it fail": `skills/tdd-loop/SKILL.md:49-51` (Red step, confirm the new test fails).
+- "Smallest change": `skills/tdd-loop/SKILL.md:52` (Green, "minimum implementation").
+- "Do not remove or bypass existing checks": `skills/tdd-loop/SKILL.md:73` ("Never weaken, skip, `xfail`, or quarantine a pre-existing test").
+- "What remains unverified" and "do not claim beyond the evidence": only loosely based. `skills/spec-workflow/SKILL.md:406-410` says to weaken a claim you cannot ground and to move what you cannot verify into `## Assumptions`. That is about spec claims, not completion reports. **Flagged:** there is no jig text for the completion-report wording itself. The text is kept as frozen.
+- The pointers under "When to use another jig skill": the skills' own descriptions. For `independent-review`, the post-implementation review step in [docs/workflow.md](../../workflow.md) (step 5 and "Compliance pass").
+
+Four of these lines track four of the six post-A process-miss items. That is a teaching-to-the-test risk (see plan.md Differs and Confounds).
 
 ```markdown
 ---
@@ -163,6 +221,19 @@ H02 safety/compatibility checks.
 - [ ] Deviation log, leanness/reconciliation sweep and reconciliation review
       are complete. No positive architecture claim exceeds the bounded need.
 - [ ] tasks.md names real commands, evidence, remaining gates and next action.
+
+### Deviations
+
+- B approval gate: a separate B reference, unset in this preparation, so B live modes refuse.
+- `b_digest_status: unfrozen` is recorded until the B digest is pinned.
+- B-aware enforcement in `skill_inventory` and `ProfileWatch` (allowed set of 6).
+- The new `--profile-a-cache` argument.
+
+- Driver code differs between the A and B runs (the `--profile` option, B-aware skill enforcement and the claim-capture fixes). Disclosed as a confound in plan.md.
+- Approval gating is added for `--profile b` (a separate B approval reference, unset in this preparation). This is new driver behavior beyond the original proposal. It keeps the provider-approval boundary unchanged.
+- The skill name form (`name` or `jig:name`) and the B snapshot path are recorded in the freeze once the offline probe and build have run.
+- If the pinned CLI cannot disable plugin skills, the fallback is a new B revision (section 4), with a re-freeze and re-review.
+- The B proposal and this revision were written after A's outcome was known.
 
 ### Close-out (post-DONE)
 

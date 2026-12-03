@@ -1,10 +1,9 @@
 ---
-status: IN_PROGRESS
+status: DONE
 dependencies: []
-last_verified:
+last_verified: 2026-12-02
 frame_review: true
 arch_review: true
-claimed_by: v3-poc-replay
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -12,15 +11,21 @@ claimed_by: v3-poc-replay
 **C3 ran once (December 3, 2026).** After four failed-closed smokes, a clean smoke at 00:42:11Z led to the single approved trial. The trial was valid and the trusted grade passed (5/5, gate exit 0); the independent Opus evaluation was acceptable ([trial-evaluation.md](evidence/c3/trial-evaluation.md)). The authorization is consumed.
 The Seatbelt posture escalation was decided on December 1, 2026. The owner chose option A: deny-by-default for both the worker profile and the Chrome/grader profile (see [tasks.md](tasks.md#local-decisions-and-stop-rules)). That rework has landed, and arch passed in rounds 7 and 8.
 
-125-01b (Q1–Q8) is delivered. The slice is not DONE: the DoR spec-review/frame-critique boxes are unchecked, and the deviation log lists the AC gaps (see item 10).
+125-01b (Q1–Q8) is delivered. The slice is not DONE. The late spec review (round 2 passed, December 3, 2026, post-trial) is why the DoR spec-review box was checked late. What remains is the recorded reconciliation pass, the DoD ticks and REVIEWED→RECONCILED→DONE. The deviation log lists the AC gaps (see item 10).
 
 **Goal:** Produce one isolated current-jig H02 replay with a trusted score and
 a complete receipt, so later comparison work has a real execution path.
 
 **DoR:**
 - [x] A later implementation assignment covers this slice (tasks.md, December 1, 2026).
-- [ ] Spec review and the required frame-critique pass clear; execution boundary
+- [x] Spec review and the required frame-critique pass clear; execution boundary
       proposals receive the required architecture review during implementation.
+      (checked late on December 3, 2026, post-trial: the frame critique passed
+      before implementation; the spec review passed only late, in round 2 of
+      [reviews/slice-01-spec-review.md](reviews/slice-01-spec-review.md); arch
+      round 9 on the post-round-8 boundary commits is also late. This does not
+      show pre-implementation readiness, and the skipped READY_FOR_REVIEW and
+      READY_FOR_IMPLEMENTATION states stay on the record)
 - [x] Public source/producer provenance and the offline preparation scope are
       understood. O1/O2 are required separately before any provider invocation.
       (checked late on December 3, 2026, post-trial, on the pre-invocation
@@ -54,6 +59,16 @@ See [DoR audit and capture limits](#dor-audit-and-capture-limits-late-post-trial
    legacy behavior and no-live-write constraints. No broader baseline, thinner
    prototype or matrix starts before this end-to-end proof.
 
+### Clarifications (December 3, 2026, post-trial; original ACs unchanged)
+
+These came from the late spec review. They record how the ACs were read in practice. They do not edit the ACs.
+
+- **AC4, completion claim.** The claim is the `session.task_complete` summary. If there is none, the fallback is the last non-empty `assistant.message`. Its home is the receipt. Capture was fixed offline in `4d8c4a55` for future runs. The one real trial's receipt has an empty claim (item 10).
+- **AC4, "final tree".** This means the case repo. The scratch file `ws/repro.mjs` outside it was not retained. That is disclosed.
+- **AC3, identity.** Missing identity or access blocks launch before the run. The served model identities are recorded after the run. A subagent identity the CLI does not expose is recorded as null.
+- **AC5, "scoring commands".** These are the documented grade path. The grade runs inside the driver's trial path. There is no standalone re-score command, and re-scoring a retained candidate is not built.
+- **AC5, "starts".** This means building or running B. Drafting a B proposal is not a start.
+
 ## Assumptions
 
 A selected Copilot runtime and enforceable isolation can support this path.
@@ -77,16 +92,27 @@ rejections; no actual DA service operation.
 | Independent controls through production bootstrap | 2 | Distinguishable bad/good/environment results | known-bad 0.4/exit 1; known-good 1.0/exit 0; canary-broken and transform-test exit 2; import-rewritten-unreachable, silent-page, forging-page, both symlink controls 0.0/exit 1; 7 mutants exit 1 (0.6-0.8); 1e8216e5 pin agrees; payload equality holds | pass (offline) | `evidence/calibration.json`, `grade.json` |
 | One approved smoke (operator prep, not a trial) | 1 | One authenticated model call through the boundary | Copilot CLI refused it with "Access denied by policy settings" before any model call. Model requests forwarded: 0. Premium requests: 0. Exit 1. | blocked (account policy) | `evidence/c3/smoke-20261202T210925Z.json`, `smoke-finding.md` |
 | Later approved smokes (operator prep) | 1, 3 | Valid authenticated call | 22:34 proxy allowlist refusal; 23:00 null model (zstd) refusal; 00:07 invalid (served-ID spelling, no skills event); 00:42 clean | 3 fail-closed, then pass | `evidence/c3/smoke-finding.md`, `smoke-*.json` |
-| One approved A candidate and trusted grade | 3-5 | Complete receipt and grade, including any failure | Valid run; candidate exit 0, 217.7 s, 38 requests all `claude-sonnet-5.5`; trusted grade PASS 5/5, gate exit 0; receipt `completion_claim` empty (capture defect; real claim preserved in the evaluation) | pass (grade); capture gap disclosed | `evidence/c3/trial-20261203T004259Z.{json,patch}`, `trial-evaluation.md` |
+| One approved A candidate and trusted grade | 3-5 | Complete receipt and grade, including any failure | Valid run; candidate exit 0, 217.7 s, 38 requests all `claude-sonnet-5.5`; trusted grade PASS 5/5, gate exit 0; receipt `completion_claim` empty (capture defect; deviation from plan.md's receipt contract). The exact claim is in the repo (quoted in the evaluation, plus the verbatim `session.task_complete` line in a sidecar) and checkable against the retained stream (see item 10) | pass (grade); capture gap disclosed, not met in the receipt | `evidence/c3/trial-20261203T004259Z.{json,patch}`, `trial-20261203T004259Z.claim-provenance.json`, `trial-20261203T004259Z.task-complete.jsonl`, `trial-evaluation.md` |
 
 **DoD:**
-- [ ] All ACs have observed evidence; focused contract tests and affected
+- [x] All ACs have observed evidence; focused contract tests and affected
       existing checks pass, including negative/isolation cases.
-- [ ] New checks demonstrate failure when the guarded behavior is removed.
-- [ ] Compliance, craft and required architecture review pass and are recorded.
-- [ ] Deviation log and reconciliation sweep are written; reconciliation
+      (ticked December 3, 2026, late, post-trial): AC4's receipt `completion_claim` is
+      empty, a disclosed deviation (item 10, capture limit 1); the exact claim is
+      bound by the sidecar. Full suite 268 OK and `run_h02_offline.py` exit 0,
+      27/27 control exits as expected, re-measured December 3.
+- [x] New checks demonstrate failure when the guarded behavior is removed.
+      (ticked December 3, 2026, late, post-trial); the missing Q6 gate-off
+      counter-control stays a disclosed nit (item 7).
+- [x] Compliance, craft and required architecture review pass and are recorded.
+      (ticked December 3, 2026, late, post-trial); arch round 9 on the
+      post-round-8 boundary commits is late and did not gate the trial.
+- [x] Deviation log and reconciliation sweep are written; reconciliation
       review passes. No approval or historical result is fabricated.
-- [ ] Concrete commands, receipt links and the next safe action are durable.
+      (ticked December 3, 2026, late, post-trial): reconciliation pass in
+      [reviews/slice-01-reconciliation.md](reviews/slice-01-reconciliation.md).
+- [x] Concrete commands, receipt links and the next safe action are durable.
+      (ticked December 3, 2026, late, post-trial).
 
 ### Deviation log (125-01b; C3 run once)
 
@@ -171,42 +197,47 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
 
 10. **The trial (C3/Q7) and evaluation (Q8).**
    - AC3: the receipt pins the CLI sha256/version, plugin snapshot, profile inventory and model identities. The one role is `claude-sonnet-5.5`, with no subagent models declared and no fallback. The 5-5 dash spelling is accepted only by the closed alias table. The `skills_loaded` event was absent, so the profile is verified by the pre-launch inventory (point-in-time; residual).
-   - AC4: the receipt holds exactly one candidate start, its exits, the final tree/delta and usage, and gate exit 0. **Gap:** the receipt's `completion_claim` captured the last, empty `assistant.message`, not the CLI's `session.task_complete` summary. The true claim is preserved verbatim with its hash in `trial-evaluation.md`. The receipt is not edited. The driver fix for future runs is `4d8c4a55`: the claim comes from `session.task_complete`, falling back to the last non-empty `assistant.message`, then null with a reason, and the receipt records its source. It was tested offline only; the committed receipt predates it. Also, a scratch write outside the case repo (`ws/repro.mjs`, reported by the CLI usage file) was not retained.
+   - AC4: the receipt holds exactly one candidate start, its exits, the final tree/delta and usage, and gate exit 0. **Gap:** the receipt's `completion_claim` captured the last, empty `assistant.message`, not the CLI's `session.task_complete` summary. The true claim is preserved verbatim with its hash in `trial-evaluation.md`. The receipt is not edited. **Sidecar (December 3, 2026, post-trial):** `evidence/c3/trial-20261203T004259Z.claim-provenance.json` and `trial-20261203T004259Z.task-complete.jsonl` make the claim checkable. The `.jsonl` holds the exact `session.task_complete` event line (stream line 6320). The sidecar records the stream sha256 (`c1bfbcb7…`, the one the receipt binds), the line's sha256 and the claim's sha256 (`c902c941…`), with a verify command to run against the retained stream. This is a deviation from plan.md's receipt contract, which puts the exact claim in the receipt. The receipt field is still empty. The sidecar does not make the receipt meet the contract. The raw 2.4 MB stream is not committed: it has unmasked local paths and third-party case-repo contents. It stays gitignored in the `studious-dollop` worktree. The driver fix for future runs is `4d8c4a55`: the claim comes from `session.task_complete`, falling back to the last non-empty `assistant.message`, then null with a reason, and the receipt records its source. It was tested offline only; the committed receipt predates it. Also, a scratch write outside the case repo (`ws/repro.mjs`, reported by the CLI usage file) was not retained.
    - Q6 real-CLI recheck: the grader ran after the candidate process group exited (`process_group_exited: true`, 0 stragglers), and the gate stayed clean.
    - The Q8 evaluation is qualitative and independent, not a calibrated numerical eval; the deterministic grade is primary. Concerns: the bootstrap tests skip without the fixture and assert weakly, globals are not restored, and the view allowlist is duplicated. These are candidate-quality observations, not driver defects.
    - AC5: the C3 smoke and trial commands are now in tasks.md's "Future execution commands" table, alongside the README.
-   - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`. Craft nits on `4d8c4a55`, deferred to before any B run: the claim text is not passed through `common.sanitize_text` (the candidate held only a dummy token); a `success` flag on an empty-summary `task_complete` is dropped and is not type-checked; there are no tests for a whitespace-only summary, several `task_complete` events, or non-dict `data`; `completion_claim_source` is stored twice. The completion-claim quote in `trial-evaluation.md` is byte-checked against the uncommitted `.cache` stream only.
-   - Not claimed: DONE. The DoR spec-review/frame-critique boxes remain unchecked, and the DoD items depend on the reviews recorded after this log.
+   - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`. Craft nits on `4d8c4a55`, deferred to before any B run: the claim text is not passed through `common.sanitize_text` (the candidate held only a dummy token); a `success` flag on an empty-summary `task_complete` is dropped and is not type-checked; there are no tests for a whitespace-only summary, several `task_complete` events, or non-dict `data`; `completion_claim_source` is stored twice. The completion-claim quote in `trial-evaluation.md` was byte-checked against the uncommitted `.cache` stream only. The sidecar now adds the verbatim event line in the repo, but the full stream check still needs the retained local file.
+   - Not claimed: DONE. The DoR spec-review box was checked late, after spec review round 2 passed (post-trial, December 3, 2026). The DoD ticks and the REVIEWED→RECONCILED→DONE transitions remain.
 
 11. **Trusted-grader changes in 125-01b (before C3).** The pre-C3 gaps changed the trusted grader, fixture and calibration after the 125-01a C2 calibration:
    - `d7cca919` (Q1/Q2): `grading.py` and `grader/h02_grader.mjs` record every test-only switch in the grade and refuse (exit 2) a non-calibration grade with one set, by argument or ambient env (`H02_GRADER_TEST_GATES_OFF`). There is a popup monitor (`Page.windowOpen`/`targetCreated`), and a cross-site navigation refusal split out of the framing gate. `grader/variants.py`/`calibrate.py` gain the `popup-oracle` control and two test-only counter-controls. `fixture_src/host_server.mjs` was adjusted. Tests: `test_q1_switch.py`, `test_p6_calibration.py`.
    - `3a083715` (Q6): the `header-spoof-peek` control in `variants.py`/`calibrate.py`, and `q6_header_provenance.py`. Gate behaviour is unchanged.
    - `357f4e74`: `evidence/calibration.json` and the other `evidence/*.json` were regenerated after Q3/Q5/Q6.
    - These were reviewed in the pre-trial Q1–Q6 compliance/craft round 2 at `986b3db1`. Those review bodies survive only in git history; `reviews/slice-01-compliance.md` points to them ("Round 2 (full increment, `986b3db1`) passed"). The grader was then hash-bound (`10aa1563`, arch round 4). The trial receipt's `operator_prep.grader_freeze` (`grader_dir` `a5dd823a…`, `gate_target` `085e61a2…`, `servo_gate_py` `95ef83fb…`, `start_plugin` `6a4fbb6e…`) equals `grader_freeze()` recomputed by the coordinator at `be1d19a2` (an operator computation, not re-run by the reviewer), so the graded trial used the reviewed grader bytes, and they have not changed since. The receipt records `test_only_switches` all off.
+12. **Profile A identity differs from spec.md.** spec.md defined A as jig pinned at source commit `18afc406`. The trial ran on the installed jig 2.16.2 package snapshot, sha256 `d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd` (183 files, 20 jig skills enabled, 3 CLI builtin skills disabled). spec.md carries a December 3 note on this. The receipt pins the snapshot hash. The trial is evidence for that snapshot, not for source `18afc406`.
+13. **"Available, not engaged" caveat for A.** The stream has 64 `tool.execution_start` events: bash 25, view 25, edit 8, create 3, glob 1, grep 1, task_complete 1. None is a skill or subagent tool. No argument refers to a jig skill or helper explicitly. So the 20 jig skills were available and no explicit use shows. This does not prove the skills had no implicit influence on the prompt.
+
+14. **Arch coverage of the last five commits.** `5c1f4686`, `cb92ffe6`, `70bc8273`, `a9fb2c86` and `4d8c4a55` were reviewed before the trial only in craft rounds. The late, post-trial arch round 9 passed ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)). It did not gate the trial. Its nits are items 15-18.
+15. **Served-model check is all-or-nothing on unobserved IDs.** A run is invalid only when every model request lacks a served ID. If some lack one, the run stays valid. The requested-model check still blocks every request. (`partial-served-unobserved`, `c3_driver.py`.)
+16. **Alias table has an unobserved entry.** `claude-opus-5.5` to `claude-opus-5-5` was never seen. Only the Sonnet entry was observed. (`unobserved-alias-entry`, `c3_proxy.py`.)
+17. **Skills can be verified by the pre-launch inventory alone.** When the stream has no `skills_loaded` event, the verdict rests on a point-in-time inventory. Runtime drift (a candidate writing its own `COPILOT_HOME` or project skill directories) is a disclosed residual. (`runtime-profile-drift`.)
+18. **Pre-launch CLI commands run outside `sandbox-exec`.** The `skill` and `instruction` commands run with the case repo as the working directory. The CLI binary is pinned, the run is offline, there is no credential and the proxy is dead. This is a trust assumption.
+19. **Stale wording.** The "provisional" comment at `c3_proxy.py:47-49` and "offline-proven, not yet real-run" at README:108 are out of date. The trial disproved the first, and README:108 conflicts with README:114. The fix is scheduled for the 125-02 offline implementation. It is not made here.
 
 ### DoR audit and capture limits (late, post-trial, December 3, 2026)
 
 This audit was written after the trial. It does not change the original ACs, verdict tables, deviation items or any review file. It records what the pre-implementation evidence supports.
 
-**DoR spec-review box (spec review, frame-critique, architecture review): stays unchecked.**
+**DoR spec-review box (spec review, frame-critique, architecture review): unchecked at the time of this audit; checked late after spec review round 2 passed (see below).**
 - Frame-critique: satisfied before implementation. [reviews/slice-01-frame-critique.md](reviews/slice-01-frame-critique.md) has a round-9 pass (`reviewed_at` 2026-12-01T23:16:03Z), committed in `8ec608a9` (December 1, 15:16 PT). The first implementation commit is `536c887e` (December 1, 15:32 PT). That pass covered the 125-01a framing. The slice ACs are unchanged since. The 125-01b Q1-Q8 additions came later, under owner approval and arch rounds.
-- Architecture review during implementation: satisfied. The passes are recorded in [reviews/slice-01-arch.md](reviews/slice-01-arch.md) (rounds 7 and 8, and later).
+- Architecture review during implementation: satisfied for the code up to round 8. The passes are recorded in [reviews/slice-01-arch.md](reviews/slice-01-arch.md) (rounds 7 and 8). Five boundary commits came after round 8 (`5c1f4686`, `cb92ffe6`, `70bc8273`, `a9fb2c86`, `4d8c4a55`). Before the trial they were reviewed only inside craft rounds, not in an arch pass of their own. A late, post-trial arch round 9 on them passed (see the late arch entry in `reviews/slice-01-arch.md`). It did not gate the trial.
 - Spec review: no separate record exists. In jig the spec review is the READY_FOR_REVIEW to READY_FOR_IMPLEMENTATION pass. Commit `8ec608a9` moved the slice from DRAFT straight to IN_PROGRESS (`claimed_by: v3-poc-replay`) and skipped both states. The "spec/frame review (passed round 9)" wording in tasks.md is the earlier coordinator's reading that the frame-critique stood in for it. The owner's December 1 "start executing on the plan" is the implementation assignment (the first DoR box, already checked). It is not a spec review. A review run now would be late and post-trial, so it cannot show pre-implementation readiness.
 
-**Owner exception decision (not made).** Either:
-- (a) accept the round-9 frame-critique plus the December 1 assignment as the spec-review equivalent, with the lifecycle skip disclosed here; or
-- (b) require a late, explicitly post-trial spec review before DONE.
-
-Recommendation: (a), because a late review cannot add pre-implementation evidence. The owner decides.
+**Spec review: late, post-trial, recorded (December 3, 2026).** The owner's coordinator chose a genuine late spec review instead of a waiver. It is recorded at [reviews/slice-01-spec-review.md](reviews/slice-01-spec-review.md) and is explicitly post-trial. Round 1 returned needs-changes. Round 2 passed after the fixes. It judges the contract text and close-out readiness. It cannot establish pre-implementation readiness. The DRAFT to IN_PROGRESS move (`8ec608a9`) skipped READY_FOR_REVIEW and READY_FOR_IMPLEMENTATION, and that stays on the record. The spec-review DoR box is now checked with that late, post-trial note. Round 2 found no governing clause that reserves acceptance of the AC4 sidecar deviation to the owner (plan.md:625 leaves serialization to the implementation).
 
 **DoR provenance box (provenance and offline scope): checked.** The supporting evidence predates provider invocation. The round-9 frame-critique verified the pinned public producer source. O1/O2 were recorded on December 2 in [tasks.md](tasks.md#o1o2-record-for-125-01b), before the first smoke. The tick is not inferred from the trial result.
 
-**Consequence.** 125-01 stays IN_PROGRESS, not DONE. So the 125-02 DoR box "125-01 is DONE" is not met.
+**Consequence (at the time of this audit).** 125-01 stayed IN_PROGRESS, not DONE, so the 125-02 DoR box "125-01 is DONE" was not met. Close-out after the late spec review is recorded in the reconciliation sweep.
 
-**DoD status (recorded, not ticked).** Compliance, craft, arch and reconciliation records exist, and `review.py check-reviews` clears at READY_FOR_REVIEW, REVIEWED and RECONCILED. AC4 has the disclosed capture gap (limit 1). The DoD boxes stay for the DONE transition after the owner decision.
+**DoD status (recorded, not ticked).** Compliance, craft and arch records exist. The earlier reconciliation record covered the delta only up to `f3b07661`; the December 3 reconciliation pass replaces it in `reviews/slice-01-reconciliation.md` (git history keeps the earlier one). AC4 has the disclosed capture gap (limit 1). Spec review round 2 passed (late, post-trial, December 3, 2026). The DoD boxes are pending the recorded reconciliation pass. The coordinator ticks them, not this document.
 
 **Capture limits (consolidated).**
-1. Receipt `completion_claim` is empty: it holds the last `assistant.message`. The real `session.task_complete` summary is preserved verbatim in [trial-evaluation.md](evidence/c3/trial-evaluation.md) with sha256 `c902c941a19a76c2b0f3f90da47783e2eb6a448106e80ab9c9dfa5f5c2f63a63`. Driver fix `4d8c4a55` covers future runs (offline tests only). The receipt is not edited.
+1. Receipt `completion_claim` is empty: it holds the last `assistant.message`. The real `session.task_complete` summary is preserved verbatim in [trial-evaluation.md](evidence/c3/trial-evaluation.md) with sha256 `c902c941a19a76c2b0f3f90da47783e2eb6a448106e80ab9c9dfa5f5c2f63a63`. A sidecar (`evidence/c3/trial-20261203T004259Z.claim-provenance.json` plus `…task-complete.jsonl`) holds the exact event line and a verify command against the retained stream (sha256 `c1bfbcb7…`). That is a deviation from plan.md's receipt contract, not the receipt meeting it. The raw stream is not committed (2.4 MB, unmasked local paths, third-party case-repo contents). Driver fix `4d8c4a55` covers future runs (offline tests only). The receipt is not edited.
 2. The scratch file `ws/repro.mjs`, written outside the case repo, was not retained. It is disclosed, not reconstructed. The full case-repo delta is retained.
 3. Normalized `ai_credits` and `premium_requests` are null: the normalizer does not map `totalNanoAiu` or `totalPremiumRequestCost`. About 78.19 credits is derived from the raw `totalNanoAiu` 78190830000. It is a CLI native counter written inside the candidate-writable sandbox, not a trusted billing meter. Per-agent usage is null.
 4. There is no `session.skills_loaded` event. The profile was verified by a point-in-time pre-launch inventory ([profile-inventory.json](evidence/c3/profile-inventory.json)). Mid-run changes to `COPILOT_HOME` or a project skill directory would not be caught.
@@ -242,12 +273,16 @@ Recommendation: (a), because a late review cannot add pre-implementation evidenc
   - Tests: `test_q1_switch.py`, `test_q3_cli_profile.py`, `test_q4_probe.py`, `test_q5_driver.py`.
 - `plan.md`: a C3 update note under the C1/C2 heading (heading kept for the anchor), and the stale "C3 driver … unbuilt" overview line corrected.
 - `evidence/c3/transport-finding.md`: the "provisional allowlist" line got a superseded note.
+- Edits after `f3b07661` (late, post-trial): the DoR audit and capture-limits section; the late tick of the DoR provenance box; the spec.md December 3 note on A's identity; plan.md's A-vs-B freeze; the tasks.md milestone section; the claim sidecar (`evidence/c3/trial-20261203T004259Z.{claim-provenance.json,task-complete.jsonl}`); and this spec-review round (`reviews/slice-01-spec-review.md`, deviation items 12-13, the clarifications note).
+- Late close-out edits (December 3, 2026): deviation items 14-19; arch round 9 overwrote `reviews/slice-01-arch.md` (round 8 stays in git at `f70ebe28`); the tasks.md command-table and receipt-path edits; the dated Clarifications section; the AC4 verification-table wording; the claim sidecar pair; spec review round 2 (pass, late) and the late tick of the DoR spec-review box; re-measured counts (full suite 268 tests OK, exit 0, 1230 s; `run_h02_offline.py` exit 0, `problems: []`, 27/27 control exits expected = observed; the re-run's rewritten `evidence/*.json` receipts were restored to their committed bytes). Covered by the December 3, 2026 reconciliation pass recorded in reviews/slice-01-reconciliation.md (round 1 needs-changes, fixed; final verdict there).
+- Excluded, inherited: paths changed relative to main but inherited from the v3-poc branch base (`f70ebe28` and earlier, outside 125-01), for example bugs 041–044, ADR-0068/0069, the spec 122 reviews, `CHANGELOG.md`, `plugin.json`, the release manifest, `ci.yml` and `docs/memory/*`. They are not 125-01 deliverables and are not reconciled here.
+- Excluded, 125-02 scope: `slice-02-thin-h02-comparison.md`, `reviews/slice-02-{frame-critique,spec-review}.md` and the status-board 125-02 row. They are reconciled with 125-02.
 - No closed-canon record was amended. `docs/conventions.md` is untouched.
 
 ### Close-out (post-DONE)
 
-- [ ] Regenerate the status board, preserving Notes.
-- [ ] Update tasks.md; keep remaining slices visibly unstarted.
+- [x] Regenerate the status board, preserving Notes.
+- [x] Update tasks.md; keep remaining slices visibly unstarted.
 
 **Anti-horizontal-phasing check:** One input becomes one candidate, trusted
 score and inspectable handoff. Preflight/fixtures are inside that complete path.

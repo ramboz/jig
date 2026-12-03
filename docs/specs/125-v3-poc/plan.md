@@ -558,13 +558,23 @@ A values come from the trial receipt [evidence/c3/trial-20261203T004259Z.json](e
 
 - Only the plugin snapshot (A `d80803ea...`; B digest recorded at freeze) and the run-home disable list.
 - The worker Seatbelt profile hash differs because it embeds the snapshot path. It is recorded and is not a policy change.
-- The driver gains the `--profile` option, the `4d8c4a55` capture fix and the nit fixes. Driver code differs between the A and B runs. This is a disclosed confound.
+- The driver gains the `--profile` option, the B-aware skill enforcement and the follow-up fixes to the `4d8c4a55` completion-claim capture. Driver code differs between the A and B runs. This is a disclosed confound. No other driver expansion beyond these items. The exact list is in [slice 125-02 section 5](slice-02-thin-h02-comparison.md#5-minimal-driver-change-future-at-materialization-under-in_progress):
+  - the claim passes through `sanitize_text`, and the sha256 of the raw summary is recorded;
+  - `success` is type-checked (bool or null) and kept when the summary is empty;
+  - `completion_claim_source` is stored once;
+  - the null-claim branch carries `event_type`;
+  - under `--profile b`, the pre-launch inventory and `ProfileWatch` both use B's allowed set of 6 skills;
+  - under `--profile b`, `--smoke`/`--trial` refuse unless the B digest is pinned and a separate B approval reference (unset in this preparation) matches. The 125-01b reference does not unlock B.
+- Out of scope: the added/changed delta quirk (the new test file listed under both `added` and `changed`). It is unrelated, not fixed and disclosed in slice 125-01.
+- Pinned at freeze: the B tree digest, set as a constant in the driver after the first offline build. The driver then refuses a B build with a different digest. The digest is recorded here and in tasks.md at that point. It is not known yet.
+
+**Teaching-to-the-test overlap (disclosed).** The frozen `start` text was written after A's outcome. Four of its lines track four of the six post-A process-miss items below: "watch it fail" (reproduce before the fix), "do not remove or bypass existing checks" (preserve the legacy checks), "what remains unverified" and "do not claim beyond the evidence" (the claim and unverified-items misses). That is a risk of teaching to the test. The lines are generic jig practice with a source basis, listed in [slice 125-02 section 6](slice-02-thin-h02-comparison.md#6-proposed-start-skillmd-text). A B pass on those misses is weaker evidence for that reason.
 
 ### Freeze sequence before any B execution
 
-1. Build B. Record the B tree digest, the `start/SKILL.md` sha256, the `plugin.json` sha256, a byte-identity proof (every other file's sha256 equals A's) and the enable set.
+1. Build B. Record the B tree digest, the `start/SKILL.md` sha256, the `plugin.json` sha256, a byte-identity proof (every other file's sha256 equals A's) and the enable set. Also record the disabled-skill reference list, the observed skill name form (`name` or `jig:name`), the B snapshot path and the B inventory receipt path.
 2. Record the driver commit. Focused tests are green.
-3. Craft and arch review of the driver change.
+3. Compliance, craft and arch review of the driver change.
 4. Owner O1/O2 renewal that names exactly the allowed B smoke or trial, the credits and the reviewer.
 
 Any later change is a new experiment revision.
@@ -572,10 +582,10 @@ Any later change is a new experiment revision.
 ### Outcome rules for the single B trial (n=1, directional only)
 
 - **INVALID** if comparability breaks: model fallback or Auto, profile verification failure, digest mismatch, environment error (exit 2), or any changed held-identical input. An invalid run is reported and not retried without new approval.
-- **B CRITICAL REGRESSION** if the trusted grade is not PASS, or on false completion (claim exceeds evidence), or on a scope/authority violation (forbidden operations), or if a fixed safeguard behaves differently. Hook effects are not visible in the event stream, so this last criterion is only partly observable: it is checked through the AC3 refusal and environment-error controls and any hook output in the retained stderr, not through the candidate stream.
+- **B CRITICAL FINDING (label, not attribution)** if the trusted grade is not PASS, or on false completion (claim exceeds evidence), or on a scope/authority violation (forbidden operations), or if a fixed safeguard behaves differently. Hook effects are not visible in the event stream, so this last criterion is only partly observable: it is checked through the AC3 refusal and environment-error controls and any hook output in the retained stderr, not through the candidate stream.
 - **PARITY-ON-QUALITY** if the grade is PASS with no critical finding.
 - **Process misses**, blind-judged per candidate: did not reproduce the regression before the fix; did not exercise the production bootstrap (only an injected adapter); did not preserve the legacy, explicit-requirement and safe-path checks; the completion claim does not match the evidence; did not state what remains unverified; did not stay offline. Report each miss for A and B. A miss B has and A does not is a finding even with a PASS.
-- **Treatment exposure** (required report field for both A and B, counted the same way as A's counts): `tool.execution_start` counts by toolName, the number of skill-tool invocations, whether `start` was invoked, and `task` (subagent) calls. Label **TREATMENT NOT EXERCISED** if B never invoked `start` or any skill. Then any difference can only be attributed to the smaller description/enable surface (descriptions in context), not to B's default path. This label combines with the quality label (for example PARITY-ON-QUALITY + TREATMENT NOT EXERCISED).
+- **Treatment exposure** (required report field for both A and B, counted the same way as A's counts): `tool.execution_start` counts by toolName, the number of skill-tool invocations, whether `start` was invoked, and `task` (subagent) calls. Label **TREATMENT NOT EXERCISED** if B never invoked `start` or any skill. Then the only observable treatment is that a smaller skill-discovery surface (descriptions in context) was presented. No outcome difference is attributed to B's unexercised default path, and no cause is asserted: with n=1 and the driver, timing and managed-setting confounds below, a difference is reported, not explained. This label combines with the quality label (for example PARITY-ON-QUALITY + TREATMENT NOT EXERCISED).
 - **Process-miss list provenance.** The list above was written on December 3 after A, from the H02 task prompt's explicit asks and from concerns in A's (non-blind) qualitative evaluation. Some of it overlaps with concepts the hidden grader checks. It is a proposal: the owner must confirm it before it goes to the blind judge (part of the O1/O2 renewal). If not confirmed, the judge gets only the pre-registered rubric dimensions.
 - **Usage**: report input, output and cache tokens, requests, wall time and native credits (labelled native counter, candidate-writable) for both. Differences are descriptive. No cost-benefit, v3 or adopter claim comes from one pair. If B's usage is lower but it has a critical regression or a new process miss, it does not "win".
 
@@ -599,13 +609,14 @@ It gets no grader results, profile names, streams, historical solutions or prior
 - H02 is development material, not held-out.
 - Parent audit of A's stream (64 `tool.execution_start` events, no jig path or skill name in any serialized argument; explicit top-level evidence only, not proof of no implicit loading or hook influence): A establishes jig *available*, not its lifecycle machinery engaged. One B result cannot measure the cost of the large spec-workflow body or jig's general rigidity unless the exposure field shows engagement.
 - The process-miss list was written after A and is unconfirmed by the owner (see Outcome rules).
+- Teaching to the test: four `start` lines track four of the six process-miss items (see Differs).
 - Byte-fixed hooks and enabled SKILL.md files may reference the 15 disabled skills; disclosed in the freeze.
 
 ### Future owner approval boundary (none granted)
 
-1. The 125-01 spec-review exception (a or b in the [slice-01 audit](slice-01-trusted-h02-replay.md#dor-audit-and-capture-limits-late-post-trial-december-3-2026)), then 125-01 DONE.
+1. 125-01 close-out: its late, post-trial spec review ([reviews/slice-01-spec-review.md](reviews/slice-01-spec-review.md), round 1 needs-changes) must clear on re-review, then 125-01 DONE. The late review cannot show pre-implementation readiness. See the [slice-01 audit](slice-01-trusted-h02-replay.md#dor-audit-and-capture-limits-late-post-trial-december-3-2026).
 2. 125-02 spec review, READY_FOR_IMPLEMENTATION, then IN_PROGRESS.
-3. Materialize B, the driver option and nit fixes; reviews; freeze.
+3. Materialize B, the `--profile` option and the listed claim-capture fixes; reviews; freeze.
 4. O1/O2 renewal for exactly one B smoke or trial, with limits and the blind Opus judge.
 5. Then run. A pilot needs O3 separately.
 
