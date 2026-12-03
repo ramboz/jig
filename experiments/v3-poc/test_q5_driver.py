@@ -468,7 +468,38 @@ class Completion(unittest.TestCase):
     def test_driver_receipt_carries_the_source(self):
         with tempfile.TemporaryDirectory() as t:
             rec = trial(Path(t), script(Path(t), d.FAKE_CLI))
-        self.assertIn(rec["candidate"]["completion_claim_source"], ("assistant.message", "session.task_complete"))
+        self.assertIn(rec["candidate"]["completion_claim"]["completion_claim_source"], ("assistant.message", "session.task_complete"))
+        self.assertNotIn("completion_claim_source", rec["candidate"])  # stored once, on the claim
+
+    def test_whitespace_only_summary_falls_back_to_the_last_non_empty_assistant_message(self):
+        c = d.completion_claim([self.ev("assistant.message", content="earlier"), self.ev("session.task_complete", summary="  \n", success=True),
+                                self.ev("assistant.message", content="")])
+        self.assertEqual((c["text"], c["completion_claim_source"], c["event_type"], c["success"]), ("earlier", "assistant.message", "assistant.message", True))
+
+    def test_last_task_complete_with_a_non_blank_summary_wins(self):
+        c = d.completion_claim([self.ev("session.task_complete", summary="one", success=True), self.ev("session.task_complete", summary="two", success=False),
+                                self.ev("session.task_complete", summary="   ", success=True)])
+        self.assertEqual((c["text"], c["success"]), ("two", False))
+
+    def test_non_dict_data_is_ignored_and_success_is_type_checked(self):
+        lines = [json.dumps({"type": "session.task_complete", "data": "oops"}), json.dumps({"type": "session.task_complete", "data": [1]}),
+                 json.dumps([1, 2]), json.dumps({"type": "assistant.message", "data": 5}),
+                 self.ev("session.task_complete", summary="ok", success="yes")]
+        c = d.completion_claim(lines)
+        self.assertEqual((c["text"], c["success"]), ("ok", None))
+        n = d.completion_claim([json.dumps({"type": "session.task_complete", "data": "oops"})])
+        self.assertEqual((n["text"], n["success"], n["event_type"]), (None, None, None))
+
+    def test_a_flag_on_an_empty_summary_is_kept_and_the_null_branch_carries_event_type(self):
+        n = d.completion_claim([self.ev("session.task_complete", summary="", success=False)])
+        self.assertEqual((n["text"], n["success"], n["event_type"], n["completion_claim_source"]), (None, False, None, None))
+
+    def test_claim_text_is_sanitized_and_the_raw_hash_recorded(self):
+        raw = f"done in {Path.home()}/proj"
+        c = d.completion_claim([self.ev("session.task_complete", summary=raw)])
+        self.assertEqual(c["text"], common.sanitize_text(raw))
+        self.assertNotIn(str(Path.home()), c["text"])
+        self.assertEqual(c["raw_sha256"], common.sha256_bytes(raw.encode()))
 
 
 class Trial(unittest.TestCase):
@@ -1943,6 +1974,375 @@ class RealCliTransport(unittest.TestCase):
             rec = d.preflight_only(self.cli, common.CACHE, d.PLUGIN_SRC)
         self.assertEqual((rec["status"], rec["blocked_probe"]), ("blocked", "cli-identity"))
         self.assertNotIn("transport", rec)
+
+
+# ================================================================== profile B (thin front door): offline only, no model, no credential
+import c3_profile as prof  # noqa: E402
+
+B_SKILLS = ("start", "spec-workflow", "tdd-loop", "bug-fix", "independent-review", "memory-sync")
+TINY_A_SKILLS = ("analyze", "explain", "spec-workflow", "tdd-loop", "bug-fix", "independent-review", "memory-sync")
+
+
+def tiny_a_cache(root: Path, plugin_json='{\n  "name": "jig",\n  "version": "2.16.2"\n}\n') -> tuple[Path, str]:
+    a = root / "cache" / "jig-plugin-aaaaaaaaaaaa"
+    (a / ".plugin").mkdir(parents=True)
+    (a / ".plugin" / "plugin.json").write_text(plugin_json)
+    (a / ".github" / "hooks").mkdir(parents=True)
+    (a / ".github" / "hooks" / "hooks.json").write_text("{}\n")
+    for n in TINY_A_SKILLS:
+        (a / ".github" / "skills" / n).mkdir(parents=True)
+        (a / ".github" / "skills" / n / "SKILL.md").write_text(f"---\nname: {n}\n---\nbody {n}\n")
+        (a / ".github" / "skills" / n / "helper.py").write_text("x = 1\n")
+    (a / ".github" / "skills" / "_common").mkdir()
+    (a / ".github" / "skills" / "_common" / "helper.py").write_text("x = 1\n")  # a shared dir, not a skill
+    d._chmod_tree(a, writable=False)
+    return a, common.digest_of_digest(common.tree_digest(a, skip_dirs=()))
+
+
+class ProfileBCase(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(d, "B_EXPECTED_DIGEST", None)  # the real pin would reject these synthetic caches
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.td = tempfile.TemporaryDirectory()
+        self.t = Path(self.td.name)
+        self.addCleanup(self.td.cleanup)
+        self.addCleanup(lambda: d._chmod_tree(self.t, writable=True))
+        self.a, self.adig = tiny_a_cache(self.t)
+        p = mock.patch.object(d, "A_PROFILE_DIGEST", self.adig)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def build(self):
+        return d.build_profile_b(self.a, self.t / "cache")
+
+
+class ProfileBBuild(ProfileBCase):
+    def test_b_is_a_plus_start_and_the_version_string_only(self):
+        a_modes = {p: p.stat().st_mode for p in [self.a, *self.a.rglob("*")]}
+        snap = self.build()
+        b = Path(snap["path"])
+        self.assertEqual(b.name, f"jig-plugin-{snap['tree_digest'][:12]}")
+        self.assertEqual(b.parent, self.t / "cache")
+        da, db = common.tree_digest(self.a, skip_dirs=()), common.tree_digest(b, skip_dirs=())
+        self.assertEqual(sorted(k for k in set(da) | set(db) if da.get(k) != db.get(k)),
+                         [".github/skills/start/SKILL.md", ".plugin/plugin.json"])
+        self.assertEqual((b / ".github/skills/start/SKILL.md").read_bytes(), d.B_START_SKILL.read_bytes())
+        self.assertEqual((b / ".plugin/plugin.json").read_bytes(),
+                         (self.a / ".plugin/plugin.json").read_bytes().replace(b'"version": "2.16.2"', b'"version": "2.16.2+thin-b.1"'))
+        self.assertEqual((snap["profile"], snap["a_tree_digest"], snap["plugin_version"]), ("b", self.adig, "2.16.2+thin-b.1"))
+        self.assertEqual(snap["enabled_set"], sorted(B_SKILLS))
+        self.assertEqual(snap["disabled_skills"], ["analyze", "explain"])
+        self.assertIn("built from A snapshot", snap["source"])
+        self.assertFalse(os.access(b / ".plugin/plugin.json", os.W_OK))
+        self.assertEqual(common.digest_of_digest(db), snap["tree_digest"])
+        self.assertEqual({p: p.stat().st_mode for p in [self.a, *self.a.rglob("*")]}, a_modes)  # A untouched, modes included
+        self.assertEqual(common.digest_of_digest(da), self.adig)
+
+    def test_rebuild_is_reproducible(self):
+        s1 = self.build()
+        s2 = self.build()
+        self.assertEqual((s1["tree_digest"], s1["path"]), (s2["tree_digest"], s2["path"]))
+        self.assertEqual(len(list((self.t / "cache").iterdir())), 2)  # A + B, no temp leftovers
+
+    def test_a_digest_mismatch_refuses_before_copying(self):
+        with mock.patch.object(d, "A_PROFILE_DIGEST", "0" * 64):
+            with self.assertRaises(d.DriverRefusal) as cm:
+                self.build()
+        self.assertEqual(cm.exception.probe, "profile-b")
+        self.assertEqual([p.name for p in (self.t / "cache").iterdir()], [self.a.name])
+
+    def test_version_must_occur_exactly_once(self):
+        for name, text in (("none", '{"version":"2.16.2"}'), ("twice", '{"version": "2.16.2", "x": {"version": "2.16.2"}}')):
+            with self.subTest(name):
+                t2 = self.t / name
+                t2.mkdir()
+                a2, dig = tiny_a_cache(t2, text)
+                self.addCleanup(lambda p=t2: d._chmod_tree(p, writable=True))
+                with mock.patch.object(d, "A_PROFILE_DIGEST", dig):
+                    with self.assertRaises(d.DriverRefusal) as cm:
+                        d.build_profile_b(a2, t2 / "cache")
+                self.assertIn("version", cm.exception.detail)
+                self.assertEqual([p.name for p in (t2 / "cache").iterdir()], [a2.name])
+
+    def test_unfrozen_until_pinned_and_a_pinned_mismatch_refuses(self):
+        snap = self.build()
+        self.assertEqual(snap["b_digest_status"], "unfrozen")
+        with mock.patch.object(d, "B_EXPECTED_DIGEST", snap["tree_digest"]):
+            self.assertEqual(self.build()["b_digest_status"], "pinned")
+        with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64):
+            t2 = self.t / "again"
+            t2.mkdir()
+            with self.assertRaises(d.DriverRefusal) as cm:
+                d.build_profile_b(self.a, t2 / "cache")
+        self.assertIn("pinned", cm.exception.detail)
+        self.assertEqual(list((t2 / "cache").iterdir()), [])  # nothing left behind on a refusal
+
+    def test_a_changed_during_the_build_refuses(self):
+        real, calls = d._tree_hash, []
+
+        def flaky(p):
+            calls.append(Path(p))
+            h = real(p)
+            return "f" * 64 if Path(p) == self.a and len([c for c in calls if c == self.a]) == 2 else h
+        with mock.patch.object(d, "_tree_hash", flaky):
+            with self.assertRaises(d.DriverRefusal) as cm:
+                self.build()
+        self.assertIn("changed", cm.exception.detail)
+
+    def test_a_missing_or_start_collision_refuses(self):
+        with self.assertRaises(d.DriverRefusal):
+            d.build_profile_b(self.t / "nope", self.t / "cache")
+
+    def test_a_missing_allowed_skill_refuses(self):
+        with mock.patch.object(prof, "B_ALLOWED", (*B_SKILLS, "ghost")):
+            with self.assertRaises(d.DriverRefusal):
+                self.build()
+
+    def test_plugin_src_is_never_snapshotted_under_b_and_a_stays_unchanged(self):
+        cache = self.t / "cache"
+        a_dig = common.tree_digest(self.a, skip_dirs=())
+        with mock.patch.object(d, "snapshot_plugin", side_effect=AssertionError("PLUGIN_SRC snapshotted under b")):
+            rec = trial(self.t, script(self.t, d.FAKE_CLI), plugin_src=Path("/nonexistent/installed-plugin"), plugin_cache=cache,
+                        profile="b", profile_a_cache=self.a)
+        self.assertNotIn("refused", rec, rec.get("refused"))
+        snap = rec["operator_prep"]["plugin_snapshot"]
+        self.assertEqual((snap["profile"], snap["a_tree_digest"]), ("b", self.adig))
+        self.assertNotEqual(snap["tree_digest"], self.adig)
+        self.assertEqual(common.tree_digest(self.a, skip_dirs=()), a_dig)
+        self.assertEqual(rec["operator_prep"]["profile"]["b_digest_status"], "unfrozen")
+
+    def test_profile_a_default_is_unchanged(self):
+        seen = {}
+        real = d.snapshot_plugin
+
+        def spy(src, dest):
+            seen["args"] = (src, dest)
+            return real(src, dest)
+        (self.t / "pa").mkdir()
+        plugin = tiny_plugin(self.t / "pa")
+        with mock.patch.object(d, "snapshot_plugin", spy):
+            rec = trial(self.t, script(self.t, d.FAKE_CLI), plugin_src=plugin, plugin_cache=self.t / "cache2")
+        self.assertEqual(seen["args"], (plugin, self.t / "cache2"))
+        self.assertNotIn("profile", rec["operator_prep"])
+        self.assertNotIn("profile", rec["operator_prep"]["plugin_snapshot"])
+
+
+class ProfileBModes(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(d, "B_EXPECTED_DIGEST", None)  # the real pin would reject these synthetic caches
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        pf = Path(self.t.name) / "p.txt"
+        pf.write_text("x")
+        self.pf = str(pf)
+
+    def boom(self):
+        return (mock.patch.object(d, "preflight_only", side_effect=AssertionError("preflight must not run")),
+                mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")),
+                mock.patch.object(d, "RealUpstream", side_effect=AssertionError("upstream built")),
+                mock.patch.object(d, "run_trial", side_effect=AssertionError("launched")))
+
+    def live(self, kind, *extra):
+        base = [f"--{kind}", "--profile", "b", "--expected-login", "octo", *extra]
+        return base + (["--prompt-file", str(d.FROZEN_PROMPT)] if kind == "trial" else [])
+
+    def test_b_live_modes_refuse_with_the_125_01b_reference_before_any_credential_lookup(self):
+        p1, p2, p3, p4 = self.boom()
+        with p1, p2, p3, p4:
+            for kind in ("smoke", "trial"):
+                self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", "tasks.md#o1o2-record-for-125-01b")), 2)
+                self.assertEqual(d.main(self.live(kind)), 2)
+                self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", "")), 2)
+
+    def test_b_live_needs_both_a_pinned_digest_and_a_b_approval_reference(self):
+        self.assertIsNone(d.B_APPROVAL_REF)
+        p1, p2, p3, p4 = self.boom()
+        with p1, p2, p3, p4:
+            with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64):  # digest pinned, no approval reference: still refused
+                self.assertEqual(d.main(self.live("smoke", "--i-have-owner-approval", d.APPROVAL_REF)), 2)
+            with mock.patch.object(d, "B_APPROVAL_REF", "tasks.md#b-approval"):  # reference set, digest unpinned: still refused
+                self.assertEqual(d.main(self.live("smoke", "--i-have-owner-approval", "tasks.md#b-approval")), 2)
+        with mock.patch.object(d, "B_EXPECTED_DIGEST", "1" * 64), mock.patch.object(d, "B_APPROVAL_REF", "tasks.md#b-approval"), \
+                mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["x"]}), \
+                mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")):
+            for kind in ("smoke", "trial"):  # both set and equal: the gate passes (here it then stops at the blocked preflight)
+                self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", "tasks.md#b-approval", "--out",
+                                                  str(Path(self.t.name) / "o.json"))), 3)
+                self.assertEqual(d.main(self.live(kind, "--i-have-owner-approval", d.APPROVAL_REF, "--out",
+                                                  str(Path(self.t.name) / "o.json"))), 2)  # the A reference is not the B one
+
+    def test_profile_a_gating_is_unchanged(self):
+        with mock.patch.object(d, "preflight_only", return_value={"status": "blocked", "blocked_probes": ["x"]}), \
+                mock.patch.object(d, "GhAuthToken", side_effect=AssertionError("credential source built")):
+            out = str(Path(self.t.name) / "o.json")
+            for argv in (["--smoke", "--expected-login", "octo", "--i-have-owner-approval", d.APPROVAL_REF, "--out", out],
+                         ["--smoke", "--profile", "a", "--expected-login", "octo", "--i-have-owner-approval", d.APPROVAL_REF, "--out", out]):
+                self.assertEqual(d.main(argv), 3)
+            self.assertEqual(d.main(["--smoke", "--profile", "a", "--expected-login", "octo"]), 2)
+
+    def test_profile_flag_validation(self):
+        for bad in (["--profile-inventory", "--profile", "c"], ["--dry-run", "--profile-a-cache", "/x"],
+                    ["--dry-run", "--profile", "a", "--profile-a-cache", "/x"]):
+            with self.assertRaises(SystemExit):
+                d.main(bad)
+
+    def test_default_receipt_names_and_call_shapes(self):
+        wrote = []
+        with mock.patch.object(common, "write_json", lambda p, o: wrote.append(Path(p))), \
+                mock.patch.object(d, "profile_inventory", return_value={"status": "ok"}) as pi, \
+                mock.patch.object(d, "preflight_only", return_value={"status": "ready"}) as pf, \
+                mock.patch.object(d, "run_trial", return_value={"grader": {"status": "x"}}) as rt:
+            for flag in ("--profile-inventory", "--preflight-only", "--dry-run"):
+                d.main([flag])
+                d.main([flag, "--profile", "b", "--profile-a-cache", "/some/a"])
+        names = [p.name for p in wrote]
+        self.assertEqual(names[0], "profile-inventory.json")
+        self.assertEqual(names[1], "profile-inventory-b.json")
+        self.assertRegex(names[2], r"^preflight-only-\d{8}T\d{6}Z\.json$")
+        self.assertRegex(names[3], r"^preflight-only-b-\d{8}T\d{6}Z\.json$")
+        self.assertRegex(names[4], r"^dry-run-\d{8}T\d{6}Z\.json$")
+        self.assertRegex(names[5], r"^dry-run-b-\d{8}T\d{6}Z\.json$")
+        self.assertTrue(all(p.parent == d.EVIDENCE for p in wrote))
+        # A: exactly today's positional call shape, no new keyword; B: profile + cache passed
+        self.assertEqual(pi.call_args_list[0].args, (Path(common.copilot_cli_path() or ""), common.CACHE, d.PLUGIN_SRC))
+        self.assertEqual(pi.call_args_list[0].kwargs, {})
+        self.assertEqual((pi.call_args_list[1].kwargs["profile"], pi.call_args_list[1].kwargs["a_cache"]), ("b", Path("/some/a")))
+        self.assertEqual(pf.call_args_list[0].kwargs, {})
+        self.assertEqual(pf.call_args_list[1].kwargs["profile"], "b")
+        self.assertNotIn("profile", rt.call_args_list[0].kwargs)
+        self.assertEqual(rt.call_args_list[1].kwargs["profile"], "b")
+
+    def test_default_a_cache_is_the_retained_a_snapshot(self):
+        self.assertEqual(d.A_CACHE_DEFAULT, common.CACHE / "jig-plugin-d80803ea045b")
+        self.assertTrue(d.A_PROFILE_DIGEST.startswith("d80803ea045b"))
+
+    def test_profile_inventory_b_never_chmods_the_cache_and_a_still_does(self):
+        cache = Path(self.t.name) / "cache"
+        cache.mkdir()
+        with mock.patch.object(d, "check_identity", side_effect=d.DriverRefusal("cli-identity", "x")), \
+                mock.patch.object(d, "_chmod_tree") as ch:
+            rec = d.profile_inventory(Path("/x"), cache, Path("/y"), profile="b", a_cache=Path("/nope"))
+            self.assertEqual(rec["status"], "blocked")
+            ch.assert_not_called()
+            with self.assertRaises(d.DriverRefusal):
+                d.profile_inventory(Path("/x"), cache, Path("/y"))
+            ch.assert_called_once_with(cache, writable=True)  # today's A behaviour, untouched
+
+
+class ProfileBEnforcement(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(d, "B_EXPECTED_DIGEST", None)  # the real pin would reject these synthetic caches
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.td = tempfile.TemporaryDirectory()
+        self.t = Path(self.td.name)
+        self.addCleanup(self.td.cleanup)
+        self.snap = self.t / "snap"
+        for n in (*B_SKILLS, "analyze", "explain"):
+            (self.snap / ".github" / "skills" / n).mkdir(parents=True)
+            (self.snap / ".github" / "skills" / n / "SKILL.md").write_text(n)
+
+    def rows(self, enabled, *, prefix=""):
+        out = []
+        for n in (*B_SKILLS, "analyze", "explain"):
+            out.append({"name": prefix + n, "source": "plugin", "enabled": n in enabled,
+                        "path": str(self.snap / ".github" / "skills" / n)})
+        return out
+
+    def inventory(self, rows, **kw):
+        j = self.t / "rows.json"
+        j.write_text(json.dumps(rows))
+        cli = script(self.t, f'#!/bin/sh\ncat "{j}"\n')
+        return prof.skill_inventory(cli, {}, self.t, self.snap, **kw)
+
+    def test_exactly_the_six_enabled_passes_in_either_name_form(self):
+        for prefix in ("", "jig:"):
+            inv = self.inventory(self.rows(B_SKILLS, prefix=prefix), allowed=prof.B_ALLOWED)
+            self.assertTrue(inv["verified"], inv)
+            self.assertEqual(inv["violations"], [])
+
+    def test_extra_enabled_skill_is_a_violation_and_a_missing_one_is_unverified(self):
+        inv = self.inventory(self.rows((*B_SKILLS, "analyze")), allowed=prof.B_ALLOWED)
+        self.assertFalse(inv["verified"])
+        self.assertEqual([v["name"] for v in inv["violations"]], ["analyze"])
+        inv = self.inventory(self.rows([s for s in B_SKILLS if s != "memory-sync"]), allowed=prof.B_ALLOWED)
+        self.assertFalse(inv["verified"])
+        self.assertIn("memory-sync", inv["problem"])
+
+    def test_profile_a_keeps_todays_rule(self):
+        inv = self.inventory(self.rows((*B_SKILLS, "analyze")))
+        self.assertTrue(inv["verified"], inv)
+
+    def stream(self, enabled, *, prefix=""):
+        rows = [{"name": prefix + r["name"], "source": "plugin", "enabled": r["enabled"], "path": r["path"] + "/SKILL.md"}
+                for r in self.rows(enabled)]
+        return json.dumps({"type": "session.skills_loaded", "data": {"skills": rows}})
+
+    def watch(self, line, allowed):
+        w = prof.ProfileWatch(self.snap, allowed=allowed) if allowed else prof.ProfileWatch(self.snap)
+        w.feed(line)
+        return w, w.report(require_skills_event=True)
+
+    def test_enabled_analyze_is_a_violation_under_b_but_not_under_a(self):
+        line = self.stream((*B_SKILLS, "analyze"))
+        w, rep = self.watch(line, prof.B_ALLOWED)
+        self.assertEqual([v["name"] for v in w.violations], ["analyze"])
+        self.assertFalse(rep["verified"])
+        w, rep = self.watch(line, None)
+        self.assertEqual(w.violations, [])
+        self.assertTrue(rep["verified"])
+
+    def test_b_stream_with_exactly_the_six_is_verified_in_either_name_form(self):
+        for prefix in ("", "jig:"):
+            w, rep = self.watch(self.stream(B_SKILLS, prefix=prefix), prof.B_ALLOWED)
+            self.assertTrue(rep["verified"], rep)
+
+    def test_b_stream_missing_an_allowed_skill_is_not_verified(self):
+        w, rep = self.watch(self.stream([s for s in B_SKILLS if s != "start"]), prof.B_ALLOWED)
+        self.assertFalse(rep["verified"])
+        self.assertIn("start", rep["problem"])
+
+    def test_b_watch_stays_fail_closed_and_fires_the_early_kill(self):
+        fired = []
+        w = prof.ProfileWatch(self.snap, on_violation=fired.append, allowed=prof.B_ALLOWED)
+        w.feed('{"type":"session.skills_loaded","data":{"skills":[1]}}')
+        w.feed("{bad")
+        self.assertFalse(w.report()["verified"])
+        self.assertEqual(len(fired), 1)
+        w2 = prof.ProfileWatch(self.snap, on_violation=fired.append, allowed=prof.B_ALLOWED)
+        w2.feed(self.stream((*B_SKILLS, "explain")))
+        self.assertEqual(len(fired), 2)
+
+    def test_run_applies_the_disables_and_the_b_allowed_set(self):
+        # fake CLI: records every `skill disable`, lists whatever is not disabled from the snapshot passed via --plugin-dir
+        a, adig = tiny_a_cache(self.t)
+        log = self.t / "disabled.log"
+        cli = script(self.t, f"""#!/bin/sh
+if [ "$1" = "--plugin-dir" ] && [ "$3" = skill ] && [ "$5" = "--json" ]; then
+  printf '['; sep=''
+  for n in "$2"/.github/skills/*; do [ -f "$n/SKILL.md" ] || continue; b=$(basename "$n"); en=true
+    grep -qx "$b" "{log}" 2>/dev/null && en=false
+    printf '%s{{"name":"%s","source":"plugin","enabled":%s,"path":"%s"}}' "$sep" "$b" "$en" "$n"; sep=','
+  done; printf ']'; exit 0
+fi
+if [ "$1" = "--plugin-dir" ] && [ "$3" = skill ]; then PD="$2"; shift 2; fi
+if [ "$1" = skill ] && [ "$2" = disable ]; then echo "$3" >> "{log}"; echo "Disabled skill \\"$3\\""; echo '{{"disabledSkills":[]}}' > "$COPILOT_HOME/settings.json"; exit 0; fi
+if [ "$1" = skill ] && [ "$2" = list ]; then for n in $(cat "{log}"); do echo "  $n (disabled) - x"; done; exit 0; fi
+exit 0
+""")
+        with mock.patch.object(d, "A_PROFILE_DIGEST", adig):
+            rec = trial(self.t, cli, plugin_src=Path("/nonexistent"), plugin_cache=self.t / "cache", profile="b", profile_a_cache=a,
+                        pin_profile=True, timeout_s=60)
+        self.addCleanup(lambda: d._chmod_tree(self.t, writable=True))
+        self.assertNotIn("refused", rec, rec.get("refused"))
+        disabled = log.read_text().split()
+        self.assertEqual(sorted(disabled), sorted(["customize-cloud-agent", "github-pr-media", "pr-stack", "analyze", "explain"]))
+        inv = rec["operator_prep"]["skill_inventory_prelaunch"]
+        self.assertEqual(inv["violations"], [])
+        self.assertEqual(sorted(s["name"] for s in inv["skills"] if s["enabled"]), sorted(B_SKILLS))
 
 
 class Q6HeaderProvenance(unittest.TestCase):

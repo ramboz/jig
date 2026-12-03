@@ -1,9 +1,10 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 dependencies: [125-01]
 last_verified:
 frame_review: true
 arch_review: true
+claimed_by: profile-b-prep
 ---
 
 ## Slice 125-02 -- thin-h02-comparison
@@ -210,7 +211,7 @@ H02 safety/compatibility checks.
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |---|---|---|---|---|---|
-| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Not executed | not-run | None |
+| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline only: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. No live control | offline-only | [evidence/c3/profile-inventory-b.json](evidence/c3/profile-inventory-b.json) |
 | Approved H02 paired development replay | 2, 4 | Comparable complete receipts | Not executed | not-run | None |
 | Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Not executed | not-run | None |
 
@@ -234,6 +235,13 @@ H02 safety/compatibility checks.
 - The skill name form (`name` or `jig:name`) and the B snapshot path are recorded in the freeze once the offline probe and build have run.
 - If the pinned CLI cannot disable plugin skills, the fallback is a new B revision (section 4), with a re-freeze and re-review.
 - The B proposal and this revision were written after A's outcome was known.
+
+Offline preparation observed (December 3, 2026; freeze record in [plan.md](plan.md#freeze-sequence-before-any-b-execution)):
+- `b_digest_status` is now `pinned`: B digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`, snapshot `experiments/v3-poc/.cache/jig-plugin-d0a21391e934`. `skill disable` works for plugin skills on CLI 1.0.115-7 and the name form is bare `name`, so no fallback revision was needed.
+- The pre-launch inventory ignores `_common` (a shared directory with no `SKILL.md`, not a skill); the B build derives the 15 disabled skills from directories that hold a `SKILL.md`.
+- `completion_claim_source` is now stored only on the claim object (the duplicate candidate-level key is gone); the claim also records `raw_sha256` of the unsanitized summary. Earlier receipts keep the old shape.
+- Under `--profile b`, `--profile-inventory` returns a blocked record instead of raising when the build or the disable step refuses.
+- Not done: no smoke, trial or candidate run; the paired-run rows stay not-run. Reviews (P11) are still to come, so no DoD box is ticked and AC 2 and AC 4 are not claimed.
 
 ### Close-out (post-DONE)
 

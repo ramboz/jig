@@ -46,7 +46,7 @@ _SERVED_MODEL = re.compile(rb'"model"\s*:\s*"([^"\\]{1,100})"')
 # never forwarded, so the injected operator credential can only ever reach these endpoints.
 # Reason: the real `gh auth token` is a full GitHub credential; the CLI needs only Copilot auth/metadata (observed by the
 # offline stub probe: /copilot_internal/{user,managed_settings,team_customizations}, /meta) plus the model endpoints
-# (provisional: /v1/messages was observed in a real smoke, but no model call has succeeded yet).
+# (/v1/messages was observed in the real smokes and trial on api.enterprise.githubcopilot.com; model calls succeeded there).
 ENDPOINT_RULES = (
     ("api.github.com", (("GET", "/copilot_internal/*"),)),
     (("api.githubcopilot.com", "api.*.githubcopilot.com"), (

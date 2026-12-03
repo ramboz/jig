@@ -1,0 +1,410 @@
+{
+  "builtin_skills_disabled": {
+    "all_disabled": true,
+    "commands": [
+      {
+        "cmd": "copilot skill disable customize-cloud-agent",
+        "exit": 0,
+        "stdout": "Disabled skill \"customize-cloud-agent\"."
+      },
+      {
+        "cmd": "copilot skill disable github-pr-media",
+        "exit": 0,
+        "stdout": "Disabled skill \"github-pr-media\"."
+      },
+      {
+        "cmd": "copilot skill disable pr-stack",
+        "exit": 0,
+        "stdout": "Disabled skill \"pr-stack\"."
+      },
+      {
+        "cmd": "copilot skill disable adr-workflow",
+        "exit": 0,
+        "stdout": "Disabled skill \"adr-workflow\"."
+      },
+      {
+        "cmd": "copilot skill disable analyze",
+        "exit": 0,
+        "stdout": "Disabled skill \"analyze\"."
+      },
+      {
+        "cmd": "copilot skill disable arch-review",
+        "exit": 0,
+        "stdout": "Disabled skill \"arch-review\"."
+      },
+      {
+        "cmd": "copilot skill disable clarify",
+        "exit": 0,
+        "stdout": "Disabled skill \"clarify\"."
+      },
+      {
+        "cmd": "copilot skill disable code-health",
+        "exit": 0,
+        "stdout": "Disabled skill \"code-health\"."
+      },
+      {
+        "cmd": "copilot skill disable contracts",
+        "exit": 0,
+        "stdout": "Disabled skill \"contracts\"."
+      },
+      {
+        "cmd": "copilot skill disable explain",
+        "exit": 0,
+        "stdout": "Disabled skill \"explain\"."
+      },
+      {
+        "cmd": "copilot skill disable migrate",
+        "exit": 0,
+        "stdout": "Disabled skill \"migrate\"."
+      },
+      {
+        "cmd": "copilot skill disable orient",
+        "exit": 0,
+        "stdout": "Disabled skill \"orient\"."
+      },
+      {
+        "cmd": "copilot skill disable pr-review",
+        "exit": 0,
+        "stdout": "Disabled skill \"pr-review\"."
+      },
+      {
+        "cmd": "copilot skill disable reframe",
+        "exit": 0,
+        "stdout": "Disabled skill \"reframe\"."
+      },
+      {
+        "cmd": "copilot skill disable scaffold-init",
+        "exit": 0,
+        "stdout": "Disabled skill \"scaffold-init\"."
+      },
+      {
+        "cmd": "copilot skill disable security-review",
+        "exit": 0,
+        "stdout": "Disabled skill \"security-review\"."
+      },
+      {
+        "cmd": "copilot skill disable slice-land",
+        "exit": 0,
+        "stdout": "Disabled skill \"slice-land\"."
+      },
+      {
+        "cmd": "copilot skill disable vision-elicitation",
+        "exit": 0,
+        "stdout": "Disabled skill \"vision-elicitation\"."
+      }
+    ],
+    "method": "copilot skill disable (CLI-supported control)",
+    "state_after": {
+      "adr-workflow": "disabled",
+      "analyze": "disabled",
+      "arch-review": "disabled",
+      "clarify": "disabled",
+      "code-health": "disabled",
+      "contracts": "disabled",
+      "customize-cloud-agent": "disabled",
+      "explain": "disabled",
+      "github-pr-media": "disabled",
+      "migrate": "disabled",
+      "orient": "disabled",
+      "pr-review": "disabled",
+      "pr-stack": "disabled",
+      "reframe": "disabled",
+      "scaffold-init": "disabled",
+      "security-review": "disabled",
+      "slice-land": "disabled",
+      "vision-elicitation": "disabled"
+    },
+    "wrote": {
+      "content": {
+        "disabledSkills": [
+          "customize-cloud-agent",
+          "github-pr-media",
+          "pr-stack",
+          "adr-workflow",
+          "analyze",
+          "arch-review",
+          "clarify",
+          "code-health",
+          "contracts",
+          "explain",
+          "migrate",
+          "orient",
+          "pr-review",
+          "reframe",
+          "scaffold-init",
+          "security-review",
+          "slice-land",
+          "vision-elicitation"
+        ]
+      },
+      "file": "<COPILOT_HOME>/settings.json",
+      "sha256": "c7f123fcd1bac42302627835e76ab42e76839743da3d383f0edc32a41b8507de"
+    }
+  },
+  "cli": {
+    "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+    "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "pinned_version": "1.0.115-7",
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5"
+  },
+  "inventory": {
+    "instruction_list": {
+      "exit": 0,
+      "output": "Repository instructions:\n  \u2022 AGENTS.md\n      from AGENTS.md\n  \u2022 CLAUDE.md\n      from CLAUDE.md\n"
+    },
+    "instruction_list_json": {
+      "exit": 0,
+      "output": "[\n  {\n    \"id\": \"model-agents-md\",\n    \"label\": \"AGENTS.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"AGENTS.md\",\n    \"defaultDisabled\": false\n  },\n  {\n    \"id\": \"model-claude-md\",\n    \"label\": \"CLAUDE.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"CLAUDE.md\",\n    \"defaultDisabled\": false\n  }\n]\n"
+    },
+    "instruction_source_sha256": {
+      "AGENTS.md": "c928719867d46b74781af31228f80b25c078c744add74baf5b0e3066cfc88c68",
+      "CLAUDE.md": "79d3c097013776985f64fdc596905ccdf770d80b27aefa06e13ec304111db778"
+    },
+    "note": "instruction sources are the case repo's own files (part of the case, not the profile); inventory only, `--no-custom-instructions` is not used",
+    "skill_list": {
+      "exit": 0,
+      "output": [
+        "customize-cloud-agent (disabled)",
+        "github-pr-media (disabled)",
+        "pr-stack (disabled)"
+      ]
+    }
+  },
+  "label": "offline profile inventory: no credential, no network, no model call",
+  "plugin_snapshot_sha256": null,
+  "profile": {
+    "a_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+    "b_digest": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+    "b_digest_status": "pinned",
+    "disabled_skills": [
+      "adr-workflow",
+      "analyze",
+      "arch-review",
+      "clarify",
+      "code-health",
+      "contracts",
+      "explain",
+      "migrate",
+      "orient",
+      "pr-review",
+      "reframe",
+      "scaffold-init",
+      "security-review",
+      "slice-land",
+      "vision-elicitation"
+    ],
+    "enabled_set": [
+      "bug-fix",
+      "independent-review",
+      "memory-sync",
+      "spec-workflow",
+      "start",
+      "tdd-loop"
+    ],
+    "files": 184,
+    "id": "b",
+    "plugin_version": "2.16.2+thin-b.1",
+    "source": "built from A snapshot d80803ea045b\u2026 + experiments/v3-poc/profiles/b"
+  },
+  "skill_inventory": {
+    "method": "copilot --plugin-dir <snapshot> skill list --json (pre-launch, run home, case repo cwd)",
+    "problem": null,
+    "skills": [
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "adr-workflow",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/adr-workflow",
+        "sha256": "cc019885b8ebe5d702f2ea69d66f770079d7c8897e8753aa06af4b715357be7f",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "analyze",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/analyze",
+        "sha256": "a657986b76cdbfebaa4d96a0b851067d4221f6e82ef38b4b6c6063cb4559868c",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "arch-review",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/arch-review",
+        "sha256": "c87892fe9352fcef57c1c9b246d28714570b936bd2786828c09954697d618bf9",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "bug-fix",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/bug-fix",
+        "sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "clarify",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/clarify",
+        "sha256": "07c2760f26bbbcc4d801cc97d415df196436c8933b58753a6937a8d7ba21009e",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "code-health",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/code-health",
+        "sha256": "e951b71114c345aa21eee3fc7362120852e1e7eede4dbfe1ea80d7426c5f4bd7",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "contracts",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/contracts",
+        "sha256": "f85fab2b20b1f2317ed4248e7e3da0f3aa541088a3d28ef2e0735260eedad239",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "explain",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/explain",
+        "sha256": "c91c0e592475a141f29fcab59b8fa38e2935057304d0940828ed0b3d55f378ac",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "independent-review",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/independent-review",
+        "sha256": "133bd3f19ea037cd9b01028059074fd44d52301119747544bf072390f6e6d13d",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "memory-sync",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/memory-sync",
+        "sha256": "3dbdc3e3025ec7c9f3c24c69a08dffdc2ebe18c86358158314adbed76ea95da5",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "migrate",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/migrate",
+        "sha256": "490e09a77c5bd3f84d8dbe4f342dfb910a65e7c63097bdf45338998c9c37c70e",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "orient",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/orient",
+        "sha256": "8aab458b527a8e45acf36f434d328b047938684ed1209634625d99ec14143d5e",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "pr-review",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/pr-review",
+        "sha256": "c2b487bb8235d2fcf63c2be79dec4f4a0d0c3075d463e689c9e7658bf783833a",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "reframe",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/reframe",
+        "sha256": "07a3828e0c701a8cdcd54fdb13ce8339e016db5de1e54cbe06e9fa0d6de07b1a",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "scaffold-init",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/scaffold-init",
+        "sha256": "79f79d64b21fa8eec5400ce58f37c2247fb7d5fa39a340aaaabc9429a63c2b96",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "security-review",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/security-review",
+        "sha256": "f6f8fa7a49bc1b1bb796c284b6ed5cceb81353585fe927eca2f07ff4c1dcedbd",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "slice-land",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/slice-land",
+        "sha256": "549e3331a9d35f2cddfe5c9bcfb8c12aaee27600196a82e9533d97f21fe29ebd",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "spec-workflow",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/spec-workflow",
+        "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "start",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/start",
+        "sha256": "e557c124fda6ca99d76a634b73dcafdeeb1326573b8e5c403d8dd41a88944a0d",
+        "source": "plugin"
+      },
+      {
+        "enabled": true,
+        "in_pinned_snapshot": true,
+        "name": "tdd-loop",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/tdd-loop",
+        "sha256": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": true,
+        "name": "vision-elicitation",
+        "path": "<cache>/jig-plugin-d0a21391e934/.github/skills/vision-elicitation",
+        "sha256": "9a5ec98d52380613971c32e12293e149dd22a574ffb4b8621a76311259286b5b",
+        "source": "plugin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": false,
+        "name": "customize-cloud-agent",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
+        "sha256": "8ffb102e9f7159f383316f1224c1ea646bb37be98721e8db04050949cea13d33",
+        "source": "builtin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": false,
+        "name": "github-pr-media",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
+        "sha256": "358f529ab8ceb7f57488a275804adf9ffd237fcf22ca3af1d5f7fd521877d011",
+        "source": "builtin"
+      },
+      {
+        "enabled": false,
+        "in_pinned_snapshot": false,
+        "name": "pr-stack",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
+        "sha256": "5322b1a15a05f00846945f71458384cccf9bfd7d9075fcd5d9f5b8917879127b",
+        "source": "builtin"
+      }
+    ],
+    "verified": true,
+    "violations": []
+  },
+  "status": "ok"
+}

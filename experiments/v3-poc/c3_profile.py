@@ -21,6 +21,23 @@ import common
 BUILTIN_SKILLS = ("customize-cloud-agent", "github-pr-media", "pr-stack")  # CLI-bundled (pinned 1.0.115-7 .../builtin/)
 
 
+B_ALLOWED = ("start", "spec-workflow", "tdd-loop", "bug-fix", "independent-review", "memory-sync")  # profile B's enabled jig skills
+
+
+def _bare(name, plugin_name: str | None) -> str:
+    """`jig:start` and `start` are the same skill; only `jig:` and the manifest's own plugin name are accepted as prefixes."""
+    name = str(name or "")
+    for pre in {"jig:", f"{plugin_name}:" if plugin_name else "jig:"}:
+        if name.startswith(pre):
+            return name[len(pre):]
+    return name
+
+
+def _missing_allowed(enabled_names, allowed, plugin_name) -> list[str]:
+    have = {_bare(n, plugin_name) for n in enabled_names}
+    return sorted(set(allowed) - have)
+
+
 class ProfilePinError(Exception):
     """A pre-launch profile pin could not be established: the run must not start (fail closed)."""
 
@@ -38,8 +55,12 @@ def offline_env(env: dict) -> dict:
     return e
 
 
-def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, names=BUILTIN_SKILLS) -> dict:
-    """`copilot skill disable <name>` for each builtin, then `copilot skill list` must show each as `(disabled)`."""
+def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, names=BUILTIN_SKILLS, *, plugin_dir: Path | None = None,
+                           strict: bool = False) -> dict:
+    """`copilot skill disable <name>` for each builtin, then `copilot skill list` must show each as `(disabled)`.
+    Profile B (plugin_dir set, strict): the names are plugin skills, so every command carries `--plugin-dir` and every name must be
+    listed as `(disabled)`; a name missing from the list is a failure, not a tolerated gap."""
+    pre = ["--plugin-dir", str(plugin_dir)] if plugin_dir else []
     ch = Path(copilot_home).resolve()
     if env.get("COPILOT_HOME") is None or Path(env["COPILOT_HOME"]).resolve() != ch:
         raise ProfilePinError("COPILOT_HOME in the launch env is not the run's copilot-home")
@@ -49,14 +70,14 @@ def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, 
     cmds = []
     for n in names:
         try:
-            r = _run(cli, ["skill", "disable", n], e, cwd)
+            r = _run(cli, [*pre, "skill", "disable", n], e, cwd)
         except (OSError, subprocess.TimeoutExpired) as ex:
             raise ProfilePinError(f"`skill disable {n}` could not run: {type(ex).__name__}") from None
         cmds.append({"cmd": f"copilot skill disable {n}", "exit": r.returncode, "stdout": common.sanitize_text(r.stdout.strip())[:200]})
         if r.returncode != 0 or f'Disabled skill "{n}"' not in r.stdout:
             raise ProfilePinError(f"`skill disable {n}` did not confirm (exit {r.returncode})")
     try:
-        lst = _run(cli, ["skill", "list"], e, cwd)
+        lst = _run(cli, [*pre, "skill", "list"], e, cwd)
     except (OSError, subprocess.TimeoutExpired) as ex:
         raise ProfilePinError(f"`skill list` could not run: {type(ex).__name__}") from None
     state = {}
@@ -70,11 +91,13 @@ def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, 
                      "content": json.loads(written) if written.strip().startswith("{") else written[:200]}}
     if any(v == "ENABLED" for v in state.values()):
         raise ProfilePinError(f"builtin skills still enabled after disable: {state}")
+    if strict and any(v != "disabled" for v in state.values()):
+        raise ProfilePinError(f"skills not confirmed disabled: {sorted(k for k, v in state.items() if v != 'disabled')}")
     rec["all_disabled"] = all(v == "disabled" or v == "missing-from-list" for v in state.values())
     return rec
 
 
-def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path) -> dict:
+def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path, *, allowed=None) -> dict:
     """Pre-launch, run-home-scoped `copilot --plugin-dir <snapshot> skill list --json` (same env/home/cwd as the run, dead proxy, no
     credential). Independent of the stream's `session.skills_loaded` event (absent in the third smoke). Never raises: any problem
     yields verified=False with a reason."""
@@ -90,6 +113,7 @@ def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path) -> dict:
             rec["problem"] = "skill list --json is not a list"
             return rec
         snap = os.path.realpath(snapshot)
+        pname = snapshot_plugin_name(Path(snapshot))
         for x in rows:
             if not isinstance(x, dict) or not isinstance(x.get("name"), str):
                 rec["problem"] = "skill list entry malformed"
@@ -110,9 +134,17 @@ def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path) -> dict:
             if row["enabled"] and not (inside and row["source"] == "plugin"):  # parity with the stream check
                 rec["violations"].append({"name": row["name"], "source": row["source"], "path": path,
                                           "reason": "enabled skill not a plugin skill under the pinned jig snapshot"})
+            elif allowed is not None and row["enabled"] and _bare(row["name"], pname) not in allowed:
+                rec["violations"].append({"name": row["name"], "source": row["source"], "path": path,
+                                          "reason": "enabled skill outside the profile's allowed set"})
         if not any(k["enabled"] and k["in_pinned_snapshot"] and k["source"] == "plugin" for k in rec["skills"]):
             rec["problem"] = "no enabled skill from the pinned snapshot was listed (cannot verify)"
             return rec
+        if allowed is not None:
+            gone = _missing_allowed([k["name"] for k in rec["skills"] if k["enabled"] and k["in_pinned_snapshot"]], allowed, pname)
+            if gone:
+                rec["problem"] = f"allowed skill(s) not enabled: {gone}"
+                return rec
         rec["verified"] = not rec["violations"]
     except Exception as e:  # noqa: BLE001 - fail closed
         rec["problem"] = f"skill inventory failed: {type(e).__name__}"
@@ -146,7 +178,8 @@ def snapshot_plugin_name(snapshot: Path) -> str | None:
 class ProfileWatch:
     """Feed it the candidate's stdout lines. `violations` stays empty only for a jig-snapshot-only profile."""
 
-    def __init__(self, snapshot: Path, on_violation=None):
+    def __init__(self, snapshot: Path, on_violation=None, allowed=None):
+        self.allowed = tuple(allowed) if allowed is not None else None
         self.snapshot = os.path.realpath(snapshot)
         self.agent_names = snapshot_agent_names(Path(snapshot))
         self.plugin_name = snapshot_plugin_name(Path(snapshot))
@@ -227,6 +260,9 @@ class ProfileWatch:
                 if row["enabled"] and not (row["source"] == "plugin" and row["in_pinned_snapshot"]):
                     self._violate({"kind": "skill", "name": row["name"], "source": row["source"],
                                    "reason": "enabled skill not from the pinned jig snapshot"})
+                elif self.allowed is not None and row["enabled"] and _bare(row["name"], self.plugin_name) not in self.allowed:
+                    self._violate({"kind": "skill", "name": row["name"], "source": row["source"],
+                                   "reason": "enabled skill outside the profile's allowed set"})
         elif t == "session.custom_agents_updated":
             items = data.get("agents")
             if not isinstance(items, list):
@@ -261,10 +297,12 @@ class ProfileWatch:
         """The skills verdict needs the stream's skills_loaded event OR a verified pre-launch inventory (never neither); a violation
         from either source, or any unparsed event, still invalidates."""
         unverified = require_skills_event and not self.skills_seen and not static_skill_inventory_verified
-        return {"verified": not self.violations and not unverified and not self.unparsed, "unparsed": self.unparsed, "skills_loaded_event_seen": self.skills_seen,
+        gone = (_missing_allowed([s["name"] for s in self.skills if s["enabled"]], self.allowed, self.plugin_name)
+                if self.allowed is not None and self.skills_seen else [])
+        return {"verified": not self.violations and not unverified and not self.unparsed and not gone, "unparsed": self.unparsed, "skills_loaded_event_seen": self.skills_seen,
                 "violations": self.violations,
                 "skills_verified_via": ("stream event" if self.skills_seen else "pre-launch inventory" if static_skill_inventory_verified else None),
-                "problem": ("no session.skills_loaded event and no verified pre-launch skill inventory: profile could not be verified" if unverified
+                "problem": (f"allowed skill(s) not enabled: {gone}" if gone else "no session.skills_loaded event and no verified pre-launch skill inventory: profile could not be verified" if unverified
                                                     else "profile events could not be fully checked" if self.unparsed else None),
                 "skills": self.skills, "agents": self.agents,
                 "enabled_skill_count": sum(1 for s in self.skills if s["enabled"]),

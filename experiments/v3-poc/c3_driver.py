@@ -62,6 +62,14 @@ FROZEN_PROMPT_SHA256 = "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281
 PIN_CLI = {"sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5", "version": "1.0.115-7"}
 PLUGIN_SRC = Path.home() / ".copilot" / "installed-plugins" / "jig" / "jig"
 APPROVAL_REF = "tasks.md#o1o2-record-for-125-01b"
+# Profile B (125-02 thin front door) = the retained A snapshot + one new `start` skill + a version string. It is built offline from
+# the A cache; the installed plugin is never read under b. Live B runs stay refused until BOTH constants below are set.
+A_PROFILE_DIGEST = "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
+A_CACHE_DEFAULT = common.CACHE / "jig-plugin-d80803ea045b"
+B_START_SKILL = HERE / "profiles" / "b" / "start" / "SKILL.md"
+B_EXPECTED_DIGEST = "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc"  # offline build; None = "unfrozen"
+B_APPROVAL_REF = None  # no owner approval exists for a B live run; --smoke/--trial under b refuse while this is None
+B_VERSION_OLD, B_VERSION_NEW = b'"version": "2.16.2"', b'"version": "2.16.2+thin-b.1"'
 # Owner-approved settings (tasks.md "O1/O2 record for 125-01b", December 2, 2026). Fixed constants: --smoke/--trial take no
 # numeric overrides, so the operator cannot pass anything but the approved values.
 APPROVED = {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "timeout_s": 3600, "max_ai_credits": "1500",
@@ -132,6 +140,78 @@ def snapshot_plugin(src: Path, dest_root: Path) -> dict:
     symlinks = sorted(k for k, v in digest.items() if v.startswith("symlink:"))
     return {"path": str(dest), "tree_digest": tree, "files": len(digest), "plugin_version": ver,
             "read_only": True, "symlinks": symlinks, "source": "~/.copilot/installed-plugins/jig/jig (as installed)"}
+
+
+def _tree_hash(root: Path) -> str:
+    return common.digest_of_digest(common.tree_digest(Path(root), skip_dirs=()))
+
+
+def build_profile_b(a_cache: Path, cache_root: Path) -> dict:
+    """Build profile B offline: a copy of the retained A snapshot + the frozen `start` skill + the version-string change, moved to
+    <cache_root>/jig-plugin-<b12>, read-only. Only that B directory (or a scratch dir under cache_root) is ever written or removed;
+    A is verified before and after and never touched."""
+    a = Path(a_cache)
+    cache_root = Path(cache_root)
+
+    def refuse(detail):
+        return DriverRefusal("profile-b", detail)
+    if not a.is_dir():
+        raise refuse(f"A snapshot not found: {a.name}")
+    if _tree_hash(a) != A_PROFILE_DIGEST:
+        raise refuse(f"A snapshot digest is not the retained A digest {A_PROFILE_DIGEST[:12]}")
+    if not B_START_SKILL.is_file():
+        raise refuse("profiles/b/start/SKILL.md missing")
+    cache_root.mkdir(parents=True, exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix=".b-build-", dir=cache_root))
+    try:
+        work = scratch / "jig"
+        shutil.copytree(a, work, symlinks=True)
+        _chmod_tree(work, writable=True)
+        skills = work / ".github" / "skills"
+        have = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file()) if skills.is_dir() else []  # `_common` is not a skill
+        if "start" in have:
+            raise refuse("A already has a `start` skill")
+        gone = sorted(set(c3_profile.B_ALLOWED) - {"start"} - set(have))
+        if gone:
+            raise refuse(f"A is missing allowed skills: {gone}")
+        pj = work / ".plugin" / "plugin.json"
+        raw = pj.read_bytes() if pj.is_file() else b""
+        if raw.count(B_VERSION_OLD) != 1:
+            raise refuse(f'.plugin/plugin.json must contain {B_VERSION_OLD.decode()} exactly once (found {raw.count(B_VERSION_OLD)})')
+        pj.write_bytes(raw.replace(B_VERSION_OLD, B_VERSION_NEW))
+        (skills / "start").mkdir()
+        (skills / "start" / "SKILL.md").write_bytes(B_START_SKILL.read_bytes())
+        digest = common.tree_digest(work, skip_dirs=())
+        tree = common.digest_of_digest(digest)
+        if B_EXPECTED_DIGEST is not None and tree != B_EXPECTED_DIGEST:
+            raise refuse(f"built B digest {tree[:12]} is not the pinned {B_EXPECTED_DIGEST[:12]}")
+        dest = cache_root / f"jig-plugin-{tree[:12]}"
+        if dest.resolve() == a.resolve():
+            raise refuse("B destination is the A snapshot")
+        if dest.exists():
+            if _tree_hash(dest) != tree:
+                raise refuse("existing B directory does not match the freshly built digest")
+        else:
+            shutil.move(str(work), str(dest))
+            _chmod_tree(dest, writable=False)
+        if _tree_hash(a) != A_PROFILE_DIGEST:
+            raise refuse("A snapshot changed during the B build")
+    finally:
+        _chmod_tree(scratch, writable=True)
+        shutil.rmtree(scratch, ignore_errors=True)
+    ver = json.loads((dest / ".plugin" / "plugin.json").read_text()).get("version")
+    allowed = set(c3_profile.B_ALLOWED)
+    return {"path": str(dest), "tree_digest": tree, "files": len(digest), "plugin_version": ver, "read_only": True,
+            "symlinks": sorted(k for k, v in digest.items() if v.startswith("symlink:")), "profile": "b",
+            "a_tree_digest": A_PROFILE_DIGEST, "b_digest_status": "unfrozen" if B_EXPECTED_DIGEST is None else "pinned",
+            "enabled_set": sorted(allowed), "disabled_skills": sorted(set(have) - allowed),
+            "source": f"built from A snapshot {A_PROFILE_DIGEST[:12]}… + experiments/v3-poc/profiles/b"}
+
+
+def _snapshot(profile: str, plugin_src: Path, cache: Path, a_cache) -> dict:
+    if profile == "b":
+        return build_profile_b(a_cache or A_CACHE_DEFAULT, cache)
+    return snapshot_plugin(plugin_src, cache)
 
 
 def _chmod_tree(root: Path, *, writable: bool) -> None:
@@ -238,18 +318,25 @@ def completion_claim(lines: list[str]) -> dict:
             continue
         if isinstance(o, dict):
             objs.append(o)
-    for o in reversed(objs):
-        d = o.get("data")
-        if o.get("type") == "session.task_complete" and isinstance(d, dict) and isinstance(d.get("summary"), str) and d["summary"].strip():
-            return {"text": d["summary"], "event_type": "session.task_complete", "completion_claim_source": "session.task_complete",
-                    "success": d.get("success")}
+
+    def ok_flag(x):
+        return x if isinstance(x, bool) else None
+
+    def claim(raw, event_type, source, success):
+        return {"text": common.sanitize_text(raw), "raw_sha256": common.sha256_bytes(raw.encode()), "event_type": event_type,
+                "completion_claim_source": source, "success": success}
+    complete = [o["data"] for o in objs if o.get("type") == "session.task_complete" and isinstance(o.get("data"), dict)]
+    flag = ok_flag(complete[-1].get("success")) if complete else None  # kept even when the summary is empty
+    for d in reversed(complete):
+        if isinstance(d.get("summary"), str) and d["summary"].strip():
+            return claim(d["summary"], "session.task_complete", "session.task_complete", ok_flag(d.get("success")))
     for o in reversed(objs):
         t = str(o.get("type", ""))
         d = o.get("data", o)
         c = d.get("content") if isinstance(d, dict) else None
         if "assistant" in t and "message" in t and isinstance(c, str) and c.strip():
-            return {"text": c, "event_type": t, "completion_claim_source": "assistant.message", "success": None}
-    return {"text": None, "completion_claim_source": None, "success": None,
+            return claim(c, t, "assistant.message", flag)
+    return {"text": None, "raw_sha256": None, "event_type": None, "completion_claim_source": None, "success": flag,
             "reason": "no session.task_complete summary and no non-empty assistant message in the JSONL stream"}
 
 
@@ -452,7 +539,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
               plugin_cache: Path, grade: bool = True, proxy_port: int = 0, allow_hosts=HOST_PATTERNS,
               keep: Path | None = None, retain: Path | None = None, patch_out: Path | None = None,
               max_model_requests: int | None = None, flag_model_requests_over: int | None = None,
-              pin_profile: bool = False) -> dict:
+              pin_profile: bool = False, profile: str = "a", profile_a_cache: Path | None = None) -> dict:
+    use_b = profile == "b"  # `profile` is rebound below to the sandbox profile text
     t0 = _iso()
     receipt: dict = {"mode": mode, "started": t0, "operator_prep": {}, "candidate": {}, "grader": {"status": "not_run"}}
     prep = receipt["operator_prep"]
@@ -460,7 +548,13 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
     proxy = None
     try:
         prep["cli"] = check_identity(cli, pin)
-        prep["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
+        prep["plugin_snapshot"] = (_snapshot("b", plugin_src, plugin_cache, profile_a_cache) if use_b
+                                   else snapshot_plugin(plugin_src, plugin_cache))
+        if use_b:
+            s = prep["plugin_snapshot"]
+            prep["profile"] = {"id": "b", "a_digest": s["a_tree_digest"], "b_digest": s["tree_digest"],
+                               "b_digest_status": s["b_digest_status"], "enabled_set": s["enabled_set"], "source": s["source"]}
+        allowed = c3_profile.B_ALLOWED if use_b else None
         declared = declared_subagent_models(Path(prep["plugin_snapshot"]["path"]))
         policy = ModelPolicy(model, declared)
         prep["model_policy"] = {"approved": model, "declared_by_pinned_plugin_snapshot": declared,
@@ -521,18 +615,21 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         prep["launch"]["argv"] = [common.sanitize_text(a.replace(str(base), "<run>")) for a in prep["launch"]["argv"]]
         watch = c3_profile.ProfileWatch(Path(prep["plugin_snapshot"]["path"]), on_violation=lambda v: on_violation(
             {"refused": f"profile violation: {v['kind']} {v['name']!r} (source {v['source']!r}): {v['reason']}", "profile": True,
-             "requested_model": None}))
+             "requested_model": None}), allowed=allowed)
         if pin_profile:
             try:  # builtin skills off, using the CLI's own control, under the run's temp home; fail closed
+                bkw = ({"names": (*c3_profile.BUILTIN_SKILLS, *prep["plugin_snapshot"]["disabled_skills"]),
+                        "plugin_dir": Path(prep["plugin_snapshot"]["path"]), "strict": True} if use_b else {})
                 prep["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(
-                    Path(cli).resolve(), launch["env"], ws / "repo", launch["dirs"]["copilot_home"])
+                    Path(cli).resolve(), launch["env"], ws / "repo", launch["dirs"]["copilot_home"], **bkw)
             except c3_profile.ProfilePinError as e:
                 receipt["refused"] = f"profile pin failed before launch: {e}"
                 receipt["grader"] = {"status": "not_run", "reason": "profile pin failed: candidate not launched"}
                 return receipt
             prep["skill_inventory_prelaunch"] = c3_profile.skill_inventory(
-                Path(cli).resolve(), launch["env"], ws / "repo", Path(prep["plugin_snapshot"]["path"]))
-            if prep["skill_inventory_prelaunch"]["violations"]:  # an enabled non-jig skill is known before launch: do not launch
+                Path(cli).resolve(), launch["env"], ws / "repo", Path(prep["plugin_snapshot"]["path"]),
+                **({"allowed": allowed} if use_b else {}))
+            if prep["skill_inventory_prelaunch"]["violations"] or (use_b and not prep["skill_inventory_prelaunch"]["verified"]):  # an enabled non-jig skill is known before launch: do not launch
                 receipt["refused"] = "profile pin failed before launch: enabled skill outside the pinned jig snapshot"
                 receipt["grader"] = {"status": "not_run", "reason": "profile pin failed: candidate not launched"}
                 return receipt
@@ -609,7 +706,6 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         cand["usage"] = normalise_usage(base / "out" / "usage.json")
         cand["usage"]["note"] = "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter"
         cand["completion_claim"] = completion_claim(lines)
-        cand["completion_claim_source"] = cand["completion_claim"]["completion_claim_source"]
         after = common.tree_digest(ws / "repo", skip_dirs=())
         cand["final_tree"] = {"digest_incl_git": common.digest_of_digest(after), "files": len(after),
                               "delta_vs_start": tree_delta(before, after),
@@ -713,14 +809,15 @@ class StubCopilotUpstream:
 
 
 def transport_probe(cli: Path, plugin_cache: Path, plugin_src: Path, *, sandboxed: bool = True,
-                    tls_permits: tuple[str, ...] = TLS_PERMITS, env_drop: tuple[str, ...] = ()) -> dict:
+                    tls_permits: tuple[str, ...] = TLS_PERMITS, env_drop: tuple[str, ...] = (), profile: str = "a",
+                    a_cache: Path | None = None) -> dict:
     """Real CLI, worker-shaped deny-default profile, per-run DUMMY token, FAKE credential, local stub upstream: does a
     TLS handshake through the operator proxy complete inside the sandbox, and does the swap work end to end?
     No real credential is read and nothing leaves the machine (the stub is in-process)."""
     base = Path(tempfile.mkdtemp(prefix="v3p-c3t-", dir="/tmp")).resolve()
     proxy = None
     try:
-        snap = snapshot_plugin(plugin_src, plugin_cache)
+        snap = _snapshot(profile, plugin_src, plugin_cache, a_cache) if profile == "b" else snapshot_plugin(plugin_src, plugin_cache)
         ws = base / "ws"
         (ws / "repo").mkdir(parents=True)
         (ws / "fixture").mkdir()
@@ -788,15 +885,19 @@ def transport_probe(cli: Path, plugin_cache: Path, plugin_src: Path, *, sandboxe
         shutil.rmtree(base, ignore_errors=True)
 
 
-def preflight_only(cli: Path, plugin_cache: Path, plugin_src: Path) -> dict:
+def preflight_only(cli: Path, plugin_cache: Path, plugin_src: Path, *, profile: str = "a", a_cache: Path | None = None) -> dict:
     rec: dict = {"label": "c3_driver --preflight-only: real CLI, probe-only, NO MODEL CALL, NO REAL CREDENTIAL (not a trial result)",
                  "started": _iso(), "operator_prep": {}}
     try:
         rec["operator_prep"]["cli"] = check_identity(cli, PIN_CLI)
         ver, nocred = preflight.cli_probes()
         rec["operator_prep"]["cli_deny_default_probes"] = {"version": ver, "no_credential_probe": nocred}
-        rec["operator_prep"]["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
-        rec["transport"] = transport_probe(Path(cli).resolve(), plugin_cache, plugin_src)
+        if profile == "b":
+            rec["operator_prep"]["plugin_snapshot"] = _snapshot(profile, plugin_src, plugin_cache, a_cache)
+            rec["transport"] = transport_probe(Path(cli).resolve(), plugin_cache, plugin_src, profile=profile, a_cache=a_cache)
+        else:
+            rec["operator_prep"]["plugin_snapshot"] = snapshot_plugin(plugin_src, plugin_cache)
+            rec["transport"] = transport_probe(Path(cli).resolve(), plugin_cache, plugin_src)
     except DriverRefusal as e:
         rec.update(status="blocked", blocked_probe=e.probe, detail=e.detail, blocked_probes=[f"{e.probe}: {e.detail}"])
         return rec
@@ -860,9 +961,18 @@ def verify_identity(token: str, expected_login: str, upstream) -> tuple[str | No
 def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     """--smoke / --trial. Refuses (2) without the owner-approval reference, blocks (3) unless preflight is `ready` and
     an operator credential exists; the credential source is consulted only after both."""
-    if a.i_have_owner_approval != APPROVAL_REF:
+    profile = getattr(a, "profile", "a") or "a"
+    if profile == "b":
+        # A live B run needs a pinned B digest AND its own approval reference; neither exists yet, and A's reference does not carry over.
+        if B_EXPECTED_DIGEST is None or B_APPROVAL_REF is None or a.i_have_owner_approval != B_APPROVAL_REF:
+            print(json.dumps({"status": "refused", "detail": f"--{kind} --profile b is not approved: it needs a pinned B digest and a B "
+                                                              "approval reference (neither is set); credential source not consulted"}))
+            return 2
+    elif a.i_have_owner_approval != APPROVAL_REF:
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --i-have-owner-approval {APPROVAL_REF}"}))
         return 2
+    bkw = {"profile": "b", "a_cache": getattr(a, "profile_a_cache", None) and Path(a.profile_a_cache)} if profile == "b" else {}
+    sfx = "-b" if profile == "b" else ""
     expected = getattr(a, "expected_login", None) or ""  # validated raw: no stripping
     if not expected.strip():
         print(json.dumps({"status": "refused", "detail": f"--{kind} needs --expected-login LOGIN (the owner-chosen GitHub "
@@ -884,9 +994,9 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
             return 2
         prompt = pf.read_text()
     stamp = _stamp()
-    pre = preflight_only(cli, cache, PLUGIN_SRC)
+    pre = preflight_only(cli, cache, PLUGIN_SRC, **bkw)
     if pre.get("status") != "ready":
-        out = Path(a.out) if a.out else EVIDENCE / f"{kind}-blocked-{stamp}.json"
+        out = Path(a.out) if a.out else EVIDENCE / f"{kind}{sfx}-blocked-{stamp}.json"
         common.write_json(out, pre)
         print(json.dumps({"status": "blocked", "blocked_probes": pre.get("blocked_probes"), "receipt": str(out),
                           "detail": "preflight not ready; credential source NOT consulted; nothing launched"}))
@@ -909,16 +1019,17 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
                     timeout_s=cfg["timeout_s"], source=source, upstream=upstream, plugin_src=PLUGIN_SRC,
                     plugin_cache=cache, grade=(kind == "trial"), max_model_requests=MODEL_REQUEST_LIMITS[kind]["hard_cap"],
                     flag_model_requests_over=MODEL_REQUEST_LIMITS[kind]["flag_over"], pin_profile=True,
-                    retain=common.CACHE / "c3-runs" / f"{kind}-{stamp}", patch_out=EVIDENCE / f"{kind}-{stamp}.patch")
+                    retain=common.CACHE / "c3-runs" / f"{kind}{sfx}-{stamp}", patch_out=EVIDENCE / f"{kind}{sfx}-{stamp}.patch",
+                    **({"profile": "b", "profile_a_cache": bkw["a_cache"]} if profile == "b" else {}))
     rec["credential_identity"] = {"expected_login": expected, "verified_login": verified, "source": "gh auth token --user",
                                   "verified_via": "api.github.com/user"}
-    rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": APPROVAL_REF}
+    rec["settings"] = {**cfg, "prompt_sha256": common.sha256_bytes(prompt.encode()), "approval": B_APPROVAL_REF if profile == "b" else APPROVAL_REF}
     rec["preflight"] = {"status": pre["status"], "transport_mechanism": pre.get("transport_mechanism")}
     rec["label"] = ("--smoke: ONE trivial authenticated call proving auth/model/usage through the isolation boundary "
                     "(preflight usage, NOT a trial)" if kind == "smoke" else "--trial: the single approved 125-01b H02 trial (C3)")
     if (rec.get("candidate") or {}).get("truncated_by"):
         rec["label"] = "[TRUNCATED: operator smoke cap] (not a clean success) " + rec["label"]
-    out = Path(a.out) if a.out else EVIDENCE / f"{kind}-{stamp}.json"
+    out = Path(a.out) if a.out else EVIDENCE / f"{kind}{sfx}-{stamp}.json"
     common.write_json(out, redact(json.loads(json.dumps(rec).replace(str(Path.home()), "~")), []))
     c = rec.get("candidate") or {}
     print(json.dumps({"status": (rec.get("grader") or {}).get("status") or ("refused" if rec.get("refused") else "done"),
@@ -929,13 +1040,18 @@ def real_run(kind: str, a, cli: Path, cache: Path) -> int:
     return 0 if c.get("exit") == 0 and not rec.get("refused") else 1
 
 
-def profile_inventory(cli: Path, cache: Path, plugin_src: Path) -> dict:
+def profile_inventory(cli: Path, cache: Path, plugin_src: Path, *, profile: str = "a", a_cache: Path | None = None) -> dict:
     """Offline (dead proxy, no credential, no model call): disable the builtin skills in a temp COPILOT_HOME and inventory what the
     pinned CLI would load for the case repo. Writes nothing but the returned record."""
     base = Path(tempfile.mkdtemp(prefix="v3p-c3inv-", dir="/tmp")).resolve()
     try:
-        ident = check_identity(cli, {"sha256": PIN_CLI["sha256"], "version": PIN_CLI["version"]})
-        snap = snapshot_plugin(plugin_src, cache)
+        try:
+            ident = check_identity(cli, {"sha256": PIN_CLI["sha256"], "version": PIN_CLI["version"]})
+            snap = _snapshot(profile, plugin_src, cache, a_cache) if profile == "b" else snapshot_plugin(plugin_src, cache)
+        except DriverRefusal as e:
+            if profile != "b":
+                raise
+            return {"status": "blocked", "profile": "b", "reason": str(e)}
         export_h02.export(base / "export")
         ws = base / "ws"
         ws.mkdir()
@@ -946,17 +1062,26 @@ def profile_inventory(cli: Path, cache: Path, plugin_src: Path) -> dict:
                           prompt="x", model="x", max_ai_credits="0", max_continues="0", reasoning_effort=None, dummy_token="dummy-inventory")
         rec = {"status": "ok", "label": "offline profile inventory: no credential, no network, no model call", "cli": ident,
                "plugin_snapshot_sha256": snap.get("sha256") or snap.get("digest")}
+        bk, sk = {}, {}
+        if profile == "b":
+            rec["profile"] = {"id": "b", "a_digest": snap["a_tree_digest"], "b_digest": snap["tree_digest"],
+                              "b_digest_status": snap["b_digest_status"], "enabled_set": snap["enabled_set"],
+                              "disabled_skills": snap["disabled_skills"], "plugin_version": snap["plugin_version"],
+                              "files": snap["files"], "source": snap["source"]}
+            bk = {"names": (*c3_profile.BUILTIN_SKILLS, *snap["disabled_skills"]), "plugin_dir": Path(snap["path"]), "strict": True}
+            sk = {"allowed": c3_profile.B_ALLOWED}
         try:
-            rec["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(Path(cli).resolve(), ln["env"], ws / "repo", ln["dirs"]["copilot_home"])
+            rec["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(Path(cli).resolve(), ln["env"], ws / "repo", ln["dirs"]["copilot_home"], **bk)
             rec["inventory"] = c3_profile.instruction_inventory(Path(cli).resolve(), ln["env"], ws / "repo")
-            rec["skill_inventory"] = c3_profile.skill_inventory(Path(cli).resolve(), ln["env"], ws / "repo", Path(snap["path"]))
+            rec["skill_inventory"] = c3_profile.skill_inventory(Path(cli).resolve(), ln["env"], ws / "repo", Path(snap["path"]), **sk)
         except c3_profile.ProfilePinError as e:
             rec.update(status="blocked", reason=str(e))
         masked = json.dumps(rec).replace(str(base), "<run>").replace(str(Path(cache).resolve()), "<cache>")  # raw temp/cache paths out
         return json.loads(masked)
     finally:
         shutil.rmtree(base, ignore_errors=True)
-        _chmod_tree(cache, writable=True) if cache.exists() else None
+        if profile != "b" and cache.exists():  # B never makes the cache root (and so A) writable
+            _chmod_tree(cache, writable=True)
 
 
 def main(argv=None) -> int:
@@ -969,22 +1094,29 @@ def main(argv=None) -> int:
     ap.add_argument("--expected-login", help="--smoke/--trial only, REQUIRED: the owner-chosen GitHub login. The proxy credential is "
                     "`gh auth token --hostname github.com --user LOGIN` (env tokens ignored) and is verified against api.github.com/user "
                     "before anything launches; a mismatch blocks (exit 3)")
-    ap.add_argument("--out", help="receipt path (default: evidence/c3/<mode>-<utc>.json)")
+    ap.add_argument("--out", help="receipt path (default: evidence/c3/<mode>-<utc>.json; `-b` suffix under --profile b)")
+    ap.add_argument("--profile", choices=("a", "b"), default="a", help="a (default): the installed jig plugin as snapshotted. b: the retained "
+                    "A snapshot + the thin `start` skill (built offline); --smoke/--trial refuse under b until B is approved")
+    ap.add_argument("--profile-a-cache", help="--profile b only: the retained A snapshot (default: .cache/jig-plugin-d80803ea045b)")
     a = ap.parse_args(argv)
+    if a.profile != "b" and a.profile_a_cache:
+        ap.error("--profile-a-cache needs --profile b")
     cache = common.CACHE
     stamp = _stamp()
+    bkw = {"profile": "b", "a_cache": Path(a.profile_a_cache) if a.profile_a_cache else A_CACHE_DEFAULT} if a.profile == "b" else {}
+    sfx = "-b" if a.profile == "b" else ""
     cli = Path(common.copilot_cli_path() or "")
     if a.smoke or a.trial:
         return real_run("smoke" if a.smoke else "trial", a, cli, cache)
     if a.profile_inventory:
-        rec = profile_inventory(cli, cache, PLUGIN_SRC)
-        out = Path(a.out) if a.out else EVIDENCE / "profile-inventory.json"
+        rec = profile_inventory(cli, cache, PLUGIN_SRC, **bkw)
+        out = Path(a.out) if a.out else EVIDENCE / f"profile-inventory{sfx}.json"
         common.write_json(out, json.loads(json.dumps(rec).replace(str(Path.home()), "~")))
         print(json.dumps({"status": rec["status"], "receipt": str(out)}))
         return 0 if rec["status"] == "ok" else 1
     if a.preflight_only:
-        rec = preflight_only(cli, cache, PLUGIN_SRC)
-        out = Path(a.out) if a.out else EVIDENCE / f"preflight-only-{stamp}.json"
+        rec = preflight_only(cli, cache, PLUGIN_SRC, **bkw)
+        out = Path(a.out) if a.out else EVIDENCE / f"preflight-only{sfx}-{stamp}.json"
     else:
         dd = Path(tempfile.mkdtemp(prefix="v3p-c3f-", dir="/tmp")).resolve()
         fake = dd / "fake-copilot"
@@ -993,10 +1125,11 @@ def main(argv=None) -> int:
         pin = {"sha256": common.sha256_file(fake), "version": "fake"}
         rec = run_trial(mode="dry-run", cli=fake, pin=pin, prompt="dry-run prompt (no model)", model="none", max_ai_credits="0",
                         max_continues="0", reasoning_effort=None, timeout_s=120, source=NoCredential(), upstream=RefusingUpstream(),
-                        plugin_src=PLUGIN_SRC, plugin_cache=cache)
+                        plugin_src=PLUGIN_SRC, plugin_cache=cache,
+                        **({"profile": "b", "profile_a_cache": bkw["a_cache"]} if a.profile == "b" else {}))
         rec["label"] = "c3_driver --dry-run: FAKE CLI, no model, no network; exercises launch -> capture -> grade (not a trial result)"
         shutil.rmtree(dd, ignore_errors=True)
-        out = Path(a.out) if a.out else EVIDENCE / f"dry-run-{stamp}.json"
+        out = Path(a.out) if a.out else EVIDENCE / f"dry-run{sfx}-{stamp}.json"
     common.write_json(out, json.loads(json.dumps(rec).replace(str(Path.home()), "~")))
     print(json.dumps({"status": rec.get("status") or (rec.get("grader") or {}).get("status") or ("refused" if rec.get("refused") else "done"),
                       "receipt": str(out)}))

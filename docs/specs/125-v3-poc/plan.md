@@ -566,7 +566,7 @@ A values come from the trial receipt [evidence/c3/trial-20261203T004259Z.json](e
   - under `--profile b`, the pre-launch inventory and `ProfileWatch` both use B's allowed set of 6 skills;
   - under `--profile b`, `--smoke`/`--trial` refuse unless the B digest is pinned and a separate B approval reference (unset in this preparation) matches. The 125-01b reference does not unlock B.
 - Out of scope: the added/changed delta quirk (the new test file listed under both `added` and `changed`). It is unrelated, not fixed and disclosed in slice 125-01.
-- Pinned at freeze: the B tree digest, set as a constant in the driver after the first offline build. The driver then refuses a B build with a different digest. The digest is recorded here and in tasks.md at that point. It is not known yet.
+- Pinned at freeze: the B tree digest, set as a constant in the driver after the first offline build. The driver then refuses a B build with a different digest. The digest is recorded here and in tasks.md at that point. It is now pinned: `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc` (see the freeze record below).
 
 **Teaching-to-the-test overlap (disclosed).** The frozen `start` text was written after A's outcome. Four of its lines track four of the six post-A process-miss items below: "watch it fail" (reproduce before the fix), "do not remove or bypass existing checks" (preserve the legacy checks), "what remains unverified" and "do not claim beyond the evidence" (the claim and unverified-items misses). That is a risk of teaching to the test. The lines are generic jig practice with a source basis, listed in [slice 125-02 section 6](slice-02-thin-h02-comparison.md#6-proposed-start-skillmd-text). A B pass on those misses is weaker evidence for that reason.
 
@@ -578,6 +578,16 @@ A values come from the trial receipt [evidence/c3/trial-20261203T004259Z.json](e
 4. Owner O1/O2 renewal that names exactly the allowed B smoke or trial, the credits and the reviewer.
 
 Any later change is a new experiment revision.
+
+**Freeze record, step 1 (offline preparation, December 3, 2026; A's outcome was already known when B was built).** Built offline with `c3_driver.py --profile-inventory --profile b` (dead proxy, no credential, no network, no candidate start). Not yet reviewed (step 3) and no driver commit yet (step 2).
+- B tree digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`, 184 files, read-only snapshot `experiments/v3-poc/.cache/jig-plugin-d0a21391e934`. The driver constant `B_EXPECTED_DIGEST` is set to it; a rebuild reproduced it (`b_digest_status: "pinned"`). `B_APPROVAL_REF` stays unset, so B `--smoke`/`--trial` still exit 2 before any credential lookup.
+- `profiles/b/start/SKILL.md` sha256 `e557c124fda6ca99d76a634b73dcafdeeb1326573b8e5c403d8dd41a88944a0d` (the snapshot copy has the same hash). B `.plugin/plugin.json` sha256 `f8696ebd48a15fff45540eeafaa8c2e6641d497aed2471e1840af7029d991d46`.
+- Byte identity: A has 183 files, B has 184. The only added file is `.github/skills/start/SKILL.md`; the only changed file is `.plugin/plugin.json` (its bytes equal A's with `"version": "2.16.2"` replaced by `"version": "2.16.2+thin-b.1"`); the other 182 files are byte-identical. A's digest was re-checked before and after the build and is still `d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd`.
+- Enable set: `start`, `spec-workflow`, `tdd-loop`, `bug-fix`, `independent-review`, `memory-sync`. Disabled with `copilot skill disable <name>` in the run's `COPILOT_HOME`: the 15 other jig skills (`adr-workflow`, `analyze`, `arch-review`, `clarify`, `code-health`, `contracts`, `explain`, `migrate`, `orient`, `pr-review`, `reframe`, `scaffold-init`, `security-review`, `slice-land`, `vision-elicitation`). `_common` is a shared directory, not a skill.
+- `skill disable` works for plugin skills on CLI 1.0.115-7 (every call exit 0, all confirmed disabled in `skill list`). Observed name form: bare `name` (for example `analyze`); the driver also accepts `jig:name`.
+- Receipt: [evidence/c3/profile-inventory-b.json](evidence/c3/profile-inventory-b.json).
+- Disabled-skill references (disclosure only; the files are byte-fixed): hooks/scripts, `jig-boundary-change-warn.sh` names `/jig:adr-workflow` (lines 5, 121) and `skills/contracts` (line 9). Enabled SKILL.md files: `spec-workflow` names `/jig:orient` (56), `/jig:scaffold-init` (150, 159, 167), `/jig:migrate` (153, 160), `/jig:reframe` (176), `jig:code-health` (515); `bug-fix` names `/jig:scaffold-init` (180), `/jig:migrate` (181), `/jig:slice-land` (379); `independent-review` names `jig:pr-review` (43, 142) and `jig:arch-review` (52); `memory-sync` names `/jig:adr-workflow` (15); `start` and `tdd-loop` name none. `.github/scripts` names none.
+
 
 ### Outcome rules for the single B trial (n=1, directional only)
 
