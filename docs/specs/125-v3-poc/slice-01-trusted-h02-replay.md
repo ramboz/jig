@@ -154,7 +154,7 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
 
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**
-   - Candidate (the single trial, 2026-12-03T00:42:59Z): `totalNanoAiu` 78190830000 (about 78.19 credits), 38 model requests; tokens 2,882,543 input including cache (2,790,808 cache read, 91,655 cache write), 27,353 output. Premium requests and per-agent usage null (field absent from the usage file; the stream `result` reported `premiumRequests: 1`). Wall time 217.7 s.
+   - Candidate (the single trial, 2026-12-03T00:42:59Z): `totalNanoAiu` 78190830000 (about 78.19 credits), 38 model requests; tokens 2,882,543 input including cache (2,790,808 cache read, 91,655 cache write), 27,353 output. The receipt's normalized `ai_credits`/`premium_requests` are null because the normalizer doesn't map raw `totalNanoAiu`/`totalPremiumRequestCost` (1); the credit figure comes from the raw field, and the stream `result` reported `premiumRequests: 1`. Per-agent usage null. Wall time 217.7 s.
    - Clean smoke (operator/prep, 2026-12-03T00:42:11Z): `totalNanoAiu` 9405800000 (about 9.41 credits), 1 model request; tokens 37,412 input (37,408 cache write), 53 output.
    - Q8 evaluator (independent Opus subagent): not exposed (null); cap 300 credits.
    - Smoke (operator/prep): 0 premium requests; credits/tokens/USD null (not exposed).
@@ -170,6 +170,8 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
    - AC4: the receipt holds exactly one candidate start, its exits, the final tree/delta and usage, and gate exit 0. **Gap:** the receipt's `completion_claim` captured the last, empty `assistant.message`, not the CLI's `session.task_complete` summary. The true claim is preserved verbatim with its hash in `trial-evaluation.md`. The receipt is not edited. The driver fix for future runs is `4d8c4a55`: the claim comes from `session.task_complete`, falling back to the last non-empty `assistant.message`, then null with a reason, and the receipt records its source. It was tested offline only; the committed receipt predates it. Also, a scratch write outside the case repo (`ws/repro.mjs`, reported by the CLI usage file) was not retained.
    - Q6 real-CLI recheck: the grader ran after the candidate process group exited (`process_group_exited: true`, 0 stragglers), and the gate stayed clean.
    - The Q8 evaluation is qualitative and independent, not a calibrated numerical eval; the deterministic grade is primary. Concerns: the bootstrap tests skip without the fixture and assert weakly, globals are not restored, and the view allowlist is duplicated. These are candidate-quality observations, not driver defects.
+   - AC5: the C3 smoke and trial commands are now in tasks.md's "Future execution commands" table, alongside the README.
+   - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`.
    - Not claimed: DONE. The DoR spec-review/frame-critique boxes remain unchecked, and the DoD items depend on the reviews recorded after this log.
 
 ### Reconciliation sweep

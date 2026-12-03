@@ -115,7 +115,7 @@ The body-decoder and framing hardening is **not proven against the real CLI**: t
 
 **Arch round 4 fixes.** (A) The proxy has a per-host method+path allowlist (`c3_proxy.ENDPOINT_RULES`; reason in its comment):
 `api.github.com` GET `/copilot_internal/*` only; Copilot hosts GET `/meta`, `/models[/*]`, `/agents[/*]`, `/_ping` and POST
-`/chat/completions`, `/responses`, `/messages`, `/completions`, `/v1/messages` (the last allowed on all the Copilot model hosts above; observed in the real smoke on `api.enterprise.githubcopilot.com`, where CLI 1.0.115-7 calls Claude models Anthropic-style; exactly that path, no wildcard; the list stays provisional because no model call has succeeded yet); paths with `..`, `//`, `%` or `\` are refused. Everything else is 403,
+`/chat/completions`, `/responses`, `/messages`, `/completions`, `/v1/messages` (the last allowed on all the Copilot model hosts above; observed in the real smoke on `api.enterprise.githubcopilot.com`, where CLI 1.0.115-7 calls Claude models Anthropic-style; exactly that path, no wildcard; proven only on `api.enterprise.githubcopilot.com` by the December 3 smoke and trial); paths with `..`, `//`, `%` or `\` are refused. Everything else is 403,
 logged, never forwarded. Preflight now also records where the dummy token is readable (sandboxed `/bin/sh -c set`; CLI-written dirs):
 the dummy is by design in the candidate's env, so confinement rests on the allowlist. (B) Exact model match (only a `-YYYYMMDD` dated
 suffix is tolerated); allowed set = approved model + models declared by the pinned jig snapshot's agents (none declared at 2.16.2, so
@@ -174,7 +174,8 @@ python3 experiments/v3-poc/c3_driver.py --trial --expected-login <LOGIN> --promp
   Added sandbox permits (drop-one proven in `RealCliTransport`): mach-lookup `com.apple.trustd.agent` and
   `com.apple.SecurityServer`. Details and residual limits: `evidence/c3/transport-finding.md`.
 - **Capture:** raw exit/signal/timeout, start attempts, JSONL stream, normalised usage (unknown fields `null` + reason),
-  completion claim, final tree and dirty/untracked delta (file-level, `.git` included), proxy log. The grader
+  completion claim (from `session.task_complete.summary`, else the last non-empty `assistant.message`, else null + reason;
+  `completion_claim_source` records which, since `4d8c4a55`; earlier receipts took the last `assistant.message`), final tree and dirty/untracked delta (file-level, `.git` included), proxy log. The grader
   (standalone servo quality-gate) runs only after the candidate process group is verified gone.
 - **Q6:** `q6_header_provenance.py` re-verifies the host-only gates' browser-set-header assumption (above).
 - Tests: `test_q5_driver.py` (fake CLIs, local stub upstreams, made-up credentials; plus the pinned CLI offline against the

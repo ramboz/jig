@@ -393,6 +393,8 @@ not worked around.
 
 ## Check contracts (C1/C2 built offline; C3-C6 unbuilt)
 
+> **Update (December 3, 2026):** C3 is now built (`experiments/v3-poc/c3_driver.py`) and ran once; see [tasks.md](tasks.md#future-execution-commands). The heading is kept for link stability. C4-C6 remain unbuilt.
+
 C1 and C2 now have concrete offline entry points and receipts (see
 [tasks.md](tasks.md) "Future execution commands" and `evidence/`); they are
 fake-worker/offline results, not model results. C3-C6 name required behavior, **not
