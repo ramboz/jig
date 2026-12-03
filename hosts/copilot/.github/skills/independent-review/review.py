@@ -55,6 +55,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -1771,20 +1772,54 @@ required.{extra_check}
 # -------- Subagent-type selection (slice 011-02) --------
 
 
-def detect_subagent_type() -> str:
-    """Return `reviewer` when jig is installed as a plugin (the real
-    filesystem-based agent is reachable), `general-purpose` otherwise.
+def _installed_plugin_reviewer(root: Path) -> str | None:
+    """Return `<plugin>:reviewer` when `root` is an installed Claude Code
+    plugin that ships `agents/reviewer.md`, else None.
 
-    Primary signal: `${CLAUDE_PLUGIN_ROOT}` env var, populated by Claude
-    Code when running plugin scripts. If set, we verify it contains
-    `agents/reviewer.md` to distinguish "this is jig's plugin root" from
-    "this is some other plugin's root that happens to set the var."
-
-    Graceful fallback: any failure to read the env var, resolve the path,
-    or stat the agent file returns `general-purpose` with no traceback.
-    Users running jig from source without installing it MUST NOT be
-    blocked. (See spec 011-02 AC #3.)
+    Installed means `root` sits under a `plugins/cache/` directory (Claude
+    Code's `<config>/plugins/cache/<marketplace>/<plugin>/<version>/`) and
+    carries `.claude-plugin/plugin.json` with a `name`. Claude Code registers
+    a plugin's agents under `<plugin>:<agent>` only, so the bare `reviewer`
+    names nothing in a project that has no `.claude/agents/reviewer.md`.
     """
+    parts = root.parts
+    if not any(parts[i:i + 2] == ("plugins", "cache")
+               for i in range(len(parts) - 1)):
+        return None
+    if not (root / "agents" / "reviewer.md").is_file():
+        return None
+    manifest = json.loads(
+        (root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    name = manifest.get("name") if isinstance(manifest, dict) else None
+    if not isinstance(name, str) or not name.strip():
+        return None
+    return f"{name.strip()}:reviewer"
+
+
+def detect_subagent_type() -> str:
+    """Return the `subagent_type` for a review pass: jig's read-only
+    reviewer agent when it is reachable, `general-purpose` otherwise. Every
+    mode gets the same answer.
+
+    1. The helper runs from an installed plugin (its own root, two levels
+       up) → `<plugin>:reviewer` (`jig:reviewer`). This does not read
+       `${CLAUDE_PLUGIN_ROOT}`: Claude Code substitutes that variable into a
+       skill's text but does not export it to the Bash tool's processes, so
+       an env-only check answered `general-purpose` in every installed
+       session (seen on 2.17.1: the arch pass ran with every tool).
+    2. `${CLAUDE_PLUGIN_ROOT}` is set and holds `agents/reviewer.md` →
+       `reviewer` (slice 011-02: a source checkout whose project registers
+       the agent itself, as jig's own repo does in `.claude/agents/`).
+    3. Otherwise `general-purpose`, the deliberate fallback for jig run from
+       source without being installed (spec 011-02 AC #3). Any failure to
+       resolve a path or read a file lands here, with no traceback.
+    """
+    try:
+        installed = _installed_plugin_reviewer(Path(__file__).resolve().parents[2])
+    except (OSError, ValueError, IndexError):
+        installed = None
+    if installed:
+        return installed
     plugin_root = os.environ.get("CLAUDE_PLUGIN_ROOT")
     if not plugin_root:
         return "general-purpose"

@@ -123,10 +123,11 @@ SUBAGENT=$(python3 "$JIG_ROOT/skills/independent-review/review.py" \
 Then feed `[jig:phase=compliance] [jig:spec=NNN]
 [jig:slice=NNN-NN]\n\n$PROMPT` to the `Task` tool with
 `subagent_type: "$SUBAGENT"`. The helper resolves `$SUBAGENT`
-deterministically — `reviewer` when jig is installed as a plugin (the real
-filesystem-based agent is reachable), `general-purpose` when running from
-source. Wait for the verdict. Address any `fail`/`needs-changes` findings;
-rerun the helper + Task as needed until `pass`.
+deterministically — `jig:reviewer` (the read-only agent, under the name
+GitHub Copilot CLI registers a plugin agent by) when the helper runs from an installed
+plugin, `general-purpose` when running from source. Wait for the verdict.
+Address any `fail`/`needs-changes` findings; rerun the helper + Task as
+needed until `pass`.
 
 ### Pr-review (craft pass — slice 031-01)
 
