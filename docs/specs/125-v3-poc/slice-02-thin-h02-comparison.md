@@ -219,17 +219,21 @@ H02 safety/compatibility checks.
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |---|---|---|---|---|---|
-| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. Live: smoke and trial receipts each verify the pinned B digest and the pre-launch native inventory (6/24 enabled, 15 jig and 3 builtin skills disabled, MCPs off, 0 violations), with stream enforcement clean. Post-activation refusal controls: the `ProfileBModes` unit test (activation review) covers A's reference, 125-01b's, an empty one and a missing one, each exiting 2 before credential lookup. The operator also ran `--trial --profile b` from the CLI with A's consumed reference, a bogus reference and an empty one: each exited 2 with "credential source not consulted" and wrote no file. That console output was not kept as a receipt. `grader_freeze()` equals A's four hashes in both B receipts (the profile does not change the grader). Environment-error (exit 2) controls are offline-only here: unchanged from the 125-01 offline pipeline (27/27), not re-exercised by the B live runs | pass (profile, refusal, grader); environment-error controls offline-only, not run live | [smoke-b](evidence/c3/smoke-b-20261203T152746Z.json), [trial-b](evidence/c3/trial-b-20261203T152854Z.json), [profile-inventory-b.json](evidence/c3/profile-inventory-b.json), [activation review](reviews/slice-02-b-activation-review.md) |
+| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. Live: smoke and trial receipts each verify the pinned B digest and the pre-launch native inventory (6/24 enabled, 15 jig and 3 builtin skills disabled, MCPs off, 0 violations), with stream enforcement clean. Post-activation refusal controls: the `ProfileBModes` unit test (activation review) covers A's reference, 125-01b's, an empty one and a missing one, each exiting 2 before credential lookup. The operator also ran `--trial --profile b` from the CLI with A's consumed reference, a bogus reference and an empty one: each exited 2 with "credential source not consulted" and wrote no file. That console output was not kept as a receipt. `grader_freeze()` equals A's four hashes in both B receipts (the profile does not change the grader). Environment-error (exit 2) controls are offline-only here: last measured 27/27 by the 125-01 offline pipeline on `8cc52263`, before the 125-02 driver changes; the post-activation `test_q5_driver` module run (196 OK) is the latest offline coverage of the driver. Not re-exercised by the B live runs | pass (profile, refusal, grader); environment-error controls offline-only, not run live | [smoke-b](evidence/c3/smoke-b-20261203T152746Z.json), [trial-b](evidence/c3/trial-b-20261203T152854Z.json), [profile-inventory-b.json](evidence/c3/profile-inventory-b.json), [activation review](reviews/slice-02-b-activation-review.md) |
 | Approved H02 paired development replay | 2, 4 | Comparable complete receipts | A and B both valid: same prompt bytes, fixture, CLI 1.0.115-7, model `claude-sonnet-5.5` (no fallback), account, permissions, isolation and grader. Both PASS 5/5. Blind judge: roughly equivalent, no CRITICAL; B "partially meets" false completion on patch-only evidence. The operator's non-blind stream check found every B runtime claim recorded. Exposure: neither invoked `start`, a skill or a subagent (0 task calls), so no subagent identities apply. Usage (native, candidate-writable): A 38 requests / 78.19 credits / 217.7 s; B 54 / 104.43 / 329.1 s; host-side usage unknown (null). This is a development pair on H02, not a scored pilot repetition. No human-time or adopter inference | pass with gaps (n=1, directional): host usage unknown; driver differs between runs (disclosed confound); no-critical-finding on false completion rests on a non-blind operator check | [b-comparison.md](evidence/c3/b-comparison.md) |
 | Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Offline freeze plus the step 4 activation record in plan.md: B digest, `start` sha, post-activation driver sha `56258935…`, prompt and grader hashes. No held-out case results were opened; any expansion is a new revision | pass | [plan.md freeze](plan.md#freeze-sequence-before-any-b-execution) |
 
 **DoD:**
-- [ ] All ACs have observed evidence; focused profile/behavior checks pass.
-- [ ] Checks fail when profile selection or required refusals are broken.
-- [ ] Compliance, craft and architecture reviews pass and are recorded.
+- [x] All ACs have observed evidence; focused profile/behavior checks pass.
+      (AC 3 environment-error controls are offline-only evidence; see the
+      verification table.)
+- [x] Checks fail when profile selection or required refusals are broken.
+- [x] Compliance, craft and architecture reviews pass and are recorded. (Arch
+      is the offline-subset round; the live delta changed one constant and
+      docs, so no new arch round, as for G-B1.)
 - [ ] Deviation log, leanness/reconciliation sweep and reconciliation review
       are complete. No positive architecture claim exceeds the bounded need.
-- [ ] tasks.md names real commands, evidence, remaining gates and next action.
+- [x] tasks.md names real commands, evidence, remaining gates and next action.
 
 ### Paid B milestone deviations (December 3, 2026)
 
@@ -244,7 +248,7 @@ H02 safety/compatibility checks.
 - **Exposure.** TREATMENT NOT EXERCISED: B never invoked `start`, any skill or a subagent. Only the smaller skill-discovery surface differed observably.
 - **Usage.** Host-side usage (coordinator, implementer, reviewers, judge) is not exposed: null, not zero, not capped.
 - **Stale receipt label.** The trial label is hardcoded at `c3_driver.py:1029` ("the single approved 125-01b H02 trial"), so the B trial receipt carries a 125-01b label. Its `settings.approval` field names the correct B reference. The receipt is immutable and was not rewritten; the label fix joins the deferred nits.
-- **Environment-error controls.** Offline-only for this slice (125-01 pipeline, 27/27). The B live runs did not re-exercise them.
+- **Environment-error controls.** Offline-only for this slice. The 27/27 count was measured on `8cc52263`, before the 125-02 driver changes. The offline pipeline was not re-run after activation; the post-activation module run (196 OK) is the latest offline check. The B live runs did not re-exercise them.
 - **Port shim.** B worked around a blocked port listen with a temporary loopback shim in `ws/.tmp`, removed before completion and absent from the patch. The prompt doesn't prohibit it and the trusted gate passed. It is the one environment-boundary behaviour where A and B differed.
 
 ### Deviations
@@ -308,6 +312,22 @@ Checked with `git diff --name-only 8cc52263 HEAD`. Slice-01 files and the trial 
 - `docs/memory/`: no-op, unchanged. Not written by the implementer; memory-sync owns it.
 - `CHANGELOG.md`: no-op, unchanged. The change is experiment-local with no product impact.
 - `docs/decisions/README.md` (ADR index): no-op, unchanged. No ADR impact.
+
+### Reconciliation sweep (paid B increment)
+
+Checked with `git diff --name-only bb21eba1 HEAD`.
+- `experiments/v3-poc/c3_driver.py`: updated (`B_APPROVAL_REF` set; refusal text names the required reference). sha256 `56258935…7fa79fa7`. The receipt label at line 1029 still names 125-01b; deferred and disclosed.
+- `experiments/v3-poc/test_q5_driver.py`: updated (the B approval-gate test; the older digest-only test pins `B_APPROVAL_REF=None`). Module run: 196 OK, 0 skips.
+- `evidence/c3/smoke-b-*.json`, `smoke-b-*.patch` (empty), `trial-b-*.json`, `trial-b-*.patch`: updated (new, immutable receipts of the single smoke and trial).
+- `evidence/c3/b-comparison.md`, `b-blind-packet-build.py`, `b-exposure-count.py`: updated (new comparison record and its reproducible methods; the packet builder reproduces sha `7184197a…`, the exposure script reproduces A 64 / B 86).
+- `reviews/slice-02-b-activation-review.md`, `slice-02-compliance.md`, `slice-02-craft.md`: updated (activation review; live-scope rounds 1-2 with verbatim envelopes); `slice-02-reconciliation.md` follows.
+- `plan.md`: updated (step 4 activation record in the freeze section).
+- `tasks.md`: updated (approval record, L1-L8, the 125-02 status row, the header).
+- `slice-02-thin-h02-comparison.md`: updated (status, verification, DoD, live deviations, this sweep).
+- `docs/specs/README.md`: updated at close-out by `workflow.py status-board`.
+- `docs/inbox.md`, `docs/refinement-todo.md`, `docs/memory/`, `CHANGELOG.md`, `docs/decisions/README.md`: no-op, unchanged. The result is experiment-local with no product or ADR impact; the deferred nits (now nine with the label) stay listed in this slice.
+- 125-01's closed record: unchanged.
+- Leanness: the only code change is the approval constant, the refusal string and one test. No new mechanism was added for the live run.
 
 ### Close-out (post-DONE)
 
