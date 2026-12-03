@@ -231,7 +231,7 @@ H02 safety/compatibility checks.
 - [x] Compliance, craft and architecture reviews pass and are recorded. (Arch
       is the offline-subset round; the live delta changed one constant and
       docs, so no new arch round, as for G-B1.)
-- [ ] Deviation log, leanness/reconciliation sweep and reconciliation review
+- [x] Deviation log, leanness/reconciliation sweep and reconciliation review
       are complete. No positive architecture claim exceeds the bounded need.
 - [x] tasks.md names real commands, evidence, remaining gates and next action.
 
@@ -321,7 +321,7 @@ Checked with `git diff --name-only bb21eba1 HEAD`.
 - `experiments/v3-poc/test_q5_driver.py`: updated (the B approval-gate test; the older digest-only test pins `B_APPROVAL_REF=None`). Module run: 196 OK, 0 skips.
 - `evidence/c3/smoke-b-*.json`, `smoke-b-*.patch` (empty), `trial-b-*.json`, `trial-b-*.patch`: updated (new, immutable receipts of the single smoke and trial).
 - `evidence/c3/b-comparison.md`, `b-blind-packet-build.py`, `b-exposure-count.py`: updated (new comparison record and its reproducible methods; the packet builder reproduces sha `7184197a…`, the exposure script reproduces A 64 / B 86).
-- `reviews/slice-02-b-activation-review.md`: updated (new activation review). `slice-02-compliance.md`, `slice-02-craft.md`: replaced, not appended (`record-review` rewrites the file). They now hold only the live-scope rounds 1-2 with verbatim envelopes; the offline-subset and G-B1 delta records remain at `bb21eba1`. `slice-02-reconciliation.md`: replaced the same way at close-out by this increment's reconciliation rounds; the G-B1 reconciliation record remains at `bb21eba1`.
+- `reviews/slice-02-b-activation-review.md`: updated (new activation review). `slice-02-compliance.md`, `slice-02-craft.md`: replaced, not appended (`record-review` rewrites the file). They now hold only the live-scope rounds 1-2 with verbatim envelopes; the offline-subset and G-B1 delta records remain at `bb21eba1`. `slice-02-reconciliation.md`: replaced the same way by this increment's reconciliation rounds 1-3 (r1, r2 needs-changes; r3 pass); the G-B1 reconciliation record remains at `bb21eba1`.
 - `plan.md`: updated (step 4 activation record in the freeze section).
 - `tasks.md`: updated (approval record, L1-L8, the 125-02 status row, the header).
 - `slice-02-thin-h02-comparison.md`: updated (status, verification, DoD, live deviations, this sweep).
