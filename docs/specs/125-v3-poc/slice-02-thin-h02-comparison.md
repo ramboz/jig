@@ -243,7 +243,16 @@ Offline preparation observed (December 3, 2026; freeze record in [plan.md](plan.
 - The pre-launch inventory ignores `_common` (a shared directory with no `SKILL.md`, not a skill); the B build derives the 15 disabled skills from directories that hold a `SKILL.md`.
 - `completion_claim_source` is now stored only on the claim object (the duplicate candidate-level key is gone); the claim also records `raw_sha256` of the unsanitized summary. Earlier receipts keep the old shape.
 - Under `--profile b`, `--profile-inventory` returns a blocked record instead of raising when the build or the disable step refuses.
-- Not done: no smoke, trial or candidate run; the paired-run rows stay not-run. Reviews (P11) are still to come, so no DoD box is ticked and AC 2 and AC 4 are not claimed.
+- Not done: no smoke, trial or candidate run; the paired-run rows stay not-run. No DoD box is ticked and AC 2 and AC 4 are not claimed.
+
+Offline-increment reconciliation (December 3, 2026; reviews of the offline subset only, `8cc52263..9e5a4ea5`):
+- Reviews: compliance round 1 needs-changes (doc status, the missing tasks.md digest, the freeze row, a `start`-collision test; answered in `9e5a4ea5`), round 2 pass. Craft round 1 pass and arch round 1 pass, run in parallel rather than in sequence. All are isolated Opus 5.5 reviewers working from source only (no Scout index). Records: [compliance](reviews/slice-02-compliance.md), [craft](reviews/slice-02-craft.md), [arch](reviews/slice-02-arch.md). `check-reviews --stage REVIEWED` reports these passes as clear, but they cover the offline subset only, so the slice stays IN_PROGRESS.
+- Not run, not passed: AC 2 and AC 4, the live parts of AC 3 (isolation and refusal controls on a real run) and AC 5 (freeze before held-out results are opened). B live modes refuse while `B_APPROVAL_REF` is `None`.
+- Claim-capture details: in the null branch, `completion_claim.event_type` holds the key, not the type of the last `task_complete` event. When a whitespace-only summary falls back to `assistant.message`, the claim mixes two sources, because `success` still comes from the last `task_complete`.
+- Under `--profile b`, preflight and transport probes don't apply the 15 skill disables (`pin_profile` runs only in live modes). This matches A.
+- `--profile-inventory --profile b` returns a blocked record where profile `a` raises (see above).
+- Logged nits, not fixed, so A's code path and receipts stay unchanged: the B refusal message still says "neither is set" although the digest is now pinned (`c3_driver.py` near 968); `test_a_missing_or_start_collision_refuses` only covers a missing A; an existing B directory is checked by digest but not for read-only mode, and a non-directory there raises a raw `OSError`; the `profile` parameter in `run_trial` is later rebound; the `a_cache` default is computed in two places; callers repeat the `_snapshot`/`snapshot_plugin` branch and pass ad-hoc profile kwargs; B's constants are split between `c3_driver.py` and `c3_profile.py` (`B_ALLOWED`). Fix the null `plugin_snapshot_sha256` before any live B receipt relies on it.
+- Unchanged frozen bytes: the B digest `d0a21391…`, the start text sha `e557c124…` and the four A hashes (receipt, patch, profile inventory, prompt) were re-derived and match. No prep or reviewer usage was exposed by the host (null, not zero).
 
 ### Close-out (post-DONE)
 
