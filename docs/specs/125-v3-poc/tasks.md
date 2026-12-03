@@ -54,6 +54,10 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
 7. Approved December 2, 2026 (after `c5ad59bf`): the owner chose option (a), one diagnostic `--smoke` as `ramboz_adobe` (30 credits, at most 5 requests, no retries). If it is clean (exit 0, valid run, model check passed for `claude-sonnet-5.5`, profile verified), the run continues to the single `--trial` with the O1/O2 settings unchanged. Any failure means stop and report. Options declined: (b) stop after the smoke, (c) hold.
 8. **Outcome (December 3, 2026, 00:07:47Z): the item-7 approval is consumed; no trial.** The zstd cause is confirmed and the decoder works: 2 requests forwarded, about 9.85 credits. The run is invalid for two reasons: the served-ID spelling `claude-sonnet-5-5` doesn't match `claude-sonnet-5.5` under the strict check, and there was no `session.skills_loaded` event, so the profile is unverified ([smoke-finding](evidence/c3/smoke-finding.md)). Next: offline fixes (a narrow served-ID spelling rule; profile verification that doesn't depend on that event, or the cause of its absence), a review, then a new owner authorization.
 9. **The offline fixes are done and reviewed** (`70bc8273`, `a9fb2c86`; Opus craft round 6a and 6b pass). The served-ID alias table is closed. Skills now verify through a pre-launch inventory when `skills_loaded` is absent. Unobserved served IDs are counted, and a run where all are unobserved is invalid. Full `test_q5_driver`: 158 OK. Why the event is absent is still unproven: the offline probe cannot reach a session. **Awaiting:** one new owner authorization for a smoke, then the trial.
+10. **Owner authorization, December 3, 2026 (ask_user, answered "a"):**
+    - One smoke as `ramboz_adobe`: ≤30 credits, ≤5 requests.
+    - If it's clean, the single H02 trial: claude-sonnet-5.5, effort high, a 60-minute kill, a 1500-credit soft cap, 10 continues. Then the Opus qualitative evaluation, ≤300 credits.
+    - Any failure means stop and report, with no retry. The driver is at `efd582aa`.
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
 concurrently, because they share ports:
