@@ -1538,6 +1538,8 @@ class ProfileWatchFailClosed(unittest.TestCase):
         (self.snap / "agents" / "architect.md").write_text("---\nname: architect\n---\nx")
         (self.snap / "skills").mkdir()
         (self.snap / "skills" / "s.md").write_text("s")
+        (self.snap / ".plugin").mkdir()
+        (self.snap / ".plugin" / "plugin.json").write_text('{"name":"jig"}')
         self.kills = []
 
     def tearDown(self):
@@ -1594,6 +1596,31 @@ class ProfileWatchFailClosed(unittest.TestCase):
                                                                       "path": "/tmp/other-plugin/agents/architect.md"}]}))
         self.assertEqual([v["kind"] for v in w.violations], ["agent"])
 
+    def test_foreign_namespace_agent_without_a_path_is_a_violation(self):
+        w = self.watch()
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "org:architect", "name": "org:architect", "source": "plugin"}]}))
+        self.assertEqual([v["kind"] for v in w.violations], ["agent"])
+
+    def test_jig_namespace_agent_without_a_path_passes_as_the_real_stream_shows(self):
+        w = self.watch()
+        self.assertEqual(w.plugin_name, "jig")
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "jig:architect", "name": "jig:architect", "source": "plugin"}]}))
+        self.assertTrue(w.report(require_skills_event=False)["verified"])
+
+    def test_namespaced_agent_cannot_be_pinned_without_a_manifest_name_and_fails_closed(self):
+        (self.snap / ".plugin" / "plugin.json").unlink()
+        w = self.watch()
+        self.assertIsNone(w.plugin_name)
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "jig:architect", "name": "jig:architect", "source": "plugin"}]}))
+        self.assertEqual(len(w.violations), 1)
+
+    def test_agent_with_no_namespace_and_no_path_is_matched_by_name_and_source_only(self):
+        w = self.watch()
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "architect", "name": "architect", "source": "plugin"}]}))
+        self.assertEqual(w.violations, [])  # documented limit: nothing more to check in that event shape
+        w.feed(self.ev("session.custom_agents_updated", {"agents": [{"id": "architect", "name": "architect", "source": "user"}]}))
+        self.assertEqual(len(w.violations), 1)
+
     def test_feed_never_raises(self):
         import c3_profile as cp
         w = self.watch()
@@ -1611,7 +1638,8 @@ class ProfileWatchFailClosed(unittest.TestCase):
 
 
 class FramingMore(Framing):
-    """Extra proxy-level framing/decoding cases (inherits the raw-socket helper; the inherited tests are not re-run here)."""
+    """Extra proxy-level framing/decoding cases. It inherits Framing for the raw-socket helper, so the inherited tests run again here
+    (harmless duplication, kept to avoid restructuring)."""
 
     def test_identity_transfer_encoding_uses_content_length(self):
         body = b'{"model":"claude-sonnet-5.5"}'
@@ -1641,6 +1669,30 @@ class FramingMore(Framing):
         raw = (self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\nX-T: 1\r\n\r\n"
         got, fe = self._raw(raw, close=False)
         self.assertEqual((got, fe), ([body], []))
+
+    def test_head_too_large_and_trailer_too_long_are_refused(self):
+        got, fe = self._raw(b"POST /v1/messages HTTP/1.1\r\nX: " + b"a" * 70000)
+        self.assertEqual(got, [])
+        got, fe = self._raw((self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + b"0\r\n" + b"T: " + b"a" * 70000)
+        self.assertEqual((got, [e["framing_error"] for e in fe]), ([], ["trailer-too-long"]))
+
+    def test_deflate_trailing_data_and_truncation_are_refused(self):
+        import zlib
+        z = zlib.compress(b'{"model":"claude-sonnet-5.5"}')
+        for bad in (z + b"junk", z[:-3]):
+            got = []
+            up = lambda h, m, p, hd, b: got.append(b) or (200, {}, b"{}")  # noqa: E731
+            with ProxyHarness(up, model_policy=px.ModelPolicy("claude-sonnet-5.5")) as h:
+                r = via_proxy(h.proxy, h.ca, self.H, BodyEncoding.req(bad, "deflate"))
+            self.assertIn(b"403", r.split(b"\r\n")[0])
+            self.assertEqual(got, [])
+
+    def test_zstd_trailing_frame_and_truncation_are_refused(self):
+        from compression import zstd
+        j = zstd.compress(b'{"model":"claude-sonnet-5.5"}')
+        for bad in (j + j, j[:-3]):
+            with self.assertRaises(px.BodyUndecodable):
+                px.decode_for_inspection(bad, "zstd")
 
     def test_overlong_chunk_size_line_and_head_are_refused(self):
         got, fe = self._raw((self.HEAD + "Transfer-Encoding: chunked\r\n\r\n").encode() + b"1" * 70000)

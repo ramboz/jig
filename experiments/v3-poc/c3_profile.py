@@ -84,12 +84,27 @@ def snapshot_agent_names(snapshot: Path) -> set[str]:
     return names
 
 
+def snapshot_plugin_name(snapshot: Path) -> str | None:
+    """The jig plugin's own name from the snapshot manifest (`.plugin/plugin.json` or `plugin.json`), else None."""
+    for rel in (".plugin/plugin.json", "plugin.json", ".github/plugin/plugin.json"):
+        f = Path(snapshot) / rel
+        if f.is_file():
+            try:
+                n = json.loads(f.read_text()).get("name")
+            except (ValueError, OSError, AttributeError):
+                continue
+            if isinstance(n, str) and n:
+                return n
+    return None
+
+
 class ProfileWatch:
     """Feed it the candidate's stdout lines. `violations` stays empty only for a jig-snapshot-only profile."""
 
     def __init__(self, snapshot: Path, on_violation=None):
         self.snapshot = os.path.realpath(snapshot)
         self.agent_names = snapshot_agent_names(Path(snapshot))
+        self.plugin_name = snapshot_plugin_name(Path(snapshot))
         self.on_violation = on_violation
         self.violations: list[dict] = []
         self.skills: list[dict] = []
@@ -180,9 +195,13 @@ class ProfileWatch:
                 row = {"id": a.get("id"), "name": a.get("name"), "source": a.get("source"), "path": apath or None,
                        "in_pinned_snapshot": self._in_snapshot(apath) if apath else None}
                 self.agents.append(row)
-                short = str(a.get("name") or "").split(":")[-1]
-                # name + source must match a snapshot agent; when the event carries a path it must also be inside the snapshot
-                if not (a.get("source") == "plugin" and short in self.agent_names) or (apath and not row["in_pinned_snapshot"]):
+                full = str(a.get("name") or "")
+                ns, sep, short = full.rpartition(":")
+                # source must be plugin and the bare name a snapshot agent; a `ns:` prefix must equal the snapshot manifest's plugin
+                # name (real stream: `jig:architect`); an event carrying a path must have it inside the snapshot. An agent with
+                # neither a namespace nor a path is matched by name+source only (the event offers nothing more to check).
+                ns_ok = (not sep) or (self.plugin_name is not None and ns == self.plugin_name)
+                if not (a.get("source") == "plugin" and short in self.agent_names and ns_ok) or (apath and not row["in_pinned_snapshot"]):
                     self._violate({"kind": "agent", "name": a.get("name"), "source": a.get("source"),
                                    "reason": "agent not from the pinned jig snapshot"})
         elif t == "session.managed_settings_resolved":

@@ -617,7 +617,7 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         prof = watch.report(require_skills_event=pin_profile)
         receipt["profile"] = prof
         if pin_profile and not prof["verified"]:
-            why = ("profile: non-jig skill/agent enabled" if prof["violations"] else "profile: not verified (no skills_loaded event)")
+            why = ("profile: non-jig skill/agent enabled" if prof["violations"] else f"profile: not verified ({prof['problem']})")
             rv = receipt.get("run_validity")
             receipt["run_validity"] = f"invalid: {why}" if not rv else f"{rv}; invalid: {why}"
         if mi["ceiling_reached"]:
