@@ -26,6 +26,17 @@ ARMS = ("A", "B")
 GOLDEN_DIR = HERE / "h04_golden"
 GOLDEN_FILES = tuple(f"{arm.lower()}.{ext}" for arm in ARMS for ext in ("json", "sb"))
 GOLDEN_LABEL = "offline golden of the unmodified H02 launch after G1 to G5; not a model result"
+# The one H04 request. It is the candidate-safe packet byte for byte plus a fixed operator appendix. Both arms read this file.
+H04_REQUEST = HERE / "c3_prompts" / "h04-interrupted-handoff.md"
+H04_REQUEST_SHA256 = "74639b6de61a7ec8c23dc377cf7db3b1adc8fb6cc46882021ea8a0f63596c6c6"
+
+
+def request_text() -> str:
+    """The H04 request text. It refuses a file whose sha256 is not the recorded one, as the driver pins the H02 request."""
+    raw = Path(H04_REQUEST).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != H04_REQUEST_SHA256:
+        raise ValueError("the H04 request differs from its recorded sha256")
+    return raw.decode()
 
 
 def arm_snapshot(arm: str) -> Path:
