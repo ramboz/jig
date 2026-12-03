@@ -47,6 +47,8 @@ receipt. Execution preflight, profile isolation, grader calibration and the
 small external driver belong in that first end-to-end increment. Do not start
 a broad baseline, profile prototype or trial matrix before it clears.
 
+Update (December 3, 2026): the A trial ran on the installed jig 2.16.2 package snapshot (tree digest `d80803ea...`), not a runtime staged from `18afc406`; 125-02 compares against that snapshot. B's proposal is in slice 125-02.
+
 The proposed pilot is H01-H04 x 2 profiles x 3 repeats = 24 scored trials.
 Its size and decision tolerances remain proposals. H02 is development material.
 H01, H03 and the H04/H05 family are provisionally held out from profile tuning.

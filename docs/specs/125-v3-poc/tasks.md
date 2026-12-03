@@ -76,6 +76,33 @@ calibration controls).
 
 O1 and O2 are recorded (December 2, 2026); the credential login is chosen (`ramboz_adobe`). C3's single trusted H02 replay is done (item 11). No approval is currently live: a thinner-profile B repeat or a broader baseline each need a new owner authorization.
 
+### Profile-B preparation milestone (December 3, 2026; branch `profile-b-prep` from `v3-poc` at `f70ebe28`)
+
+Owner request relayed verbatim: "ok, do it". Preparation and review only: no
+smoke, credential/network probe, candidate start, scored B trial, paid batch or
+pilot. Coordinator Opus 5.5; authoring by one Sonnet 5.5 implementer; reviews by
+isolated Opus 5.5 reviewers through `review.py`.
+
+| # | Work | Status | Check |
+|---|---|---|---|
+| P1 | 125-01 DoR audit (late, post-trial) and consolidated capture limits in the slice; no box ticked without pre-implementation evidence | done | reviewer reads slice-01 + reviews/ only |
+| P2 | 125-02 B proposal: A derived from the cached `d80803ea` snapshot; case-neutral front door; exact A-vs-B boundary (changed prose/enable set vs byte-fixed helpers/hooks/agents) | done | frame-critique on 125-02 |
+| P3 | B freeze protocol and success criteria (authoritative pre-registered rubric kept; new freeze states A's outcome was known; confounds listed); future owner approval boundary | done | frame-critique on 125-02 |
+| P4 | Lifecycle: 125-02 DRAFT → READY_FOR_REVIEW only if the frame-critique passes; 125-01 stays IN_PROGRESS | done: 125-02 READY_FOR_REVIEW; 125-01 IN_PROGRESS | `workflow.py transition`, `check-board` |
+| P5 | Checks and checkpoint commit | done (see commit) | commands below |
+
+Frame-critique round 1 (December 3): needs-changes (treatment exposure, checklist provenance, cross-references); fixed in the drafts. Round 2: pass, recorded in [reviews/slice-02-frame-critique.md](reviews/slice-02-frame-critique.md); its three low/trivial notes (cache path, safeguard observability, stale status wording) were fixed afterwards in the drafts.
+
+Stopped at the owner boundary (no B is built or run): (1) 125-01 spec-review exception, option (a) or (b) in the slice-01 DoR audit, then the DoD and DONE; (2) 125-02 spec review → READY_FOR_IMPLEMENTATION → IN_PROGRESS; (3) materialize B, the `--profile` option and the 4d8c4a55 nit fixes with tests, reviews and freeze; (4) O1/O2 renewal for exactly one B smoke/trial, limits, blind Opus judge and the process-miss list. Usage for this milestone: coordinator, implementer and reviewer usage not exposed (null), not zero.
+Parent audit caveat: A's stream shows no top-level jig invocation (64 events); A establishes jig available, not engaged (explicit evidence only).
+
+Checks for this milestone (documentation/plan only unless code changes):
+`python3 scripts/spec_lint.py docs/specs/125-v3-poc/spec.md --strict`;
+`python3 skills/spec-workflow/workflow.py status-board .` then `python3 skills/spec-workflow/workflow.py check-board .`;
+`git diff --check f70ebe28 -- . ':(exclude)docs/specs/125-v3-poc/evidence/c3/*.patch'`.
+The B artifact itself is not built here: 125-02's DoR requires 125-01 DONE and a
+spec review first (see the slice). Stop rule: an owner-only gate or canon conflict.
+
 ## Ordered work
 
 Statuses below track work, not a second JIG lifecycle. Slice frontmatter remains
@@ -86,7 +113,7 @@ the lifecycle source. Update this list at each checkpoint.
 | D0: durable documentation setup | Complete, documentation only | None | Setup receipt below; branch-local documentation commit | Done |
 | [125-01a: offline H02 path](slice-01-trusted-h02-replay.md) | Built and exercised offline (fake worker only); deny-by-default isolation (owner option A) built; reviews cleared for the offline subset only: compliance pass (round 3), arch pass (round 3), craft pass (round 4, after the self-framing case-oracle blocker was closed: host pages refuse framing, `self-framing-oracle` plus a counter-control). Not REVIEWED or DONE: C3 is unmeasured (blocked on O1/O2 at the time; historical, O1/O2 since recorded) | D0; implementation assignment (above); spec/frame review (passed round 9) | C1/C2 per the [breakdown](#c1c2-work-breakdown): 86 tests OK; `run_h02_offline.py` exit 0, `problems: []`; coordinator re-verified at `5d97fb5d`: 86 tests OK (661 s), end-to-end exit 0, `problems: []`, 23/23 controls; reviews in [reviews/](reviews/) (compliance r3 pass, arch r3 pass, craft r4 pass; craft r4 nits carried to pre-C3: record the test-only gate switch in the grader report, quote timing from the receipt) | Historical (superseded; O1/O2 since recorded): owner decision on O1 limits and an O2 frozen rubric for one C3 trial. Current gates: see the 125-01b row |
 | [125-01b: one current-jig H02 replay](slice-01-trusted-h02-replay.md) | C3 ran once (item 11): the 00:42 smoke was clean, the single trial was valid and the deterministic grade was PASS 5/5; capture gaps are disclosed. Earlier smokes failed closed (item 8). Not DONE; no authorization is live | 125-01a; O1/O2 | C3 built and run once: `evidence/c3/trial-20261203T004259Z.json`, `trial-evaluation.md` | Open gates: DoR spec-review/frame-critique; no further run authorized |
-| [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | Not started | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract** | Minimal profile change using the existing checks; pair on H02 |
+| [125-02: thinner H02 comparison](slice-02-thin-h02-comparison.md) | DRAFT; B proposal + freeze/criteria drafted (December 3, 2026), not built | 125-01 DONE; applicable O1/O2 approval | C4, **unbuilt check contract**; [plan.md freeze and criteria](plan.md#h02-a-vs-b-freeze-and-criteria-drafted-december-3-2026-after-as-outcome) | Owner decisions per the approval boundary in plan.md (125-01 spec-review exception first); nothing is granted |
 | [125-03: remaining families](slice-03-case-family-expansion.md) | Not started | 125-02 DONE; profile frozen; applicable O1/O2 approval | C5, **unbuilt check contract** | Prepare/grade each additional family without tuning leaks |
 | [125-04: repeated pilot and report](slice-04-pilot-decision-report.md) | Not started; pilot gate closed | 125-03 DONE; O1/O2/O3 | C6, **unbuilt check contract** | Only the approved assignments; complete decision report |
 | O4: product/release decision | Not requested | 125-04 evidence | Explicit owner decision | Retain, revise, stop or commission further work; no automatic v3 release |

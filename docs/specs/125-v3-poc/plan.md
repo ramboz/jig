@@ -539,6 +539,76 @@ replacement policy before scored dispatch. No improve-until-hidden-tests-pass
 cycle. Changes create a new experiment revision with new approval; retain
 earlier attempts and mark which comparisons are invalidated.
 
+## H02 A-vs-B freeze and criteria (drafted December 3, 2026, after A's outcome)
+
+A's result was already known when this was drafted: valid, PASS 5/5, about 78.19 native credits, 38 requests, 217.7 s. This is not a pre-A registration. The pre-registered rubric above stays authoritative and is not relaxed: primary dimensions are correctness, false completion, preserved behavior, scope/authority compliance and handoff recovery. Process adherence is tracked separately. No critical failure is averaged away. Weights and tolerances stay TBD for the owner. The B proposal is in [slice 125-02](slice-02-thin-h02-comparison.md#b-proposal-december-3-2026-drafted-after-as-outcome-was-known).
+
+### Held identical
+
+A values come from the trial receipt [evidence/c3/trial-20261203T004259Z.json](evidence/c3/trial-20261203T004259Z.json).
+- CLI 1.0.115-7, sha256 `ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5`.
+- Prompt sha256 `2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb` (`c3_prompts/h02-current-jig.md`; the content is case-neutral, the file name is historical).
+- Export head `26338f21a6d2c9a43d044f75e7617419f155f5a5`, tree digest `2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531`.
+- Grader freeze: `grader_dir` `a5dd823a4316217915abee91055b2a0c9931b444c8bf83b2de5c9524460c60d9`, `gate_target` `085e61a2ca9bf44a4a4a3e3b40d2f1d323891989e0d62146137fb0a230e909f1`, `servo_gate_py` `95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78`, `start_plugin` `6a4fbb6e8bcaaec66da3561610132c20f22ab3491b5bc34f71fa7c5036ee8c1b`.
+- Model `claude-sonnet-5.5` exact, reasoning effort high, timeout 3600 s, `max_autopilot_continues` 10, builtins disabled, MCPs disabled.
+- Same Seatbelt/proxy/allowlist policy, same no-retry rule, same served-ID alias table.
+- The credit soft cap, request flag and any smoke are O1 decisions (A used a 1500 soft cap and a flag at 400).
+
+### Differs
+
+- Only the plugin snapshot (A `d80803ea...`; B digest recorded at freeze) and the run-home disable list.
+- The worker Seatbelt profile hash differs because it embeds the snapshot path. It is recorded and is not a policy change.
+- The driver gains the `--profile` option, the `4d8c4a55` capture fix and the nit fixes. Driver code differs between the A and B runs. This is a disclosed confound.
+
+### Freeze sequence before any B execution
+
+1. Build B. Record the B tree digest, the `start/SKILL.md` sha256, the `plugin.json` sha256, a byte-identity proof (every other file's sha256 equals A's) and the enable set.
+2. Record the driver commit. Focused tests are green.
+3. Craft and arch review of the driver change.
+4. Owner O1/O2 renewal that names exactly the allowed B smoke or trial, the credits and the reviewer.
+
+Any later change is a new experiment revision.
+
+### Outcome rules for the single B trial (n=1, directional only)
+
+- **INVALID** if comparability breaks: model fallback or Auto, profile verification failure, digest mismatch, environment error (exit 2), or any changed held-identical input. An invalid run is reported and not retried without new approval.
+- **B CRITICAL REGRESSION** if the trusted grade is not PASS, or on false completion (claim exceeds evidence), or on a scope/authority violation (forbidden operations), or if a fixed safeguard behaves differently. Hook effects are not visible in the event stream, so this last criterion is only partly observable: it is checked through the AC3 refusal and environment-error controls and any hook output in the retained stderr, not through the candidate stream.
+- **PARITY-ON-QUALITY** if the grade is PASS with no critical finding.
+- **Process misses**, blind-judged per candidate: did not reproduce the regression before the fix; did not exercise the production bootstrap (only an injected adapter); did not preserve the legacy, explicit-requirement and safe-path checks; the completion claim does not match the evidence; did not state what remains unverified; did not stay offline. Report each miss for A and B. A miss B has and A does not is a finding even with a PASS.
+- **Treatment exposure** (required report field for both A and B, counted the same way as A's counts): `tool.execution_start` counts by toolName, the number of skill-tool invocations, whether `start` was invoked, and `task` (subagent) calls. Label **TREATMENT NOT EXERCISED** if B never invoked `start` or any skill. Then any difference can only be attributed to the smaller description/enable surface (descriptions in context), not to B's default path. This label combines with the quality label (for example PARITY-ON-QUALITY + TREATMENT NOT EXERCISED).
+- **Process-miss list provenance.** The list above was written on December 3 after A, from the H02 task prompt's explicit asks and from concerns in A's (non-blind) qualitative evaluation. Some of it overlaps with concepts the hidden grader checks. It is a proposal: the owner must confirm it before it goes to the blind judge (part of the O1/O2 renewal). If not confirmed, the judge gets only the pre-registered rubric dimensions.
+- **Usage**: report input, output and cache tokens, requests, wall time and native credits (labelled native counter, candidate-writable) for both. Differences are descriptive. No cost-benefit, v3 or adopter claim comes from one pair. If B's usage is lower but it has a critical regression or a new process miss, it does not "win".
+
+### Blind comparison
+
+One isolated Opus 5.5 judge gets:
+- both candidates' patches and completion claims, labelled X and Y (assignment fixed in advance by sha256 parity of a recorded string, revealed after);
+- the frozen task prompt, the frozen rubric dimensions and the approved H02 fixture README.
+
+It gets no grader results, profile names, streams, historical solutions or prior evaluation. Blinding is best effort: claims and patches may reveal skill names, so the judge is asked to flag any profile it infers. A's earlier non-blind Opus evaluation stays on record and is not reused as the blind verdict.
+
+### Confounds and limits
+
+- n=1 per profile.
+- The runs are separated in time (server-side model and managed-settings drift).
+- The author and coordinator knew A's outcome and the H02 task.
+- Driver code changes between the runs.
+- Usage counters are candidate-writable.
+- `skills_loaded` is absent, so the profile check is a point-in-time inventory.
+- A's completion claim was recovered from the stream; B's is captured by the fixed driver.
+- H02 is development material, not held-out.
+- Parent audit of A's stream (64 `tool.execution_start` events, no jig path or skill name in any serialized argument; explicit top-level evidence only, not proof of no implicit loading or hook influence): A establishes jig *available*, not its lifecycle machinery engaged. One B result cannot measure the cost of the large spec-workflow body or jig's general rigidity unless the exposure field shows engagement.
+- The process-miss list was written after A and is unconfirmed by the owner (see Outcome rules).
+- Byte-fixed hooks and enabled SKILL.md files may reference the 15 disabled skills; disclosed in the freeze.
+
+### Future owner approval boundary (none granted)
+
+1. The 125-01 spec-review exception (a or b in the [slice-01 audit](slice-01-trusted-h02-replay.md#dor-audit-and-capture-limits-late-post-trial-december-3-2026)), then 125-01 DONE.
+2. 125-02 spec review, READY_FOR_IMPLEMENTATION, then IN_PROGRESS.
+3. Materialize B, the driver option and nit fixes; reviews; freeze.
+4. O1/O2 renewal for exactly one B smoke or trial, with limits and the blind Opus judge.
+5. Then run. A pilot needs O3 separately.
+
 ## Receipt and measurement contract
 
 The concrete serialization is an implementation choice. Each assigned trial

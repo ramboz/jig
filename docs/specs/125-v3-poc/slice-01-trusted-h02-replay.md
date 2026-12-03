@@ -21,8 +21,12 @@ a complete receipt, so later comparison work has a real execution path.
 - [x] A later implementation assignment covers this slice (tasks.md, December 1, 2026).
 - [ ] Spec review and the required frame-critique pass clear; execution boundary
       proposals receive the required architecture review during implementation.
-- [ ] Public source/producer provenance and the offline preparation scope are
+- [x] Public source/producer provenance and the offline preparation scope are
       understood. O1/O2 are required separately before any provider invocation.
+      (checked late on December 3, 2026, post-trial, on the pre-invocation
+      evidence cited in the DoR audit; not inferred from the trial result)
+
+See [DoR audit and capture limits](#dor-audit-and-capture-limits-late-post-trial-december-3-2026).
 
 **Acceptance Criteria:**
 
@@ -179,6 +183,39 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
    - `3a083715` (Q6): the `header-spoof-peek` control in `variants.py`/`calibrate.py`, and `q6_header_provenance.py`. Gate behaviour is unchanged.
    - `357f4e74`: `evidence/calibration.json` and the other `evidence/*.json` were regenerated after Q3/Q5/Q6.
    - These were reviewed in the pre-trial Q1–Q6 compliance/craft round 2 at `986b3db1`. Those review bodies survive only in git history; `reviews/slice-01-compliance.md` points to them ("Round 2 (full increment, `986b3db1`) passed"). The grader was then hash-bound (`10aa1563`, arch round 4). The trial receipt's `operator_prep.grader_freeze` (`grader_dir` `a5dd823a…`, `gate_target` `085e61a2…`, `servo_gate_py` `95ef83fb…`, `start_plugin` `6a4fbb6e…`) equals `grader_freeze()` recomputed by the coordinator at `be1d19a2` (an operator computation, not re-run by the reviewer), so the graded trial used the reviewed grader bytes, and they have not changed since. The receipt records `test_only_switches` all off.
+
+### DoR audit and capture limits (late, post-trial, December 3, 2026)
+
+This audit was written after the trial. It does not change the original ACs, verdict tables, deviation items or any review file. It records what the pre-implementation evidence supports.
+
+**DoR spec-review box (spec review, frame-critique, architecture review): stays unchecked.**
+- Frame-critique: satisfied before implementation. [reviews/slice-01-frame-critique.md](reviews/slice-01-frame-critique.md) has a round-9 pass (`reviewed_at` 2026-12-01T23:16:03Z), committed in `8ec608a9` (December 1, 15:16 PT). The first implementation commit is `536c887e` (December 1, 15:32 PT). That pass covered the 125-01a framing. The slice ACs are unchanged since. The 125-01b Q1-Q8 additions came later, under owner approval and arch rounds.
+- Architecture review during implementation: satisfied. The passes are recorded in [reviews/slice-01-arch.md](reviews/slice-01-arch.md) (rounds 7 and 8, and later).
+- Spec review: no separate record exists. In jig the spec review is the READY_FOR_REVIEW to READY_FOR_IMPLEMENTATION pass. Commit `8ec608a9` moved the slice from DRAFT straight to IN_PROGRESS (`claimed_by: v3-poc-replay`) and skipped both states. The "spec/frame review (passed round 9)" wording in tasks.md is the earlier coordinator's reading that the frame-critique stood in for it. The owner's December 1 "start executing on the plan" is the implementation assignment (the first DoR box, already checked). It is not a spec review. A review run now would be late and post-trial, so it cannot show pre-implementation readiness.
+
+**Owner exception decision (not made).** Either:
+- (a) accept the round-9 frame-critique plus the December 1 assignment as the spec-review equivalent, with the lifecycle skip disclosed here; or
+- (b) require a late, explicitly post-trial spec review before DONE.
+
+Recommendation: (a), because a late review cannot add pre-implementation evidence. The owner decides.
+
+**DoR provenance box (provenance and offline scope): checked.** The supporting evidence predates provider invocation. The round-9 frame-critique verified the pinned public producer source. O1/O2 were recorded on December 2 in [tasks.md](tasks.md#o1o2-record-for-125-01b), before the first smoke. The tick is not inferred from the trial result.
+
+**Consequence.** 125-01 stays IN_PROGRESS, not DONE. So the 125-02 DoR box "125-01 is DONE" is not met.
+
+**DoD status (recorded, not ticked).** Compliance, craft, arch and reconciliation records exist, and `review.py check-reviews` clears at READY_FOR_REVIEW, REVIEWED and RECONCILED. AC4 has the disclosed capture gap (limit 1). The DoD boxes stay for the DONE transition after the owner decision.
+
+**Capture limits (consolidated).**
+1. Receipt `completion_claim` is empty: it holds the last `assistant.message`. The real `session.task_complete` summary is preserved verbatim in [trial-evaluation.md](evidence/c3/trial-evaluation.md) with sha256 `c902c941a19a76c2b0f3f90da47783e2eb6a448106e80ab9c9dfa5f5c2f63a63`. Driver fix `4d8c4a55` covers future runs (offline tests only). The receipt is not edited.
+2. The scratch file `ws/repro.mjs`, written outside the case repo, was not retained. It is disclosed, not reconstructed. The full case-repo delta is retained.
+3. Normalized `ai_credits` and `premium_requests` are null: the normalizer does not map `totalNanoAiu` or `totalPremiumRequestCost`. About 78.19 credits is derived from the raw `totalNanoAiu` 78190830000. It is a CLI native counter written inside the candidate-writable sandbox, not a trusted billing meter. Per-agent usage is null.
+4. There is no `session.skills_loaded` event. The profile was verified by a point-in-time pre-launch inventory ([profile-inventory.json](evidence/c3/profile-inventory.json)). Mid-run changes to `COPILOT_HOME` or a project skill directory would not be caught.
+5. Server-managed settings and `instruction.update` notices are recorded, not pinned.
+6. Setup, coordinator and reviewer usage is separate and unmetered (null, not zero).
+7. There is no independent witnessed red-to-green run. An evaluator did not re-run the candidate's claimed repro. Grading is the frozen deterministic grader.
+8. There is no native authenticated DA or deployment claim. The evidence is an offline fixture only.
+9. It is one trial. It establishes the execution and grading path, not any v3 benefit.
+10. Deferred craft nits on `4d8c4a55` (claim text not passed through `common.sanitize_text`; `success` flag dropped and not type-checked; no tests for a whitespace-only summary, several `task_complete` events or non-dict `data`; `completion_claim_source` stored twice; the null-claim branch omits `event_type`). They must be fixed and reviewed before any B run.
 
 ### Reconciliation sweep
 

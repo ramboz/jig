@@ -361,7 +361,7 @@
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-01 — owner-review pass | **DONE** |  |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
 | [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | IN_PROGRESS (v3-poc-replay) |  |
-| [125-v3-poc](125-v3-poc/spec.md) | 125-02 -- thin-h02-comparison | DRAFT |  |
+| [125-v3-poc](125-v3-poc/spec.md) | 125-02 -- thin-h02-comparison | READY_FOR_REVIEW (profile-b-prep) |  |
 | [125-v3-poc](125-v3-poc/spec.md) | 125-03 -- case-family-expansion | DRAFT |  |
 | [125-v3-poc](125-v3-poc/spec.md) | 125-04 -- pilot-decision-report | DRAFT |  |
 
