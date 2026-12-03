@@ -141,7 +141,7 @@ Coordinator Opus 5.5; activation by one Sonnet 5.5 implementer; reviews and the 
 |---|---|---|---|
 | L1 | Record this approval, settings, judge policy, unknown host usage and the X/Y mapping | done (this section) | doc checks below |
 | L2 | Activate: set `B_APPROVAL_REF` to `tasks.md#b-approval-record-for-125-02`, plus only strictly needed test/comment changes; record the new driver sha256 | done: driver sha256 `56258935a0b4751b60e7bf284c9519c8fedf1a905f5f44555a980a317ba79fa7` (was `eee3f084…`); targeted classes 38 OK, module `test_q5_driver` 196 OK, 0 skips | focused `test_q5_driver.py` ProfileB/Completion/approval-guard classes; refusal with the old ref still exits 2 |
-| L3 | Review the activation delta (isolated Opus) before any provider use | pending | review record |
+| L3 | Review the activation delta (isolated Opus) before any provider use | done: PASS, no blocking findings ([review](reviews/slice-02-b-activation-review.md)) | review record |
 | L4 | Exactly one `--smoke --profile b` | pending | receipt, stream, inventory, exit, usage kept separately |
 | L5 | If the smoke is clean, exactly one `--trial --profile b` | pending | receipt + patch + trusted gate exit |
 | L6 | If the trial is evaluable, one blind Opus comparison; then reveal X/Y | pending | judge envelope retained |
