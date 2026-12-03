@@ -1,9 +1,10 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 dependencies: [125-02]
 last_verified:
 frame_review: true
 arch_review: true
+claimed_by: h04-offline-preparation
 ---
 
 ## Slice 125-03 -- case-family-expansion
