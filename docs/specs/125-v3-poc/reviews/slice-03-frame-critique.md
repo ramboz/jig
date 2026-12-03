@@ -1,10 +1,10 @@
 ---
 slice: 125-03 -- case-family-expansion
 pass: frame-critique
-verdict: needs-changes
-reviewer: isolated reviewer subagents (round 1: Opus 5.5; round 2: fresh reviewer, model not stated to the recorder); Stage 1 preimplementation frame critique, latest round 2; no Scout MCP, no shell; findings UNINDEXED
-reviewed_at: 2026-12-03T19:46:29Z
-prompt_source: review.py frame-critique docs/specs/125-v3-poc/spec.md 125-03 docs/specs/125-v3-poc/spec.md docs/specs/125-v3-poc/plan.md docs/specs/125-v3-poc/tasks.md docs/specs/125-v3-poc/slice-03-case-family-expansion.md docs/specs/125-v3-poc/h04-human-review-packet.md (round 2 at 3fabb787; helper output embedded verbatim in a builder-written scope preamble)
+verdict: pass
+reviewer: isolated reviewer subagents (round 1: Opus 5.5; rounds 2 and 3: reviewers whose models were not stated to the recorder); Stage 1 preimplementation frame critique, latest round 3 (pass); no Scout MCP, no shell; findings UNINDEXED
+reviewed_at: 2026-12-03T20:54:33Z
+prompt_source: review.py frame-critique docs/specs/125-v3-poc/spec.md 125-03 docs/specs/125-v3-poc/spec.md docs/specs/125-v3-poc/plan.md docs/specs/125-v3-poc/tasks.md docs/specs/125-v3-poc/slice-03-case-family-expansion.md docs/specs/125-v3-poc/h04-human-review-packet.md (round 3 at 973103cd; helper output embedded verbatim in a builder-written scope preamble)
 ---
 
 Round 1 (December 3, 2026), preimplementation frame critique of the Stage 1 offline H04 preparation plan: the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only) and the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md). Planning checkpoint `c2fd9d8a9e38a17b9ab179b0d50bd613565f3b6e`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. Nothing is built or run. Verdict: needs-changes.
@@ -151,4 +151,73 @@ SPECIFIC ISSUES:
   - H8 synthetic controls (:275)
   - H9a refusal tests (:276)
   - T3's own no-prompt, no-credential and dead-proxy tests (:301)
+```
+
+## Round 3 (December 3, 2026), preimplementation frame critique of the round 2 corrections
+
+Planning checkpoint `973103cd31c8b83d7bbca0ec3b4fee06251bb3ac`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. It holds the round 2 corrections to the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only), the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md) and the owner packet v2 ([h04-human-review-packet.md](../h04-human-review-packet.md)). Nothing is built or run. Verdict: pass. The front matter at the top of this file now describes this round. The round 1 and round 2 text above is unchanged.
+
+Recorder's notes (round 3). The Stage 2 builder wrote these when it recorded the round. The reviewer's envelope below them is unchanged.
+- Prompt: `review.py frame-critique docs/specs/125-v3-poc/spec.md 125-03 docs/specs/125-v3-poc/spec.md docs/specs/125-v3-poc/plan.md docs/specs/125-v3-poc/tasks.md docs/specs/125-v3-poc/slice-03-case-family-expansion.md docs/specs/125-v3-poc/h04-human-review-packet.md`. The helper output sat verbatim inside a builder-written scope preamble (session file `h04-stage1-frame-critique-prompt-r3-973103cd.md`, 271 lines, sha256 `40d7441df1a3407e48383c995b66867178d895288b4e010c4ee9c0d1af4f28f1`). It is identical to the round 2 helper output.
+- Reviewer: one reviewer. The coordinator did not state its model to the recorder, so none is given here. Its envelope says its tools were view, glob and grep only, with no Scout MCP and no shell. Every finding is UNINDEXED. Scout's impact, review and affected-test analyses are unknown, not negative. The permitted diffs and the content-free identity checks did not run, so the reviewer did not verify the packet, draft or pin identities, or that the worktree equals `973103cd`. It read the round 2 frame record only after it formed its own view.
+- Exposure: the envelope says the reviewer read the round 3 prompt, the corrected frame regions of tasks.md, plan.md and the slice 125-03 DoR, today's public source edges that it cites, and the round 2 frame record. It opened no hidden draft and no evaluator, control, solution or later-fix material, quoted nothing hidden and kept the coordinator unexposed. The envelope does not name the owner packet v2, so the recorder does not know whether the reviewer opened it. The cited source is today's public jig source, which postdates the pinned WIP commit.
+- Dispatch: the coordinator dispatched the reviewer and relayed the envelope to the recorder. The recorder did not dispatch it.
+- Host usage is not exposed. It is `null`, not zero.
+- Line numbers: the envelope's line numbers refer to the files at `973103cd`, or to today's source. Some may be off by one. Find the passage by its content.
+- Front matter: `reviewed_at` is the time this file was written. The review's completion time was not captured.
+- Round 2 follow-up: the round 2 records are in `6c49a6c0f148a8f1ccc141105ac12f8d5c75f02a`. The corrections they asked for are in `973103cd31c8b83d7bbca0ec3b4fee06251bb3ac`.
+- What this round closed: the envelope closes every round 2 frame item. They are the primary points (a) to (f), the minor on "until the owner decides", the routing omission in the never-waive lists, the freeze overstatement and the H03 role bar. It also closes the round 1 primary and the round 1 secondary on AC2 timing, and it closes the durability residual on the documents only.
+- What it adds: one new primary assumption with three facets, which the envelope marks non-blocking, and three minor items. It says none of them reopens the frame. Its reconciliation notes carry them into the H5 and H8 tests and the arch review as notes, not deviations. The coordinator's relay says the frame pass is cleared and that the frame review does not run again for these local operational definitions. The next commit carries the six items into the documents.
+
+### Round 3 verdict, verbatim
+
+```
+VERDICT: pass
+
+REASONING:
+EXPOSURE: I read the r3 prompt, the corrected frame regions (tasks.md, plan.md, the slice-03 DoR), today's post-WIP public source edges cited below, and the R2 frame record, the last only after forming my own view. I opened no hidden draft and no evaluator, control, solution or later-fix material, quoted nothing hidden, and kept the coordinator unexposed. Tools were view/glob/grep only. With no Scout MCP, findings are UNINDEXED and indexed/impact/affected-test analyses are unknown, not negative. With no shell, the permitted diffs and content-free identity checks did not run, so packet/draft/pin identities and worktree == 973103cd are unverified by me; usage is null.
+Every R2 frame item is now a fail-closed rule: enumerated per-arm resolution steps, positive resolution or never PASS, listed ≠ fired, routing = property 3 FAIL with the pair invalid, H8 after H5, and a structurally bounded no-network T3. Each outcome is pinned by a control and counter-control, so the expected offline result (property 3 UNKNOWN → `AUDIT: BLOCKED`, `ready_for_live:false`) is falsifiable and honest, and has no PASS route. The frame therefore supports implementing the authorized offline checkpoint. The one remaining primary assumption below only narrows what H8 can later diagnose, and every gap it leaves ends in UNKNOWN/BLOCKED, never PASS, so it is a non-blocking note for implementation and arch review, not a reopening.
+
+SPECIFIC ISSUES:
+- **PRIMARY ASSUMPTION (NEW, non-blocking) — tasks.md:325, plan.md:695.** Property 3 is modelled from the post-H5 "argv, environment, run home and working directory" plus the SessionStart `JIG_ROOT` route, and H5's Python exec permit is treated as validation-only.
+  - **(1) Missing input.** H8 and T3 do not take the post-H5 Seatbelt profile as an input (tasks.md:322: "golden profile plus exactly the new permit lines").
+    - Worker exec is `isolation.SHELL_EXEC` plus the CLI (isolation.py:166, c3_driver.py:269).
+    - Every plugin hook is a cwd-relative `python3 .github/hooks/scripts/copilot_hook_adapter.py …` (hosts/copilot/.github/hooks/hooks.json; sessionStart :67, preToolUse :41).
+    - So in the H02 launch no jig hook or Python helper could start; the H02 evidence records no hook output.
+    - H5's Python permit (tasks.md:322; plan.md:754, 766) therefore also turns on the runtime's hooks and helpers in both arms for the first time.
+    - The profile alone decides whether a hook can start at all; only the dispatch cwd is UNKNOWN.
+    - Fix in H8 tests and receipt: name the profile as an H8/T3 input. Also state in H5's arch-review/disclosure line that the permit turns on the hooks and helpers.
+  - **(2) Hook routing has no control.** Rule (c) covers hook commands (tasks.md:258, plan.md:715). But the static resolver probe only resolves "which helper a runtime skill call would execute" (plan.md:723), and the routing control covers skill commands only (plan.md:746).
+    - In today's tree, repo-root `.github/hooks/` holds only `hooks.json`, so the plugin hook run from the export cwd reaches nothing. On the pinned bytes it might instead reach a target file.
+    - The adapter calls plugin-root-relative resolution "still-unverified" (copilot_hook_adapter.py:330, 336).
+    - Fix: add a hook-command control and counter-control that fix its reason code, which is never PASS.
+  - **(3) The remedies only cover SessionStart.** Both documented (h) candidates address SessionStart only (tasks.md:269, 452; plan.md:737, 806).
+    - Tool-time hooks, including the three preToolUse `--enforce` gates, fire only on model-issued tool calls. So (d) stays UNKNOWN for them, and "(h) plus a fresh H8 PASS" may be unreachable as framed.
+    - This is not a defect for the offline checkpoint, where BLOCKED is the honest result. Record it so H8 and arch review do not presume the candidates are enough.
+    - This neither approves nor designs (h).
+  - Nothing here implies a change to frozen A/B or target bytes, the packet, the draft, AC2 or the freeze order, or any candidate, provider or live action.
+- **CLOSED — R2 primary (a)–(f):**
+  - Resolution steps: tasks.md:241–250.
+  - Positive resolution, never PASS on nothing: tasks.md:256.
+  - Listed ≠ fired, dispatch observed, unreported host surfaces UNKNOWN: tasks.md:259.
+  - Expected BLOCKED, with the candidates documented only: tasks.md:269, 452.
+  - Routing = FAIL, pair invalid, never waived: tasks.md:258, 265, 330; plan.md:746, 800.
+  - H8 after H5, and T3's structural no-network proof (or T3 does not run): tasks.md:325, 354.
+  - The only residual is the NEW primary above.
+- **CLOSED — R2 minor "until the owner decides":** the remaining wording (tasks.md:273) is about the pin refs only. BLOCKED lifts only via (h) (tasks.md:265, 452).
+- **CLOSED — R2 minor "routing missing from never-waives lists":** tasks.md:265, 325; plan.md:728.
+- **CLOSED — R2 minor "freeze overstatement":** tasks.md:291, 327 (built evaluator unfrozen until (b)), 332, 336; plan.md:770, 806.
+- **CLOSED — R2 minor "H03 role bar":** tasks.md:192, 203.
+- **CLOSED — R1 primary** (via the R2 closure).
+- **CLOSED — R1 secondary (AC2 timing):** the owner record at tasks.md:585–633 is faithful, and (g) reads as answered at tasks.md:162, 291, 444–451 and in the slice DoR (20–58).
+- **CLOSED on documents only — R1 residual (durability):** tasks.md:271–283 and plan.md "Starting tree". Not verified by me, since I had no shell.
+- **NEW minor (i) — tasks.md:269, plan.md:735.** "A session needs a model" is contradicted by c3_offline_cli_probe.py:1 and 52–54: the real pinned CLI runs with a fake credential and a loopback stub, "no model call". UNKNOWN is a policy choice (no authorized probe may start a session), not a technical limit. Reword it; the conclusion stands.
+- **NEW minor (ii) — tasks.md:354.** T3 is said to differ from the real launch "only" in the credential variable and the prompt flag.
+  - It also differs in sandbox network permits (c3_driver.py:269 `tls_permits`).
+  - A no-network listing also cannot see account settings fetched at startup (`managed_settings`/`team_customizations`, c3_offline_cli_probe.py:52).
+  - This is already absorbed by `host-surface-unlisted` → UNKNOWN; drop "only".
+- **NEW minor (iii) — tasks.md:267, plan.md:731.** One reason code per property, with no precedence rule, can hide property-3 faults that occur together. Since FAIL already decides the outcome (tasks.md:261), have the H8 tests either list FAIL codes before UNKNOWN codes or print every code.
+
+RECONCILIATION NOTES:
+None. This is a pre-implementation frame pass and nothing has been built to reconcile. Carry the primary's facets (1)–(3) and minors (i)–(iii) into the H5/H8 tests and the arch review as notes, not deviations.
 ```
