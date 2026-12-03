@@ -74,6 +74,51 @@ def disable_builtin_skills(cli: Path, env: dict, cwd: Path, copilot_home: Path, 
     return rec
 
 
+def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path) -> dict:
+    """Pre-launch, run-home-scoped `copilot --plugin-dir <snapshot> skill list --json` (same env/home/cwd as the run, dead proxy, no
+    credential). Independent of the stream's `session.skills_loaded` event (absent in the third smoke). Never raises: any problem
+    yields verified=False with a reason."""
+    rec: dict = {"method": "copilot --plugin-dir <snapshot> skill list --json (pre-launch, run home, case repo cwd)", "verified": False,
+                 "skills": [], "violations": [], "problem": None}
+    try:
+        r = _run(cli, ["--plugin-dir", str(snapshot), "skill", "list", "--json"], offline_env(env), cwd)
+        if r.returncode != 0:
+            rec["problem"] = f"skill list exit {r.returncode}"
+            return rec
+        rows = json.loads(r.stdout)
+        if not isinstance(rows, list):
+            rec["problem"] = "skill list --json is not a list"
+            return rec
+        snap = os.path.realpath(snapshot)
+        for x in rows:
+            if not isinstance(x, dict) or not isinstance(x.get("name"), str):
+                rec["problem"] = "skill list entry malformed"
+                return rec
+            path = str(x.get("path") or "")
+            rp = os.path.realpath(path) if path else ""
+            inside = bool(rp) and (rp == snap or rp.startswith(snap + os.sep))
+            row = {"name": x["name"], "source": x.get("source"), "enabled": x.get("enabled", True) is not False, "path": path,
+                   "in_pinned_snapshot": inside, "sha256": None}
+            for f in (Path(path) / "SKILL.md", Path(path)):
+                try:
+                    if f.is_file():
+                        row["sha256"] = common.sha256_file(f)
+                        break
+                except OSError:
+                    pass
+            rec["skills"].append(row)
+            if row["enabled"] and not inside:
+                rec["violations"].append({"name": row["name"], "source": row["source"], "path": path,
+                                          "reason": "enabled skill not under the pinned jig snapshot"})
+        if not any(k["enabled"] and k["in_pinned_snapshot"] for k in rec["skills"]):
+            rec["problem"] = "no enabled skill from the pinned snapshot was listed (cannot verify)"
+            return rec
+        rec["verified"] = not rec["violations"]
+    except Exception as e:  # noqa: BLE001 - fail closed
+        rec["problem"] = f"skill inventory failed: {type(e).__name__}"
+    return rec
+
+
 def snapshot_agent_names(snapshot: Path) -> set[str]:
     names: set[str] = set()
     for f in sorted(Path(snapshot).rglob("*.agent.md")) + sorted(Path(snapshot).rglob("agents/*.md")):
@@ -212,11 +257,14 @@ class ProfileWatch:
             self.instruction_updates.append({"name": data.get("name"), "authority": data.get("authority"),
                                              "lifetime": data.get("lifetime")})
 
-    def report(self, *, require_skills_event: bool = True) -> dict:
-        unverified = require_skills_event and not self.skills_seen
+    def report(self, *, require_skills_event: bool = True, static_skill_inventory_verified: bool = False) -> dict:
+        """The skills verdict needs the stream's skills_loaded event OR a verified pre-launch inventory (never neither); a violation
+        from either source, or any unparsed event, still invalidates."""
+        unverified = require_skills_event and not self.skills_seen and not static_skill_inventory_verified
         return {"verified": not self.violations and not unverified and not self.unparsed, "unparsed": self.unparsed, "skills_loaded_event_seen": self.skills_seen,
                 "violations": self.violations,
-                "problem": ("no session.skills_loaded event: profile could not be verified" if unverified
+                "skills_verified_via": ("stream event" if self.skills_seen else "pre-launch inventory" if static_skill_inventory_verified else None),
+                "problem": ("no session.skills_loaded event and no verified pre-launch skill inventory: profile could not be verified" if unverified
                                                     else "profile events could not be fully checked" if self.unparsed else None),
                 "skills": self.skills, "agents": self.agents,
                 "enabled_skill_count": sum(1 for s in self.skills if s["enabled"]),

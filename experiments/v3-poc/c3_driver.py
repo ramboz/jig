@@ -518,6 +518,12 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
                 receipt["refused"] = f"profile pin failed before launch: {e}"
                 receipt["grader"] = {"status": "not_run", "reason": "profile pin failed: candidate not launched"}
                 return receipt
+            prep["skill_inventory_prelaunch"] = c3_profile.skill_inventory(
+                Path(cli).resolve(), launch["env"], ws / "repo", Path(prep["plugin_snapshot"]["path"]))
+            if prep["skill_inventory_prelaunch"]["violations"]:  # an enabled non-jig skill is known before launch: do not launch
+                receipt["refused"] = "profile pin failed before launch: enabled skill outside the pinned jig snapshot"
+                receipt["grader"] = {"status": "not_run", "reason": "profile pin failed: candidate not launched"}
+                return receipt
         # --- candidate ---------------------------------------------------------------------------
         cand = receipt["candidate"]
         cand["start_attempts"] = []
@@ -614,7 +620,8 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
         elif mi["approved_model_not_among_requests"]:
             receipt["run_validity"] = ("invalid: no model request reached the proxy" if not mi["model_requests"]
                                        else "invalid: approved model not among the requests")
-        prof = watch.report(require_skills_event=pin_profile)
+        prof = watch.report(require_skills_event=pin_profile, static_skill_inventory_verified=bool(
+            (prep.get("skill_inventory_prelaunch") or {}).get("verified")))
         receipt["profile"] = prof
         if pin_profile and not prof["verified"]:
             why = ("profile: non-jig skill/agent enabled" if prof["violations"] else f"profile: not verified ({prof['problem']})")
@@ -926,6 +933,7 @@ def profile_inventory(cli: Path, cache: Path, plugin_src: Path) -> dict:
         try:
             rec["builtin_skills_disabled"] = c3_profile.disable_builtin_skills(Path(cli).resolve(), ln["env"], ws / "repo", ln["dirs"]["copilot_home"])
             rec["inventory"] = c3_profile.instruction_inventory(Path(cli).resolve(), ln["env"], ws / "repo")
+            rec["skill_inventory"] = c3_profile.skill_inventory(Path(cli).resolve(), ln["env"], ws / "repo", Path(snap["path"]))
         except c3_profile.ProfilePinError as e:
             rec.update(status="blocked", reason=str(e))
         return rec

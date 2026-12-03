@@ -1452,6 +1452,13 @@ class Nits(unittest.TestCase):
 PROFILE_CLI = """#!/bin/sh
 PD=""; prev=""
 for a in "$@"; do [ "$prev" = "--plugin-dir" ] && PD="$a"; prev="$a"; done
+if [ "$1" = "--plugin-dir" ] && [ "$3" = skill ]; then
+  case "$FAKE_STATIC" in
+    none) echo "not json"; exit 0;;
+    foreign) echo '[{"name":"evil","source":"builtin","path":"/nonexistent/evil","enabled":true},{"name":"jig-x","source":"plugin","path":"'"$2"'/a.txt","enabled":true}]'; exit 0;;
+    *) echo '[{"name":"jig-x","source":"plugin","path":"'"$2"'/a.txt","enabled":true},{"name":"pr-stack","source":"builtin","path":"/nonexistent/b","enabled":false}]'; exit 0;;
+  esac
+fi
 if [ "$1" = skill ]; then
   case "$2" in
     disable) [ -n "$FAKE_DISABLE_FAIL" ] && exit 1; echo "Disabled skill \\"$3\\""; echo '{"disabledSkills":["x"]}' > "$COPILOT_HOME/settings.json"; exit 0;;
@@ -1462,11 +1469,12 @@ fi
 """
 
 
-def profile_cli(t: Path, events: str, *, tail="exit 0", fail_disable=False) -> Path:
+def profile_cli(t: Path, events: str, *, tail="exit 0", fail_disable=False, static="ok") -> Path:
     body = events + "\n" + tail
     if fail_disable:
         body = "exit 1"
     s = PROFILE_CLI % body
+    s = s.replace('"$FAKE_STATIC"', '"%s"' % static)
     return script(t, s.replace('[ -n "$FAKE_DISABLE_FAIL" ]', '[ "%s" = 1 ]' % (1 if fail_disable else 0)))
 
 
@@ -1513,8 +1521,19 @@ class ProfilePin(unittest.TestCase):
         r = self.run_it(ev)
         self.assertIn("invalid: profile", r["run_validity"])
 
-    def test_no_skills_event_means_unverified_invalid(self):
+    def test_no_skills_event_but_verified_prelaunch_inventory_is_verified(self):
         r = self.run_it("true")
+        self.assertTrue(r["profile"]["verified"], r["profile"])
+        self.assertEqual(r["profile"]["skills_verified_via"], "pre-launch inventory")
+        self.assertTrue(r["operator_prep"]["skill_inventory_prelaunch"]["verified"])
+
+    def test_foreign_enabled_skill_in_prelaunch_inventory_blocks_before_launch(self):
+        r = self.run_it("true", static="foreign")
+        self.assertIn("profile pin failed", r["refused"])
+        self.assertNotIn("exit", r["candidate"])
+
+    def test_no_skills_event_means_unverified_invalid(self):
+        r = self.run_it("true", static="none")
         self.assertFalse(r["profile"]["verified"])
         self.assertIn("not verified", r["run_validity"])
 
@@ -1528,6 +1547,39 @@ class ProfilePin(unittest.TestCase):
         r = self.run_it(skills_event(JIG_SKILL + "," + BUILTIN_ON), pin=False)
         self.assertNotIn("invalid: profile", str(r.get("run_validity")))  # the guard is what flags it
 
+
+
+class ServedIdEquivalence(unittest.TestCase):
+    def mi(self, requested, served, approved="claude-sonnet-5.5"):
+        p = px.InjectingProxy.__new__(px.InjectingProxy)
+        p.log = [{"model_request": True, "requested_model": requested, "served_model": served}]
+        p.model_policy = px.ModelPolicy(approved)
+        p._forwarded_models = 1
+        p._model_attempts = 1
+        p.max_model_requests = None
+        p.flag_model_requests_over = None
+        return p.model_identity()
+
+    def test_exact_alias_is_accepted_and_recorded(self):
+        m = self.mi("claude-sonnet-5.5", "claude-sonnet-5-5")
+        self.assertFalse(m["fallback_or_auto_observed"])
+        self.assertEqual(m["served_id_equivalence_applied"], [{"requested": "claude-sonnet-5.5", "served": "claude-sonnet-5-5"}])
+
+    def test_exact_match_applies_no_alias(self):
+        m = self.mi("claude-sonnet-5.5", "claude-sonnet-5.5")
+        self.assertEqual((m["fallback_or_auto_observed"], m["served_id_equivalence_applied"]), (False, []))
+
+    def test_everything_else_is_a_mismatch(self):
+        for served in ("claude-sonnet-5", "claude-sonnet-5-5-20261101", "claude-opus-5-5", "claude-sonnet-5-5 ", "CLAUDE-SONNET-5-5", ""):
+            self.assertTrue(self.mi("claude-sonnet-5.5", served)["fallback_or_auto_observed"], repr(served))
+
+    def test_table_is_closed(self):
+        self.assertEqual(px.SERVED_ID_EQUIVALENCE, {"claude-sonnet-5.5": frozenset({"claude-sonnet-5-5"}),
+                                                    "claude-opus-5.5": frozenset({"claude-opus-5-5"})})
+
+    def test_guard_removed_variant_is_caught(self):
+        with mock.patch.object(px, "SERVED_ID_EQUIVALENCE", {}):
+            self.assertTrue(self.mi("claude-sonnet-5.5", "claude-sonnet-5-5")["fallback_or_auto_observed"])
 
 
 class ProfileWatchFailClosed(unittest.TestCase):

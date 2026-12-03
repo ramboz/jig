@@ -192,9 +192,19 @@ def model_is_auto_or_missing(m) -> bool:
     return m == "auto" or m.startswith("auto-") or m.endswith("-auto") or m == "copilot-auto"
 
 
+# Closed, exact-string table of served-ID spellings observed for the SAME model (third smoke: requested `claude-sonnet-5.5`, served
+# `claude-sonnet-5-5`). Nothing else is equivalent: no family/prefix/normalisation matching, no dated suffix on an alias.
+SERVED_ID_EQUIVALENCE = {"claude-sonnet-5.5": frozenset({"claude-sonnet-5-5"}), "claude-opus-5.5": frozenset({"claude-opus-5-5"})}
+
+
+def served_alias_applied(requested, served) -> bool:
+    return isinstance(requested, str) and isinstance(served, str) and served != requested \
+        and served in SERVED_ID_EQUIVALENCE.get(requested, frozenset())
+
+
 def same_model(requested: str, served: str) -> bool:
-    """Exact, or served = requested + an explicit dated suffix (-YYYYMMDD). No prefix matching."""
-    return served == requested or bool(re.fullmatch(re.escape(requested) + r"-\d{8}", served))
+    """Exact, or served = requested + an explicit dated suffix (-YYYYMMDD), or an exact alias from SERVED_ID_EQUIVALENCE."""
+    return served == requested or served_alias_applied(requested, served) or bool(re.fullmatch(re.escape(requested) + r"-\d{8}", served))
 
 
 def host_allowed(host: str, patterns) -> bool:
@@ -671,12 +681,17 @@ class InjectingProxy(threading.Thread):
         served = sorted({e["served_model"] for e in reqs if e.get("served_model")})
         refused = [e for e in reqs if e.get("model_identity_violation")]
         mismatch = [{"requested": e["requested_model"], "served": e["served_model"]} for e in reqs
-                    if e.get("requested_model") and e.get("served_model") and not same_model(e["requested_model"], e["served_model"])]
+                    if e.get("requested_model") and e.get("served_model") is not None
+                    and not same_model(e["requested_model"], e["served_model"])]
+        applied = sorted({(e["requested_model"], e["served_model"]) for e in reqs
+                          if served_alias_applied(e.get("requested_model"), e.get("served_model"))})
         pol = self.model_policy
         outside = sorted(m for m in requested if pol is not None and not pol.permits(m))
         return {"model_requests": len(reqs), "requested_models": requested, "served_models": served,
                 "refused_auto_or_missing_or_outside": len(refused), "refused_auto_or_missing": len(refused),
                 "requested_outside_allowed_set": outside, "served_differs_from_requested": mismatch,
+                "served_id_equivalence_applied": [{"requested": a, "served": b} for a, b in applied],
+                "served_id_equivalence_table": {k: sorted(v) for k, v in SERVED_ID_EQUIVALENCE.items()},
                 "approved_model_requested": bool(pol and pol.approved in requested),
                 "allowed_models": sorted(pol.allowed) if pol else None,
                 "fallback_or_auto_observed": bool(refused or mismatch or outside),

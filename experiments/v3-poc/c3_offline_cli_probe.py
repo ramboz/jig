@@ -60,7 +60,15 @@ orig_bl = d.build_launch
 def bl(**kw):
     kw["model"] = "claude-sonnet-5.5"
     kw["prompt"] = "say hi"
-    return orig_bl(**kw)
+    ln = orig_bl(**kw)
+    if "--disable-skills" in sys.argv:  # what c3_profile.disable_builtin_skills leaves behind (same file, same content shape)
+        (ln["dirs"]["copilot_home"] / "settings.json").write_text(json.dumps({"disabledSkills": [
+            "customize-cloud-agent", "github-pr-media", "pr-stack"]}))
+    if "--no-plugin-dir" in sys.argv:
+        a = ln["argv"]
+        i = a.index("--plugin-dir")
+        del a[i:i + 2]
+    return ln
 
 
 _run = common.run
@@ -69,6 +77,14 @@ _run = common.run
 def run2(*a, **k):
     r = _run(*a, **k)
     if k.get("timeout") == 90:
+        types = {}
+        for ln in (r["stdout"] or "").splitlines():
+            try:
+                t = json.loads(ln).get("type")
+            except ValueError:
+                continue
+            types[t] = types.get(t, 0) + 1
+        print("EVENT_TYPES", json.dumps(types))
         for ln in (r["stdout"] or "").splitlines():
             if '"error' in ln.lower() or "warning" in ln.lower() or "Error" in ln:
                 print("STREAM:", ln[:400])
