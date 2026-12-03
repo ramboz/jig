@@ -62,7 +62,7 @@ recorded O1/O2 approval. The offline C1/C2 harness and trusted H02 grader are bu
 (`experiments/v3-poc/`, deny-by-default Seatbelt). O1/O2 are recorded in [tasks.md](tasks.md#o1o2-record-for-125-01b). The C3 driver (`c3_driver.py`) and its credential-injecting proxy (`c3_proxy.py`) are built and have run one real smoke-then-trial.
 
 **Invocation:** C1-C3 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt);
-C1/C2 commands are recorded in [tasks.md](tasks.md#future-execution-commands). The C3 smoke and trial commands, with `--expected-login`, are in `experiments/v3-poc/README.md`.
+C1/C2 commands are recorded in [tasks.md](tasks.md#future-execution-commands). The C3 smoke and trial commands, with `--expected-login`, are in [tasks.md](tasks.md#future-execution-commands) (also `experiments/v3-poc/README.md`).
 
 **Preserved behavior:** Legacy edit/omitted-view support and identity/path
 rejections; no actual DA service operation.
@@ -171,7 +171,7 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
    - Q6 real-CLI recheck: the grader ran after the candidate process group exited (`process_group_exited: true`, 0 stragglers), and the gate stayed clean.
    - The Q8 evaluation is qualitative and independent, not a calibrated numerical eval; the deterministic grade is primary. Concerns: the bootstrap tests skip without the fixture and assert weakly, globals are not restored, and the view allowlist is duplicated. These are candidate-quality observations, not driver defects.
    - AC5: the C3 smoke and trial commands are now in tasks.md's "Future execution commands" table, alongside the README.
-   - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`.
+   - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`. Craft nits on `4d8c4a55`, deferred to before any B run: the claim text is not passed through `common.sanitize_text` (the candidate held only a dummy token); a `success` flag on an empty-summary `task_complete` is dropped and is not type-checked; there are no tests for a whitespace-only summary, several `task_complete` events, or non-dict `data`; `completion_claim_source` is stored twice. The completion-claim quote in `trial-evaluation.md` is byte-checked against the uncommitted `.cache` stream only.
    - Not claimed: DONE. The DoR spec-review/frame-critique boxes remain unchecked, and the DoD items depend on the reviews recorded after this log.
 
 ### Reconciliation sweep
