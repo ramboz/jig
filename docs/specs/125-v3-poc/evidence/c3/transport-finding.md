@@ -28,7 +28,9 @@ proof: `experiments/v3-poc/test_q5_driver.py` (`RealCliTransport`, `Proxy`, `Tri
 5. **Host allowlist** (CONNECT, port 443 only; everything else 403 + log): `api.github.com`, `api.githubcopilot.com`,
    `api.*.githubcopilot.com`. Observed hosts in the stub run: `api.github.com`, `api.individual.githubcopilot.com`.
    This list is provisional until the `--smoke` receipt: any other host the CLI needs shows up as a logged refusal
-   (`proxy_log`), not as a silent widening.
+   (`proxy_log`), not as a silent widening. (Superseded December 3, 2026: the clean smoke and the trial used
+   `api.enterprise.githubcopilot.com` for model calls; the trial's proxy log shows one refused
+   `CONNECT exp.enterprise.githubcopilot.com:443`, which did not block the run. Coverage is proven for that path only.)
 
 ## Residual limits (disclosed)
 

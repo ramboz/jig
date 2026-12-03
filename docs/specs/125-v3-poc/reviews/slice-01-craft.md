@@ -2,11 +2,25 @@
 slice: 125-01 -- trusted-h02-replay
 pass: craft
 verdict: pass
-reviewer: claude-opus-5.5 (independent read-only subagent, rounds 6a-6b; earlier rounds preserved below)
-reviewed_at: 2026-12-03T00:36:17Z
-prompt_source: coordinator focused delta prompts, a14f2ed9..a9fb2c86 (partial 125-01b)
+reviewer: claude-opus-5.5 (independent read-only subagent, round 7; earlier rounds preserved below)
+reviewed_at: 2026-12-03T00:56:58Z
+prompt_source: coordinator focused craft prompt, 4d8c4a55 + trial write-ups fefa8a35..34f36978 (125-01b, after the single C3 trial)
 substrate: non-interactive
 ---
+
+Round 7 (December 3, 2026): an independent read-only Opus pass on `4d8c4a55` (completion-claim fix) and on the trial write-ups `fefa8a35`/`34f36978` (trial-evaluation.md, smoke-finding.md, tasks.md item 11, slice items 9–10). The single real C3 trial had already run: valid, deterministic grade PASS 5/5. **Pass, no blockers.**
+- Claim selection is correct: `session.task_complete.data.summary`, then the last non-empty `assistant.message`, then null with a reason. The `last_assistant_message` alias is kept. Three of the four new tests fail on the old code, and the fourth fails with a KeyError.
+- Every trial and smoke figure in the write-ups matches the committed receipts: 78.19 credits = `totalNanoAiu` 78190830000; 38 requests; 2,882,543/2,790,808/91,655/27,353 tokens; clean-smoke grade block. The deterministic grade is stated as primary and the Opus evaluation as qualitative only. No credentials appear.
+- Nits, recorded in slice deviation item 10 and deferred until before any B run:
+  - claim text is not sanitised;
+  - a `success` flag on an empty-summary `task_complete` is dropped and not type-checked;
+  - the null branch has no `event_type`, and the source is stored twice;
+  - edge-case tests are missing (whitespace-only summary, several `task_complete` events, non-dict `data`).
+- Doc nits, fixed in `be1d19a2`:
+  - "capture artifact" is narrowed: the before-fix result stays candidate self-report;
+  - the completion-claim hash note now names the bytes it covers (the uncommitted `.cache` stream). The coordinator re-checked the 2,105-character quote byte-for-byte against that stream.
+  - the stale `test_q5_driver` 98-OK count in tasks.md is replaced.
+Tests: the coordinator ran the focused Completion/ServedId/ServedUnobserved/SkillInventory/ProfileWatch/ProfilePin subset after `4d8c4a55`: 40 OK, exit 0. The full `test_q5_driver` has not been rerun since `4d8c4a55` (158 OK before it).
 
 Round 6 (December 3, 2026), partial 125-01b, C3 still unrun. Two independent read-only Opus passes:
 - **6a, `a14f2ed9..70bc8273`: pass, no blockers.** Covers the closed served-ID alias table (claude-sonnet-5.5↔claude-sonnet-5-5 and claude-opus-5.5↔claude-opus-5-5 only; recorded as `served_id_equivalence_applied`) and the pre-launch skill inventory (`skills_verified_via`), which applies when `session.skills_loaded` is absent. Every path traced fails closed, and a clean inventory cannot hide a stream violation. Its nits are fixed in `a9fb2c86`: inventory/stream parity (`source == "plugin"`), the `served_model_unobserved` count with all-unobserved invalid, the README residual for writable project-level skill dirs, failure-path tests, and masked inventory paths.

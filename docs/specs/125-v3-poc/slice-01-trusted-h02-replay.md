@@ -105,7 +105,7 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
 5. **Scope of partial proofs.**
    - Q4 shows no effect only for an unregistered scheme. It cannot tell a refusal apart from having no handler. Registered handlers and gesture-triggered handoff are unproven.
    - Q6 proves header provenance with a sandboxed stand-in for the real CLI. The real-CLI recheck is deferred to the trial.
-   - The model endpoint allowlist stays provisional until a smoke reaches a model. The smoke saw two `tls-handshake-failed` retries and a refused `exp.individual.githubcopilot.com` CONNECT.
+   - The model endpoint allowlist stays provisional until a smoke reaches a model (superseded: proven for the `api.enterprise` path only, item 10). The smoke saw two `tls-handshake-failed` retries and a refused `exp.individual.githubcopilot.com` CONNECT.
 6. **Disclosed residuals carried.**
 
    Arch round 8 open list (`reviews/slice-01-arch.md`):
@@ -174,9 +174,15 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
    - Receipt quirks, not fixed (nits): the new test file appears under both `added` and `changed` (`before: null`) in the delta; the 4d8c4a55 null-claim branch omits `event_type`. Craft nits on `4d8c4a55`, deferred to before any B run: the claim text is not passed through `common.sanitize_text` (the candidate held only a dummy token); a `success` flag on an empty-summary `task_complete` is dropped and is not type-checked; there are no tests for a whitespace-only summary, several `task_complete` events, or non-dict `data`; `completion_claim_source` is stored twice. The completion-claim quote in `trial-evaluation.md` is byte-checked against the uncommitted `.cache` stream only.
    - Not claimed: DONE. The DoR spec-review/frame-critique boxes remain unchecked, and the DoD items depend on the reviews recorded after this log.
 
+11. **Trusted-grader changes in 125-01b (before C3).** The pre-C3 gaps changed the trusted grader, fixture and calibration after the 125-01a C2 calibration:
+   - `d7cca919` (Q1/Q2): `grading.py` and `grader/h02_grader.mjs` record every test-only switch in the grade and refuse (exit 2) a non-calibration grade with one set, by argument or ambient env (`H02_GRADER_TEST_GATES_OFF`). There is a popup monitor (`Page.windowOpen`/`targetCreated`), and a cross-site navigation refusal split out of the framing gate. `grader/variants.py`/`calibrate.py` gain the `popup-oracle` control and two test-only counter-controls. `fixture_src/host_server.mjs` was adjusted. Tests: `test_q1_switch.py`, `test_p6_calibration.py`.
+   - `3a083715` (Q6): the `header-spoof-peek` control in `variants.py`/`calibrate.py`, and `q6_header_provenance.py`. Gate behaviour is unchanged.
+   - `357f4e74`: `evidence/calibration.json` and the other `evidence/*.json` were regenerated after Q3/Q5/Q6.
+   - These were reviewed in compliance/craft round 2 (`<Q1-Q6 deliverables>`; see the round-2 entries carried in `reviews/slice-01-{compliance,craft}.md`). The grader was then hash-bound (`10aa1563`, arch round 4). The trial receipt's `operator_prep.grader_freeze` (`grader_dir` `a5dd823a…`, `gate_target` `085e61a2…`, `servo_gate_py` `95ef83fb…`, `start_plugin` `6a4fbb6e…`) equals `grader_freeze()` recomputed at `be1d19a2`, so the graded trial used the reviewed grader bytes, and they have not changed since. The receipt records `test_only_switches` all off.
+
 ### Reconciliation sweep
 
-- tasks.md: Next-safe-action and Q-rows rewritten to the blocked state. The pre-C3 gap list marks CLOSED, PARTIAL and STILL OPEN items. Focused test counts are dated at `1642e296`.
+- (History, superseded by the Trial bullet below.) tasks.md: Next-safe-action and Q-rows rewritten to the blocked state. The pre-C3 gap list marks CLOSED, PARTIAL and STILL OPEN items. Focused test counts are dated at `1642e296`.
 - README: C3 commands now include `--expected-login`, and the identity-block behaviour is described. The LaunchServices scope, Q4 field-rename caveat and control count were corrected.
 - inbox: the arch round-6 escalation is marked decided.
 - `evidence/c3/smoke-finding.md`: added a receipt-field caveat, hedged the cause as "likely", and attributed the TLS retries to the proxy log. The smoke receipt and `.patch` bytes are unchanged.
@@ -185,13 +191,20 @@ The original ACs above are unchanged. Items 1-9 were written while C3 was blocke
 - Regenerated evidence: `evidence/c3/{dry-run,preflight-only}.json` and the `evidence/*.json` refreshed during Q1–Q6.
 - Review records: `reviews/slice-01-{compliance,craft,arch}.md` were overwritten with the partial 125-01b rounds (git history keeps the 125-01a passes).
 - `docs/specs/README.md`: status board regenerated (blocker row).
-- Slice header, preconditions, invocation and the verification table now reflect a built driver and a blocked smoke. The stale "rework and arch re-review pending" line was corrected.
+- (History.) Slice header, preconditions, invocation and the verification table now reflect a built driver and a blocked smoke. The stale "rework and arch re-review pending" line was corrected.
 - No-op, and why:
   - `CLAUDE.md`/`AGENTS.md` primer: no new term or closure, since the spec is still in flight.
   - `docs/refinement-todo.md`: the residuals are POC-local and tracked in tasks.md STILL OPEN and the README.
   - ADR index: no new ADR.
   - `docs/memory/`: no durable cross-spec learning beyond smoke-finding.md.
 - Trial (December 3): tasks.md item 11, the Q7/Q8 rows and the header; `smoke-finding.md` 00:42 entries; new `evidence/c3/{smoke-20261203T004211Z,trial-20261203T004259Z}.{json,patch}` and `trial-evaluation.md`; `blocked_by` removed (owner authorization consumed, nothing pending); slice header, preconditions and verification table updated.
+- Code and tests in the delta (`43b3412a..HEAD`), `updated`:
+  - Trusted grader/fixture/calibration: `grader/h02_grader.mjs`, `grader/variants.py`, `grading.py`, `calibrate.py`, `fixture_src/host_server.mjs`, `test_p6_calibration.py` (item 11).
+  - C3 driver, proxy and preflight: `c3_driver.py`, `c3_proxy.py`, `c3_profile.py`, `c3_offline_cli_probe.py`, `preflight.py` (items 1–4 and 10, README "C3 driver").
+  - Probes: `q4_probe.py` with `lib/q4_probe.mjs`, and `q6_header_provenance.py` (item 5).
+  - Tests: `test_q1_switch.py`, `test_q3_cli_profile.py`, `test_q4_probe.py`, `test_q5_driver.py`.
+- `plan.md`: a C3 update note under the C1/C2 heading (heading kept for the anchor), and the stale "C3 driver … unbuilt" overview line corrected.
+- `evidence/c3/transport-finding.md`: the "provisional allowlist" line got a superseded note.
 - No closed-canon record was amended. `docs/conventions.md` is untouched.
 
 ### Close-out (post-DONE)

@@ -21,8 +21,8 @@ then run only the approved matrix and publish its evidence and limitations.
 An external replay driver using the selected Copilot executable and standalone
 servo quality-gate is the proposed integration. The C1/C2 offline harness
 (fake worker, real H02 grader, calibration controls) is built under
-`experiments/v3-poc/`; the C3 driver against the real Copilot CLI is unbuilt and
-blocked on O1/O2. A
+`experiments/v3-poc/`; the C3 driver against the real Copilot CLI is built and ran
+one trial on December 3, 2026 (tasks.md item 11). A
 scripted local driver and a host-owned driver are alternatives to assess
 against the same isolation, identity, evidence and stop contracts. An attended
 walkthrough can diagnose a problem; it does not prove autonomous execution.
