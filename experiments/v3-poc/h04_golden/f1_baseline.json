@@ -1,0 +1,18 @@
+{
+  "label": "offline F1 baseline taken with the H2a goldens; not a model result",
+  "taken_at": "December 3, 2026, with the H2a code at commit 0b7ba82a and before any H5 change",
+  "method": "c3_driver.grader_freeze() compared with the values recorded in plan.md (Held identical)",
+  "recomputed": {
+    "grader_dir": "a5dd823a4316217915abee91055b2a0c9931b444c8bf83b2de5c9524460c60d9",
+    "gate_target": "085e61a2ca9bf44a4a4a3e3b40d2f1d323891989e0d62146137fb0a230e909f1",
+    "servo_gate_py": "95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78",
+    "start_plugin": null
+  },
+  "result": {
+    "grader_dir": "equal",
+    "gate_target": "equal",
+    "servo_gate_py": "equal",
+    "start_plugin": "unavailable here"
+  },
+  "note": "Three parts verified, one unavailable. start_plugin is the historical H02 input, which this worktree does not hold."
+}

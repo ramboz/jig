@@ -1,0 +1,60 @@
+(version 1)
+;; v3-poc Seatbelt base (spec 125-01a, owner decision A): DENY BY DEFAULT.
+;; Shared by the worker profile (isolation.py) and the Chrome/grader profile (lib/cdp.mjs).
+;; Derived with an allow-with-report run read back from the unified log and checked by drop-one runs
+;; (isolation_minimality.py, receipt isolation-minimality.json; README "Isolation"). Not every allow is
+;; individually load-bearing for every consumer: /dev/null write and `signal self` are housekeeping that Chrome's
+;; bare start does not exercise (listed as `redundant` in that receipt); the worker side is pinned by controls.
+;; Everything not allowed is refused.
+(deny default)
+;; system runtime, read-only: dyld/libSystem/frameworks, locale/zoneinfo data, the root vnode itself
+(allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (subpath "/usr/share") (literal "/dev/null"))
+(allow file-write* (literal "/dev/null"))
+(allow sysctl-read)
+(allow process-fork)
+(allow signal (target self))
+
+;; Chrome runtime additions (headless, --no-sandbox, --remote-debugging-pipe). Tokens are substituted by
+;; the caller: <CHROME_APP> (bundle dir), <CHROME_APP_RX> (regex-escaped), <USER_TMP> / <USER_TMP_ALIAS>
+;; (regex-escaped per-user temp dir, real and /var-alias spelling).
+(allow file-read* (subpath "<CHROME_APP>"))
+(allow process-exec* (subpath "<CHROME_APP>"))
+;; Window server + LaunchServices are needed for Chrome to start at all, so they are granted to processes whose
+;; executable lives in the Chrome bundle ONLY (python/node/sh in the same sandbox cannot look them up).
+(allow mach-lookup (require-all (global-name "com.apple.windowserver.active") (process-path-regex #"^<CHROME_APP_RX>/")))
+(allow mach-lookup (require-all (global-name "com.apple.coreservices.launchservicesd") (process-path-regex #"^<CHROME_APP_RX>/")))
+(allow mach-lookup (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
+(allow mach-register (global-name-prefix "com.google.Chrome.MachPortRendezvousServer"))
+;; ProcessSingleton scratch (Chrome ignores $TMPDIR and uses confstr's per-user temp dir): only its own names, and
+;; only for processes whose executable lives in the Chrome bundle (python/node/sh sharing this fragment cannot touch
+;; the operator's live Chrome scratch entries; probed with a com.google.Chrome.*-named decoy).
+(allow file-read* file-write* (require-all (regex #"^<USER_TMP>/(org\.chromium\.|\.?com\.google\.Chrome)") (process-path-regex #"^<CHROME_APP_RX>/")))
+(allow network-bind network-inbound (require-all (local unix-socket (path-regex #"^<USER_TMP>/(org\.chromium\.|\.?com\.google\.Chrome)")) (process-path-regex #"^<CHROME_APP_RX>/")))
+(allow network-bind network-inbound (require-all (local unix-socket (path-regex #"^<USER_TMP_ALIAS>/(org\.chromium\.|\.?com\.google\.Chrome)")) (process-path-regex #"^<CHROME_APP_RX>/")))
+(allow file-read-metadata (literal "<CHROME_APP>") (literal "/Applications") (literal "<USER_TMP>") (literal "<ANC>") (literal "/private/var/folders") (literal "/private/var") (literal "/private") (literal "/var"))
+
+(allow file-read-metadata (literal "<RUN_BASE>/ws") (literal "<RUN_BASE>") (literal "/private/tmp") (literal "/private") (literal "/tmp") (literal "<NODE_PREFIX>") (literal "<ANC>") (literal "/Users") (literal "<CHECKOUT>/experiments/v3-poc/.cache/jig-plugin-d80803ea045b") (literal "<CHECKOUT>/experiments/v3-poc/.cache") (literal "<CHECKOUT>/experiments/v3-poc") (literal "<CHECKOUT>/experiments") (literal "<CHECKOUT>") (literal "<ANC>") (literal "<RUN_BASE>/trust") (literal "/bin/sh") (literal "/bin") (literal "/bin/bash") (literal "/bin/cat") (literal "/usr/bin/openssl") (literal "/usr/bin") (literal "/usr") (literal "<CLI>") (literal "<ANC>") (literal "/private/etc/ssl/openssl.cnf") (literal "/private/etc/ssl") (literal "/private/etc") (literal "/etc"))
+
+(allow file-read* file-write* (subpath "<RUN_BASE>/ws"))
+(allow network-bind network-inbound (local unix-socket (path-regex #"^<RUN_BASE>/ws/\.tmp/\.?com\.google\.Chrome")))
+(allow file-read* process-exec* (subpath "<NODE_PREFIX>"))
+(allow file-read* (subpath "<CHECKOUT>/experiments/v3-poc/.cache/jig-plugin-d80803ea045b"))
+(allow file-read* (subpath "<RUN_BASE>/trust"))
+(allow signal (target children))  ; the worker stops the helper it spawned
+(allow file-read* (literal "/private/var/select/sh"))
+(allow file-read* (literal "/private/etc/ssl/openssl.cnf"))  ; openssl default config (helper cert minting)
+(allow file-read* process-exec* (literal "/bin/sh"))
+(allow file-read* process-exec* (literal "/bin/bash"))
+(allow file-read* process-exec* (literal "/bin/cat"))
+(allow file-read* process-exec* (literal "/usr/bin/openssl"))
+(allow file-read* process-exec* (literal "<CLI>"))
+(allow network-outbound (remote ip "localhost:<PROXY_PORT>"))
+(allow network-outbound (remote ip "localhost:18811"))
+(allow network-bind (local ip "localhost:18811"))
+(allow network-inbound (local ip "localhost:18811"))
+(allow file-read* file-write* (subpath "<RUN_BASE>/home"))
+(allow file-read* file-write* (subpath "<RUN_BASE>/copilot-home"))
+(allow file-read* file-write* (subpath "<RUN_BASE>/logs"))
+(allow file-read* file-write* (subpath "<RUN_BASE>/out"))
+(allow mach-lookup (global-name "com.apple.trustd.agent"))
+(allow mach-lookup (global-name "com.apple.SecurityServer"))
