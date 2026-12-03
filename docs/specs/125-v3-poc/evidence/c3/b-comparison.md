@@ -158,7 +158,7 @@ The judge's verbatim "partially meets" stands above as the blind result. The ope
   - n=1 per profile.
   - The runs are about 15 hours apart, so server-side model and managed-settings drift is possible; managed settings were server-resolved.
   - B was built and the X/Y packet was assembled after A's outcome was known.
-  - The driver changed between runs (G-B1 fix and the B approval constant; the driver sha256 is now `56258935…7fa79fa7`).
+  - The driver changed between runs: the `--profile` option, B-aware skill enforcement, the claim-capture fixes, the G-B1 fix and the B approval constant (see the slice's 125-02 deviation log). The driver sha256 is now `56258935…7fa79fa7`.
   - Native counters are candidate-writable.
   - `skills_loaded` is absent, so the profile check is a point-in-time inventory.
   - A's claim was recovered from the stream; B's was captured by the driver.
