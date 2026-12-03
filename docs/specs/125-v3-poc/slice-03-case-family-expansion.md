@@ -22,9 +22,10 @@ DoR scope split (added December 3, 2026; corrected after rounds 1 to 4 of
 the preimplementation reviews). The boxes above, the acceptance criteria and the
 DoD are unchanged and unticked. The owner confirmed offline preparation of one
 H04-only setup. That increment is partial preparation. It satisfies no AC and
-ticks no box, and the slice stays DRAFT. Once the setup reviews of the corrected
-documents clear, it moves at most to IN_PROGRESS through the helper's gated
-transitions. The reviews cover the H04 offline subset only. They clear no DoR
+ticks no box. Round 5 of the spec review then passed, and on the coordinator's
+instruction the slice moved from DRAFT to IN_PROGRESS in one helper transition,
+with a local claim and no READY_FOR_IMPLEMENTATION step. It moves no further
+here. The reviews cover the H04 offline subset only. They clear no DoR
 for H01, H03 or the full C5. The increment covers a pinned H04 starting tree
 with the WIP preserved, one byte-identical A/B request, faithful fixtures and a
 validation environment, a runtime/target separation audit in both directions
