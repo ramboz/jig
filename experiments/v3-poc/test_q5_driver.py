@@ -2248,6 +2248,36 @@ class ProfileBModes(unittest.TestCase):
                 d.profile_inventory(Path("/x"), cache, Path("/y"))
             ch.assert_called_once_with(cache, writable=True)  # today's A behaviour, untouched
 
+    def test_profile_inventory_top_level_snapshot_sha256_b_from_tree_digest_a_unchanged(self):
+        cache = Path(self.t.name) / "cache"
+        cache.mkdir()
+        snap_dir = Path(self.t.name) / "snap"
+        snap_dir.mkdir()
+        bsnap = {"path": str(snap_dir), "a_tree_digest": "a" * 64, "tree_digest": "b" * 64, "b_digest_status": "pinned",
+                 "enabled_set": [], "disabled_skills": [], "plugin_version": "x", "files": [], "source": {}}
+        asnap = {"path": str(snap_dir), "tree_digest": "c" * 64}
+
+        def fake_export(dest):
+            (Path(dest) / "tree").mkdir(parents=True)
+
+        def run(profile, snap):
+            with mock.patch.object(d, "check_identity", return_value={}), \
+                    mock.patch.object(d, "_snapshot", return_value=snap), \
+                    mock.patch.object(d, "snapshot_plugin", return_value=snap), \
+                    mock.patch.object(d.export_h02, "export", side_effect=fake_export), \
+                    mock.patch.object(d, "build_launch", return_value={"env": {}, "dirs": {"copilot_home": Path("/tmp")}}), \
+                    mock.patch.object(d.c3_profile, "disable_builtin_skills", return_value=[]), \
+                    mock.patch.object(d.c3_profile, "instruction_inventory", return_value={}), \
+                    mock.patch.object(d.c3_profile, "skill_inventory", return_value={}), \
+                    mock.patch.object(d, "_chmod_tree"):
+                return d.profile_inventory(Path("/x"), cache, Path("/y"), profile=profile, a_cache=Path("/a"))
+
+        rec = run("b", bsnap)
+        self.assertEqual(rec["status"], "ok")
+        self.assertEqual(rec["plugin_snapshot_sha256"], "b" * 64)
+        self.assertEqual(rec["plugin_snapshot_sha256"], rec["profile"]["b_digest"])
+        self.assertIsNone(run("a", asnap)["plugin_snapshot_sha256"])  # A unchanged: still null
+
 
 class ProfileBEnforcement(unittest.TestCase):
     def setUp(self):

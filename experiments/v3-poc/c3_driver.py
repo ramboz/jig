@@ -1064,6 +1064,7 @@ def profile_inventory(cli: Path, cache: Path, plugin_src: Path, *, profile: str 
                "plugin_snapshot_sha256": snap.get("sha256") or snap.get("digest")}
         bk, sk = {}, {}
         if profile == "b":
+            rec["plugin_snapshot_sha256"] = snap["tree_digest"]
             rec["profile"] = {"id": "b", "a_digest": snap["a_tree_digest"], "b_digest": snap["tree_digest"],
                               "b_digest_status": snap["b_digest_status"], "enabled_set": snap["enabled_set"],
                               "disabled_skills": snap["disabled_skills"], "plugin_version": snap["plugin_version"],

@@ -233,7 +233,7 @@ The first bullets below were written before materialization. "Offline preparatio
 - `b_digest_status: unfrozen` is recorded until the B digest is pinned.
 - B-aware enforcement in `skill_inventory` and `ProfileWatch` (allowed set of 6).
 - The new `--profile-a-cache` argument.
-- Pre-existing, not changed: `plugin_snapshot_sha256` in the profile-inventory receipt reads `snap.get("sha256") or snap.get("digest")`, but snapshots carry `tree_digest`, so the field is null in both A's and B's inventory receipts (`c3_driver.py` near line 1064). It is left as is so A's code path and the committed receipts stay unchanged. The B receipt carries the digest in `profile.b_digest` (with `a_digest` and `b_digest_status`), and the plan.md freeze record carries it too.
+- Pre-existing, not changed: `plugin_snapshot_sha256` in the profile-inventory receipt reads `snap.get("sha256") or snap.get("digest")`, but snapshots carry `tree_digest`, so the field is null in both A's and B's inventory receipts (`c3_driver.py` near line 1064). G-B1 fixed this for B only: B inventory records now set the top-level field from the verified `tree_digest`. A's code path is unchanged, so the field is still null for A, and no receipt was regenerated. The original committed B receipt keeps the null field; B's identity is in `profile.b_digest` (with `a_digest` and `b_digest_status`), and the plan.md freeze record carries it too.
 - Pre-existing, not changed: under profile `a`, `--profile-inventory` still makes the whole cache root writable (`c3_driver.py` near lines 1083-1084). That touches the retained A snapshot and the pinned B snapshot. It is kept to preserve default-A behavior exactly. B builds re-check the A digest before and after, so a changed A refuses. This is a residual against section 5's "must not touch A".
 
 - Driver code differs between the A and B runs (the `--profile` option, B-aware skill enforcement and the claim-capture fixes). Disclosed as a confound in plan.md.
@@ -256,18 +256,22 @@ Offline-increment reconciliation (December 3, 2026; reviews of the offline subse
 - Claim-capture details: in the null branch, the claim's `event_type` key is present with value `None` (`c3_driver.py:339`); it does not carry the type of the last `task_complete` event. When a whitespace-only summary falls back to `assistant.message`, the claim mixes two sources, because `success` still comes from the last `task_complete`.
 - Under `--profile b`, preflight and transport probes don't apply the 15 skill disables (`pin_profile` runs only in live modes). This matches A.
 - `--profile-inventory --profile b` returns a blocked record where profile `a` raises (see above).
-- Logged nits, not fixed, so A's code path and receipts stay unchanged: the B refusal message still says "neither is set" although the digest is now pinned (`c3_driver.py` near 969); `test_a_missing_or_start_collision_refuses` only covers a missing A; an existing B directory is checked by digest but not for read-only mode, and a non-directory there raises a raw `OSError`; the `profile` parameter in `run_trial` is later rebound; the `a_cache` default is computed in two places; callers repeat the `_snapshot`/`snapshot_plugin` branch and pass ad-hoc profile kwargs; B's constants are split between `c3_driver.py` and `c3_profile.py` (`B_ALLOWED`). Fix the null `plugin_snapshot_sha256` before any live B receipt relies on it. This is tracked as the open pre-live gate G-B1 in [tasks.md](tasks.md#ordered-work), together with the optional polish nits above.
+- Logged nits, not fixed, so A's code path and receipts stay unchanged: the B refusal message still says "neither is set" although the digest is now pinned (`c3_driver.py` near 969); `test_a_missing_or_start_collision_refuses` only covers a missing A; an existing B directory is checked by digest but not for read-only mode, and a non-directory there raises a raw `OSError`; the `profile` parameter in `run_trial` is later rebound; the `a_cache` default is computed in two places; callers repeat the `_snapshot`/`snapshot_plugin` branch and pass ad-hoc profile kwargs; B's constants are split between `c3_driver.py` and `c3_profile.py` (`B_ALLOWED`). The null `plugin_snapshot_sha256` for B was fixed under the pre-live gate G-B1 in [tasks.md](tasks.md#ordered-work). G-B1 covers only that field. All seven logged nits above stay deferred and are outside G-B1.
 - Beyond section 5's minimal driver change: the B approval gate (a separate `B_APPROVAL_REF`) and the `--profile-inventory --profile b` blocked-record behaviour. Both are logged. The leanness sweep found no other over-build.
 - Unchanged frozen bytes: the B digest `d0a21391…`, the start text sha `e557c124…` and the four A hashes (receipt, patch, profile inventory, prompt) were re-derived and match. No prep or reviewer usage was exposed by the host (null, not zero).
+
+### G-B1 pre-live driver revision (offline)
+
+A small driver revision before any live B run. In the `--profile b` branch of `profile_inventory()`, the top-level `plugin_snapshot_sha256` is now set from the verified `tree_digest`. A's path and results are unchanged. One focused test covers it. No receipt was regenerated, and the B digest, the `start` sha and the plugin bytes are unchanged. `c3_driver.py` sha256: `eee3f0849d75613c39d8d8ec7f8d94810c353947d9749cfb1450304b11183000`.
 
 ### Reconciliation sweep (offline increment)
 
 Checked with `git diff --name-only 8cc52263 HEAD`. Slice-01 files and the trial claim sidecar in that range belong to the closed 125-01 record and are excluded.
-- `experiments/v3-poc/c3_driver.py`: updated (`--profile`, B build, B approval gate, claim-capture fixes). Logged nits deferred to G-B1 in tasks.md.
+- `experiments/v3-poc/c3_driver.py`: updated (`--profile`, B build, B approval gate, claim-capture fixes). G-B1 fix: B inventory top-level `plugin_snapshot_sha256` from `tree_digest`. The logged nits stay deferred, outside G-B1.
 - `experiments/v3-poc/c3_profile.py`: updated (B allowed set, B build helpers).
 - `experiments/v3-poc/c3_proxy.py`: updated (stale "provisional" comment fixed).
 - `experiments/v3-poc/profiles/b/start/SKILL.md`: updated (new, frozen text, sha unchanged since the freeze).
-- `experiments/v3-poc/test_q5_driver.py`: updated (focused B and claim tests).
+- `experiments/v3-poc/test_q5_driver.py`: updated (focused B and claim tests; G-B1 test for the B inventory field, with A still null).
 - `experiments/v3-poc/README.md`: updated (stale wording at line 108 fixed).
 - `docs/specs/125-v3-poc/evidence/c3/profile-inventory-b.json`: updated (new B receipt, offline, not edited since).
 - `docs/specs/125-v3-poc/plan.md`: updated (freeze record agrees with tasks.md P10).
@@ -275,8 +279,8 @@ Checked with `git diff --name-only 8cc52263 HEAD`. Slice-01 files and the trial 
 - `docs/specs/125-v3-poc/slice-02-thin-h02-comparison.md`: updated (this log).
 - `docs/specs/125-v3-poc/reviews/slice-02-*.md`: updated (spec, compliance, craft, arch and reconciliation records).
 - `docs/specs/README.md`: updated (status board, regenerated by `workflow.py status-board`).
-- `docs/inbox.md`: no-op, unchanged in the range. Nothing new to park; deferred items are tracked by G-B1.
-- `docs/refinement-todo.md`: no-op, unchanged. The deferred item is tracked by G-B1 in tasks.md.
+- `docs/inbox.md`: no-op, unchanged in the range. Nothing new to park.
+- `docs/refinement-todo.md`: no-op, unchanged. Nothing new to park.
 - `docs/memory/`: no-op, unchanged. Not written by the implementer; memory-sync owns it.
 - `CHANGELOG.md`: no-op, unchanged. The change is experiment-local with no product impact.
 - `docs/decisions/README.md` (ADR index): no-op, unchanged. No ADR impact.
