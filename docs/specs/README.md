@@ -401,14 +401,6 @@
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-06 — classd-advisory-fallback | Pick up once the incident-minimum (112-01..03) and Class-B |
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-07 — durable-landed-anchor | Pick up when (a) Class C (112-03) is demoted to advisory |
 
-## Blocked slices
-
-> Actionable slices stuck on a named thing. Clear by removing the `blocked_by:` annotation.
-
-| Spec | Slice | Blocked on |
-|------|-------|------------|
-| [125-v3-poc](125-v3-poc/spec.md) | 125-01 -- trusted-h02-replay | the one approved smoke was refused by Copilot CLI account policy before any model call (evidence/c3/smoke-finding.md). Before the single trial can run, the owner must choose the expected credential login (the driver now requires `--expected-login` and verifies it) and approve one replacement smoke. |
-
 ## Richer-skill selection audit (spec 096-05)
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.

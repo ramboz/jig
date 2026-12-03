@@ -5,15 +5,14 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 diagnostic smoke invalid and approval consumed; offline fixes reviewed (70bc8273/a9fb2c86); awaiting new owner authorization for smoke then trial
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
 
-**Blocked:** the one approved smoke was refused by Copilot CLI account policy before any model call (evidence/c3/smoke-finding.md). Before the single trial can run, the owner must choose the expected credential login (the driver now requires `--expected-login` and verifies it) and approve one replacement smoke.
+**C3 ran once (December 3, 2026).** After four failed-closed smokes, a clean smoke at 00:42:11Z led to the single approved trial. The trial was valid and the trusted grade passed (5/5, gate exit 0); the independent Opus evaluation was acceptable ([trial-evaluation.md](evidence/c3/trial-evaluation.md)). The authorization is consumed.
 The Seatbelt posture escalation was decided on December 1, 2026. The owner chose option A: deny-by-default for both the worker profile and the Chrome/grader profile (see [tasks.md](tasks.md#local-decisions-and-stop-rules)). That rework has landed, and arch passed in rounds 7 and 8.
 
-Partial 125-01b (Q1–Q6) is delivered and reviewed. The driver now requires an explicit `--expected-login`, which it verifies before launch. C3 has not run, so there is no model result yet, and the slice is not DONE.
+125-01b (Q1–Q8) is delivered. The slice is not DONE: the DoR spec-review/frame-critique boxes are unchecked, and the deviation log lists the AC gaps (see item 10).
 
 **Goal:** Produce one isolated current-jig H02 replay with a trusted score and
 a complete receipt, so later comparison work has a real execution path.
@@ -60,7 +59,7 @@ Neither is demonstrated. C1-C3 must prove them or stop; the spec's A1-A3 apply.
 
 **Preconditions:** C1/C2 use stubs and public fixtures; C3 additionally requires
 recorded O1/O2 approval. The offline C1/C2 harness and trusted H02 grader are built
-(`experiments/v3-poc/`, deny-by-default Seatbelt). O1/O2 are recorded in [tasks.md](tasks.md#o1o2-record-for-125-01b). The C3 driver (`c3_driver.py`) and its credential-injecting proxy (`c3_proxy.py`) are built. They have been checked offline only, and one real smoke was refused by policy.
+(`experiments/v3-poc/`, deny-by-default Seatbelt). O1/O2 are recorded in [tasks.md](tasks.md#o1o2-record-for-125-01b). The C3 driver (`c3_driver.py`) and its credential-injecting proxy (`c3_proxy.py`) are built and have run one real smoke-then-trial.
 
 **Invocation:** C1-C3 in [plan.md](plan.md#check-contracts-c1c2-built-offline-c3-c6-unbuilt);
 C1/C2 commands are recorded in [tasks.md](tasks.md#future-execution-commands). The C3 smoke and trial commands, with `--expected-login`, are in `experiments/v3-poc/README.md`.
@@ -73,7 +72,8 @@ rejections; no actual DA service operation.
 | Fake-worker boundary and negative probes | 1, 3 | Safe path or explicit refusal | Deny-default worker and Chrome profiles: all boundary probes refused (EPERM-class only), non-vacuity controls allowed under a permissive profile; fake worker ran under the worker profile; helper-handshake, malformed, timeout, missing-runtime and forged-score modes each produced their own receipt | pass (offline, fake worker) | `evidence/isolation.json`, `isolation-minimality.json`, `worker.json`, `worker-modes.json` |
 | Independent controls through production bootstrap | 2 | Distinguishable bad/good/environment results | known-bad 0.4/exit 1; known-good 1.0/exit 0; canary-broken and transform-test exit 2; import-rewritten-unreachable, silent-page, forging-page, both symlink controls 0.0/exit 1; 7 mutants exit 1 (0.6-0.8); 1e8216e5 pin agrees; payload equality holds | pass (offline) | `evidence/calibration.json`, `grade.json` |
 | One approved smoke (operator prep, not a trial) | 1 | One authenticated model call through the boundary | Copilot CLI refused it with "Access denied by policy settings" before any model call. Model requests forwarded: 0. Premium requests: 0. Exit 1. | blocked (account policy) | `evidence/c3/smoke-20261202T210925Z.json`, `smoke-finding.md` |
-| One approved A candidate and trusted grade | 3-5 | Complete receipt and grade, including any failure | Not executed | not-run | None |
+| Later approved smokes (operator prep) | 1, 3 | Valid authenticated call | 22:34 proxy allowlist refusal; 23:00 null model (zstd) refusal; 00:07 invalid (served-ID spelling, no skills event); 00:42 clean | 3 fail-closed, then pass | `evidence/c3/smoke-finding.md`, `smoke-*.json` |
+| One approved A candidate and trusted grade | 3-5 | Complete receipt and grade, including any failure | Valid run; candidate exit 0, 217.7 s, 38 requests all `claude-sonnet-5.5`; trusted grade PASS 5/5, gate exit 0; receipt `completion_claim` empty (capture defect; real claim preserved in the evaluation) | pass (grade); capture gap disclosed | `evidence/c3/trial-20261203T004259Z.{json,patch}`, `trial-evaluation.md` |
 
 **DoD:**
 - [ ] All ACs have observed evidence; focused contract tests and affected
@@ -84,9 +84,9 @@ rejections; no actual DA service operation.
       review passes. No approval or historical result is fabricated.
 - [ ] Concrete commands, receipt links and the next safe action are durable.
 
-### Deviation log (partial 125-01b; C3 not run)
+### Deviation log (125-01b; C3 run once)
 
-The original ACs above are unchanged. This log covers only what was delivered: Q1–Q6 and the one consumed smoke. C3/Q7 (the trial) and Q8 (the evaluation) have not run, so no AC that depends on them is claimed.
+The original ACs above are unchanged. Items 1-9 were written while C3 was blocked and are kept as history, except the usage list in item 9, which is current. Item 10 covers the trial.
 
 1. **Smoke consumed and blocked.** The one approved `--smoke` (2026-12-02T21:09:25Z) exited 1 with "Access denied by policy settings". It reached 0 models and used 0 premium requests; credits, tokens and USD were not exposed. The likely cause: `gh auth token` returned the token selected by `GH_TOKEN`, a personal account whose Copilot endpoint denies CLI use. The receipt bytes are preserved unchanged. Its `fallback_or_auto_observed: true` field is a known mislabel, explained in a caveat in `smoke-finding.md`. This usage is operator/prep spend and is kept separate from any candidate budget. It was not retried.
 2. **Root-cause fix: explicit credential identity.** `--smoke`/`--trial` now require `--expected-login`. The driver:
@@ -154,7 +154,9 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
 
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**
-   - Candidate: none.
+   - Candidate (the single trial, 2026-12-03T00:42:59Z): `totalNanoAiu` 78190830000 (about 78.19 credits), 38 model requests; tokens 2,882,543 input including cache (2,790,808 cache read, 91,655 cache write), 27,353 output. Premium requests and per-agent usage null (field absent from the usage file; the stream `result` reported `premiumRequests: 1`). Wall time 217.7 s.
+   - Clean smoke (operator/prep, 2026-12-03T00:42:11Z): `totalNanoAiu` 9405800000 (about 9.41 credits), 1 model request; tokens 37,412 input (37,408 cache write), 53 output.
+   - Q8 evaluator (independent Opus subagent): not exposed (null); cap 300 credits.
    - Smoke (operator/prep): 0 premium requests; credits/tokens/USD null (not exposed).
    - Replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T22:34:22Z): `totalNanoAiu` 0, 0 premium requests, 0 model requests forwarded (refused by our proxy allowlist); there was also one pre-credential refusal (login format, no network). Neither is a candidate attempt.
    - Second replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T23:00:40Z): 0 model requests forwarded (refused by our proxy, `requested_model: null`); the run was killed, so no usage file was written (credits null). Not a candidate attempt.
@@ -162,6 +164,13 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - Offline real-CLI probes (`c3_offline_cli_probe.py`, fake credential, loopback only, about 7 runs including the coordinator's 2): no model calls, no spend.
    - Implementer and reviewer subagents: not exposed (null).
    - DNS-recovery prep stays in operating evidence, separate from candidate attempts.
+
+10. **The trial (C3/Q7) and evaluation (Q8).**
+   - AC3: the receipt pins the CLI sha256/version, plugin snapshot, profile inventory and model identities. The one role is `claude-sonnet-5.5`, with no subagent models declared and no fallback. The 5-5 dash spelling is accepted only by the closed alias table. The `skills_loaded` event was absent, so the profile is verified by the pre-launch inventory (point-in-time; residual).
+   - AC4: the receipt holds exactly one candidate start, its exits, the final tree/delta and usage, and gate exit 0. **Gap:** the receipt's `completion_claim` captured the last, empty `assistant.message`, not the CLI's `session.task_complete` summary. The true claim is preserved verbatim with its hash in `trial-evaluation.md`. The receipt is not edited. The driver fix for future runs is `4d8c4a55`: the claim comes from `session.task_complete`, falling back to the last non-empty `assistant.message`, then null with a reason, and the receipt records its source. It was tested offline only; the committed receipt predates it. Also, a scratch write outside the case repo (`ws/repro.mjs`, reported by the CLI usage file) was not retained.
+   - Q6 real-CLI recheck: the grader ran after the candidate process group exited (`process_group_exited: true`, 0 stragglers), and the gate stayed clean.
+   - The Q8 evaluation is qualitative and independent, not a calibrated numerical eval; the deterministic grade is primary. Concerns: the bootstrap tests skip without the fixture and assert weakly, globals are not restored, and the view allowlist is duplicated. These are candidate-quality observations, not driver defects.
+   - Not claimed: DONE. The DoR spec-review/frame-critique boxes remain unchecked, and the DoD items depend on the reviews recorded after this log.
 
 ### Reconciliation sweep
 
@@ -180,6 +189,7 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
   - `docs/refinement-todo.md`: the residuals are POC-local and tracked in tasks.md STILL OPEN and the README.
   - ADR index: no new ADR.
   - `docs/memory/`: no durable cross-spec learning beyond smoke-finding.md.
+- Trial (December 3): tasks.md item 11, the Q7/Q8 rows and the header; `smoke-finding.md` 00:42 entries; new `evidence/c3/{smoke-20261203T004211Z,trial-20261203T004259Z}.{json,patch}` and `trial-evaluation.md`; `blocked_by` removed (owner authorization consumed, nothing pending); slice header, preconditions and verification table updated.
 - No closed-canon record was amended. `docs/conventions.md` is untouched.
 
 ### Close-out (post-DONE)

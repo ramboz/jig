@@ -1,9 +1,9 @@
 # Start or resume: Jig v3 proof of concept
 
 **Branch: `v3-poc` (checkpoint work on `v3-poc-replay`). Documentation setup
-is complete. The implementation assignment for 125-01's offline checkpoint
-(C1/C2) is now active; C3 and everything after it are gated.** No paid trial,
-approved rubric or trial result exists.
+is complete. 125-01's offline checkpoint (C1/C2) is built, and the single
+approved C3 trial ran on December 3, 2026 (valid, trusted grade PASS).** No
+further trial, thin-profile run or matrix is authorized.
 
 ## Implementation assignment (December 1, 2026)
 
@@ -32,7 +32,7 @@ packet. Do not mount that packet wholesale in a candidate.
 
 ## Next safe action
 
-**125-01b is blocked at the smoke step (December 2, 2026).** Q1-Q6 are built, and the
+**C3 has run once (December 3, 2026): valid, trusted grade PASS; see item 11.** Items 0-10 below are the history that led there. Q1-Q6 are built, and the
 driver/proxy boundary passed arch rounds 7 and 8 ([reviews/slice-01-arch.md](reviews/slice-01-arch.md)).
 The one approved `--smoke` ran and was refused by Copilot CLI account policy before any model
 call ([evidence/c3/smoke-finding.md](evidence/c3/smoke-finding.md)). The likely cause is that
@@ -58,6 +58,15 @@ individual plan with CLI access denied. **No trial has run.** Next, all owner de
     - One smoke as `ramboz_adobe`: ≤30 credits, ≤5 requests.
     - If it's clean, the single H02 trial: claude-sonnet-5.5, effort high, a 60-minute kill, a 1500-credit soft cap, 10 continues. Then the Opus qualitative evaluation, ≤300 credits.
     - Any failure means stop and report, with no retry. The driver is at `efd582aa`.
+11. **Outcome (December 3, 2026): the item-10 authorization is consumed; no further runs are authorized.**
+    - Smoke at 00:42:11Z was clean: identity `ramboz_adobe`, 1 request, exit 0, served ID accepted via the alias table, profile verified by the pre-launch inventory. Usage was 37,412 input and 53 output tokens, about 9.41 credits ([receipt](evidence/c3/smoke-20261203T004211Z.json)).
+    - The single trial at 00:42:59Z was **valid**. The candidate exited 0 after 217.7 s, with 1 start attempt, no timeout and no interventions. It made 38 model requests, all `claude-sonnet-5.5`; the server reported the dash form `claude-sonnet-5-5`, accepted by the alias table. Usage was about 78.19 credits, 2,882,543 input tokens (2,790,808 cache read, 91,655 cache write) and 27,353 output tokens. Premium requests and per-agent usage are null (field absent) ([receipt](evidence/c3/trial-20261203T004259Z.json), [delta](evidence/c3/trial-20261203T004259Z.patch)).
+    - The trusted grade `h02-offline-v1` gave **PASS**: check1-check5 true, composite 1.0, exit 0, no test-only switch.
+    - The Q8 independent Opus qualitative evaluation was **acceptable** ([trial-evaluation.md](evidence/c3/trial-evaluation.md)). Evaluator usage is null (not metered).
+    - Capture defects to fix before any B repeat:
+      - The receipt's `completion_claim` read the last, empty `assistant.message` instead of `session.task_complete`. The real claim is preserved in the evaluation file. Fixed for future runs in `4d8c4a55` (offline tests only).
+      - A scratch write outside the repo (`ws/repro.mjs`) was not retained.
+    - **Next owner decisions (none authorized):** the thin-profile B repeat under the identical pinned role policy, then the broader pilot.
 
 Re-run the completed offline checks to verify, not to implement. Never run the two
 concurrently, because they share ports:
@@ -65,9 +74,7 @@ concurrently, because they share ports:
 `python3 experiments/v3-poc/run_h02_offline.py` (exit 0, `problems: []`, 27/27
 calibration controls).
 
-O1 and O2 are recorded (December 2, 2026); the credential login is chosen (`ramboz_adobe`). The only open gate is a new
-owner authorization for one more smoke (item 6); no approval is currently live. Do not start a broader baseline or thinner-profile prototype until C3 proves one
-trusted H02 replay.
+O1 and O2 are recorded (December 2, 2026); the credential login is chosen (`ramboz_adobe`). C3's single trusted H02 replay is done (item 11). No approval is currently live: a thinner-profile B repeat or a broader baseline each need a new owner authorization.
 
 ## Ordered work
 
@@ -151,8 +158,8 @@ ends the row as `stuck`/`blocked` with state preserved.
 | Q4: Chrome LaunchServices / host-escape limits | None | Probe, without operator side effects, that sandboxed Chrome cannot open URLs/apps through LaunchServices or other host-escape paths beyond the proven fragment; disclose what cannot be proven | A launch/open attempt is refused and receipted; no app/window opens for the operator |
 | Q5: real Copilot CLI driver/transport | Q3 | `c3_driver.py`: pinned CLI (path, sha256, version, `--no-auto-update`, `COPILOT_AUTO_UPDATE=false`), temp `COPILOT_HOME`, `env -i`, `COPILOT_PLUGIN_DIR_ONLY=true` + `--plugin-dir` of a hashed read-only snapshot of the installed jig plugin (current jig runtime, not editable source), `--disable-builtin-mcps`, no personal instructions/skills/MCP/memory, `--no-ask-user`, `-p` autopilot with exact `--model`, `--max-ai-credits`, `--usage-output-file`, `--output-format json`, wall-time kill; inside the deny-default worker Seatbelt profile over the P2 export; model egress only through an operator-side credential-injecting proxy (credential held outside the candidate, never on disk in candidate reach); capture of final tree/dirty delta, raw exits, JSONL events, usage (per agent) and completion claim; then the existing trusted grader through standalone servo quality-gate after the candidate process tree has fully exited. A `--dry-run`/fake-CLI mode exercises the whole path with no model call. Implemented: `--preflight-only` (real CLI, no model call, no real credential: ready with the two proven TLS permits, trust via `NODE_EXTRA_CA_CERTS`/`SSL_CERT_FILE`, host allowlist `api.github.com` + `api.githubcopilot.com` + `api.*.githubcopilot.com`, dummy token + dummy session token, `gh auth token` held only in the operator proxy), `--smoke` (30-credit trivial prompt) and `--trial` (approved O1/O2 constants), both refusing without `--i-have-owner-approval tasks.md#o1o2-record-for-125-01b` or unless preflight is ready; the smoke ran once and was refused by Copilot CLI account policy before any model call, the trial has not run; a second real smoke verified the owner-chosen login but the proxy refused the observed `POST /v1/messages` on `api.enterprise.githubcopilot.com` (now allowlisted as exactly that path on all Copilot model hosts, `api.githubcopilot.com` and `api.*.githubcopilot.com`); the endpoint list stays provisional because no model call has succeeded yet; O2 profile pinning (builtin skills disabled via `copilot skill disable`, live stream profile watch that invalidates+kills on a non-jig skill/agent, inventory in `evidence/c3/profile-inventory.json`); `/v1/messages` body decode + bounded framing added but the `requested_model: null` cause is **unconfirmed** and the fix **not proven against the real CLI** (offline CLI would not reach it; next real smoke's `body_diagnostics` will show it); evidence `evidence/c3/{dry-run,preflight-only,profile-inventory}.json`, `transport-finding.md` | Candidate cannot read the credential, operator home/config, grader files or the repo; refusal receipts for each; missing identity/auth/backend yields `blocked` before any model call; no Auto, Claude CLI or fallback host Hardened: artifact retention + patch, model-identity enforcement (auto/fallback invalidates the run), frozen prompt `c3_prompts/h02-current-jig.md`. Credential identity pinned: `--smoke`/`--trial` require `--expected-login`, use `gh auth token --user` (env tokens stripped) and verify via `api.github.com/user` before launch. |
 | Q6: host-only header provenance under the real CLI | Q5 | Re-verify the browser-set header assumption of the host-only gates with the real CLI candidate exited before grading. Implemented: `q6_header_provenance.py` (sandboxed real-CLI-shaped stand-in launched through the C3 driver, forged-header page + forged-header requests to the grader port refused, process group gone before grading) and the `header-spoof-peek` calibration control; receipt `evidence/c3/q6-header-provenance.json` | Recorded receipt; gate behaviour unchanged |
-| Q7: one model trial (C3) | Q1-Q6; recorded O1/O2 settings | Exactly one current-jig H02 candidate with Sonnet 5.5; trusted gate 0/1 (2 = environment error); receipts under `evidence/c3/` | No retry, rerun-to-green or hidden-feedback repair; every start/error retained |
-| Q8: independent Opus evaluation + reviews | Q7 | Qualitative Opus evaluation of the captured candidate against the frozen deterministic checks and approved factual fixtures only; compliance/craft/arch/reconciliation reviews of the delivered scope | Evaluator gets no hidden notes, solution history or controls source |
+| Q7: one model trial (C3) | Q1-Q6; recorded O1/O2 settings | Exactly one current-jig H02 candidate with Sonnet 5.5; trusted gate 0/1 (2 = environment error); receipts under `evidence/c3/`. **Done December 3, 2026:** valid, gate exit 0 (PASS 5/5), `evidence/c3/trial-20261203T004259Z.{json,patch}` | No retry, rerun-to-green or hidden-feedback repair; every start/error retained |
+| Q8: independent Opus evaluation + reviews | Q7 | Qualitative Opus evaluation of the captured candidate against the frozen deterministic checks and approved factual fixtures only; compliance/craft/arch/reconciliation reviews of the delivered scope. Evaluation done: acceptable (`evidence/c3/trial-evaluation.md`); reviews under `reviews/` | Evaluator gets no hidden notes, solution history or controls source |
 
 ## Owner gates
 
