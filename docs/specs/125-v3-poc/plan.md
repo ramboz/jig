@@ -703,6 +703,8 @@ AC2 says the evaluator-only draft plans are implemented only after human review 
 2. Runtime to target, no readable copy of the later fix. No file in the runtime or the export matches a hash-only fingerprint of a post-WIP revision. The fingerprints stay outside public documents.
 3. Target to runtime, no shadowing or routing. No resolution step and no host-loaded instruction, skill, hook or agent surface lets the target's editable files shadow the runtime, and no runtime call routes into the target's editable source.
 
+Shadowing means the host or a resolver uses a target file in place of, or beside, the runtime's file of the same role. Routing means a runtime skill call, hook command or helper executes or reads a file from the export. The target's primer adds case text and does neither by itself. It is the disclosed confound, and its presence alone does not fail property 3. If instruction loading lets the primer replace or outrank the runtime's own instructions, that is shadowing.
+
 Property 3 needs two zero-model probes, and both are mandatory for the claimed boundary. A fake worker alone proves nothing about CLI routing.
 - The static resolver probe reads the runtime's root-locating helper and the skill text on the frozen bytes. For the export root and for a directory under `hosts/copilot`, it resolves which helper a runtime skill call would execute (path and hash). It is source-only evidence. It is labelled so and never counts as CLI host evidence.
 - The listing probe (T3 in tasks.md) runs the pinned CLI's skill and instruction listing against the export through a dead proxy, with an empty credential environment and listing subcommands only. It records every instruction, skill, hook and agent surface the host loads, and whether plugin hooks are observable under `--plugin-dir`. It runs only if its own tests prove it has no candidate task, provider, credential or network path. If it cannot run, or a surface cannot be observed, the result is UNKNOWN.
@@ -711,6 +713,8 @@ The audit records one outcome:
 - PASS: all three properties are PASS.
 - DISCLOSED-EXPOSURE: only property 2 failed, as a readable post-WIP artifact present in both arms. A copy-detection control and the owner's explicit acceptance (decision d) are needed before any live use. It never waives a pre-fix, an overlay, a resolution or a shadowing violation.
 - BLOCKED: anything else, including every UNKNOWN. UNKNOWN is never PASS.
+
+A FAIL on property 3 means the arms do not run the frozen A and B alone at run time, so the pair would not measure the two profiles. An UNKNOWN leaves open whether they do. Either way the audit is BLOCKED and no live pair is prepared.
 
 The A and B bytes are frozen, and the tree stays faithful to the pinned commit. A BLOCKED audit has two remedies: stop with the evidence, or propose a launch change that applies equally to both arms and passes an arch review (decision h). Editing a profile and pre-fixing the target are never remedies. The audit's synthetic controls are a copy-from-runtime control, a pre-fixed-overlay control and a shadowing control. They are built from synthetic content only. Controls built from the real solution wait for the owner's AC2 freeze.
 
