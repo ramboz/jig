@@ -213,7 +213,7 @@ H02 safety/compatibility checks.
 |---|---|---|---|---|---|
 | Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline only: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. No live control | offline-only | [evidence/c3/profile-inventory-b.json](evidence/c3/profile-inventory-b.json) |
 | Approved H02 paired development replay | 2, 4 | Comparable complete receipts | Not executed | not-run | None |
-| Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Not executed | not-run | None |
+| Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Offline freeze recorded (B digest, start sha, byte-identity, name form, disabled-skill references) in the plan.md freeze section. "Freeze before held-out results" for the paired run stays open and not run | offline-only | [plan.md freeze](plan.md#freeze-sequence-before-any-b-execution) |
 
 **DoD:**
 - [ ] All ACs have observed evidence; focused profile/behavior checks pass.
@@ -229,6 +229,8 @@ H02 safety/compatibility checks.
 - `b_digest_status: unfrozen` is recorded until the B digest is pinned.
 - B-aware enforcement in `skill_inventory` and `ProfileWatch` (allowed set of 6).
 - The new `--profile-a-cache` argument.
+- Pre-existing, not changed: `plugin_snapshot_sha256` in the profile-inventory receipt reads `snap.get("sha256") or snap.get("digest")`, but snapshots carry `tree_digest`, so the field is null in both A's and B's inventory receipts (`c3_driver.py` near line 1063). It is left as is so A's code path and the committed receipts stay unchanged. The B receipt carries the digest in `profile.b_digest` (with `a_digest` and `b_digest_status`), and the plan.md freeze record carries it too.
+- Pre-existing, not changed: under profile `a`, `--profile-inventory` still makes the whole cache root writable (`c3_driver.py` near lines 1093-1094). That touches the retained A snapshot and the pinned B snapshot. It is kept to preserve default-A behavior exactly. B builds re-check the A digest before and after, so a changed A refuses. This is a residual against section 5's "must not touch A".
 
 - Driver code differs between the A and B runs (the `--profile` option, B-aware skill enforcement and the claim-capture fixes). Disclosed as a confound in plan.md.
 - Approval gating is added for `--profile b` (a separate B approval reference, unset in this preparation). This is new driver behavior beyond the original proposal. It keeps the provider-approval boundary unchanged.

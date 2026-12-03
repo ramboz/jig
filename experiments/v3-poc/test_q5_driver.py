@@ -2094,6 +2094,23 @@ class ProfileBBuild(ProfileBCase):
         with self.assertRaises(d.DriverRefusal):
             d.build_profile_b(self.t / "nope", self.t / "cache")
 
+    def test_a_with_a_start_skill_refuses_as_collision(self):
+        t2 = self.t / "collide"
+        t2.mkdir()
+        a2, _ = tiny_a_cache(t2)
+        self.addCleanup(lambda: d._chmod_tree(t2, writable=True))
+        d._chmod_tree(a2, writable=True)
+        (a2 / ".github" / "skills" / "start").mkdir()
+        (a2 / ".github" / "skills" / "start" / "SKILL.md").write_text("---\nname: start\n---\nA start\n")
+        d._chmod_tree(a2, writable=False)
+        dig = common.digest_of_digest(common.tree_digest(a2, skip_dirs=()))
+        with mock.patch.object(d, "A_PROFILE_DIGEST", dig):  # the digest check passes, so only the collision can refuse
+            with self.assertRaises(d.DriverRefusal) as cm:
+                d.build_profile_b(a2, t2 / "cache")
+        self.assertEqual(cm.exception.probe, "profile-b")
+        self.assertIn("`start`", cm.exception.detail)
+        self.assertEqual([p.name for p in (t2 / "cache").iterdir()], [a2.name])  # nothing left behind
+
     def test_a_missing_allowed_skill_refuses(self):
         with mock.patch.object(prof, "B_ALLOWED", (*B_SKILLS, "ghost")):
             with self.assertRaises(d.DriverRefusal):
