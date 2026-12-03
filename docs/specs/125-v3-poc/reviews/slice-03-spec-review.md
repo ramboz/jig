@@ -1,10 +1,10 @@
 ---
 slice: 125-03 -- case-family-expansion
 pass: spec-review
-verdict: needs-changes
-reviewer: isolated reviewer subagents (round 1: Opus 5.5; rounds 2, 3 and 4: reviewers whose models were not stated to the recorder); Stage 1 preimplementation spec review, latest round 4; no Scout MCP, no shell; findings UNINDEXED
-reviewed_at: 2026-12-03T21:4xZ (round 4, approximate, the time this file was written; round 3 was 2026-12-03T20:56Z, round 2 was 2026-12-03T19:47Z and round 1 was 2026-12-03T17:5xZ, approximate; exact completion times not captured)
-prompt_source: review.py implementation (generated documentation-review base) plus a preimplementation scope wrapper (round 1), a builder-written scope preamble (rounds 2 and 3) or a short builder-written scope note (round 4); not the preparer's hand-built spec prompt
+verdict: pass
+reviewer: isolated reviewer subagents (round 1: Opus 5.5; rounds 2 to 5: reviewers whose models were not stated to the recorder); Stage 1 preimplementation spec review, latest round 5 (pass); no Scout MCP, no shell; findings UNINDEXED
+reviewed_at: 2026-12-03T22:3xZ (round 5, approximate, the time this file was written; round 4 was 2026-12-03T21:4xZ, round 3 was 2026-12-03T20:56Z, round 2 was 2026-12-03T19:47Z and round 1 was 2026-12-03T17:5xZ, approximate; exact completion times not captured)
+prompt_source: review.py implementation (generated documentation-review base) plus a preimplementation scope wrapper (round 1), a builder-written scope preamble (rounds 2 and 3) or a short builder-written scope note (rounds 4 and 5); not the preparer's hand-built spec prompt
 ---
 
 Ordinary preimplementation spec review (H1) of the Stage 1 offline H04 preparation plan: the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only) and the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md). Planning checkpoint `c2fd9d8a9e38a17b9ab179b0d50bd613565f3b6e`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. Nothing is built or run. Verdict: needs-changes. `review.py` has no spec-review pass, so this file follows the hand-written convention of [slice-02-spec-review.md](slice-02-spec-review.md). The frame critique of the same checkpoint is recorded in [slice-03-frame-critique.md](slice-03-frame-critique.md).
@@ -388,4 +388,100 @@ RECONCILIATION NOTES:
   - the git exec decision and the Python-permit confound at arch review
   - a BLOCKED audit with `ready_for_live:false` as the expected handoff.
 - Not claimed: no DoR, AC or DoD box is ticked. Decisions (a), (b) and (h) and all live approvals are pending, and slice 125-03 stays DRAFT. A later pass would clear only the spec review of the H04 offline subset.
+```
+
+## Round 5 (December 3, 2026), preimplementation spec review of the round 4 corrections
+
+Ordinary preimplementation spec review (H1, round 5) of the corrected H04 offline preparation plan: the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only), the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md) and the owner packet v2 ([h04-human-review-packet.md](../h04-human-review-packet.md)). Correction commit `c26b204e4c5d6b79b0001c5838a7633c88820a5a`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. Nothing is built or run. Verdict: pass. The review clears the H04 offline subset only. `review.py` has no spec-review pass, so this section follows the same hand-written convention as rounds 1 to 4. No frame critique ran for this round, because the round 3 frame critique passed. The front matter at the top of this file now describes this round. The round 1 to round 4 text above is unchanged.
+
+Recorder's notes (round 5). The Stage 2 builder wrote these when it recorded the round. The reviewer's envelope below them is unchanged.
+- Prompt: the generated `review.py implementation` documentation-review base plus a short builder-written scope note (session file `h04-stage1-spec-review-prompt-r5-c26b204e.md`, 268 lines, sha256 `dd07f895337c6c103544cdf4ba59dde48215caa0ded0924593573fc533a12a14`). The base command is `review.py implementation docs/specs/125-v3-poc/spec.md 125-03 docs/specs/125-v3-poc/tasks.md docs/specs/125-v3-poc/plan.md docs/specs/125-v3-poc/slice-03-case-family-expansion.md docs/specs/125-v3-poc/h04-human-review-packet.md`. Its output is identical to rounds 2 to 4. The review did not use the preparer's hand-built spec prompt.
+- Reviewer: the prompt asked for a fresh reviewer who took no part in rounds 1 to 4. The coordinator did not state the reviewer's model to the recorder, so none is given here. The envelope says it had view, glob and grep only, with no shell and no Scout MCP or other index. Every finding is UNINDEXED. Scout's impact, review and affected-test analyses are unknown, not negative. It ran none of D1 to D4, D3h, F1, T1, `check-reviews`, the two permitted diffs or the content-free pin, packet and draft-path checks. It did not verify the checkpoint identity, a clean tree or the builder's reported results. It kept no exact per-tool call counts.
+- Exposure: the envelope's EXPOSURE line says none. The reviewer opened nothing under `docs/research/R-001-v3-poc/hidden/`, no draft, evaluator, control, solution or later-fix record, no git history and neither packet body. It read `docs/product-vision.md` § Design principles only (lines 198 to 260) and found no violation. It judged the corrected text plus narrow reads of today's `c3_driver.py` (lines 75, 228 to 270 and 621 to 624), `fetch_inputs.py` lines 2 to 8 and `grading.py` line 20. Today's files are not the frozen bytes.
+- Dispatch: the coordinator dispatched the reviewer and relayed the envelope to the recorder. The recorder did not dispatch it and does not know whether the prompt was sent unchanged.
+- Host usage is not exposed. It is `null`, not zero.
+- Line numbers: the envelope's line numbers refer to the files at `c26b204e`, or to today's source. Some may be off by one. Find the passage by its content.
+- Front matter: `reviewed_at` is approximate. It is the time this file was written. The review's completion time was not captured.
+- Round 4 follow-up: the round 4 record is in `56019b1961811e32510118d7e11f92fe402de043`. The corrections it asked for are in `c26b204e4c5d6b79b0001c5838a7633c88820a5a`.
+- What this round closed: both round 4 blocking items (the cross-arm normalization and the overlapping audit rules with their control rows), the partly closed T2 item and the four round 4 nonblocking items. It reads the work as safe offline preparation: `dispatch_live` has no accepting branch, the audit is expected to end BLOCKED with `ready_for_live: false`, nothing is called calibrated and no box is ticked.
+- What stays open: no blocking item. The envelope lists seven new nonblocking items (the entry-point classification test, the T3 runner's use of the launch wrapper, the actors in the three audit rules, the base-fixture sentence with row 1 and the scope of property 2, G7 against decision (a) with the absent effort pair, the PATH exemption, and the hard-coded `unevaluated` marker against draft plan v2) and two optional wording items (T2's "every role that can be built" and the normalization used for the H02 preservation check). The builder takes them into the implementation as coupled notes, and the dispositions go into tasks.md and plan.md in a later commit.
+- This pass clears the preimplementation spec review of the H04 offline subset only. It clears no DoR for H01, H03 or the full C5. The status change follows in its own commit.
+
+### Round 5 verdict, verbatim
+
+```
+VERDICT: pass
+
+REASONING:
+EXPOSURE: none. I opened nothing under `docs/research/R-001-v3-poc/hidden/`, no draft, evaluator, control, solution or later-fix record, no git history, and neither packet body.
+I had view, glob and grep only, with no Scout or other index and no shell. So every source finding is UNINDEXED, and indexed, impact and affected-test analyses are unknown, not negative. I ran none of D1–D4, D3h, F1, T1, `check-reviews`, the two permitted diffs or the content-free pin, packet and draft-path checks, so the checkpoint identity, a clean tree and the builder's reported results are unverified by me. I read `docs/product-vision.md` § Design principles only (198–260) and found no violation: no new subagent, shim, generic runner or registry, and `test_q5_driver.py` is not grown. Usage is null, and I did not keep exact per-tool call counts.
+I judged the corrected text plus narrow reads of today's files, which are not the frozen bytes: `c3_driver.py` (75, 228–270, 621–624), `fetch_inputs.py:2–8` and `grading.py:20`. On that basis both R4 blocking items, the partly-closed T2 item and all four R4 nonblocking items are closed. The new findings are consistency and test-strength gaps. None claims calibration, ticks a box or enables more than safe offline preparation: `dispatch_live` has no accepting branch, and the audit is expected to end BLOCKED with `ready_for_live: false`.
+
+SPECIFIC ISSUES:
+- docs/specs/125-v3-poc/tasks.md:357 (also :379; plan.md:790, :800) — R4 blocking #1, cross-arm normalization: CLOSED.
+  - The cross-arm step "replaces only G1, G4 and G5".
+  - The request, model, effort pair, credit limit and autopilot continues must be byte-equal on the raw argv. Each of the five gets a test that changes it in one arm, and another test shows those values and PATH stay untouched.
+  - "Differ only where they name the arm's own plugin snapshot" holds as written. G2 is a shared prefix, and the skill-disable list lives in the run home, outside argv, env and profile (UNINDEXED).
+- docs/specs/125-v3-poc/tasks.md:288–293 (also plan.md:725–730, :752–770) — R4 blocking #2, rule overlap and rows: CLOSED.
+  - The first rule that fits decides one code per instance. Separate instances classify separately, and UNKNOWN codes print beside FAIL codes.
+  - Row 5 is split into 5a, 5b and 5c, row 10 names the 5a sentinel, and row 11 is new.
+  - My own derivations of rows 5a–11 match the asserted lists and their order. The wording residue is below.
+- docs/specs/125-v3-poc/tasks.md:400 (also :404, :359; plan.md:819) — R4 partly-closed #3, T2 judged on exit alone: CLOSED.
+  - T2 exits 0 only when roles "matched both its expected exit and its expected failed-check set".
+  - T2 reads only the T6 summary. That summary carries a set-match boolean per role and never the sets.
+  - The `unevaluated` marker matches only exit 2 with no check verdicts.
+- docs/specs/125-v3-poc/tasks.md:361 (also plan.md:825) — NONBLOCKING, NEW (Medium): the classification test "names every public H04 entry point", which reads as a hand-written list.
+  - "An entry point in no group fails the test" cannot fire for an entry point that was simply left off the list. The integration test may run from the same list, so an ungated future entry point could pass both tests.
+  - The offline group's properties are asserted but not checked with spies.
+  - Fix: discover entry points from code, and run the offline group under the same spies.
+- docs/specs/125-v3-poc/plan.md:734 (also :821, :823, :825; tasks.md:361) — NONBLOCKING, NEW (Medium): the T3 runner "never uses the launch wrapper".
+  - Yet it "takes each arm's post-H5 … sandbox profile", and only the wrapper (`h04_launch.py`) returns that profile.
+  - "The same spies show that it reaches no launch wrapper" proves nothing, because every listed spy is a `c3_driver`, credential or grader callable and none covers `h04_launch`.
+  - Fix: pass the runner these values as data, with the network permit removed, and never the wrapper's argv or env. Add a spy on the wrapper.
+- docs/specs/125-v3-poc/tasks.md:289–290 (also plan.md:726–727) — NONBLOCKING, NEW (Medium): the rules are not disjoint as worded, although the builder's outline says they are.
+  - "It" names no actor, and Rule 1's "reads" overlaps Rule 2's "loads". So a host loading a skill or hook configuration literally fits Rule 1 first, which contradicts rows 5a and 5b. Only the definitions (tasks.md:286, plan.md:723) supply the actors.
+  - A read-only route would print two codes. The resolver step still fits Rule 2 because "nothing executing it" is true.
+  - Fix: name the actors in each rule, and change the Rule 2 clause to "nothing executing or reading it".
+- docs/specs/125-v3-poc/plan.md:752 (also :712, :756, :769–770) — NONBLOCKING, NEW (Medium): the base-fixture sentence does not fit the rows.
+  - "Each row changes one thing in that base" is false for rows 10 and 11, which make two changes each.
+  - The base omits the fingerprint set and the resolving helper that rows 4 and 8 and row 11's counter-control need.
+  - Row 11 should say its command reaches the export file independently of the helper-root rule that resolves to nothing.
+  - Row 1 conflicts with :712 ("No file in the runtime or the export matches"). A copied file that matches a hash-only fingerprint means its runtime original matches too, so "all three PASS" cannot hold.
+  - tasks.md:275 lacks that scope sentence, so the two documents differ on property 2's scope. Settle this before H8, and not by narrowing property 2.
+- docs/specs/125-v3-poc/tasks.md:377 (also plan.md:788 vs tasks.md:492) — NONBLOCKING, NEW (Medium): G7 does not match decision (a).
+  - G7 calls the effort pair one of "the four values that decision (a) leaves open", but (a) names only "the credit, request and wall-time limits, the model identity".
+  - "(The pair may be absent)" does not say how an absent pair normalizes. If (a) drops H02's `--reasoning-effort high`, the run would fail "golden argv plus exactly the new allow entries" (:357).
+- docs/specs/125-v3-poc/tasks.md:357 (also plan.md:794) — NONBLOCKING, NEW (Medium): "the H04 env equals the golden env except PATH" exempts PATH wholesale.
+  - So the same row's "PATH entries are not added ad hoc" has no test against the golden. The H2a test that adds one entry (:354) guards only the normalizer.
+  - Fix: require PATH to equal the golden PATH, or the golden PATH plus exactly the recorded interpreter directory.
+- docs/specs/125-v3-poc/tasks.md:359 (also plan.md:819) — NONBLOCKING, NEW (Medium): the documents hard-code `unevaluated` for CE1, CE2 and CR1, yet require "The set equals draft plan v2's set by role".
+  - If the frozen draft disagrees (it is unreadable by design), the documents give no route. The prompt's known-gaps note says such a conflict ends with `new-draft-needed`, but the documents never say so.
+  - Add a sentence saying which governs and naming that route.
+
+RECONCILIATION NOTES:
+- R4 nonblocking items, all closed:
+  - Dispatch scope: CLOSED. There are four kinds plus refusal of an unknown kind, an integration test over the four kinds, and T3 named as the offline exception (tasks.md:184, :361, :401; plan.md:823–825).
+  - Closed list: CLOSED. The G1–G7 list is identical in both documents, G3 names the install paths, and no class is open-ended (tasks.md:369–379; plan.md:780–790).
+  - CE1, CE2 and CR1 sets: CLOSED. They use `unevaluated`, stored on the trusted path under the control-set hash. Public files show only exits, booleans and hashes (tasks.md:359, :404; plan.md:819).
+  - `start_plugin`: CLOSED. It is exported with `git archive` from a local clone (tasks.md:353, :398; plan.md:824), which matches `fetch_inputs.py:2–8` (UNINDEXED).
+- Consistency: there is no stale "public expectation", "fetched over the network", "any other value" or round-4-pending wording. The round counts agree (tasks.md:81, :168, :351, :352, :515; slice:20). The only "calibrated" wording denies calibration (tasks.md:502).
+- Optional wording:
+  - T2's "every role that can be built" (pre-existing, tasks.md:400) should read "every built role" as T6 does (:404). As written, PARTIAL cannot exit 0.
+  - The H02-preservation check uses the golden normalization, whose G6 and G7 hide H02's own request and the (a) values (tasks.md:361; plan.md:824). F1(b), the request pin and the existing H02 tests cover this today (UNINDEXED). Normalizing with G1–G5 only would be stronger.
+- Cross-cutting:
+  - The `per-file-flood` signal fired for `test_q5_driver.py`; the plan keeps H04 tests in `test_h04*.py` and does not grow that file.
+  - ADR signal: the Python and git permits are routed to arch review and disclosure before any live use (tasks.md:357).
+- Log once built:
+  - the G1–G7 list and the three cross-arm classes
+  - the rule order
+  - the 15 rows and the base fixture, including how row 1 is settled
+  - the set-match booleans and T2's use of them
+  - the four kinds, the classification test and the T3 exception
+  - any proposed module, file or label name that changes
+  - the git decision and the Python-permit confound
+  - that the audit ends BLOCKED with `ready_for_live: false`
+- Not claimed:
+  - No DoR, AC or DoD box is met or ticked, and slice 125-03 stays DRAFT.
+  - This pass clears only the H04 offline subset's spec review, not H01, H03 or the full C5.
+  - Decisions (a), (b) and (h) are pending. Nothing is calibrated, and this is not the AC2 human review.
 ```
