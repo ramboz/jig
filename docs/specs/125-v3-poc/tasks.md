@@ -2,8 +2,9 @@
 
 **Branch: `v3-poc` (checkpoint work on `v3-poc-replay`). Documentation setup
 is complete. 125-01's offline checkpoint (C1/C2) is built, and the single
-approved C3 trial ran on December 3, 2026 (valid, trusted grade PASS).** No
-further trial, thin-profile run or matrix is authorized.
+approved C3 trial ran on December 3, 2026 (valid, trusted grade PASS).** One
+B smoke and, if clean, one B trial plus one blind Opus comparison are approved;
+see [B approval record](#b-approval-record-for-125-02). No matrix is authorized.
 
 ## Implementation assignment (December 1, 2026)
 
@@ -110,6 +111,42 @@ Checks for this milestone (documentation/plan only unless code changes):
 `python3 skills/spec-workflow/workflow.py status-board .` then `python3 skills/spec-workflow/workflow.py check-board .`;
 `git diff --check f70ebe28 -- . ':(exclude)docs/specs/125-v3-poc/evidence/c3/*.patch'`.
 B is built offline in P8-P10 only (no live mode). Stop rule: an owner-only gate or canon conflict, or three attempts that don't improve the relevant check.
+
+### B approval record for 125-02
+
+This is the O1/O2 renewal for exactly one B smoke and one B trial (plan.md freeze step 4). It is the value of `B_APPROVAL_REF` (`tasks.md#b-approval-record-for-125-02`). The consumed 125-01b reference does not unlock B, and this one does not unlock anything else.
+
+Owner request, verbatim: "ok, do the paid B run", then "I approve it" (December 3, 2026, 07:09:37 PT; App source `696aabf6-cd97-49e1-a9f8-093a62a97b0d` revision 5, forwarded with direct-source provenance). "I approve it" answers this confirmation, shown to the owner verbatim:
+
+> Confirm the B-specific limits before I spend:
+> - One smoke test: 30-credit soft cap, at most 5 model requests, 5 minutes.
+> - If clean, one Sonnet 5.5 H02 trial: the same 1,500-credit soft cap and 60-minute limit as A. A actually used about 78 credits.
+> - One independent, blinded Opus 5.5 comparison using the original rubric. Host-side preparation/reviewer costs are not exposed and will be reported as unknown, not as capped.
+> No automatic retries. A failed smoke or trial stops the run. The profile, isolation and grader stay frozen.
+
+Exact settings (unchanged driver constants; profile `b`, account `ramboz_adobe`):
+1. Smoke: `--smoke --profile b`, 30-credit soft `--max-ai-credits`, hard cap of 5 forwarded model requests, 300 s timeout, 1 continue. Clean means exit 0 **and** identity, model, usage, isolation and B profile checks all clear. Any failed or invalid smoke, including one with zero forwarded requests, consumes the opportunity: stop, no second smoke, no trial.
+2. Trial (only if the smoke is clean): `--trial --profile b`, `claude-sonnet-5.5`, effort high, 60-minute hard kill, 1500-credit soft cap (one response can overshoot), 10 continues, the 400-request count flag-only as in A. Prompt `c3_prompts/h02-current-jig.md` (sha256 `2813f3cc…`), byte-identical to A, with no nudge toward `start` or any skill. Same in-task reviewer policy as A (whatever the pinned profile declares; actual identities recorded; Auto or fallback invalidates). No retry, replacement, prompt change or human intervention. Any invalid or failed result is the result.
+3. Grading: the same trusted five-check H02 gate (0 pass / 1 fail / 2 environment error); `grader_freeze()` must equal A's four hashes.
+4. Blind comparison: one isolated Opus 5.5 judge on the **original pre-registered rubric dimensions only** (correctness, false completion, preserved behavior, scope/authority compliance, handoff recovery; process adherence tracked separately). The post-A process-miss list was **not** approved for the judge and is not sent. The judge gets only the X/Y patches, the actual completion claims (A's recovered `session.task_complete` summary, not the empty receipt field), the frozen task prompt and the approved H02 fixture README.
+5. Usage: USD stays `null`. Host-side preparation, coordinator, implementer, reviewer and judge usage are not exposed and are recorded as unknown (`null`), not capped and not zero.
+
+Blind X/Y assignment, fixed before B's outcome: string `jig 125-02 H02 blind X/Y assignment; approval 696aabf6-cd97-49e1-a9f8-093a62a97b0d rev 5; 2026-12-03` (UTF-8, no trailing newline) has sha256 `5a46cc2b9af8be1e6bb79302b8c78d617c0eef6ec96e08a3d2874ca69348a22c`. Rule: last hex digit even means A = X, odd means A = Y. It ends in `c` (even), so **A = X, B = Y**. Revealed to the judge only after its verdict.
+
+### Paid B execution milestone (December 3, 2026; branch `paid-b-comparison` from `v3-poc` at `bb21eba1`)
+
+Coordinator Opus 5.5; activation by one Sonnet 5.5 implementer; reviews and the blind judge by isolated Opus 5.5 subagents. Public caches restored into this worktree from `friendly-barnacle` and rehashed (A `d80803ea…` 183 files, B `d0a21391…` 184 files, `grader_freeze()` equal to A's). No credentials or native evidence homes copied.
+
+| # | Work | Status | Check |
+|---|---|---|---|
+| L1 | Record this approval, settings, judge policy, unknown host usage and the X/Y mapping | done (this section) | doc checks below |
+| L2 | Activate: set `B_APPROVAL_REF` to `tasks.md#b-approval-record-for-125-02`, plus only strictly needed test/comment changes; record the new driver sha256 | pending | focused `test_q5_driver.py` ProfileB/Completion/approval-guard classes; refusal with the old ref still exits 2 |
+| L3 | Review the activation delta (isolated Opus) before any provider use | pending | review record |
+| L4 | Exactly one `--smoke --profile b` | pending | receipt, stream, inventory, exit, usage kept separately |
+| L5 | If the smoke is clean, exactly one `--trial --profile b` | pending | receipt + patch + trusted gate exit |
+| L6 | If the trial is evaluable, one blind Opus comparison; then reveal X/Y | pending | judge envelope retained |
+| L7 | A/B treatment-exposure report (same counting method) and comparison artifact | pending | evidence file |
+| L8 | Live-scope compliance/craft (arch only if flagged by the delta), reconciliation, lifecycle | pending | `review.py check-reviews`; `spec_lint --strict`; `check-board`; `git diff --check` |
 
 ## Ordered work
 
