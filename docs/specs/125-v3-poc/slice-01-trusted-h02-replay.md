@@ -5,7 +5,7 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 second replacement smoke failed closed on requested_model null (cause unconfirmed, approval consumed); owner authorizes one diagnostic smoke
+blocked_by: C3 diagnostic smoke invalid (served-ID spelling, no skills_loaded event; approval consumed); offline fixes then owner authorization
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -153,6 +153,7 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - Smoke (operator/prep): 0 premium requests; credits/tokens/USD null (not exposed).
    - Replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T22:34:22Z): `totalNanoAiu` 0, 0 premium requests, 0 model requests forwarded (refused by our proxy allowlist); there was also one pre-credential refusal (login format, no network). Neither is a candidate attempt.
    - Second replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T23:00:40Z): 0 model requests forwarded (refused by our proxy, `requested_model: null`); the run was killed, so no usage file was written (credits null). Not a candidate attempt.
+   - Diagnostic smoke as `ramboz_adobe` (operator/prep, 2026-12-03T00:07:47Z): `totalNanoAiu` 9849960000 (about 9.85 credits), 1 premium request, 2 model requests; tokens 75100 input / 37411 cache read / 37681 cache write / 54 output. Not a candidate attempt.
    - Offline real-CLI probes (`c3_offline_cli_probe.py`, fake credential, loopback only, about 7 runs including the coordinator's 2): no model calls, no spend.
    - Implementer and reviewer subagents: not exposed (null).
    - DNS-recovery prep stays in operating evidence, separate from candidate attempts.
