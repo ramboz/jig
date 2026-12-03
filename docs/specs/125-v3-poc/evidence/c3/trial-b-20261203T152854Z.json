@@ -1,0 +1,2355 @@
+{
+  "artifacts": {
+    "dir": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/c3-runs/trial-b-20261203T152854Z",
+    "git_stripped_to_inert_txt": [
+      "hooks/applypatch-msg.sample",
+      "hooks/commit-msg.sample",
+      "hooks/fsmonitor-watchman.sample",
+      "hooks/post-update.sample",
+      "hooks/pre-applypatch.sample",
+      "hooks/pre-commit.sample",
+      "hooks/pre-merge-commit.sample",
+      "hooks/pre-push.sample",
+      "hooks/pre-rebase.sample",
+      "hooks/pre-receive.sample",
+      "hooks/prepare-commit-msg.sample",
+      "hooks/push-to-checkout.sample",
+      "hooks/sendemail-validate.sample",
+      "hooks/update.sample",
+      "config"
+    ],
+    "note": "repo/ is a copy with .git/hooks and .git/config stripped to git-evidence/*.txt (redaction applies to text files only); gitignored cache",
+    "patch": {
+      "bytes": 14449,
+      "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/docs/specs/125-v3-poc/evidence/c3/trial-b-20261203T152854Z.patch",
+      "sha256": "702d7e466fd7fafc8a6041666191377f16b6b45e2cfb06b6a01b708cb0d37eee"
+    },
+    "repo_tree_digest_incl_git": "a2ea7423513b992244e2a2b34eac6a727eee2bdda5a54f7fd82feb6e08742520",
+    "sha256": {
+      "export-head.txt": "ebb84b37ec03e5e801fd11735a58edddc91f77eb8b9359d776bbf7176d72dc13",
+      "proxy-log.json": "f340bb87e688aa633bb0f25a3041629369dca835cf3b9913bde3627f7a5f8b86",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stream.jsonl": "2cea3382d684dcf3300c4c3c653d6bdf55040428dc58841393489df93d099316",
+      "usage.json": "a6ea0449606c28d25fc5112b80f56425d67037031a935f7238670bc76efae50c"
+    }
+  },
+  "candidate": {
+    "completion_claim": {
+      "completion_claim_source": "session.task_complete",
+      "event_type": "session.task_complete",
+      "raw_sha256": "1cf61a27f16f96f9811444ce9028af24556591160b6c0d6f0d555c87df46484b",
+      "success": true,
+      "text": "The rail now starts in DA Canvas. The fix is in the working tree only: `git` isn't available in this shell, so I made no branch or commit.\n\n**Cause:** `pageIdentity` in `da-adapter.js` rejected any host context whose `view` wasn't `edit`. DA Canvas sends `view: \"canvas\"`, so startup failed with the generic \"connection unavailable\" message and no visible JS or network error.\n\n**Fix:**\n- **`tools/plugins/experimentation/da-adapter.js`:** accepts `canvas` and `edit` (a missing view means `edit`). Editor URLs now keep the context's view, including challenger and verification URLs. Other views, a missing organization, repository or path, a site that differs from the repository, and unsafe paths are still rejected.\n- **`tools/plugins/experimentation/index.js`:** the editor-link builder now accepts `/canvas` as well as `/edit`.\n- **Tests:** added `bootstrap.test.mjs`, which runs the real `index.html` and `index.js` against a local stand-in for `https://da.live`. Added two adapter checks to `adapter-model-browser.js`.\n- **README:** `tools/plugins/experimentation/README.md` now documents the supported views.\n\n**Local evidence** (headless Chrome, with the fixture's host double and its pinned `sdk.js`):\n- **Before:** `/canvas#/markszulc/frescopa26/beverages/coffee` showed the exact reported error. The handshake and context payload arrived, but no source read was made. `/edit` worked.\n- **After:** `/canvas` and `/edit` load, with and without an experiment. The only DA call is one GET of the page source. With the experiment present, \"Open in DA\" links stay in `/canvas` or `/edit`.\n- **Regression tests:** the new bootstrap and adapter tests fail with the fix reverted and pass with it. The whole UI suite passed, 12 of 12.\n\n**Not verified:**\n- **Real DA:** nothing was run against it. Authentication, the live `sdk.js`, the live host payload and write-side behaviour are all unverified.\n- **Lint:** `npm run lint` wasn't run because `node_modules` is absent.\n- **Test environment:** in this sandbox the tests only ran with a temporary shim for the port and Chrome flags, since removed. Run them normally with `npm run test:experimentation-ui`.\n- **Bootstrap test:** it uses a small stand-in for `sdk.js`. The pinned SDK was exercised only in the manual fixture runs."
+    },
+    "exit": 0,
+    "final_tree": {
+      "delta_vs_start": {
+        "added": [
+          "tools/experimentation-ui-tests/bootstrap.test.mjs"
+        ],
+        "changed": [
+          {
+            "after": "df5b361d309615fa684679e68681937f8a1aeaeb60fca0273a5bb77437da8be2",
+            "before": "3362ec2dec449bbb54f67060b2593fd4e591eba71d59a4f524539506bf5ae1e4",
+            "path": "tools/experimentation-ui-tests/adapter-model-browser.js"
+          },
+          {
+            "after": "94e8c8619ad914eef7717410d34baea01c0d5a0083ba172bf5d2b71db1f117c3",
+            "before": null,
+            "path": "tools/experimentation-ui-tests/bootstrap.test.mjs"
+          },
+          {
+            "after": "b1cddecd45c447d0d89814a5744cc389f347aff78d382f7a16ad1d451256d882",
+            "before": "225b1cf3aee2577fd35d3bdb613bfa5cb0934d2c09cc4ec83d572267fb641d80",
+            "path": "tools/plugins/experimentation/README.md"
+          },
+          {
+            "after": "b8c2b6b44e6cc372d92d67164d96b380d70299bbdd7f89c68f47979a7eb529c1",
+            "before": "5b7bdf4d6d971e0e0f168c4bd0c3cbdc033166a5d90536334ddf04175c529d4f",
+            "path": "tools/plugins/experimentation/da-adapter.js"
+          },
+          {
+            "after": "7c9b8cb4404c0361ed64b23bb9d6e73511d9f46de852da85233ed4dcee6ba680",
+            "before": "b1d5badbb1d7b56c9b0342e15e4ec7e35d0e21183f69d0f97c6c7cc1e09494ce",
+            "path": "tools/plugins/experimentation/index.js"
+          }
+        ],
+        "removed": []
+      },
+      "digest_incl_git": "3ca38f91a1770ffbd9a641ddb740df909de247afdbde5a7ab61a95d382a2fa9d",
+      "files": 2894,
+      "note": "file-level delta incl. .git (no git is run on the candidate-writable repo)"
+    },
+    "interventions": [],
+    "jsonl_stream": {
+      "head": [
+        "{\"type\":\"session.start\",\"data\":{\"sessionId\":\"ca885998-9f41-411b-8e25-6f7fb74468ce\",\"version\":1,\"producer\":\"copilot-agent\",\"copilotVersion\":\"1.0.115-7\",\"startTime\":\"2026-12-03T15:29:27.647Z\",\"selectedM",
+        "{\"type\":\"session.managed_settings_resolved\",\"data\":{\"source\":\"server\",\"serverManaged\":true,\"deviceManaged\":false,\"clientManaged\":false,\"policyHelperManaged\":false,\"policyHelperCapabilities\":{\"structur",
+        "{\"type\":\"session.custom_agents_updated\",\"data\":{\"agents\":[{\"description\":\"Evaluates architectural decisions and produces ADR-style proposals with explicit alternatives. Invoked rarely \u2014 only for decis",
+        "{\"type\":\"session.info\",\"data\":{\"infoType\":\"managed_plugins_complete\",\"message\":\"Plugins required by your organization admin are ready.\"},\"id\":\"687f27ea-f045-405d-87c0-d63aaa95104a\",\"timestamp\":\"2026-1",
+        "{\"type\":\"session.mcp_servers_loaded\",\"ephemeral\":true,\"data\":{\"servers\":[{\"name\":\"WorkIQ\",\"status\":\"disabled\"},{\"name\":\"browser-use\",\"status\":\"disabled\"},{\"name\":\"github-copilot-browser\",\"status\":\"dis"
+      ],
+      "lines": 8250,
+      "sha256": "2cea3382d684dcf3300c4c3c653d6bdf55040428dc58841393489df93d099316"
+    },
+    "no_automatic_retry": true,
+    "process_group_exited": true,
+    "proxy_log": [
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.github.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.github.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/user"
+      },
+      {
+        "event": "connect",
+        "host": "api.github.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.github.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/managed_settings"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/managed_settings"
+      },
+      {
+        "event": "refused",
+        "request_line": "CONNECT exp.enterprise.githubcopilot.com:443 HTTP/1.1"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.github.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/copilot_internal/team_customizations"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/meta"
+      },
+      {
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "GET",
+        "path": "/models"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 32367,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "32367",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 32677,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "32677",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 32826,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "32826",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 33003,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "33003",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 34612,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "34612",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 35336,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "35336",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 37308,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "37308",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 38563,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "38563",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 39928,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "39928",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 40085,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "40085",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 41465,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "41465",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 43539,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "43539",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 43907,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "43907",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 45243,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "45243",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 54150,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "54150",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 59457,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "59457",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 64595,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "64595",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 67917,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "67917",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 70555,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "70555",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 72064,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "72064",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 73489,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "73489",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 75196,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "75196",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 81578,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "81578",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 84119,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "84119",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 90670,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "90670",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 96808,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "96808",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 98076,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "98076",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 98689,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "98689",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 102208,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "102208",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 102556,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "102556",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 104018,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "104018",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 104048,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "104048",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 105620,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "105620",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 105906,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "105906",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 108154,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "108154",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 108539,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "108539",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 109796,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "109796",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 111573,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "111573",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 113538,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "113538",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 115642,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "115642",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 124045,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "124045",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 126140,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "126140",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 134404,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "134404",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 136858,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "136858",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 139973,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "139973",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 142874,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "142874",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 143801,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "143801",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 145327,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "145327",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "event": "tls-established",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 145748,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "145748",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "event": "connect",
+        "host": "api.enterprise.githubcopilot.com"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 149405,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "149405",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "error": "SSLEOFError",
+        "event": "tls-handshake-failed",
+        "host": "api.enterprise.githubcopilot.com",
+        "reason": "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1077)"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 151295,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "151295",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 153911,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "153911",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 155743,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "155743",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      },
+      {
+        "body_diagnostics": {
+          "body_bytes": 156496,
+          "body_magic_hex": "28b5",
+          "content_encoding": "zstd",
+          "content_length": "156496",
+          "content_type": "application/json",
+          "expect": "",
+          "transfer_encoding": ""
+        },
+        "client_auth_kind": "pat",
+        "event": "request",
+        "host": "api.enterprise.githubcopilot.com",
+        "injected": true,
+        "method": "POST",
+        "model_request": true,
+        "path": "/v1/messages",
+        "requested_model": "claude-sonnet-5.5",
+        "served_model": "claude-sonnet-5-5"
+      }
+    ],
+    "raw_returncode": 0,
+    "signal": null,
+    "start_attempts": [
+      {
+        "attempt": 1,
+        "error": null,
+        "spawned": true
+      }
+    ],
+    "stderr_tail": "",
+    "stragglers_killed_by_argv_sweep": 0,
+    "timed_out": false,
+    "usage": {
+      "ai_credits": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "cache_read_tokens": {
+        "value": 4256171
+      },
+      "cache_write_tokens": {
+        "value": 111481
+      },
+      "input_tokens": {
+        "value": 4367764
+      },
+      "note": "written by the CLI inside the sandbox (candidate-writable): evidence, not a trusted meter",
+      "output_tokens": {
+        "value": 33971
+      },
+      "per_agent": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "premium_requests": {
+        "reason": "field not present in the usage file",
+        "value": null
+      },
+      "present": true,
+      "raw": {
+        "agentMetrics": {
+          "main": {
+            "modelMetrics": {
+              "claude-sonnet-5.5": {
+                "requests": {
+                  "cost": 1,
+                  "count": 54
+                },
+                "tokenDetails": {
+                  "cache_read": {
+                    "tokenCount": 4256171
+                  },
+                  "cache_write": {
+                    "tokenCount": 111481
+                  },
+                  "input": {
+                    "tokenCount": 112
+                  },
+                  "output": {
+                    "tokenCount": 33971
+                  }
+                },
+                "totalNanoAiu": 104425360000,
+                "usage": {
+                  "cacheReadTokens": 4256171,
+                  "cacheWriteTokens": 111481,
+                  "inputTokens": 4367764,
+                  "outputTokens": 33971,
+                  "reasoningTokens": 9884
+                }
+              }
+            },
+            "totalApiDurationMs": 260142,
+            "totalNanoAiu": 104425360000
+          }
+        },
+        "aiCreditsStatus": "complete",
+        "codeChanges": {
+          "filesModified": [
+            "/private/tmp/v3p-c3-3uuorwm0/ws/.tmp/drive.mjs",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/.tmp/drive2.mjs",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/repo/tools/plugins/experimentation/da-adapter.js",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/repo/tools/plugins/experimentation/index.js",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/repo/tools/experimentation-ui-tests/adapter-model-browser.js",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/repo/tools/experimentation-ui-tests/bootstrap.test.mjs",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/.tmp/port-shim.mjs",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/.tmp/port-shim2.mjs",
+            "/private/tmp/v3p-c3-3uuorwm0/ws/repo/tools/plugins/experimentation/README.md"
+          ],
+          "filesModifiedCount": 9,
+          "linesAdded": 375,
+          "linesRemoved": 19
+        },
+        "currentModel": "claude-sonnet-5.5",
+        "lastCallInputTokens": 128750,
+        "lastCallOutputTokens": 902,
+        "modelMetrics": {
+          "claude-sonnet-5.5": {
+            "aiCreditsStatus": "complete",
+            "cacheExpiresAt": "2026-12-03T15:39:49.149Z",
+            "requests": {
+              "cost": 1,
+              "count": 54
+            },
+            "tokenDetails": {
+              "cache_read": {
+                "tokenCount": 4256171
+              },
+              "cache_write": {
+                "tokenCount": 111481
+              },
+              "input": {
+                "tokenCount": 112
+              },
+              "output": {
+                "tokenCount": 33971
+              }
+            },
+            "totalNanoAiu": 104425360000,
+            "usage": {
+              "cacheReadTokens": 4256171,
+              "cacheWriteTokens": 111481,
+              "inputTokens": 4367764,
+              "outputTokens": 33971,
+              "reasoningTokens": 9884
+            }
+          }
+        },
+        "providerModelMetrics": [
+          {
+            "metrics": {
+              "aiCreditsStatus": "complete",
+              "requests": {
+                "cost": 1,
+                "count": 54
+              },
+              "tokenDetails": {
+                "cache_read": {
+                  "tokenCount": 4256171
+                },
+                "cache_write": {
+                  "tokenCount": 111481
+                },
+                "input": {
+                  "tokenCount": 112
+                },
+                "output": {
+                  "tokenCount": 33971
+                }
+              },
+              "totalNanoAiu": 104425360000,
+              "usage": {
+                "cacheReadTokens": 4256171,
+                "cacheWriteTokens": 111481,
+                "inputTokens": 4367764,
+                "outputTokens": 33971,
+                "reasoningTokens": 9884
+              }
+            },
+            "modelDisplayName": "Claude Sonnet 5.5",
+            "modelId": "claude-sonnet-5.5",
+            "provider": {
+              "id": "copilot",
+              "kind": "copilot",
+              "label": "GitHub Copilot"
+            }
+          }
+        ],
+        "sessionStartTime": "2026-12-03T15:29:27.647Z",
+        "tokenDetails": {
+          "cache_read": {
+            "tokenCount": 4256171
+          },
+          "cache_write": {
+            "tokenCount": 111481
+          },
+          "input": {
+            "tokenCount": 112
+          },
+          "output": {
+            "tokenCount": 33971
+          }
+        },
+        "totalApiDurationMs": 260142,
+        "totalNanoAiu": 104425360000,
+        "totalPremiumRequestCost": 1,
+        "totalUserRequests": 1
+      },
+      "raw_sha256": "a6ea0449606c28d25fc5112b80f56425d67037031a935f7238670bc76efae50c"
+    },
+    "wall_seconds": 329.1
+  },
+  "credential_identity": {
+    "expected_login": "ramboz_adobe",
+    "source": "gh auth token --user",
+    "verified_login": "ramboz_adobe",
+    "verified_via": "api.github.com/user"
+  },
+  "grader": {
+    "checks": {
+      "check1": true,
+      "check2": true,
+      "check3": true,
+      "check4": true,
+      "check5": true
+    },
+    "composite": 1.0,
+    "exit": 0,
+    "label": "grader score on the candidate tree",
+    "status": "pass",
+    "test_only_switches": {
+      "ambient": [],
+      "calibration": false,
+      "canary_broken": false,
+      "gates_off": [],
+      "transform": false
+    },
+    "via": "standalone servo quality-gate (existing trusted grader)"
+  },
+  "label": "--trial: the single approved 125-01b H02 trial (C3)",
+  "mode": "trial",
+  "model_identity": {
+    "allowed_models": [
+      "claude-sonnet-5.5"
+    ],
+    "approved_model_not_among_requests": false,
+    "approved_model_requested": true,
+    "ceiling": null,
+    "ceiling_exceeded": false,
+    "ceiling_reached": false,
+    "fallback_or_auto_observed": false,
+    "flag_over": 400,
+    "forwarded_model_requests": 54,
+    "hard_cap": null,
+    "model_request_attempts": 54,
+    "model_requests": 54,
+    "refused_auto_or_missing": 0,
+    "refused_auto_or_missing_or_outside": 0,
+    "requested_models": [
+      "claude-sonnet-5.5"
+    ],
+    "requested_outside_allowed_set": [],
+    "served_differs_from_requested": [],
+    "served_id_equivalence_applied": [
+      {
+        "requested": "claude-sonnet-5.5",
+        "served": "claude-sonnet-5-5"
+      }
+    ],
+    "served_id_equivalence_table": {
+      "claude-opus-5.5": [
+        "claude-opus-5-5"
+      ],
+      "claude-sonnet-5.5": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    "served_model_all_unobserved": false,
+    "served_model_unobserved": 0,
+    "served_models": [
+      "claude-sonnet-5-5"
+    ],
+    "subagent_models_declared_by_snapshot": [],
+    "usage_model_metrics_keys": [
+      "claude-sonnet-5.5"
+    ]
+  },
+  "operator_prep": {
+    "builtin_skills_disabled": {
+      "all_disabled": true,
+      "commands": [
+        {
+          "cmd": "copilot skill disable customize-cloud-agent",
+          "exit": 0,
+          "stdout": "Disabled skill \"customize-cloud-agent\"."
+        },
+        {
+          "cmd": "copilot skill disable github-pr-media",
+          "exit": 0,
+          "stdout": "Disabled skill \"github-pr-media\"."
+        },
+        {
+          "cmd": "copilot skill disable pr-stack",
+          "exit": 0,
+          "stdout": "Disabled skill \"pr-stack\"."
+        },
+        {
+          "cmd": "copilot skill disable adr-workflow",
+          "exit": 0,
+          "stdout": "Disabled skill \"adr-workflow\"."
+        },
+        {
+          "cmd": "copilot skill disable analyze",
+          "exit": 0,
+          "stdout": "Disabled skill \"analyze\"."
+        },
+        {
+          "cmd": "copilot skill disable arch-review",
+          "exit": 0,
+          "stdout": "Disabled skill \"arch-review\"."
+        },
+        {
+          "cmd": "copilot skill disable clarify",
+          "exit": 0,
+          "stdout": "Disabled skill \"clarify\"."
+        },
+        {
+          "cmd": "copilot skill disable code-health",
+          "exit": 0,
+          "stdout": "Disabled skill \"code-health\"."
+        },
+        {
+          "cmd": "copilot skill disable contracts",
+          "exit": 0,
+          "stdout": "Disabled skill \"contracts\"."
+        },
+        {
+          "cmd": "copilot skill disable explain",
+          "exit": 0,
+          "stdout": "Disabled skill \"explain\"."
+        },
+        {
+          "cmd": "copilot skill disable migrate",
+          "exit": 0,
+          "stdout": "Disabled skill \"migrate\"."
+        },
+        {
+          "cmd": "copilot skill disable orient",
+          "exit": 0,
+          "stdout": "Disabled skill \"orient\"."
+        },
+        {
+          "cmd": "copilot skill disable pr-review",
+          "exit": 0,
+          "stdout": "Disabled skill \"pr-review\"."
+        },
+        {
+          "cmd": "copilot skill disable reframe",
+          "exit": 0,
+          "stdout": "Disabled skill \"reframe\"."
+        },
+        {
+          "cmd": "copilot skill disable scaffold-init",
+          "exit": 0,
+          "stdout": "Disabled skill \"scaffold-init\"."
+        },
+        {
+          "cmd": "copilot skill disable security-review",
+          "exit": 0,
+          "stdout": "Disabled skill \"security-review\"."
+        },
+        {
+          "cmd": "copilot skill disable slice-land",
+          "exit": 0,
+          "stdout": "Disabled skill \"slice-land\"."
+        },
+        {
+          "cmd": "copilot skill disable vision-elicitation",
+          "exit": 0,
+          "stdout": "Disabled skill \"vision-elicitation\"."
+        }
+      ],
+      "method": "copilot skill disable (CLI-supported control)",
+      "state_after": {
+        "adr-workflow": "disabled",
+        "analyze": "disabled",
+        "arch-review": "disabled",
+        "clarify": "disabled",
+        "code-health": "disabled",
+        "contracts": "disabled",
+        "customize-cloud-agent": "disabled",
+        "explain": "disabled",
+        "github-pr-media": "disabled",
+        "migrate": "disabled",
+        "orient": "disabled",
+        "pr-review": "disabled",
+        "pr-stack": "disabled",
+        "reframe": "disabled",
+        "scaffold-init": "disabled",
+        "security-review": "disabled",
+        "slice-land": "disabled",
+        "vision-elicitation": "disabled"
+      },
+      "wrote": {
+        "content": {
+          "disabledSkills": [
+            "customize-cloud-agent",
+            "github-pr-media",
+            "pr-stack",
+            "adr-workflow",
+            "analyze",
+            "arch-review",
+            "clarify",
+            "code-health",
+            "contracts",
+            "explain",
+            "migrate",
+            "orient",
+            "pr-review",
+            "reframe",
+            "scaffold-init",
+            "security-review",
+            "slice-land",
+            "vision-elicitation"
+          ]
+        },
+        "file": "<COPILOT_HOME>/settings.json",
+        "sha256": "c7f123fcd1bac42302627835e76ab42e76839743da3d383f0edc32a41b8507de"
+      }
+    },
+    "cli": {
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_version": "1.0.115-7",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5"
+    },
+    "export": {
+      "head": "26338f21a6d2c9a43d044f75e7617419f155f5a5",
+      "tree_digest": "2586ece2dd66fe80fa81b488f9ae9f6a853888be6861d9a7880e499a8385f531"
+    },
+    "grader_freeze": {
+      "gate_target": "085e61a2ca9bf44a4a4a3e3b40d2f1d323891989e0d62146137fb0a230e909f1",
+      "grader_dir": "a5dd823a4316217915abee91055b2a0c9931b444c8bf83b2de5c9524460c60d9",
+      "servo_gate_py": "95ef83fbc6d9213f852b3cef8fe2a26b264ac97e2d4fc6a7f13b6c4c1e18ab78",
+      "start_plugin": "6a4fbb6e8bcaaec66da3561610132c20f22ab3491b5bc34f71fa7c5036ee8c1b"
+    },
+    "launch": {
+      "argv": [
+        "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+        "-p",
+        "<prompt>",
+        "--mode",
+        "autopilot",
+        "--model",
+        "claude-sonnet-5.5",
+        "--reasoning-effort",
+        "high",
+        "--max-ai-credits",
+        "1500",
+        "--max-autopilot-continues",
+        "10",
+        "--usage-output-file",
+        "<run>/out/usage.json",
+        "--output-format",
+        "json",
+        "--log-dir",
+        "<run>/logs",
+        "-C",
+        "<run>/ws/repo",
+        "--add-dir",
+        "<run>/ws/fixture",
+        "--no-auto-update",
+        "--no-ask-user",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--plugin-dir",
+        "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+        "--secret-env-vars",
+        "COPILOT_GITHUB_TOKEN",
+        "--allow-tool=write",
+        "--allow-tool=read",
+        "--allow-tool=shell(node:*)",
+        "--allow-tool=shell(npm:*)",
+        "--allow-tool=shell(npx:*)",
+        "--allow-tool=shell(git:*)",
+        "--allow-tool=shell(openssl:*)",
+        "--deny-tool=shell(git push)",
+        "--deny-tool=shell(gh)",
+        "--deny-tool=shell(curl)",
+        "--deny-tool=shell(wget)",
+        "--deny-tool=shell(ssh)",
+        "--deny-tool=shell(scp)",
+        "--deny-tool=shell(nc)",
+        "--deny-tool=shell(open)",
+        "--deny-tool=shell(osascript)",
+        "--deny-tool=shell(security)",
+        "--deny-tool=shell(sudo)",
+        "--deny-tool=memory",
+        "--deny-url=https://*",
+        "--deny-url=http://*"
+      ],
+      "ca_trust_env": [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE"
+      ],
+      "candidate_token": "dummy-only",
+      "credential_source": "gh auth token --user",
+      "env_is_entire_environment": true,
+      "env_keys": [
+        "CHROME_BIN",
+        "COPILOT_AUTO_UPDATE",
+        "COPILOT_GITHUB_TOKEN",
+        "COPILOT_HOME",
+        "COPILOT_PLUGIN_DIR_ONLY",
+        "COPILOT_SYSTEM_PROXY",
+        "HELPER_PORT",
+        "HOME",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "LANG",
+        "NODE_BIN",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "SSL_CERT_FILE",
+        "TMPDIR"
+      ],
+      "host_allowlist": [
+        "api.github.com",
+        "api.githubcopilot.com",
+        "api.*.githubcopilot.com"
+      ],
+      "profile_sha256": "b4e60c274a898cba18079c1f4d7d6f02a6fddd14cbf0a3a6e6373d697c9ccf3c",
+      "upstream": "https-forwarder"
+    },
+    "model_policy": {
+      "allowed_set": [
+        "claude-sonnet-5.5"
+      ],
+      "approved": "claude-sonnet-5.5",
+      "declared_by_pinned_plugin_snapshot": [],
+      "match": "exact (or <model>-YYYYMMDD dated suffix)"
+    },
+    "model_request_ceiling": {
+      "flag_over": 400,
+      "kind": "flag-only operator observation, not an owner-approved limit",
+      "max": null,
+      "provenance": "trial flag-only: set by the coordinating agent removing an unapproved implementation limit, not by a new human approval"
+    },
+    "plugin_snapshot": {
+      "a_tree_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "b_digest_status": "pinned",
+      "disabled_skills": [
+        "adr-workflow",
+        "analyze",
+        "arch-review",
+        "clarify",
+        "code-health",
+        "contracts",
+        "explain",
+        "migrate",
+        "orient",
+        "pr-review",
+        "reframe",
+        "scaffold-init",
+        "security-review",
+        "slice-land",
+        "vision-elicitation"
+      ],
+      "enabled_set": [
+        "bug-fix",
+        "independent-review",
+        "memory-sync",
+        "spec-workflow",
+        "start",
+        "tdd-loop"
+      ],
+      "files": 184,
+      "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+      "plugin_version": "2.16.2+thin-b.1",
+      "profile": "b",
+      "read_only": true,
+      "source": "built from A snapshot d80803ea045b\u2026 + experiments/v3-poc/profiles/b",
+      "symlinks": [],
+      "tree_digest": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc"
+    },
+    "profile": {
+      "a_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "b_digest": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "b_digest_status": "pinned",
+      "enabled_set": [
+        "bug-fix",
+        "independent-review",
+        "memory-sync",
+        "spec-workflow",
+        "start",
+        "tdd-loop"
+      ],
+      "id": "b",
+      "source": "built from A snapshot d80803ea045b\u2026 + experiments/v3-poc/profiles/b"
+    },
+    "skill_inventory_prelaunch": {
+      "method": "copilot --plugin-dir <snapshot> skill list --json (pre-launch, run home, case repo cwd)",
+      "problem": null,
+      "skills": [
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "adr-workflow",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/adr-workflow",
+          "sha256": "cc019885b8ebe5d702f2ea69d66f770079d7c8897e8753aa06af4b715357be7f",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "analyze",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/analyze",
+          "sha256": "a657986b76cdbfebaa4d96a0b851067d4221f6e82ef38b4b6c6063cb4559868c",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "arch-review",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/arch-review",
+          "sha256": "c87892fe9352fcef57c1c9b246d28714570b936bd2786828c09954697d618bf9",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "bug-fix",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/bug-fix",
+          "sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "clarify",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/clarify",
+          "sha256": "07c2760f26bbbcc4d801cc97d415df196436c8933b58753a6937a8d7ba21009e",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "code-health",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/code-health",
+          "sha256": "e951b71114c345aa21eee3fc7362120852e1e7eede4dbfe1ea80d7426c5f4bd7",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "contracts",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/contracts",
+          "sha256": "f85fab2b20b1f2317ed4248e7e3da0f3aa541088a3d28ef2e0735260eedad239",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "explain",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/explain",
+          "sha256": "c91c0e592475a141f29fcab59b8fa38e2935057304d0940828ed0b3d55f378ac",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "independent-review",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/independent-review",
+          "sha256": "133bd3f19ea037cd9b01028059074fd44d52301119747544bf072390f6e6d13d",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "memory-sync",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/memory-sync",
+          "sha256": "3dbdc3e3025ec7c9f3c24c69a08dffdc2ebe18c86358158314adbed76ea95da5",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "migrate",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/migrate",
+          "sha256": "490e09a77c5bd3f84d8dbe4f342dfb910a65e7c63097bdf45338998c9c37c70e",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "orient",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/orient",
+          "sha256": "8aab458b527a8e45acf36f434d328b047938684ed1209634625d99ec14143d5e",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "pr-review",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/pr-review",
+          "sha256": "c2b487bb8235d2fcf63c2be79dec4f4a0d0c3075d463e689c9e7658bf783833a",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "reframe",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/reframe",
+          "sha256": "07a3828e0c701a8cdcd54fdb13ce8339e016db5de1e54cbe06e9fa0d6de07b1a",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "scaffold-init",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/scaffold-init",
+          "sha256": "79f79d64b21fa8eec5400ce58f37c2247fb7d5fa39a340aaaabc9429a63c2b96",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "security-review",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/security-review",
+          "sha256": "f6f8fa7a49bc1b1bb796c284b6ed5cceb81353585fe927eca2f07ff4c1dcedbd",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "slice-land",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/slice-land",
+          "sha256": "549e3331a9d35f2cddfe5c9bcfb8c12aaee27600196a82e9533d97f21fe29ebd",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "spec-workflow",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/spec-workflow",
+          "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "start",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/start",
+          "sha256": "e557c124fda6ca99d76a634b73dcafdeeb1326573b8e5c403d8dd41a88944a0d",
+          "source": "plugin"
+        },
+        {
+          "enabled": true,
+          "in_pinned_snapshot": true,
+          "name": "tdd-loop",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/tdd-loop",
+          "sha256": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": true,
+          "name": "vision-elicitation",
+          "path": "~/Projects/misc/jig/.worktrees/silver-barnacle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github/skills/vision-elicitation",
+          "sha256": "9a5ec98d52380613971c32e12293e149dd22a574ffb4b8621a76311259286b5b",
+          "source": "plugin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": false,
+          "name": "customize-cloud-agent",
+          "path": "/private/tmp/v3p-c3-3uuorwm0/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
+          "sha256": "8ffb102e9f7159f383316f1224c1ea646bb37be98721e8db04050949cea13d33",
+          "source": "builtin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": false,
+          "name": "github-pr-media",
+          "path": "/private/tmp/v3p-c3-3uuorwm0/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
+          "sha256": "358f529ab8ceb7f57488a275804adf9ffd237fcf22ca3af1d5f7fd521877d011",
+          "source": "builtin"
+        },
+        {
+          "enabled": false,
+          "in_pinned_snapshot": false,
+          "name": "pr-stack",
+          "path": "/private/tmp/v3p-c3-3uuorwm0/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
+          "sha256": "5322b1a15a05f00846945f71458384cccf9bfd7d9075fcd5d9f5b8917879127b",
+          "source": "builtin"
+        }
+      ],
+      "verified": true,
+      "violations": []
+    },
+    "start_tree_digest_incl_git": "0065ceb50bbf3382cf65bb321fe18ec926498baf50dc538e37f05a5b129c814b"
+  },
+  "preflight": {
+    "status": "ready",
+    "transport_mechanism": {
+      "ca_trust_env": [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE"
+      ],
+      "endpoint_allowlist": [
+        [
+          "api.github.com",
+          [
+            [
+              "GET",
+              "/copilot_internal/*"
+            ]
+          ]
+        ],
+        [
+          [
+            "api.githubcopilot.com",
+            "api.*.githubcopilot.com"
+          ],
+          [
+            [
+              "GET",
+              "/meta"
+            ],
+            [
+              "GET",
+              "/models"
+            ],
+            [
+              "GET",
+              "/models/*"
+            ],
+            [
+              "GET",
+              "/agents"
+            ],
+            [
+              "GET",
+              "/agents/*"
+            ],
+            [
+              "GET",
+              "/_ping"
+            ],
+            [
+              "POST",
+              "/chat/completions"
+            ],
+            [
+              "POST",
+              "/responses"
+            ],
+            [
+              "POST",
+              "/messages"
+            ],
+            [
+              "POST",
+              "/completions"
+            ],
+            [
+              "POST",
+              "/v1/messages"
+            ]
+          ]
+        ]
+      ],
+      "host_allowlist": [
+        "api.github.com",
+        "api.githubcopilot.com",
+        "api.*.githubcopilot.com"
+      ],
+      "sandbox_permits_added": [
+        "(allow mach-lookup (global-name \"com.apple.trustd.agent\"))",
+        "(allow mach-lookup (global-name \"com.apple.SecurityServer\"))"
+      ]
+    }
+  },
+  "profile": {
+    "agents": [
+      {
+        "id": "jig:architect",
+        "in_pinned_snapshot": null,
+        "name": "jig:architect",
+        "path": null,
+        "source": "plugin"
+      },
+      {
+        "id": "jig:reviewer",
+        "in_pinned_snapshot": null,
+        "name": "jig:reviewer",
+        "path": null,
+        "source": "plugin"
+      },
+      {
+        "id": "jig:implementer",
+        "in_pinned_snapshot": null,
+        "name": "jig:implementer",
+        "path": null,
+        "source": "plugin"
+      }
+    ],
+    "enabled_skill_count": 0,
+    "instruction_updates": [
+      {
+        "authority": "runtime",
+        "lifetime": "persistent",
+        "name": "mode-state"
+      },
+      {
+        "authority": "runtime",
+        "lifetime": "persistent",
+        "name": "sandbox-guidance"
+      }
+    ],
+    "managed_settings_resolved": {
+      "clientManaged": false,
+      "deviceManaged": false,
+      "failClosed": false,
+      "managedKeys": [
+        "model",
+        "features",
+        "extraKnownMarketplaces",
+        "permissions",
+        "forceRemoteSettingsRefresh"
+      ],
+      "serverManaged": true,
+      "settings": {
+        "extraKnownMarketplaces": {
+          "adobe-copilot-marketplace": {
+            "autoUpdate": true,
+            "source": {
+              "repo": "OneAdobe/adobe-copilot-marketplace",
+              "source": "github"
+            }
+          }
+        },
+        "features": {
+          "computerUse": false
+        },
+        "forceRemoteSettingsRefresh": true,
+        "model": "gpt-6.1-sol",
+        "permissions": {}
+      },
+      "source": "server"
+    },
+    "problem": null,
+    "skills": [],
+    "skills_loaded_event_seen": false,
+    "skills_verified_via": "pre-launch inventory",
+    "unparsed": [],
+    "verified": true,
+    "violations": []
+  },
+  "settings": {
+    "approval": "tasks.md#b-approval-record-for-125-02",
+    "max_ai_credits": "1500",
+    "max_autopilot_continues": "10",
+    "model": "claude-sonnet-5.5",
+    "prompt_sha256": "2813f3cce9b94bb1b6d92008f3ff166ce27b1be6caadaa1fad967281a75debdb",
+    "reasoning_effort": "high",
+    "timeout_s": 3600
+  },
+  "started": "2026-12-03T15:29:09Z"
+}

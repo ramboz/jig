@@ -1,0 +1,285 @@
+--- a/tools/experimentation-ui-tests/adapter-model-browser.js
++++ b/tools/experimentation-ui-tests/adapter-model-browser.js
+@@ -373,5 +373,40 @@
+   equal((await adapter.readPage()).page.path, page.path, 'Native source path normalized without fork/ref guessing');
+ });
+ 
++await check('a canvas host context is accepted and every editor link stays in the canvas view', async () => {
++  const replies = [{}, {}, { status: 404 }, {}, { body: prepareVariantSource(source) }];
++  const actions = {
++    daFetch: async () => {
++      const reply = replies.shift();
++      if (!reply) throw new Error('Unexpected request');
++      return new Response(reply.body ?? source, {
++        status: reply.status || 200, headers: { 'content-type': 'text/html' },
++      });
++    },
++  };
++  const adapter = createDaExperimentationAdapter({
++    context: {
++      ...page, site: page.repo, view: 'canvas', ref: 'main', hash: '#/markszulc/frescopa26/drafts/control',
++    },
++    actions,
++  });
++  const reviewed = await adapter.readPage();
++  equal(reviewed.page.editorUrl, 'https://da.live/canvas#/markszulc/frescopa26/drafts/control', 'Canvas control editor');
++  const intent = await adapter.prepareVariant({ destinationPath: '/drafts/manual-copy', expectedRevision: null });
++  equal(intent.editorUrl, reviewed.page.editorUrl, 'Canvas copy handoff');
++  const verified = await adapter.verifyVariant({ destinationPath: '/drafts/manual-copy', expectedRevision: null });
++  equal(verified.page.editorUrl, 'https://da.live/canvas#/markszulc/frescopa26/drafts/manual-copy', 'Canvas challenger editor');
++});
++
++await check('unsupported views and incomplete or inconsistent identities still fail closed', async () => {
++  const actions = { daFetch: () => { throw new Error('Unexpected request'); } };
++  const canvas = { ...page, site: page.repo, view: 'canvas' };
++  await rejects(() => createDaExperimentationAdapter({ context: { ...canvas, view: 'sheet' }, actions }), 'INVALID_CONTEXT');
++  await rejects(() => createDaExperimentationAdapter({ context: { ...canvas, org: undefined }, actions }), 'INVALID_CONTEXT');
++  await rejects(() => createDaExperimentationAdapter({ context: { ...canvas, site: 'other' }, actions }), 'INVALID_CONTEXT');
++  await rejects(() => createDaExperimentationAdapter({ context: { ...canvas, path: undefined }, actions }), 'INVALID_CONTEXT');
++  await rejects(() => createDaExperimentationAdapter({ context: { ...canvas, path: '/drafts/../control' }, actions }), 'INVALID_PATH');
++});
++
+ document.documentElement.dataset.result = 'passed';
+ document.getElementById('results').textContent = `${results.length} checks passed:\n${results.join('\n')}`;
+--- /dev/null
++++ b/tools/experimentation-ui-tests/bootstrap.test.mjs
+@@ -0,0 +1,145 @@
++/* eslint-env node */
++import assert from 'node:assert/strict';
++import { execFile } from 'node:child_process';
++import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
++import { createServer } from 'node:https';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { promisify } from 'node:util';
++import { test } from 'node:test';
++
++// Production bootstrap check: the shipped index.html/index.js import the absolute
++// https://da.live/nx/utils/sdk.js. Chrome resolves da.live to this local server, which also
++// plays a token-free host that posts the DA `ready` payload (shape from the public host
++// contract: org, repo, site, path, view, ref, branch, hash) and a GET-only source.
++// Nothing here talks to a real DA service or writes anything.
++
++const run = promisify(execFile);
++const chrome = process.env.CHROME_BIN || (process.platform === 'darwin'
++  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
++const pluginDir = '/tools/plugins/experimentation/';
++const treeFiles = {
++  [`${pluginDir}index.html`]: ['../plugins/experimentation/index.html', 'text/html'],
++  [`${pluginDir}index.js`]: ['../plugins/experimentation/index.js', 'text/javascript'],
++  [`${pluginDir}index.css`]: ['../plugins/experimentation/index.css', 'text/css'],
++  [`${pluginDir}qa-links.js`]: ['../plugins/experimentation/qa-links.js', 'text/javascript'],
++  [`${pluginDir}da-adapter.js`]: ['../plugins/experimentation/da-adapter.js', 'text/javascript'],
++  [`${pluginDir}experiment-model.js`]: ['../plugins/experimentation/experiment-model.js', 'text/javascript'],
++  '/__source/control.html': ['./model-source.html', 'text/html'],
++};
++
++// Same ready handshake as the public da-nx SDK: resolve with the host payload and actions.
++const sdkStub = `
++export default new Promise((resolve) => {
++  window.addEventListener('message', (event) => {
++    if (!event.data?.ready || !event.ports?.length) return;
++    event.ports[0].postMessage({ action: 'setTitle', details: document.title });
++    const daFetch = async (url, options = {}) => {
++      if (options.method !== 'GET') throw new Error('GET only');
++      return fetch('/__source/control.html');
++    };
++    resolve({ ...event.data, actions: { daFetch } });
++  }, { once: true });
++});
++`;
++
++const hostPage = `<!doctype html><html><body><pre id="results">Starting</pre><script type="module">
++  const [org, site, ...rest] = location.hash.slice(2).split('/');
++  const context = {
++    org, repo: site, site, ref: 'main', branch: 'main', path: '/' + rest.join('/'),
++    view: location.pathname.slice(1), hash: location.hash,
++  };
++  const iframe = document.createElement('iframe');
++  iframe.src = '${pluginDir}index.html';
++  document.body.append(iframe);
++  let attempts = 0;
++  const post = () => {
++    attempts += 1;
++    const { port2 } = new MessageChannel();
++    iframe.contentWindow.postMessage({ ready: true, project: context, context, capabilities: {} }, '*', [port2]);
++    if (attempts < 20) setTimeout(post, 250);
++  };
++  iframe.addEventListener('load', () => setTimeout(post, 250));
++  setTimeout(() => {
++    const doc = iframe.contentDocument;
++    document.getElementById('results').textContent = JSON.stringify({
++      text: doc.body.innerText,
++      links: [...doc.querySelectorAll('a')].map((a) => a.href),
++    });
++    document.documentElement.dataset.result = 'done';
++  }, 8000);
++</script></body></html>`;
++
++async function makeCert(dir) {
++  const conf = join(dir, 'openssl.cnf');
++  await writeFile(conf, '[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=da.live\n[v3]\nsubjectAltName=DNS:da.live\n');
++  await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2',
++    '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-config', conf]);
++  return { key: await readFile(join(dir, 'k.pem')), cert: await readFile(join(dir, 'c.pem')) };
++}
++
++async function openEditor(port, profile, url) {
++  const { stdout, stderr } = await run(chrome, [
++    '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
++    '--disable-background-networking', '--disable-extensions', '--no-proxy-server',
++    '--ignore-certificate-errors',
++    `--host-resolver-rules=MAP da.live 127.0.0.1:${port}, MAP * ~NOTFOUND`,
++    `--user-data-dir=${profile}`, '--dump-dom', '--virtual-time-budget=20000', url,
++  ], { timeout: 60000, maxBuffer: 1024 * 1024 });
++  const raw = stdout.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
++  assert.match(stdout, /data-result="done"/, `Host page did not finish.\n${stderr}`);
++  const json = raw.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
++  return JSON.parse(json);
++}
++
++test('production bootstrap starts in DA Canvas and legacy edit, rejects unsupported views', async () => {
++  const dir = await mkdtemp(join(tmpdir(), 'da-bootstrap-'));
++  let server;
++  try {
++    const cert = await makeCert(dir);
++    server = createServer(cert, async (req, res) => {
++      const { pathname } = new URL(req.url, 'https://da.live');
++      let body;
++      let type = 'text/html';
++      if (pathname === '/nx/utils/sdk.js') [body, type] = [sdkStub, 'text/javascript'];
++      else if (pathname === '/nx/styles/nexter.css') [body, type] = ['', 'text/css'];
++      else if (treeFiles[pathname]) {
++        body = await readFile(new URL(treeFiles[pathname][0], import.meta.url));
++        [, type] = treeFiles[pathname];
++      } else if (['/canvas', '/edit', '/sheet'].includes(pathname)) body = hostPage;
++      if (body === undefined) {
++        res.writeHead(404).end();
++        return;
++      }
++      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
++      res.end(body);
++    });
++    await new Promise((resolve, reject) => {
++      server.once('error', reject);
++      server.listen(0, '127.0.0.1', resolve);
++    });
++    const { port } = server.address();
++    const open = (view) => openEditor(port, join(dir, `profile-${view}`), `https://da.live/${view}#/markszulc/frescopa26/control`);
++
++    // Same editor links must stay in the view the rail was opened from.
++    for (const view of ['canvas', 'edit']) {
++      const result = await open(view);
++      assert.doesNotMatch(result.text, /DA connection unavailable/, `${view}: ${result.text}`);
++      assert.match(result.text, /morning-copy/, `${view}: saved experiment is read through the SDK`);
++      const editors = result.links.filter((href) => href.startsWith('https://da.live/'));
++      assert.deepEqual(editors, [
++        `https://da.live/${view}#/markszulc/frescopa26/control`,
++        `https://da.live/${view}#/markszulc/frescopa26/drafts/challenger`,
++      ]);
++    }
++
++    const sheet = await open('sheet');
++    assert.match(sheet.text, /DA connection unavailable\. Open a native DA page with an explicit organization, site and document path\./);
++  } finally {
++    if (server) {
++      server.closeAllConnections();
++      await new Promise((resolve) => { server.close(resolve); });
++    }
++    await rm(dir, { recursive: true, force: true });
++  }
++});
+--- a/tools/plugins/experimentation/README.md
++++ b/tools/plugins/experimentation/README.md
+@@ -95,7 +95,12 @@
+ 
+ Production boot imports the public DA SDK and calls
+ `createDaExperimentationAdapter({context, actions})`. Content identity comes
+-from SDK context, not the code fork. `mountExperimentation(root, adapter)` is
++from SDK context, not the code fork. The context must carry an explicit
++organization, matching repository/site and document path, and an editor
++`view` of `canvas` or `edit` (absent means `edit`). Editor links built from the
++context keep that view, so a rail opened in DA Canvas links to Canvas and a
++legacy `/edit` rail links to `/edit`. Other views are refused.
++`mountExperimentation(root, adapter)` is
+ the UI entry point. The adapter only uses `actions.daFetch` for source GETs.
+ The functions below are application helpers, not added DA SDK methods.
+ 
+@@ -134,6 +139,10 @@
+ 
+ Set `CHROME_BIN` if Chrome is not at the default macOS path. Browser tests
+ use isolated profiles and loopback servers, then clean up their own resources.
++`bootstrap.test.mjs` runs the shipped `index.html`/`index.js` start-up against
++a local stand-in for `https://da.live` (Chrome host-resolver mapping, throwaway
++`openssl` certificate, a token-free host that posts the `ready` payload and a
++GET-only source) for the Canvas and legacy edit views.
+ They run labeled fixtures with the real DOM, production adapter/model and
+ fake GET-only DA source responses. They cover pending/native steps, saved
+ readback, preservation failures, stale/null revisions, clipboard failures,
+--- a/tools/plugins/experimentation/da-adapter.js
++++ b/tools/plugins/experimentation/da-adapter.js
+@@ -28,13 +28,17 @@
+   }
+ }
+ 
++// Document editor views of the DA host. Links stay in the view the user opened.
++const EDITOR_VIEWS = ['edit', 'canvas'];
++
+ function pageIdentity(context) {
+   const {
+     org, repo = context?.site, site, path,
+   } = context || {};
++  const view = context?.view || 'edit';
+   const validName = (name) => typeof name === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
+   if (!validName(org) || !validName(repo) || (site && site !== repo)
+-    || typeof path !== 'string' || (context.view && context.view !== 'edit')) {
++    || typeof path !== 'string' || !EDITOR_VIEWS.includes(view)) {
+     throw new ExperimentationError('INVALID_CONTEXT', 'Open a native DA page with an explicit organization, site and document path.');
+   }
+   const normalized = normalizePagePath(path.startsWith('/') ? path : `/${path}`);
+@@ -42,7 +46,7 @@
+     org,
+     repo,
+     path: normalized,
+-    editorUrl: `https://da.live/edit#/${org}/${repo}${normalized}`,
++    editorUrl: `https://da.live/${view}#/${org}/${repo}${normalized}`,
+   });
+ }
+ 
+@@ -75,6 +79,7 @@
+  */
+ export function createDaExperimentationAdapter({ context, actions } = {}) {
+   const page = pageIdentity(context);
++  const view = context.view || 'edit';
+   if (typeof actions?.daFetch !== 'function') {
+     throw new ExperimentationError('UNSUPPORTED_HOST', 'The native DA SDK daFetch action is required.');
+   }
+@@ -185,7 +190,7 @@
+       if (await getSource(destination, 'prepareVariant', true)) {
+         throw new ExperimentationError('DESTINATION_EXISTS', 'The challenger destination already exists. Do not overwrite it.', { operation: 'prepareVariant' });
+       }
+-      const target = pageIdentity({ ...page, path: destination });
++      const target = pageIdentity({ ...page, view, path: destination });
+       variantIntent = { baseline, target };
+       return {
+         destinationPath: destination,
+@@ -259,7 +264,7 @@
+         )
+       ));
+       const challenger = await readSavedPage('verifyExperiment', pageIdentity({
+-        ...page, path: intent.expected.challengerPath,
++        ...page, view, path: intent.expected.challengerPath,
+       }));
+       if (challenger.experiment) {
+         throw new ExperimentationError('READBACK_MISMATCH', 'Remove page Experiment rows from the native challenger before verifying configuration.', { operation: 'verifyExperiment' });
+--- a/tools/plugins/experimentation/index.js
++++ b/tools/plugins/experimentation/index.js
+@@ -26,7 +26,7 @@
+   const url = safeUrl(page.editorUrl);
+   if (!url || path === page.path) return url;
+   const editor = new URL(url);
+-  if (editor.origin !== 'https://da.live' || editor.pathname !== '/edit') return '';
++  if (editor.origin !== 'https://da.live' || !['/edit', '/canvas'].includes(editor.pathname)) return '';
+   editor.hash = `/${page.org}/${page.repo}${path}`;
+   return editor.href;
+ }
