@@ -5,7 +5,7 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 replacement smoke (ramboz_adobe) stopped at proxy allowlist, now fixed; owner approves one more smoke
+blocked_by: C3 second replacement smoke failed closed on requested_model null (cause unconfirmed, approval consumed); owner authorizes one diagnostic smoke
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -142,11 +142,18 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
 
    Round 4 (December 2, after reconciliation round 2): the combined compliance/craft/boundary delta of `30436ca3` (EMU login format) and `5c1f4686` (`POST /v1/messages` allowlisted) passed, recorded in the craft file. Its nits: the model-refusal test doesn't assert the refusal reason; there is no test for the `?beta=true`, case or trailing-slash forms; the login length caps are unsourced. The host wording was fixed. The round-3 "stripped login" nit is superseded: `30436ca3` validates the raw value.
 
+   Round 5 (December 2, after the 23:00 smoke failed closed on `requested_model: null`): the delta `4c3dd0d9..57e84725` added proxy body diagnostics, bounded fail-closed framing, an inspection-only decoder that forwards the original bytes, and O2 profile pinning (`c3_profile.py`). It went 5a needs-changes, then 5b needs-changes, then 5c pass, recorded in the craft file. Fixes along the way: ProfileWatch now fails closed on malformed events, a missing `enabled` key counts as enabled, and the agent namespace is pinned to the snapshot manifest name. Disclosed residuals:
+   - An agent with neither a namespace nor a path is matched by name + source only.
+   - The decoder and framing are proven only by synthetic tests. The offline real-CLI probe stops at `/meta` parsing, so the null-model cause is **unconfirmed**.
+   - Unpinned residual O2 exposure: server-managed settings (default model `gpt-6.1-sol`, overridden by `--model` and proxy enforcement; `extraKnownMarketplaces` org marketplace, from which no plugin loaded in the smoke), the `instruction.update` notices (autopilot, sandbox guidance), and the case repo's own `AGENTS.md`/`CLAUDE.md` as custom instructions (part of the case, hashed in `evidence/c3/profile-inventory.json`). The three CLI builtin skills are now disabled per run.
+
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**
    - Candidate: none.
    - Smoke (operator/prep): 0 premium requests; credits/tokens/USD null (not exposed).
    - Replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T22:34:22Z): `totalNanoAiu` 0, 0 premium requests, 0 model requests forwarded (refused by our proxy allowlist); there was also one pre-credential refusal (login format, no network). Neither is a candidate attempt.
+   - Second replacement smoke as `ramboz_adobe` (operator/prep, 2026-12-02T23:00:40Z): 0 model requests forwarded (refused by our proxy, `requested_model: null`); the run was killed, so no usage file was written (credits null). Not a candidate attempt.
+   - Offline real-CLI probes (`c3_offline_cli_probe.py`, fake credential, loopback only, about 7 runs including the coordinator's 2): no model calls, no spend.
    - Implementer and reviewer subagents: not exposed (null).
    - DNS-recovery prep stays in operating evidence, separate from candidate attempts.
 
@@ -157,6 +164,7 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
 - inbox: the arch round-6 escalation is marked decided.
 - `evidence/c3/smoke-finding.md`: added a receipt-field caveat, hedged the cause as "likely", and attributed the TLS retries to the proxy log. The smoke receipt and `.patch` bytes are unchanged.
 - New deliverables: `evidence/c3/{q4-launchservices.json,q6-header-provenance.json,transport-finding.md}` and `c3_prompts/h02-current-jig.md` (cited in README/tasks.md).
+- Round 5: tasks.md item 6 records the consumed second approval and that no approval is live; the board row and `blocked_by` are updated; new deliverables `c3_profile.py`, `c3_offline_cli_probe.py` and `evidence/c3/profile-inventory.json` are cited in README/tasks.md.
 - Regenerated evidence: `evidence/c3/{dry-run,preflight-only}.json` and the `evidence/*.json` refreshed during Q1–Q6.
 - Review records: `reviews/slice-01-{compliance,craft,arch}.md` were overwritten with the partial 125-01b rounds (git history keeps the 125-01a passes).
 - `docs/specs/README.md`: status board regenerated (blocker row).

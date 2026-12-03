@@ -2,22 +2,23 @@
 slice: 125-01 -- trusted-h02-replay
 pass: craft
 verdict: pass
-reviewer: claude-opus-5.5 (independent read-only subagent)
-reviewed_at: 2026-12-02T22:58:29Z
-prompt_source: review.py pr-review (+ round-4 delta scope 30436ca3,5c1f4686; combined compliance/boundary)
+reviewer: claude-opus-5.5 (independent read-only subagent, rounds 5a-5c)
+reviewed_at: 2026-12-03T00:04:51Z
+prompt_source: coordinator focused delta prompts, 4c3dd0d9..57e84725 (partial 125-01b)
 substrate: non-interactive
 ---
 
-Round 4 delta review (combined compliance, craft and security-boundary) of only `30436ca3` (the EMU `--expected-login` format) and `5c1f4686` (`POST /v1/messages` allowlisted). Diffs: `50bdb4eb..30436ca3` and `89ab3112..5c1f4686`. 13 offline tests ran (V1Messages, Login, PathNormalization), all OK. No live run.
+Round 5 (December 2, 2026): a combined compliance/craft/boundary delta review of partial 125-01b, `4c3dd0d9..57e84725`, with C3 still unrun. It covers proxy body diagnostics, bounded fail-closed framing, an inspection-only stdlib decoder that forwards the original bytes, O2 profile pinning (`c3_profile.py`: builtin skills disabled in the temp COPILOT_HOME; streaming ProfileWatch with an early kill; inventory) and the offline real-CLI probe.
 
-VERDICT: pass (no blockers).
+- 5a (`3d6375b3`): needs-changes. Blockers: ProfileWatch could fail open on malformed events or a missing `enabled` key; tasks.md still read as a live smoke approval; the README did not call server-managed settings and instruction.update notices residual O2 exposure.
+- 5b (`43967be0`): needs-changes. All of 5a was resolved. A new blocker: the agent check dropped the `ns:` namespace, so `org:architect` would pass, contradicting the README.
+- 5c (`57e84725`): pass. The namespace must equal the snapshot manifest name, and an unreadable name fails closed. The README matches the code.
 
-Boundary: the only addition is a POST to one literal path on hosts that were already allowlisted. It matches with `fnmatchcase` and an exact method; case, trailing slash, sub-paths, `..`, `//`, `%` and `\` are refused. The path is model-classified, so identity enforcement (auto, missing and foreign models refused), the forwarded count and the hard cap all apply. The login is validated raw with `fullmatch`, must start with an alphanumeric, and is passed as a separate argv element (no shell). The account must also match before dispatch.
+Residual (disclosed, not blockers):
+- An agent event with neither a namespace nor a path is matched by name + `source: plugin` only (not the real stream's shape, which is `jig:<name>`).
+- The trusted namespace is the first readable manifest name among three snapshot locations.
+- The head-too-large test does not assert the error class.
+- Chunk-size `int()` parsing is laxer than RFC 9112 (re-framed upstream, so no smuggling).
+- The decoder and framing fix are proven by synthetic tests only. The offline real-CLI probe stops at `/meta` parsing and never reaches `/v1/messages`, so the `requested_model: null` cause is UNCONFIRMED.
 
-Findings:
-- [nit][impl] test_q5_driver.py V1Messages `test_auto_missing_or_outside_model_is_refused` would still pass with the rule removed, because the allowlist 403 looks the same. It should assert the refusal reason ("model identity"). Coverage is still implied by the forwarded and hard-cap tests, which do fail without the rule. Logged; not fixed in this round.
-- [nit][impl] Wording implied the path was allowed only on api.enterprise; tasks.md and README now say all Copilot model hosts. Fixed by the coordinator.
-- [nit][impl] No test pins `/v1/messages?beta=true`, `/V1/messages` or `/v1/messages/`. The behaviour matches the existing paths. Logged.
-- [nit][impl] The 60-char login maximum and the 20-char suffix cap are unsourced or undocumented. Not a security issue, because api.github.com/user verifies the login. Logged.
-- [strength][impl] The matcher is tight; the forwarded and cap tests are non-vacuous; the login negatives cover `__`, a leading or trailing `_`, multiple suffixes, `-`, Unicode and newline.
-- Info: the CONNECT refusal for `exp.enterprise.githubcopilot.com` is unchanged and non-fatal; nothing else was widened.
+Tests: test_q5_driver.py 142 OK (522 s, implementer, at 57e84725); `--preflight-only` ready, exit 0. Reviewers worked source-only and did not run the suite.
