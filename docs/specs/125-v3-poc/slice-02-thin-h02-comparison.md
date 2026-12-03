@@ -1,10 +1,9 @@
 ---
-status: REVIEWED
+status: DONE
 dependencies: [125-01]
-last_verified:
+last_verified: 2026-12-03
 frame_review: true
 arch_review: true
-claimed_by: paid-b-comparison
 ---
 
 ## Slice 125-02 -- thin-h02-comparison
@@ -332,7 +331,7 @@ Checked with `git diff --name-only bb21eba1 HEAD`.
 
 ### Close-out (post-DONE)
 
-- [ ] Regenerate the status board, preserving Notes, and update tasks.md.
+- [x] Regenerate the status board, preserving Notes, and update tasks.md.
 
 **Anti-horizontal-phasing check:** The profile is usable on a complete H02
 replay and produces a comparison, rather than only a new prompt/template.
