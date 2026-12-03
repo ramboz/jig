@@ -1,10 +1,10 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 dependencies: [125-01]
 last_verified:
 frame_review: true
 arch_review: true
-claimed_by: profile-b-prep
+claimed_by: paid-b-comparison
 ---
 
 ## Slice 125-02 -- thin-h02-comparison
