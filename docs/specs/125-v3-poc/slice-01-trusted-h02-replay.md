@@ -5,7 +5,7 @@ last_verified:
 frame_review: true
 arch_review: true
 claimed_by: v3-poc-replay
-blocked_by: C3 diagnostic smoke invalid (served-ID spelling, no skills_loaded event; approval consumed); offline fixes then owner authorization
+blocked_by: C3 diagnostic smoke invalid and approval consumed; offline fixes reviewed (70bc8273/a9fb2c86); awaiting new owner authorization for smoke then trial
 ---
 
 ## Slice 125-01 -- trusted-h02-replay
@@ -146,6 +146,11 @@ The original ACs above are unchanged. This log covers only what was delivered: Q
    - An agent with neither a namespace nor a path is matched by name + source only.
    - The decoder and framing are proven only by synthetic tests. The offline real-CLI probe stops at `/meta` parsing, so the null-model cause is **unconfirmed**.
    - Unpinned residual O2 exposure: server-managed settings (default model `gpt-6.1-sol`, overridden by `--model` and proxy enforcement; `extraKnownMarketplaces` org marketplace, from which no plugin loaded in the smoke), the `instruction.update` notices (autopilot, sandbox guidance), and the case repo's own `AGENTS.md`/`CLAUDE.md` as custom instructions (part of the case, hashed in `evidence/c3/profile-inventory.json`). The three CLI builtin skills are now disabled per run.
+
+   Round 6 (December 3, after the 00:07 diagnostic smoke). The smoke confirmed the zstd null-model cause. It was invalid on two counts: the served-ID spelling, and no `skills_loaded` event. `70bc8273` adds a closed exact served-ID alias table and a pre-launch skill inventory that applies when the event is absent. `a9fb2c86` adds plugin-source parity, served-model-unobserved accounting, failure-path tests and masked paths. Opus 6a and 6b both passed. Residuals:
+   - Why the event is absent is unproven.
+   - The inventory is point-in-time and does not catch mid-run `COPILOT_HOME` or project-level skill writes.
+   - The rule accepting `requested-YYYYMMDD` predates round 6 (`10aa1563`).
 
    No AC that depends on C3 is claimed. No full-slice pass or DONE is claimed.
 9. **Usage buckets.**

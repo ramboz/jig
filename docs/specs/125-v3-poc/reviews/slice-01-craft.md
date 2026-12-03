@@ -2,11 +2,20 @@
 slice: 125-01 -- trusted-h02-replay
 pass: craft
 verdict: pass
-reviewer: claude-opus-5.5 (independent read-only subagent, rounds 5a-5c)
-reviewed_at: 2026-12-03T00:04:51Z
-prompt_source: coordinator focused delta prompts, 4c3dd0d9..57e84725 (partial 125-01b)
+reviewer: claude-opus-5.5 (independent read-only subagent, rounds 6a-6b; earlier rounds preserved below)
+reviewed_at: 2026-12-03T00:36:17Z
+prompt_source: coordinator focused delta prompts, a14f2ed9..a9fb2c86 (partial 125-01b)
 substrate: non-interactive
 ---
+
+Round 6 (December 3, 2026), partial 125-01b, C3 still unrun. Two independent read-only Opus passes:
+- **6a, `a14f2ed9..70bc8273`: pass, no blockers.** Covers the closed served-ID alias table (claude-sonnet-5.5↔claude-sonnet-5-5 and claude-opus-5.5↔claude-opus-5-5 only; recorded as `served_id_equivalence_applied`) and the pre-launch skill inventory (`skills_verified_via`), which applies when `session.skills_loaded` is absent. Every path traced fails closed, and a clean inventory cannot hide a stream violation. Its nits are fixed in `a9fb2c86`: inventory/stream parity (`source == "plugin"`), the `served_model_unobserved` count with all-unobserved invalid, the README residual for writable project-level skill dirs, failure-path tests, and masked inventory paths.
+- **6b, `a9fb2c86`: pass, no blockers.** All five fixes verified, and no fail-open path. Remaining nits:
+  - `same_model` also accepts `requested-YYYYMMDD`. This rule predates round 6 (`10aa1563`, reviewed) and is narrow.
+  - The all-unobserved check runs only in smoke and trial modes.
+  - Two partial-unobserved coverage gaps; the code is correct.
+Tests: the implementer ran the full `test_q5_driver` (158 OK). The coordinator ran the focused ServedId/ServedUnobserved/SkillInventory/ProfileWatch/ProfilePin subset (35 OK).
+Residual: the inventory is point-in-time. A candidate writing to `COPILOT_HOME`, or to project-level skill dirs mid-run, goes uncaught when the stream event is absent. The README discloses this.
 
 Round 5 (December 2, 2026): a combined compliance/craft/boundary delta review of partial 125-01b, `4c3dd0d9..57e84725`, with C3 still unrun. It covers proxy body diagnostics, bounded fail-closed framing, an inspection-only stdlib decoder that forwards the original bytes, O2 profile pinning (`c3_profile.py`: builtin skills disabled in the temp COPILOT_HOME; streaming ProfileWatch with an early kill; inventory) and the offline real-CLI probe.
 
