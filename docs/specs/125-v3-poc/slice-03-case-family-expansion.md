@@ -3,6 +3,7 @@ status: DRAFT
 dependencies: [125-02]
 last_verified:
 frame_review: true
+arch_review: true
 ---
 
 ## Slice 125-03 -- case-family-expansion
@@ -39,11 +40,18 @@ and what it would show stays UNKNOWN. H01 and H03 are outside it.
 Candidate execution, capture and trusted grading (AC1), the observed H04
 behavior (AC2), observed overlay evidence (AC3), the partition audit of real
 receipts (AC4) and retained outcomes (AC5) stay open. AC2's human review and
-freeze of the evaluator-only draft plans is an owner-only gate. The evaluator
-target and the solution-derived controls wait for it, and nothing in this
-increment is called calibrated. The reviewable proposal is the
-[human-review packet](h04-human-review-packet.md). Any candidate or live use
-needs the freeze and a new approval. The proposed design is in
+freeze of the evaluator-only draft plans is an owner-only gate. The owner
+answered it for draft plan v2 on December 3, 2026, for offline implementation
+only, after reviewing the [human-review packet](h04-human-review-packet.md). The
+verbatim record is in [tasks.md](tasks.md#owner-gates). The evaluator target and
+its controls are built to that frozen draft, and the build starts only after the
+round 2 reviews clear. The built evaluator needs its own freeze, and nothing in this
+increment is called calibrated. AC2 is not satisfied or reworded, and its
+observed H04 behavior stays open. Any candidate or live use needs that second
+freeze and a new approval. The slice declares `arch_review: true`, because the
+setup touches the isolation and routing boundary. Its gated REVIEWED transition
+then needs a passing arch verdict as well as compliance and craft. The proposed
+design is in
 [plan.md](plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only).
 
 **Acceptance Criteria:**
