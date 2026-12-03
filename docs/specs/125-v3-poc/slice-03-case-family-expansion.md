@@ -17,26 +17,29 @@ families, producing trusted candidate-to-score receipts without tuning leakage.
 - [ ] Trusted fixture/grader preparation is separated from profile authors and
       candidates; exposure/partition status is recorded.
 
-DoR scope split (added December 3, 2026; corrected after round 1 of the
+DoR scope split (added December 3, 2026; corrected after rounds 1 and 2 of the
 preimplementation reviews). The boxes above, the acceptance criteria and the
 DoD are unchanged and unticked. The owner confirmed offline preparation of one
 H04-only setup. That increment is partial preparation. It satisfies no AC and
-ticks no box, and the slice stays DRAFT. After the round 2 reviews clear, it
-moves at most to IN_PROGRESS through the helper's gated transitions. The
-increment covers a pinned H04 starting tree with the WIP preserved, one
-byte-identical A/B request, faithful fixtures and a validation environment, a
-runtime/target separation audit in both directions with synthetic controls, an
-offline command that prints explicit PENDING and BLOCKED labels, an assessment
-protocol proposal and independent source-only setup reviews. It works toward the
-third box: the exposure and partition record is in
+ticks no box, and the slice stays DRAFT. Once the setup reviews of the corrected
+documents clear, it moves at most to IN_PROGRESS through the helper's gated
+transitions. The reviews cover the H04 offline subset only. They clear no DoR
+for H01, H03 or the full C5. The increment covers a pinned H04 starting tree
+with the WIP preserved, one byte-identical A/B request, faithful fixtures and a
+validation environment, a runtime/target separation audit in both directions
+with synthetic controls, an offline command that prints explicit PENDING and
+BLOCKED labels, an assessment protocol proposal and independent setup reviews.
+It works toward the third box: the exposure and partition record is in
 [tasks.md](tasks.md#h04-offline-preparation-milestone-december-3-2026). It
 needs the spec and frame review half of the second box. The O1/O2 approval
 half, plus a fresh H04 approval reference, is needed before any provider
 invocation. The increment involves no provider invocation, credential, network
 probe, smoke, candidate start or scored evaluation. The CLI listing probe (T3
-in tasks.md) starts the pinned binary only if its own tests show it carries no
-candidate task, provider, credential or network path. Otherwise it does not run,
-and what it would show stays UNKNOWN. H01 and H03 are outside it.
+in tasks.md) starts the pinned binary only if its own tests show, structurally,
+that it carries no candidate task, provider, credential or network path. That
+means a deny-default profile with no network permit. A dead proxy variable is
+not proof. Otherwise the probe does not run, and what it would show stays
+UNKNOWN. H01 and H03 are outside it.
 Candidate execution, capture and trusted grading (AC1), the observed H04
 behavior (AC2), observed overlay evidence (AC3), the partition audit of real
 receipts (AC4) and retained outcomes (AC5) stay open. AC2's human review and
@@ -44,8 +47,10 @@ freeze of the evaluator-only draft plans is an owner-only gate. The owner
 answered it for draft plan v2 on December 3, 2026, for offline implementation
 only, after reviewing the [human-review packet](h04-human-review-packet.md). The
 verbatim record is in [tasks.md](tasks.md#owner-gates). The evaluator target and
-its controls are built to that frozen draft, and the build starts only after the
-round 2 reviews clear. The built evaluator needs its own freeze, and nothing in this
+its controls are built to that owner-frozen draft, on a trusted path outside the
+H02 grader tree, and the build starts only once the setup reviews clear. The
+built evaluator is unfrozen and unapproved until its own freeze. Offline
+calibration of it can be reported as observed evidence, and nothing in this
 increment is called calibrated. AC2 is not satisfied or reworded, and its
 observed H04 behavior stays open. Any candidate or live use needs that second
 freeze and a new approval. The slice declares `arch_review: true`, because the
