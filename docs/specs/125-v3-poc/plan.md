@@ -581,6 +581,14 @@ Any later change is a new experiment revision.
 
 **Pre-live driver revision (G-B1, offline).** B inventory records now set the top-level `plugin_snapshot_sha256` from `tree_digest`. The B digest, the `start` sha and the plugin bytes are unchanged. `c3_driver.py` sha256: `eee3f0849d75613c39d8d8ec7f8d94810c353947d9749cfb1450304b11183000`.
 
+**Step 4 and live activation (December 3, 2026).**
+- **Approval.** The owner's O1/O2 renewal is the [B approval record](tasks.md#b-approval-record-for-125-02). It covers one smoke, then one trial if the smoke is clean, then one blind Opus judge on the original rubric only. Host-side usage is unknown.
+- **Activation.** This is the only driver change: `B_APPROVAL_REF` set to `tasks.md#b-approval-record-for-125-02`, the refusal text updated, and one test added. It was reviewed before any provider use ([review](reviews/slice-02-b-activation-review.md)).
+  - `c3_driver.py` sha256 is now `56258935a0b4751b60e7bf284c9519c8fedf1a905f5f44555a980a317ba79fa7`.
+  - B digest, `start` sha, prompt and grader freeze are unchanged.
+- **Result.** Smoke clean; trial valid, PASS 5/5. Label: PARITY-ON-QUALITY + TREATMENT NOT EXERCISED. See [evidence/c3/b-comparison.md](evidence/c3/b-comparison.md).
+- **Scope.** No authorization remains live: no further smoke, trial or case family.
+
 **Freeze record, step 1 (offline preparation, December 3, 2026; A's outcome was already known when B was built).** Built offline with `c3_driver.py --profile-inventory --profile b` (dead proxy, no credential, no network, no candidate start). Not yet reviewed (step 3) and no driver commit yet (step 2).
 - B tree digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`, 184 files, read-only snapshot `experiments/v3-poc/.cache/jig-plugin-d0a21391e934`. The driver constant `B_EXPECTED_DIGEST` is set to it; a rebuild reproduced it (`b_digest_status: "pinned"`). `B_APPROVAL_REF` stays unset, so B `--smoke`/`--trial` still exit 2 before any credential lookup.
 - `profiles/b/start/SKILL.md` sha256 `e557c124fda6ca99d76a634b73dcafdeeb1326573b8e5c403d8dd41a88944a0d` (the snapshot copy has the same hash). B `.plugin/plugin.json` sha256 `f8696ebd48a15fff45540eeafaa8c2e6641d497aed2471e1840af7029d991d46`.

@@ -55,7 +55,13 @@ an exception to the paired-run DoR and not a claim that it is met.
 
 ## B proposal (December 3, 2026; drafted after A's outcome was known)
 
-Current status: IN_PROGRESS for offline preparation only. B is built and pinned offline (digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`) and 125-01 is DONE. No smoke, trial or candidate run has happened. AC 2 and AC 4 are not run. Nothing is approved for a live B run.
+Current status (December 3, 2026, paid B milestone):
+- B is built and pinned (digest `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`), and 125-01 is DONE.
+- With the owner's [B approval](tasks.md#b-approval-record-for-125-02), exactly one smoke ran (clean), then one trial (valid, PASS 5/5), then one blind Opus comparison.
+- Result: PARITY-ON-QUALITY + TREATMENT NOT EXERCISED ([b-comparison.md](evidence/c3/b-comparison.md)).
+- No further live run is authorized.
+
+Earlier status (superseded): IN_PROGRESS for offline preparation only; no smoke, trial or candidate run.
 
 History (drafting, before materialization): The frame-critique passed in round 2 and the slice is READY_FOR_REVIEW. Spec review round 1 and round 2 returned needs-changes. Round 3 passed (December 3, 2026), recorded in [reviews/slice-02-spec-review.md](reviews/slice-02-spec-review.md). The next status is READY_FOR_IMPLEMENTATION. IN_PROGRESS for the offline subset waits for 125-01 DONE. Nothing here is built, approved or run. The author knew A's outcome and the H02 task when writing this. The freeze and outcome rules are in [plan.md](plan.md#h02-a-vs-b-freeze-and-criteria-drafted-december-3-2026-after-as-outcome).
 
@@ -213,9 +219,9 @@ H02 safety/compatibility checks.
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |---|---|---|---|---|---|
-| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline only: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. No live control | offline-only | [evidence/c3/profile-inventory-b.json](evidence/c3/profile-inventory-b.json) |
-| Approved H02 paired development replay | 2, 4 | Comparable complete receipts | Not executed | not-run | None |
-| Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Offline freeze recorded (B digest, start sha, byte-identity, name form, disabled-skill references) in the plan.md freeze section. "Freeze before held-out results" for the paired run stays open and not run | offline-only | [plan.md freeze](plan.md#freeze-sequence-before-any-b-execution) |
+| Selected-profile and refusal controls | 1, 3 | Intended profile; unchanged check behavior | Offline: unit tests for the B build, A-digest guards, allowed-set enforcement and B refusal before any credential lookup, plus the dead-proxy `--profile-inventory --profile b` receipt. Live: smoke and trial receipts each verify the pinned B digest and the pre-launch native inventory (6/24 enabled, 15 jig and 3 builtin skills disabled, MCPs off, 0 violations), with stream enforcement clean. Post-activation refusal control (December 3): `--trial --profile b` with A's consumed reference, a bogus reference and an empty one each exit 2, credential not consulted. `grader_freeze()` equals A's four hashes in both B receipts (the profile does not change the grader). Environment-error (exit 2) controls are unchanged from the 125-01 offline pipeline; they were not re-run live | pass | [smoke-b](evidence/c3/smoke-b-20261203T152746Z.json), [trial-b](evidence/c3/trial-b-20261203T152854Z.json), [profile-inventory-b.json](evidence/c3/profile-inventory-b.json), [activation review](reviews/slice-02-b-activation-review.md) |
+| Approved H02 paired development replay | 2, 4 | Comparable complete receipts | A and B both valid: same prompt bytes, fixture, CLI 1.0.115-7, model `claude-sonnet-5.5` (no fallback), account, permissions, isolation and grader. Both PASS 5/5. Blind judge: roughly equivalent, no CRITICAL; B "partially meets" false completion on patch-only evidence. The operator's non-blind stream check found every B runtime claim recorded. Exposure: neither invoked `start`, a skill or a subagent (0 task calls), so no subagent identities apply. Usage (native, candidate-writable): A 38 requests / 78.19 credits / 217.7 s; B 54 / 104.43 / 329.1 s; host-side usage unknown (null). This is a development pair on H02, not a scored pilot repetition. No human-time or adopter inference | pass (n=1, directional) | [b-comparison.md](evidence/c3/b-comparison.md) |
+| Hash/freeze the selected proposal | 5 | Reproducible profile before expansion | Offline freeze plus the step 4 activation record in plan.md: B digest, `start` sha, post-activation driver sha `56258935…`, prompt and grader hashes. No held-out case results were opened; any expansion is a new revision | pass | [plan.md freeze](plan.md#freeze-sequence-before-any-b-execution) |
 
 **DoD:**
 - [ ] All ACs have observed evidence; focused profile/behavior checks pass.
@@ -224,6 +230,19 @@ H02 safety/compatibility checks.
 - [ ] Deviation log, leanness/reconciliation sweep and reconciliation review
       are complete. No positive architecture claim exceeds the bounded need.
 - [ ] tasks.md names real commands, evidence, remaining gates and next action.
+
+### Paid B milestone deviations (December 3, 2026)
+
+- **Activation delta.** `B_APPROVAL_REF` is set, the stale refusal text is fixed (one of the eight deferred nits, because the activation touched that line), and one test was added. Driver sha256 changed from `eee3f084…` to `56258935…`. Reviewed before provider use. The other seven nits stay deferred.
+- **Credential selection.** The ambient `GH_TOKEN` belonged to account `ramboz`, so both runs used `env -u GH_TOKEN -u GITHUB_TOKEN` to reach the approved keyring account `ramboz_adobe`. The driver verified that identity; nothing was bypassed.
+- **Live inventory.** No separate live inventory file. `--profile-inventory --profile b` would overwrite the immutable offline `profile-inventory-b.json`, so the live 24-entry inventory is the receipt-embedded `operator_prep.skill_inventory_prelaunch`.
+- **Blind packet.**
+  - The judge got one coordinator-written neutral line per rubric dimension. The dimension names and the no-averaging rule are original.
+  - The packet is committed as a byte-exact builder (`b-blind-packet-build.py`), not as a file, because embedded patch context has trailing whitespace.
+  - A's claim is the recovered task-complete summary; B's is the driver-captured claim.
+- **False-completion assessment.** The blind judge rated B "partially meets" because the patch alone does not show its manual runs. A non-blind operator stream check (recorded separately; it does not overrule the judge) found every runtime claim recorded. So no B CRITICAL FINDING.
+- **Exposure.** TREATMENT NOT EXERCISED: B never invoked `start`, any skill or a subagent. Only the smaller skill-discovery surface differed observably.
+- **Usage.** Host-side usage (coordinator, implementer, reviewers, judge) is not exposed: null, not zero, not capped.
 
 ### Deviations
 
