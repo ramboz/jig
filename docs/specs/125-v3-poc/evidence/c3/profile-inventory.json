@@ -75,7 +75,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "adr-workflow",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/adr-workflow",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/adr-workflow",
         "sha256": "cc019885b8ebe5d702f2ea69d66f770079d7c8897e8753aa06af4b715357be7f",
         "source": "plugin"
       },
@@ -83,7 +83,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "analyze",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/analyze",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/analyze",
         "sha256": "a657986b76cdbfebaa4d96a0b851067d4221f6e82ef38b4b6c6063cb4559868c",
         "source": "plugin"
       },
@@ -91,7 +91,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "arch-review",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/arch-review",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/arch-review",
         "sha256": "c87892fe9352fcef57c1c9b246d28714570b936bd2786828c09954697d618bf9",
         "source": "plugin"
       },
@@ -99,7 +99,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "bug-fix",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/bug-fix",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/bug-fix",
         "sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c",
         "source": "plugin"
       },
@@ -107,7 +107,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "clarify",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/clarify",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/clarify",
         "sha256": "07c2760f26bbbcc4d801cc97d415df196436c8933b58753a6937a8d7ba21009e",
         "source": "plugin"
       },
@@ -115,7 +115,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "code-health",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/code-health",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/code-health",
         "sha256": "e951b71114c345aa21eee3fc7362120852e1e7eede4dbfe1ea80d7426c5f4bd7",
         "source": "plugin"
       },
@@ -123,7 +123,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "contracts",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/contracts",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/contracts",
         "sha256": "f85fab2b20b1f2317ed4248e7e3da0f3aa541088a3d28ef2e0735260eedad239",
         "source": "plugin"
       },
@@ -131,7 +131,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "explain",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/explain",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/explain",
         "sha256": "c91c0e592475a141f29fcab59b8fa38e2935057304d0940828ed0b3d55f378ac",
         "source": "plugin"
       },
@@ -139,7 +139,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "independent-review",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/independent-review",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/independent-review",
         "sha256": "133bd3f19ea037cd9b01028059074fd44d52301119747544bf072390f6e6d13d",
         "source": "plugin"
       },
@@ -147,7 +147,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "memory-sync",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/memory-sync",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/memory-sync",
         "sha256": "3dbdc3e3025ec7c9f3c24c69a08dffdc2ebe18c86358158314adbed76ea95da5",
         "source": "plugin"
       },
@@ -155,7 +155,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "migrate",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/migrate",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/migrate",
         "sha256": "490e09a77c5bd3f84d8dbe4f342dfb910a65e7c63097bdf45338998c9c37c70e",
         "source": "plugin"
       },
@@ -163,7 +163,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "orient",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/orient",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/orient",
         "sha256": "8aab458b527a8e45acf36f434d328b047938684ed1209634625d99ec14143d5e",
         "source": "plugin"
       },
@@ -171,7 +171,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "pr-review",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/pr-review",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/pr-review",
         "sha256": "c2b487bb8235d2fcf63c2be79dec4f4a0d0c3075d463e689c9e7658bf783833a",
         "source": "plugin"
       },
@@ -179,7 +179,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "reframe",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/reframe",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/reframe",
         "sha256": "07a3828e0c701a8cdcd54fdb13ce8339e016db5de1e54cbe06e9fa0d6de07b1a",
         "source": "plugin"
       },
@@ -187,7 +187,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "scaffold-init",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/scaffold-init",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/scaffold-init",
         "sha256": "79f79d64b21fa8eec5400ce58f37c2247fb7d5fa39a340aaaabc9429a63c2b96",
         "source": "plugin"
       },
@@ -195,7 +195,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "security-review",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/security-review",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/security-review",
         "sha256": "f6f8fa7a49bc1b1bb796c284b6ed5cceb81353585fe927eca2f07ff4c1dcedbd",
         "source": "plugin"
       },
@@ -203,7 +203,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "slice-land",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/slice-land",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/slice-land",
         "sha256": "549e3331a9d35f2cddfe5c9bcfb8c12aaee27600196a82e9533d97f21fe29ebd",
         "source": "plugin"
       },
@@ -211,7 +211,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "spec-workflow",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/spec-workflow",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/spec-workflow",
         "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
         "source": "plugin"
       },
@@ -219,7 +219,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "tdd-loop",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/tdd-loop",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/tdd-loop",
         "sha256": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d",
         "source": "plugin"
       },
@@ -227,7 +227,7 @@
         "enabled": true,
         "in_pinned_snapshot": true,
         "name": "vision-elicitation",
-        "path": "~/Projects/misc/jig/.worktrees/studious-dollop/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/vision-elicitation",
+        "path": "<cache>/jig-plugin-d80803ea045b/.github/skills/vision-elicitation",
         "sha256": "9a5ec98d52380613971c32e12293e149dd22a574ffb4b8621a76311259286b5b",
         "source": "plugin"
       },
@@ -235,7 +235,7 @@
         "enabled": false,
         "in_pinned_snapshot": false,
         "name": "customize-cloud-agent",
-        "path": "/private/tmp/v3p-c3inv-nxb9sgfv/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
         "sha256": "8ffb102e9f7159f383316f1224c1ea646bb37be98721e8db04050949cea13d33",
         "source": "builtin"
       },
@@ -243,7 +243,7 @@
         "enabled": false,
         "in_pinned_snapshot": false,
         "name": "github-pr-media",
-        "path": "/private/tmp/v3p-c3inv-nxb9sgfv/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
         "sha256": "358f529ab8ceb7f57488a275804adf9ffd237fcf22ca3af1d5f7fd521877d011",
         "source": "builtin"
       },
@@ -251,7 +251,7 @@
         "enabled": false,
         "in_pinned_snapshot": false,
         "name": "pr-stack",
-        "path": "/private/tmp/v3p-c3inv-nxb9sgfv/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
+        "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
         "sha256": "5322b1a15a05f00846945f71458384cccf9bfd7d9075fcd5d9f5b8917879127b",
         "source": "builtin"
       }

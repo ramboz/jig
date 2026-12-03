@@ -615,6 +615,9 @@ def _run_trial(*, _tokens_out: list, mode: str, cli: Path, pin: dict, prompt: st
             # never a fallback/auto finding: the approved model was simply not requested (possibly nothing was)
             mi["approved_model_not_among_requests"] = True
         receipt["model_identity"] = mi
+        mi["served_model_all_unobserved"] = bool(mi["model_requests"] and mi["served_model_unobserved"] == mi["model_requests"])
+        if mi["served_model_all_unobserved"] and mode in ("smoke", "trial"):
+            mi["fallback_or_auto_observed"] = True  # the served model could not be confirmed for ANY request
         if mi["fallback_or_auto_observed"]:
             receipt["run_validity"] = "invalid: model identity"
         elif mi["approved_model_not_among_requests"]:
@@ -936,7 +939,8 @@ def profile_inventory(cli: Path, cache: Path, plugin_src: Path) -> dict:
             rec["skill_inventory"] = c3_profile.skill_inventory(Path(cli).resolve(), ln["env"], ws / "repo", Path(snap["path"]))
         except c3_profile.ProfilePinError as e:
             rec.update(status="blocked", reason=str(e))
-        return rec
+        masked = json.dumps(rec).replace(str(base), "<run>").replace(str(Path(cache).resolve()), "<cache>")  # raw temp/cache paths out
+        return json.loads(masked)
     finally:
         shutil.rmtree(base, ignore_errors=True)
         _chmod_tree(cache, writable=True) if cache.exists() else None

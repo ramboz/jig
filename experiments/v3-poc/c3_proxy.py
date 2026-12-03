@@ -683,6 +683,7 @@ class InjectingProxy(threading.Thread):
         mismatch = [{"requested": e["requested_model"], "served": e["served_model"]} for e in reqs
                     if e.get("requested_model") and e.get("served_model") is not None
                     and not same_model(e["requested_model"], e["served_model"])]
+        unobserved = sum(1 for e in reqs if e.get("served_model") is None)
         applied = sorted({(e["requested_model"], e["served_model"]) for e in reqs
                           if served_alias_applied(e.get("requested_model"), e.get("served_model"))})
         pol = self.model_policy
@@ -690,6 +691,7 @@ class InjectingProxy(threading.Thread):
         return {"model_requests": len(reqs), "requested_models": requested, "served_models": served,
                 "refused_auto_or_missing_or_outside": len(refused), "refused_auto_or_missing": len(refused),
                 "requested_outside_allowed_set": outside, "served_differs_from_requested": mismatch,
+                "served_model_unobserved": unobserved,
                 "served_id_equivalence_applied": [{"requested": a, "served": b} for a, b in applied],
                 "served_id_equivalence_table": {k: sorted(v) for k, v in SERVED_ID_EQUIVALENCE.items()},
                 "approved_model_requested": bool(pol and pol.approved in requested),

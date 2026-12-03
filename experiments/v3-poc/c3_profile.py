@@ -107,10 +107,10 @@ def skill_inventory(cli: Path, env: dict, cwd: Path, snapshot: Path) -> dict:
                 except OSError:
                     pass
             rec["skills"].append(row)
-            if row["enabled"] and not inside:
+            if row["enabled"] and not (inside and row["source"] == "plugin"):  # parity with the stream check
                 rec["violations"].append({"name": row["name"], "source": row["source"], "path": path,
-                                          "reason": "enabled skill not under the pinned jig snapshot"})
-        if not any(k["enabled"] and k["in_pinned_snapshot"] for k in rec["skills"]):
+                                          "reason": "enabled skill not a plugin skill under the pinned jig snapshot"})
+        if not any(k["enabled"] and k["in_pinned_snapshot"] and k["source"] == "plugin" for k in rec["skills"]):
             rec["problem"] = "no enabled skill from the pinned snapshot was listed (cannot verify)"
             return rec
         rec["verified"] = not rec["violations"]

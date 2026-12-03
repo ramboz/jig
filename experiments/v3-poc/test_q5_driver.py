@@ -1582,6 +1582,81 @@ class ServedIdEquivalence(unittest.TestCase):
             self.assertTrue(self.mi("claude-sonnet-5.5", "claude-sonnet-5-5")["fallback_or_auto_observed"])
 
 
+class SkillInventoryFailClosed(unittest.TestCase):
+    def inv(self, body, snap_skill=True):
+        import c3_profile as cp
+        with tempfile.TemporaryDirectory(prefix="v3p-inv-") as td:
+            t = Path(td)
+            snap = t / "snap"
+            (snap / "skills").mkdir(parents=True)
+            (snap / "skills" / "s.md").write_text("s")
+            rows = body(snap) if callable(body) else body
+            cli = script(t, "#!/bin/sh\n" + (rows if isinstance(rows, str) else "cat <<'EOF'\n" + json.dumps(rows) + "\nEOF\n"))
+            return cp.skill_inventory(cli, {}, t, snap)
+
+    def row(self, snap, **kw):
+        r = {"name": "jig-s", "source": "plugin", "path": str(snap / "skills" / "s.md"), "enabled": True}
+        r.update(kw)
+        return r
+
+    def test_good_inventory_verifies(self):
+        r = self.inv(lambda s: [self.row(s)])
+        self.assertTrue(r["verified"], r)
+
+    def test_nonzero_exit_is_not_verified(self):
+        self.assertFalse(self.inv("exit 3")["verified"])
+
+    def test_timeout_is_not_verified(self):
+        import c3_profile as cp
+        with mock.patch.object(cp, "_run", side_effect=__import__("subprocess").TimeoutExpired("x", 1)):
+            r = cp.skill_inventory(Path("/x"), {}, Path("/tmp"), Path("/tmp"))
+        self.assertFalse(r["verified"])
+        self.assertIn("TimeoutExpired", r["problem"])
+
+    def test_valid_list_without_an_enabled_snapshot_skill_is_not_verified(self):
+        r = self.inv(lambda s: [self.row(s, enabled=False)])
+        self.assertFalse(r["verified"])
+        self.assertIn("cannot verify", r["problem"])
+
+    def test_missing_enabled_field_counts_as_enabled(self):
+        r = self.inv([{"name": "pr-stack", "source": "builtin", "path": "/nonexistent/x"}])
+        self.assertTrue(r["violations"])
+        self.assertFalse(r["verified"])
+
+    def test_non_plugin_source_inside_the_snapshot_is_a_violation(self):
+        r = self.inv(lambda s: [self.row(s), self.row(s, name="sneaky", source="inherited")])
+        self.assertEqual([v["name"] for v in r["violations"]], ["sneaky"])
+        self.assertFalse(r["verified"])
+
+    def test_malformed_output_is_not_verified(self):
+        self.assertFalse(self.inv("echo not-json")["verified"])
+        self.assertFalse(self.inv("echo '{}'")["verified"])
+        self.assertFalse(self.inv("echo '[7]'")["verified"])
+
+
+class ServedUnobserved(unittest.TestCase):
+    def test_counts_and_all_unobserved_invalidates_a_smoke_receipt(self):
+        p = px.InjectingProxy.__new__(px.InjectingProxy)
+        p.log = [{"model_request": True, "requested_model": "claude-sonnet-5.5", "served_model": None},
+                 {"model_request": True, "requested_model": "claude-sonnet-5.5", "served_model": "claude-sonnet-5.5"}]
+        p.model_policy = px.ModelPolicy("claude-sonnet-5.5")
+        p._forwarded_models = p._model_attempts = 2
+        p.max_model_requests = p.flag_model_requests_over = None
+        self.assertEqual(p.model_identity()["served_model_unobserved"], 1)
+
+    def test_driver_marks_all_unobserved_invalid(self):
+        with tempfile.TemporaryDirectory(prefix="v3p-su-") as td:
+            t = Path(td)
+            fake = script(t, "#!/bin/sh\nexit 0")
+            with mock.patch.object(px.InjectingProxy, "model_identity", return_value={
+                    "model_requests": 2, "served_model_unobserved": 2, "fallback_or_auto_observed": False, "approved_model_requested": True,
+                    "requested_models": ["m"], "served_models": [], "ceiling_reached": False, "ceiling_exceeded": False,
+                    "forwarded_model_requests": 2, "flag_over": None}):
+                r = trial(t, fake, mode="smoke", model="m", grade=False)
+        self.assertTrue(r["model_identity"]["served_model_all_unobserved"])
+        self.assertIn("invalid: model identity", r["run_validity"])
+
+
 class ProfileWatchFailClosed(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory(prefix="v3p-pw-")
