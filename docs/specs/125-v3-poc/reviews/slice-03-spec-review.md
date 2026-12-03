@@ -2,9 +2,9 @@
 slice: 125-03 -- case-family-expansion
 pass: spec-review
 verdict: needs-changes
-reviewer: isolated reviewer subagents (round 1: Opus 5.5; rounds 2 and 3: reviewers whose models were not stated to the recorder); Stage 1 preimplementation spec review, latest round 3; no Scout MCP, no shell; findings UNINDEXED
-reviewed_at: 2026-12-03T20:56Z (round 3, the time this file was written; round 2 was 2026-12-03T19:47Z and round 1 was 2026-12-03T17:5xZ, approximate; exact completion times not captured)
-prompt_source: review.py implementation (generated documentation-review base) plus a preimplementation scope wrapper (round 1) or a builder-written scope preamble (rounds 2 and 3); not the preparer's hand-built spec prompt
+reviewer: isolated reviewer subagents (round 1: Opus 5.5; rounds 2, 3 and 4: reviewers whose models were not stated to the recorder); Stage 1 preimplementation spec review, latest round 4; no Scout MCP, no shell; findings UNINDEXED
+reviewed_at: 2026-12-03T21:4xZ (round 4, approximate, the time this file was written; round 3 was 2026-12-03T20:56Z, round 2 was 2026-12-03T19:47Z and round 1 was 2026-12-03T17:5xZ, approximate; exact completion times not captured)
+prompt_source: review.py implementation (generated documentation-review base) plus a preimplementation scope wrapper (round 1), a builder-written scope preamble (rounds 2 and 3) or a short builder-written scope note (round 4); not the preparer's hand-built spec prompt
 ---
 
 Ordinary preimplementation spec review (H1) of the Stage 1 offline H04 preparation plan: the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only) and the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md). Planning checkpoint `c2fd9d8a9e38a17b9ab179b0d50bd613565f3b6e`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. Nothing is built or run. Verdict: needs-changes. `review.py` has no spec-review pass, so this file follows the hand-written convention of [slice-02-spec-review.md](slice-02-spec-review.md). The frame critique of the same checkpoint is recorded in [slice-03-frame-critique.md](slice-03-frame-critique.md).
@@ -305,4 +305,87 @@ RECONCILIATION NOTES:
 - The other R2 nonblocking items are closed: D3/D3h, T3 proof and ordering, property 3(a), `B_APPROVAL_REF` as policy, labels and exit 3, the capture schema, the T4 selector, the round-2 scope, ledger quotes, the pin-superset note and the builder H03 bar.
 - Log once built: F1 checks 3 of 4 parts offline; golden placeholders and the expected prompt difference; the chosen reason precedence; the T6 per-check assertion; builder choices 5, 9, 10 and 11 as recorded design choices; and the BLOCKED audit with ready_for_live:false as the expected handoff.
 - No AC is ticked. The built-evaluator freeze (b) and every paid, live and candidate approval or assignment are still pending.
+```
+
+## Round 4 (December 3, 2026), preimplementation spec review of the round 3 corrections
+
+Ordinary preimplementation spec review (H1, round 4) of the corrected H04 offline preparation plan: the H04 milestone in [tasks.md](../tasks.md#h04-offline-preparation-milestone-december-3-2026), the H04 section of [plan.md](../plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only), the DoR scope split of [slice 125-03](../slice-03-case-family-expansion.md) and the owner packet v2 ([h04-human-review-packet.md](../h04-human-review-packet.md)). Correction commit `26a8e0059c3ee3fd06f87b6ca34710c7400c068a`, based on `49b0ce6f20cf554c7d677627c7dd8bc929fd2b97`. Nothing is built or run. Verdict: needs-changes. `review.py` has no spec-review pass, so this section follows the same hand-written convention as rounds 1 to 3. No frame critique ran for this round, because the round 3 frame critique passed. The front matter at the top of this file now describes this round. The round 1 to round 3 text above is unchanged.
+
+Recorder's notes (round 4). The Stage 2 builder wrote these when it recorded the round. The reviewer's envelope below them is unchanged.
+- Prompt: the generated `review.py implementation` documentation-review base plus a short builder-written scope note (session file `h04-stage1-spec-review-prompt-r4-26a8e005.md`, 277 lines, sha256 `49a7a32340c20e2464ad8e08bae02342c5d19803da280653e4e3b618145d3147`). The base command is `review.py implementation docs/specs/125-v3-poc/spec.md 125-03 docs/specs/125-v3-poc/tasks.md docs/specs/125-v3-poc/plan.md docs/specs/125-v3-poc/slice-03-case-family-expansion.md docs/specs/125-v3-poc/h04-human-review-packet.md`. Its output is identical to round 3, which was identical to round 2. The review did not use the preparer's hand-built spec prompt.
+- Reviewer: the prompt asked for a fresh reviewer who took no part in rounds 1 to 3. The coordinator did not state the reviewer's model to the recorder, so none is given here. The envelope says it had view, glob and grep only, with no shell and no Scout MCP. Every finding is UNINDEXED. Scout's impact, review and affected-test analyses are unknown, not negative. It ran none of D1 to D4, D3h, F1, T1 to T6, `check-reviews` or the diffs. It did not run the content-free draft-path or pin checks either. It did not verify the identities or the builder's reported checks.
+- Exposure: the envelope's EXPOSURE line says none. The reviewer opened no hidden, draft, evaluator, control, solution or later-fix material, and no git history. It read the corrected regions of tasks.md, plan.md and the slice, the candidate-safe packet lines 66 to 96, `docs/product-vision.md` § Design principles only, and today's public source. It read the round 3 records only after it formed its own view.
+- Dispatch: the coordinator dispatched the reviewer and relayed the envelope to the recorder. The recorder did not dispatch it and does not know whether the prompt was sent unchanged.
+- Host usage is not exposed. It is `null`, not zero.
+- Line numbers: the envelope's line numbers refer to the files at `26a8e005`, or to today's source. Some may be off by one. Find the passage by its content.
+- Front matter: `reviewed_at` is approximate. It is the time this file was written. The review's completion time was not captured.
+- Round 3 follow-up: the round 3 records are in `a0fcf1ff4960a1d4dbc7a0a65ca971287bf0e38d`. The corrections they asked for are in `26a8e0059c3ee3fd06f87b6ca34710c7400c068a`.
+- What this round closed: all three round 3 fixes were made as asked. The envelope closes the golden rules for argv, env and profile, and it closes the reason-code rules of the audit table. It closes most of the round 3 nonblocking items. It reads the work as safe offline preparation: the handoff is a BLOCKED audit with `ready_for_live:false`, and no AC is ticked.
+- What stays open: two blocking items, one partly closed item and four nonblocking items. The blocking items are that the A-versus-B check cannot see the four decision (a) values, and that overlapping (a), shadowing and routing definitions leave the single-code lists in audit control rows 5 to 7 undecidable. The partly closed item is that T2 still says the run exits 0 on an exit-only match. The nonblocking items are the scope of the `dispatch_live` integration test (it includes the T3 inventory runner), an open-ended placeholder in tasks.md against a closed list in plan.md, missing expected failed-check sets for CE1, CE2 and CR1, and the wording of how `start_plugin` was obtained. The envelope says every fix is a text change that touches no packet, draft, AC2, A or B bytes or live path.
+- The corrections follow in the next commit. This round stays open until a re-review records a verdict.
+
+### Round 4 verdict, verbatim
+
+```
+VERDICT: needs-changes
+
+REASONING:
+EXPOSURE: none. I opened no hidden, draft, evaluator, control, solution or later-fix material, and no git history. I read the corrected regions of tasks.md, plan.md and the slice, the candidate-safe packet lines 66–96, product-vision.md § Design principles only, and today's public source. I read the round 3 records only after forming my own view.
+I had view, glob and grep only, with no Scout and no shell. Source findings are therefore UNINDEXED, and indexed, impact and affected-test analyses are unknown, not negative. I ran none of D1–D4, D3h, F1, T1–T6, check-reviews or the diffs, and I did not run the content-free draft-path or pin checks, so identities and the builder's reported checks are unverified. All three round 3 fixes were made as asked, and the work still reads as safe offline preparation only: the handoff is BLOCKED with `ready_for_live:false`, nothing is called calibrated, (g) is recorded rather than pending, no AC is ticked, AC2 is not reworded, there is no live path, `test_q5_driver.py` is not grown, and the permit and launch changes are routed to arch review and decisions (a)/(h); I saw no design-principle violation. But each corrected contract has a linked hole that defeats its purpose. The A-vs-B check cannot see the four (a) values, T2 can still exit 0 on an exit-only match, and the overlapping (a), shadowing and routing definitions leave the single-code lists in control rows 5–7 undecidable. Every fix is a text change that touches no packet, draft, AC2, A/B bytes or live path.
+
+SPECIFIC ISSUES:
+- tasks.md:338, :341; plan.md:770–777 — Round 3 golden rules: CLOSED. Placeholders now cover the run paths, the port and token (in env and profile), the request after `-p` and the four (a) values, so the golden fixes no (a) choice. A raw `-p` test, a two-capture determinism test and a one-byte mismatch test exist. The rules can hold because `worker_profile` appends `extra_rules` (from `extra_permits`) last (UNINDEXED: c3_driver.py:228–270, isolation.py:127–176).
+- tasks.md:265, :279–286; plan.md:711, :734–760 — Round 3 R2-B4: CLOSED.
+  - Property 1 now has an UNKNOWN code, `workspace-unverified`.
+  - The code set is closed, each code has a fixed status, precedence is FAIL, then UNKNOWN, then PASS, and every non-PASS code prints with FAIL codes first.
+  - Rows are "never a choice between FAIL and UNKNOWN".
+  - Row 1 carries the host double and is the only DISCLOSED-EXPOSURE row.
+  - Rows 1–4, 8 and 9a–9c follow from the rules, and row 9c matches the expected offline result.
+- tasks.md:343, :376; plan.md:796; leftover at tasks.md:372 — Round 3 T6 exit-only check: PARTLY CLOSED.
+  - Fixed in T6 and H7: they now compare both the exit and the exact failed-check set per role. CB fails exactly E3 and E7, each negative fails exactly its target, counter-controls pass with exit 0 and an empty set, and the exit 2 of CE1/CE2/CR1 counts as a successful observation.
+  - Leftover in T2, which reads that summary: it still says "Exit 0 when every role that can be built matched its expected exit". That contradicts its own "Exit 1 on any mismatch" and ignores the per-role set boolean.
+  - Fix: "…matched its expected exit and its failed-check set".
+- plan.md:774; tasks.md:341 — NEW (Medium-High, blocking): the A-vs-B check cannot see the (a) values.
+  - "A and B differ only in the plugin snapshot and the run-home skill-disable list" is checked after the full normalization, which replaces model, effort, credits, continues, port, token and request with placeholders.
+  - A launch that gives A and B different (a) values therefore passes every stated test, and no other test compares the arms' raw (a) values.
+  - Compared raw, the rule cannot hold either, because run paths, port and token differ per arm.
+  - Fix: compare A with B after replacing only paths, port and token, or assert that each raw (a) value is byte-equal across arms.
+- tasks.md:268–270, :277; plan.md:714–716, :723 vs plan.md:753–755, :760 — NEW (Medium, blocking): the definitions overlap, so the one-code lists in rows 5–7 cannot be determined when every code prints.
+  - Rows 6 and 7: a runtime hook or skill command that runs an export file in a runtime file's role also matches the shadowing definition, "a resolver uses the target's file in place of the runtime's file of the same role" (`target-surface-shadows`).
+    - Row 7 is exactly today's cwd-relative `python3 .github/hooks/scripts/copilot_hook_adapter.py`.
+    - Row 6's counter-control ("resolves to the snapshot's helper") implies the helper role, so (a) "a file that is not the snapshot's helper" (`runtime-helper-unresolved`) fires too.
+  - Row 5 is one row for three fixture types ("skill, hook or in-repo helper"). Its helper variant, where the root locator returns the export, also trips (a).
+  - Row 10 does not say which sentinel it uses either.
+  - Fix: state a tie-break rule (for example, a runtime command that runs an export file prints `routes-to-target` only), or give the full multi-code list per row, and split row 5 into one row per surface.
+- tasks.md:182, :345; plan.md:802 vs tasks.md:373 — NONBLOCKING NEW (Medium): the integration test that proves the gate is not dead code is scoped to every entry point "that could start the pinned CLI".
+  - That scope includes the T3 `run_h04_offline.py --cli-inventory` listing runner. `dispatch_live` always refuses and has no listing `kind`, so either T3 can never run or the test fails.
+  - Fix: gate only the live, smoke, trial and candidate-grading kinds, as :182 already says, and name the T3 runner as an offline exception covered by T3's own structural tests.
+- tasks.md:338 vs plan.md:770 — NONBLOCKING NEW (Medium): tasks.md adds an open-ended placeholder for "any other value that carries no meaning", while plan.md's list is closed. The catch-all could hide meaningful bytes such as node's prefix in PATH or CHROME_BIN. Fix: use one closed list in both documents and name any machine-specific install paths.
+- tasks.md:343, :376; plan.md:796 — NONBLOCKING NEW (Low-Medium): no expected failed-check set is stated for the exit-2 roles CE1, CE2 and CR1. "Public expectation" also does not say where the per-role sets are stored, given that the packet keeps control content out of public docs.
+- tasks.md:370; plan.md:801 — NONBLOCKING NEW (Low): "fetched over the network" is inaccurate for `start_plugin`. fetch_inputs.py:4–8 says frescopa26 is exported with `git archive` from a local clone and that the script "does not clone". F1's behavior is right; only the wording needs fixing.
+
+RECONCILIATION NOTES:
+- Closed (round 3 nonblocking): `start_plugin` is no longer called an installed cache; F1 reports 3 verified parts and 1 unavailable, and fetches nothing (tasks.md:370; plan.md:801).
+- Closed: the Seatbelt exec list now names node's install prefix and Chrome (tasks.md:259, :341; plan.md:705).
+- Closed: `dispatch_live` is a function returning the refusal record in `real_run`'s shape, entry points exit 2, and the spies are named, with a positive spy test and an integration test (tasks.md:182, :345; plan.md:802).
+- Closed: the command's own exit 2 is distinguished from the expected exit 2 of CE1/CE2/CR1, and labels survive the 2/1/3 precedence (tasks.md:343, :372, :376; plan.md:796).
+- Closed: T3 dropped "only" and lists its argv, credential, prompt and network differences (tasks.md:373).
+- Closed: "calibrated offline" and the stale "round 2" wording are gone (tasks.md:359, :474, :650).
+- Closed: the property 2 fingerprint set excludes blobs at or before the WIP commit and prints no paths (tasks.md:266; plan.md:712).
+- Closed: the launch wrapper is owned by H5, then used by H8 and H9a; the dependency graph is acyclic; H12b needs no decision (f) (tasks.md:341, :344, :345, :351, :469).
+- Closed (round 3 frame notes 1–3 and i–iii):
+  - The post-H5 sandbox profile is an input to property 3, and the Python-permit confound is disclosed (tasks.md:259, :273, :341; plan.md:705, :719).
+  - Row 7 is the hook-routing control (plan.md:755).
+  - The remedies are scoped to SessionStart only (tasks.md:288, :471; plan.md:743).
+  - "A session needs a model" is now stated as a policy choice (tasks.md:288; plan.md:741).
+  - T3's "only" is dropped, and every reason code prints with FAIL codes first (tasks.md:281; plan.md:734).
+- Log once built:
+  - the final placeholder list and the normalization used for the A-vs-B comparison
+  - the shadowing/routing/(a) tie-break
+  - the per-role set booleans and how T2 uses them
+  - which kinds `dispatch_live` gates, and the T3 exception
+  - F1 verifying 3 of 4 parts offline
+  - the git exec decision and the Python-permit confound at arch review
+  - a BLOCKED audit with `ready_for_live:false` as the expected handoff.
+- Not claimed: no DoR, AC or DoD box is ticked. Decisions (a), (b) and (h) and all live approvals are pending, and slice 125-03 stays DRAFT. A later pass would clear only the spec review of the H04 offline subset.
 ```
