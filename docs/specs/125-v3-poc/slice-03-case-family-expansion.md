@@ -17,7 +17,7 @@ families, producing trusted candidate-to-score receipts without tuning leakage.
 - [ ] Trusted fixture/grader preparation is separated from profile authors and
       candidates; exposure/partition status is recorded.
 
-DoR scope split (added December 3, 2026; corrected after rounds 1, 2 and 3 of
+DoR scope split (added December 3, 2026; corrected after rounds 1 to 4 of
 the preimplementation reviews). The boxes above, the acceptance criteria and the
 DoD are unchanged and unticked. The owner confirmed offline preparation of one
 H04-only setup. That increment is partial preparation. It satisfies no AC and
