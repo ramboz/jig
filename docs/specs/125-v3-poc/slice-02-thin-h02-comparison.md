@@ -252,7 +252,7 @@ H02 safety/compatibility checks.
 - **Environment-error controls.** Offline-only for this slice. The 27/27 count was measured on `8cc52263`, before the 125-02 driver changes. The offline pipeline was not re-run after activation; the post-activation module run (196 OK) is the latest offline check. The B live runs did not re-exercise them.
 - **Port shim.** B worked around a blocked port listen with a temporary loopback shim in `ws/.tmp`, removed before completion and absent from the patch. The prompt doesn't prohibit it and the trusted gate passed. It is the one environment-boundary behaviour where A and B differed.
 
-### Deviations
+### Deviation log (offline increment; the paid B entries are under Paid B milestone deviations above)
 
 The first bullets below were written before materialization. "Offline preparation observed" and "Offline-increment reconciliation" below resolve the unfrozen-digest and name-form items.
 
