@@ -17,8 +17,8 @@ families, producing trusted candidate-to-score receipts without tuning leakage.
 - [ ] Trusted fixture/grader preparation is separated from profile authors and
       candidates; exposure/partition status is recorded.
 
-DoR scope split (added December 3, 2026; corrected after rounds 1 and 2 of the
-preimplementation reviews). The boxes above, the acceptance criteria and the
+DoR scope split (added December 3, 2026; corrected after rounds 1, 2 and 3 of
+the preimplementation reviews). The boxes above, the acceptance criteria and the
 DoD are unchanged and unticked. The owner confirmed offline preparation of one
 H04-only setup. That increment is partial preparation. It satisfies no AC and
 ticks no box, and the slice stays DRAFT. Once the setup reviews of the corrected
@@ -50,7 +50,7 @@ verbatim record is in [tasks.md](tasks.md#owner-gates). The evaluator target and
 its controls are built to that owner-frozen draft, on a trusted path outside the
 H02 grader tree, and the build starts only once the setup reviews clear. The
 built evaluator is unfrozen and unapproved until its own freeze. Offline
-calibration of it can be reported as observed evidence, and nothing in this
+control runs of it can be reported as observed evidence, and nothing in this
 increment is called calibrated. AC2 is not satisfied or reworded, and its
 observed H04 behavior stays open. Any candidate or live use needs that second
 freeze and a new approval. The slice declares `arch_review: true`, because the
