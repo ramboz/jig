@@ -16,30 +16,34 @@ families, producing trusted candidate-to-score receipts without tuning leakage.
 - [ ] Trusted fixture/grader preparation is separated from profile authors and
       candidates; exposure/partition status is recorded.
 
-DoR scope split (added December 3, 2026). The boxes above, the acceptance
-criteria and the DoD are unchanged and unticked. The owner confirmed offline
-preparation of one H04-only setup. That increment is partial preparation. It
-satisfies no AC and ticks no box. It covers a pinned H04 starting tree with the
-WIP preserved, one byte-identical A/B request, faithful fixtures, an evaluator
-target with positive, negative and environment controls, a runtime/target
-separation audit and independent source-only setup reviews. It works toward the
+DoR scope split (added December 3, 2026; corrected after round 1 of the
+preimplementation reviews). The boxes above, the acceptance criteria and the
+DoD are unchanged and unticked. The owner confirmed offline preparation of one
+H04-only setup. That increment is partial preparation. It satisfies no AC and
+ticks no box, and the slice stays DRAFT. After the round 2 reviews clear, it
+moves at most to IN_PROGRESS through the helper's gated transitions. The
+increment covers a pinned H04 starting tree with the WIP preserved, one
+byte-identical A/B request, faithful fixtures and a validation environment, a
+runtime/target separation audit in both directions with synthetic controls, an
+offline command that prints explicit PENDING and BLOCKED labels, an assessment
+protocol proposal and independent source-only setup reviews. It works toward the
 third box: the exposure and partition record is in
 [tasks.md](tasks.md#h04-offline-preparation-milestone-december-3-2026). It
 needs the spec and frame review half of the second box. The O1/O2 approval
 half, plus a fresh H04 approval reference, is needed before any provider
 invocation. The increment involves no provider invocation, credential, network
-probe, smoke, candidate start or scored evaluation. The opt-in CLI listing (T3
-in tasks.md) starts the pinned binary under a dead proxy with no credential and
-no model call. It is an offline probe, not a candidate start. H01 and H03 are
-outside it.
+probe, smoke, candidate start or scored evaluation. The CLI listing probe (T3
+in tasks.md) starts the pinned binary only if its own tests show it carries no
+candidate task, provider, credential or network path. Otherwise it does not run,
+and what it would show stays UNKNOWN. H01 and H03 are outside it.
 Candidate execution, capture and trusted grading (AC1), the observed H04
 behavior (AC2), observed overlay evidence (AC3), the partition audit of real
-receipts (AC4) and retained outcomes (AC5) stay open. The evaluator and control
-design is freeze-for-review only. It is not owner-frozen. AC2 says evaluator-only
-draft plans are implemented only after human review and freeze. tasks.md records
-how this increment reads that timing, and the setup reviews test it. Any
-candidate or live use needs the freeze and a new approval. The proposed design
-is in
+receipts (AC4) and retained outcomes (AC5) stay open. AC2's human review and
+freeze of the evaluator-only draft plans is an owner-only gate. The evaluator
+target and the solution-derived controls wait for it, and nothing in this
+increment is called calibrated. The reviewable proposal is the
+[human-review packet](h04-human-review-packet.md). Any candidate or live use
+needs the freeze and a new approval. The proposed design is in
 [plan.md](plan.md#h04-offline-subset-proposed-december-3-2026-freeze-for-review-only).
 
 **Acceptance Criteria:**
