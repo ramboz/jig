@@ -36,7 +36,7 @@ REFS = {"empty": "", "bogus": "tasks.md#not-an-approval", "H02 A": d.APPROVAL_RE
 # offline: a command that starts no pinned CLI, looks up no credential, runs no grader and takes no kind.
 GROUPS = {
     "kinds": {"h04_seam.main"},
-    "t3": set(),
+    "t3": {"run_h04_offline.cli_inventory"},
     "offline": {"export_h04.main", "h04_validate.main", "run_h04_offline.main"},
 }
 RECORD_KEYS = ["arm", "artifacts", "candidate", "grade", "label", "launch", "schema"]

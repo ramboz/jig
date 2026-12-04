@@ -1,18 +1,29 @@
-"""H04 H10a: the one offline command.
+"""H04 H10a: the offline command and its zero-model listing switch.
 
-Offline. It reads the sanitized calibration summary when one exists, runs the runtime and target audit on the frozen bytes, runs one
-stand-in dry run with a stub grade and writes two receipts. It starts no pinned CLI, looks up no credential, opens no network
+Offline. By default it reads the sanitized calibration summary when one exists, runs the runtime and target audit on the frozen bytes,
+runs one stand-in dry run with a stub grade and writes two receipts. It starts no pinned CLI, looks up no credential, opens no network
 connection, makes no model request and runs no grader. It takes no kind, no approval and no prompt, and nothing it prints or writes is
 a model result.
 
-It prints two labels, `EVALUATOR:` and `CONTROLS:`, that read PENDING (not built), PARTIAL, BUILT or NEW-DRAFT-NEEDED. It also prints
-`LIVE: BLOCKED (no H04 approval)`, `calibrated: false`, `ready_for_live: false`, the problems and the audit outcome with its reason
-codes. The exit code is 0 when every built role matched, 1 on a mismatch, 2 on an environment error or a refusal of the command itself
-and 3 when the draft needs a new version. When more than one applies the order is 2, 1, 3, 0. The audit outcome is data and never the
-exit code.
+It prints two labels, `EVALUATOR:` and `CONTROLS:`. With no summary both read PENDING (not built). From a summary the evaluator reads
+BUILT, or BUILT with a note that the calibration hit an environment error. The controls read PARTIAL, BUILT, ERROR (an environment
+error) or NEW-DRAFT-NEEDED. A summary that cannot be used reads UNKNOWN for both, because nothing in the file can be trusted. It also
+prints `LIVE: BLOCKED (no H04 approval)`, `calibrated: false`, `ready_for_live: false`, the problems and the audit outcome with its
+reason codes. The exit code is 0 when every built role matched, 1 on a mismatch, 2 on an environment error, an unusable summary or a
+refusal of the command itself and 3 when the draft needs a new version. When more than one applies the order is 2, 1, 3, 0. The audit
+outcome is data and never the exit code.
 
-Usage: `python3 run_h04_offline.py [--evidence DIR]`. The receipts are `audit.json` and `capture-schema.json` in DIR, which is the H04
-evidence directory by default and otherwise a temp directory."""
+`--cli-inventory` (first, with only `--evidence` after it) is the zero-model listing. For each arm it builds the launch as data, hands
+the listing runner plain paths and names from it, and lists that arm's skills and instructions with the pinned CLI under a profile
+without a network permit, with no prompt, no model and no credential, or it refuses and says why. The listings feed the audit as a host
+report that is never complete. It writes one receipt, `cli-inventory.json`, prints a line per arm and then the block of the default report
+(the two labels from the sanitized summary, the honest-state lines, the problems and the audit outcome that the listing fed). Its exit is
+2 for any listing problem and otherwise the exit of the default report. It never touches the receipts of the default command, it never
+changes the summary, and it starts no session.
+
+Usage: `python3 run_h04_offline.py [--evidence DIR]` or `python3 run_h04_offline.py --cli-inventory [--evidence DIR]`. The receipts are
+`audit.json` and `capture-schema.json` for the first and `cli-inventory.json` for the second, in DIR, which is the H04 evidence
+directory by default and otherwise a temp directory."""
 from __future__ import annotations
 
 import argparse
@@ -24,16 +35,26 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import c3_driver as d  # noqa: E402
 import h04_audit as ha  # noqa: E402
+import h04_inventory as hi  # noqa: E402
 import h04_seam as hs  # noqa: E402
 import h04_validate as hv  # noqa: E402
 
 EVIDENCE_DIR = hv.EVIDENCE_DIR
 SUMMARY, AUDIT, CAPTURE = "calibration.json", "audit.json", "capture-schema.json"
+CLI_INVENTORY = "cli-inventory.json"
+INVENTORY_SCHEMA = "h04-cli-inventory/1"
+INVENTORY_LABEL = "offline zero-model listing; not a model result"
+LISTING_TIMEOUT = 120
+ARMS = ("A", "B")
 SUMMARY_SCHEMA = "h04-calibration/1"
 SUMMARY_LABEL = "offline control; not a model result"
 PENDING = "PENDING (not built)"
 BUILT = "BUILT (awaiting the owner's freeze at its hashes, decision b)"
+BUILT_ERROR = "BUILT (the calibration hit an environment error, so no freeze is possible yet)"
+CONTROLS_ERROR = "ERROR (calibration environment error)"
+UNUSABLE = "UNKNOWN (calibration summary is unusable)"
 STATUSES = frozenset({BUILT, "PARTIAL (not every role was built)", "MISMATCH", "NEW-DRAFT-NEEDED", "ENVIRONMENT"})
 ROLE_KINDS = frozenset({"positive", "negative", "counter", "boundary", "environment", "refusal"})
 ROLE_ID = re.compile(r"^C[A-Z]\d*[a-f]?(-counter)?$")
@@ -130,7 +151,8 @@ def read_summary(directory):
 
 def assess(summary) -> dict:
     """The two labels, the problems and the exit code for a summary, or for none. Roles match when the observed exit equals the
-    expected exit and the failed-check set matched. The summary's own status is never printed, so the labels follow the data."""
+    expected exit and the failed-check set matched. The summary's own status is never printed, so the labels follow the data. An
+    environment error leaves the evaluator built and the controls in error, and an unusable summary is handled by the caller."""
     if summary is None:
         return {"evaluator": PENDING, "controls": PENDING, "problems": [], "exit": 0}
     roles, draft = summary["roles"], summary["draft"]["roles"]
@@ -141,12 +163,12 @@ def assess(summary) -> dict:
     if draft:
         controls = f"NEW-DRAFT-NEEDED ({', '.join(draft)})"
     elif environment:
-        controls = PENDING
+        controls = CONTROLS_ERROR
     elif summary["partial"]:
         controls = f"PARTIAL ({summary['counts']['roles']} of {summary['counts']['total']} roles built; the rest pending)"
     else:
         controls = BUILT
-    return {"evaluator": PENDING if environment else BUILT, "controls": controls, "problems": problems,
+    return {"evaluator": BUILT_ERROR if environment else BUILT, "controls": controls, "problems": problems,
             "exit": 2 if environment else 1 if mismatched else 3 if draft else 0}
 
 
@@ -160,6 +182,25 @@ def _dump(data) -> str:
     return json.dumps(data, indent=2, sort_keys=True) + "\n"
 
 
+def _report(directory) -> dict:
+    """The labels, the problems and the exit code of the sanitized summary in `directory`, or of none. A summary that cannot be used
+    gives UNKNOWN labels and exit 2, with a fixed phrase. It reads one file, writes none and starts nothing."""
+    try:
+        return assess(read_summary(directory))
+    except Unusable as err:
+        return {"evaluator": UNUSABLE, "controls": UNUSABLE, "problems": [f"calibration summary is unusable ({err})"], "exit": 2}
+
+
+def _emit(result, audit) -> None:
+    """Print the block that both commands end with: the two labels, the honest-state lines, the problems and the audit outcome."""
+    print(f"EVALUATOR: {result['evaluator']}")
+    print(f"CONTROLS: {result['controls']}")
+    print("LIVE: BLOCKED (no H04 approval)")
+    print("calibrated: false")
+    print(f"problems: {json.dumps(result['problems'])}")
+    print("\n".join(ha.render(audit) if audit is not None else ["AUDIT: NOT RUN", "ready_for_live: false"]))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="The offline H04 setup report: labels, audit and two sanitized receipts (no CLI, model or network).")
     ap.add_argument("--evidence", default=str(EVIDENCE_DIR),
@@ -171,10 +212,7 @@ def main(argv=None) -> int:
     except ValueError as err:
         print(json.dumps({"status": "refused", "detail": str(err)}))
         return 2
-    try:
-        result = assess(read_summary(directory))
-    except Unusable as err:
-        result = {**assess(None), "problems": [f"calibration summary is unusable ({err})"], "exit": 2}
+    result = _report(directory)
     audit = record = None
     try:
         audit = ha.audit_actual()
@@ -190,14 +228,103 @@ def main(argv=None) -> int:
         except OSError as exc:
             result["problems"].append(f"a receipt could not be written ({type(exc).__name__})")
             result["exit"] = 2
-    print(f"EVALUATOR: {result['evaluator']}")
-    print(f"CONTROLS: {result['controls']}")
-    print("LIVE: BLOCKED (no H04 approval)")
-    print("calibrated: false")
-    print(f"problems: {json.dumps(result['problems'])}")
-    print("\n".join(ha.render(audit) if audit is not None else ["AUDIT: NOT RUN", "ready_for_live: false"]))
+    _emit(result, audit)
     return result["exit"]
 
 
+def _after(argv, flag):
+    """The value that follows `flag` in an argument list. It raises ValueError when the flag is absent or has no value."""
+    i = argv.index(flag)
+    if i + 1 >= len(argv):
+        raise ValueError("a flag has no value")
+    return argv[i + 1]
+
+
+def plan_from_launch(arm, launch) -> dict:
+    """The plan that the listing runner takes, as plain data, from one arm's launch: the CLI, the working directory, the plugin
+    directory and the run's home directories that the launch names, the skills it disables and its sandbox profile with every network
+    permit removed, and the pinned CLI's hash. The launch's environment, argument list and context are read for those paths only and
+    are never passed on, so no credential, proxy or certificate value, prompt, model or permission flag reaches the runner. A launch
+    for another arm, or without a working directory, a plugin directory or a run home, raises."""
+    if launch["arm"] != arm:
+        raise ValueError("the launch is for another arm")
+    argv, env = launch["argv"], launch["env"]
+    cwd, plugin = _after(argv, "-C"), _after(argv, "--plugin-dir")
+    copilot_home = env["COPILOT_HOME"]
+    return {"arm": arm, "cli": argv[0], "cli_sha256": d.PIN_CLI["sha256"], "base": str(Path(copilot_home).parent), "home": env["HOME"],
+            "copilot_home": copilot_home, "tmpdir": env["TMPDIR"], "cwd": cwd, "plugin_dir": plugin,
+            "skill_disable": list(launch["skill_disable"]), "profile": hi.strip_network(launch["profile"])}
+
+
+def _audit_summary(audit) -> dict:
+    """What the listing receipt keeps of the audit it fed: the outcome, each property's status and codes, and what the host loading
+    was in each arm (None for the count when nothing was observed)."""
+    arms = {}
+    for arm, result in audit["arms"].items():
+        step = result["steps"]["target_configuration"]
+        arms[arm] = {"properties": result["properties"], "host_loading": step["host_loading"], "loaded_by_host": step["loaded_by_host"]}
+    return {"outcome": audit["outcome"], "arms": arms}
+
+
+def _line(arm, entry) -> str:
+    if entry["status"] == "listed":
+        return f"CLI-INVENTORY {arm}: listed (skills {entry['skills']['count']}, instructions {entry['instructions']['count']})"
+    return f"CLI-INVENTORY {arm}: {entry['status']} [{', '.join(entry['blockers'] or entry['problems'])}]"
+
+
+def cli_inventory(argv=None) -> int:
+    """The zero-model listing of both arms. It takes the evidence directory and nothing else. The audit asks for each arm's host
+    report in turn, A then B; the callback below makes the plan, runs the listing (or the runner's refusal) and returns the report.
+    It prints one line per arm, then the block of the default report: the two labels from the sanitized calibration summary (it reads
+    that file and writes nothing to it), the honest-state lines, the problems and the audit outcome that the listing fed. The exit is
+    2 for an arm that did not list, a command refusal, a receipt that could not be written, an unusable summary or an audit or listing
+    that could not run, otherwise the exit of the default report (1 for a mismatch, 3 for a draft that needs a new version, else 0).
+    Only the error type is printed. The audit receipt of the default command is never touched."""
+    ap = argparse.ArgumentParser(prog="run_h04_offline.py --cli-inventory",
+                                 description="The zero-model listing of both arms (no session, model, credential or network permit).")
+    ap.add_argument("--evidence", default=str(EVIDENCE_DIR),
+                    help="where the receipt is written (the H04 evidence directory or a temp directory)")
+    args = ap.parse_args(sys.argv[2:] if argv is None else list(argv))
+    directory = Path(args.evidence)
+    try:
+        hv.check_out(directory / CLI_INVENTORY)
+    except ValueError as err:
+        print(json.dumps({"status": "refused", "detail": str(err)}))
+        return 2
+    result = _report(directory)
+    records = {}
+
+    def list_arm(arm, launch):
+        plan = plan_from_launch(arm, launch)
+        record = hi.run_listing(plan, timeout=LISTING_TIMEOUT)
+        records[arm] = hi.public(record, plan)
+        return hi.host_report(record, plan)
+
+    try:
+        audit = ha.audit_actual(inventory=list_arm)
+    except Exception as exc:  # noqa: BLE001 - the message names only the type, since the text may hold a path
+        print("CLI-INVENTORY: NOT RUN")
+        result["problems"].append(f"the audit or the listing could not run ({type(exc).__name__})")
+        _emit(result, None)
+        return 2
+    problems = [f"arm {arm} {records[arm]['status']}" for arm in ARMS if arm in records and records[arm]["status"] != "listed"]
+    missing = [arm for arm in ARMS if arm not in records]
+    if missing:
+        problems.append(f"no listing was requested for arm {', '.join(missing)}")
+    receipt = {"schema": INVENTORY_SCHEMA, "label": INVENTORY_LABEL, "calibrated": False, "ready_for_live": False,
+               "cli": {"version": d.PIN_CLI["version"], "sha256": d.PIN_CLI["sha256"]}, "arms": dict(records), "audit": _audit_summary(audit)}
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / CLI_INVENTORY).write_text(_dump(receipt))
+    except OSError as exc:
+        problems.append(f"a receipt could not be written ({type(exc).__name__})")
+    for arm in ARMS:
+        if arm in records:
+            print(_line(arm, records[arm]))
+    result["problems"].extend(problems)
+    _emit(result, audit)
+    return 2 if problems else result["exit"]
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli_inventory(sys.argv[2:]) if sys.argv[1:2] == ["--cli-inventory"] else main())

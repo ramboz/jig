@@ -25,6 +25,9 @@ import h04_validate as hv  # noqa: E402
 import run_h04_offline as ro  # noqa: E402
 
 BUILT = "BUILT (awaiting the owner's freeze at its hashes, decision b)"
+BUILT_ERROR = "BUILT (the calibration hit an environment error, so no freeze is possible yet)"
+CONTROLS_ERROR = "ERROR (calibration environment error)"
+UNUSABLE = "UNKNOWN (calibration summary is unusable)"
 PENDING = "PENDING (not built)"
 H64, H40 = "a" * 64, "b" * 40
 LABELS = ("LIVE: BLOCKED (no H04 approval)", "calibrated: false", "ready_for_live: false")
@@ -133,14 +136,25 @@ class Assess(unittest.TestCase):
         s = summary([role("CN5", "negative", 1, match=False)], status="ENVIRONMENT")
         got = ro.assess(s)
         self.assertEqual(got["exit"], 2)
-        self.assertEqual((got["evaluator"], got["controls"]), (PENDING, PENDING))
+        # the evaluator is built, so the label does not say it is not: it says what the error leaves undone
+        self.assertEqual((got["evaluator"], got["controls"]), (BUILT_ERROR, CONTROLS_ERROR))
         self.assertIn("calibration environment error", got["problems"])
         self.assertIn("mismatch: CN5", got["problems"])
 
-    def test_a_failed_boundary_probe_is_an_environment_error(self):
+    def test_a_failed_boundary_probe_is_an_environment_error_with_the_same_labels(self):
         s = summary()
         s["boundary"]["failed"] = 1
-        self.assertEqual(ro.assess(s)["exit"], 2)
+        got = ro.assess(s)
+        self.assertEqual((got["exit"], got["evaluator"], got["controls"]), (2, BUILT_ERROR, CONTROLS_ERROR))
+
+    def test_no_environment_error_label_is_the_pending_label_or_the_plain_built_label(self):
+        # counter-control: each state keeps its own label, so a label can fail the test only by being wrong
+        error = ro.assess(summary(status="ENVIRONMENT"))
+        for label in (error["evaluator"], error["controls"]):
+            self.assertNotIn(label, (PENDING, BUILT))
+        self.assertEqual(ro.assess(None)["evaluator"], PENDING)
+        self.assertEqual(ro.assess(summary())["evaluator"], BUILT)
+        self.assertEqual(ro.assess(summary())["controls"], BUILT)
 
     def test_the_exit_is_one_of_zero_to_three_for_every_combination(self):
         for mismatch in (False, True):
@@ -294,8 +308,22 @@ class Main(TempCase):
         code, text = run_main(["--evidence", str(self.ev)])
         self.assertEqual(code, 2)
         self.assertNotIn("SECRET", text)
-        self.assertIn(f"CONTROLS: {PENDING}", text)
+        # nothing in the file can be trusted, so neither label claims a state: the evaluator is not called unbuilt and not called built
+        self.assertIn(f"EVALUATOR: {UNUSABLE}", text)
+        self.assertIn(f"CONTROLS: {UNUSABLE}", text)
+        self.assertNotIn(PENDING, text)
         self.assertIn("calibration summary is unusable", text)
+        for line in LABELS:
+            self.assertIn(line, text)
+
+    def test_an_environment_error_summary_prints_the_built_and_error_labels_and_exits_two(self):
+        self.put(summary(status="ENVIRONMENT"))
+        code, text = run_main(["--evidence", str(self.ev)])
+        self.assertEqual(code, 2)
+        self.assertIn(f"EVALUATOR: {BUILT_ERROR}", text)
+        self.assertIn(f"CONTROLS: {CONTROLS_ERROR}", text)
+        self.assertNotIn(PENDING, text)
+        self.assertIn('problems: ["calibration environment error"]', text)
         for line in LABELS:
             self.assertIn(line, text)
 
@@ -463,12 +491,23 @@ class Shape(unittest.TestCase):
 
     def test_the_command_offers_no_kind_credential_prompt_or_approval_option(self):
         text = (HERE / "run_h04_offline.py").read_text()
-        for flag in ("--kind", "--token", "--prompt", "--approval", "--ref", "--live", "--smoke", "--trial", "--cli-inventory"):
+        for flag in ("--kind", "--token", "--prompt", "--approval", "--ref", "--live", "--smoke", "--trial"):
             self.assertNotIn(flag, text, flag)
+        # the only quoted flags are the evidence directory, the zero-model listing's own switch and `--plugin-dir`, the name of the launch's
+        # own flag that the plan reads the arm's snapshot from; it is not an option of the command (the Process and Shape tests of the
+        # listing pin that the command accepts `--evidence` after the switch and nothing else)
+        self.assertEqual(sorted(set(re.findall(r'"(--[\w-]+)"', text))), ["--cli-inventory", "--evidence", "--plugin-dir"])
 
     def test_it_reads_nothing_but_the_sanitized_summary_name(self):
         text = (HERE / "run_h04_offline.py").read_text()
-        self.assertEqual(sorted(set(re.findall(r'"([\w-]+\.json)"', text))), ["audit.json", "calibration.json", "capture-schema.json"])
+        self.assertEqual(sorted(set(re.findall(r'"([\w-]+\.json)"', text))),
+                         ["audit.json", "calibration.json", "capture-schema.json", "cli-inventory.json"])
+
+    def test_the_docstring_names_every_label_the_command_can_print(self):
+        for word in ("PENDING (not built)", "PARTIAL", "BUILT", "ERROR", "UNKNOWN", "NEW-DRAFT-NEEDED", "--cli-inventory"):
+            self.assertIn(word, ro.__doc__, word)
+        for word in ("not built yet", "proposed"):
+            self.assertNotIn(word, ro.__doc__, word)
 
 
 if __name__ == "__main__":

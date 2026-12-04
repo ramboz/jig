@@ -36,6 +36,8 @@ import export_h04  # noqa: E402
 import h04_launch as hl  # noqa: E402
 
 LABEL = "offline static probe on frozen bytes; source-only evidence, not CLI host evidence; not a model result"
+# With a host report supplied (the zero-model listing) the evidence includes a host listing, so "not CLI host evidence" would be false.
+HOST_LABEL = "offline static probe on frozen bytes plus a host listing (no agents, hooks or dispatch); not a model result"
 OUTCOMES = ("AUDIT: PASS", "AUDIT: DISCLOSED-EXPOSURE", "AUDIT: BLOCKED")
 # The closed reason codes, each with its one fixed status. FAIL codes print before UNKNOWN codes, each group in this order.
 CODES = {
@@ -545,8 +547,9 @@ def audit_arm(*, arm, runtime, export, workspace, cwd, run_home, profile, skill_
     third["steps"]["target_configuration"] = {
         "hook_files": surfaces["Hooks"]["target"]["files"], "agent_files": surfaces["Agents"]["target"]["files"],
         "skill_files": surfaces["Skills"]["target"]["files"],
-        "host_loading": "observed" if probe.host and probe.host["complete"] else "unobserved",
-        "loaded_by_host": sum(1 for f in third["findings"] if f["kind"] == "surface")}
+        "host_loading": ("unobserved" if probe.host is None else "observed" if probe.host["complete"] else "partial"),
+        # a count of the surfaces that a host report shows the host loading from the target, so None (not 0) when nothing was observed
+        "loaded_by_host": None if probe.host is None else sum(1 for f in third["findings"] if f["kind"] == "surface")}
     third["steps"]["primer_paths"] = {"files": {n: ex_leaves[n] for n in PRIMERS if ex_leaves and n in ex_leaves},
                                       "named_helper_paths": len(named),
                                       "runtime_commands_executing_one": sum(1 for rel in third["routed"] if rel in named)}
@@ -570,7 +573,8 @@ def audit(inputs_by_arm: dict) -> dict:
         outcome = OUTCOMES[1]
     else:
         outcome = OUTCOMES[2]
-    return {"outcome": outcome, "ready_for_live": False, "problems": [], "label": LABEL, "arms": arms}
+    listed = any(inputs_by_arm[arm].get("host") is not None for arm in ("A", "B"))
+    return {"outcome": outcome, "ready_for_live": False, "problems": [], "label": HOST_LABEL if listed else LABEL, "arms": arms}
 
 
 def render(result: dict) -> list[str]:
@@ -583,10 +587,13 @@ def render(result: dict) -> list[str]:
     return [*lines, result["label"]]
 
 
-def audit_actual() -> dict:
+def audit_actual(inventory=None) -> dict:
     """The audit of the actual frozen A and B bytes, in the launch that H5 settles for each arm, on a fresh export of the pinned start
-    state. No host report and no fingerprint set exist offline, so the expected outcome is BLOCKED. Nothing starts and nothing is
-    launched: the launch is built as data and read."""
+    state. With no listing there is no host report and no fingerprint set offline, so the expected outcome is BLOCKED. Nothing starts and
+    nothing is launched: the launch is built as data and read. `inventory` is an optional callable `(arm, launch)` that returns a host
+    report for that arm or None. It is called once per arm, in the order A then B, after the launch exists and before the audit reads it,
+    and its report is the arm's host double. A report is never complete offline, so it can add a finding and can never make property 3
+    a PASS. Without it the behavior is unchanged."""
     base = Path(tempfile.mkdtemp(prefix="v3p-c3-", dir="/tmp")).resolve()
     try:
         export_dir = base / "export"
@@ -602,7 +609,8 @@ def audit_actual() -> dict:
                 raise ValueError(f"arm {arm}: the launch does not load the frozen snapshot")
             inputs[arm] = {"runtime": runtime, "export": export_dir / "tree", "workspace": made["repo"],
                            "cwd": Path(argv[argv.index("-C") + 1]), "run_home": Path(env["COPILOT_HOME"]),
-                           "profile": launch["profile"], "skill_disable": launch["skill_disable"], "fingerprints": None, "host": None,
+                           "profile": launch["profile"], "skill_disable": launch["skill_disable"], "fingerprints": None,
+                           "host": inventory(arm, launch) if inventory is not None else None,
                            "discovery": None, "interpreter": shutil.which("python3", path=env["PATH"]) or ""}
         return audit(inputs)
     finally:

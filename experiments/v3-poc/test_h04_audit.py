@@ -543,11 +543,29 @@ class Outcomes(Base):
             self.assertEqual(r["problems"], [])
         self.assertEqual(seen, {"AUDIT: PASS", "AUDIT: DISCLOSED-EXPOSURE", "AUDIT: BLOCKED"})
 
-    def test_the_result_says_it_is_source_only_static_evidence(self):
-        r = self.world().audit()
+    def test_the_result_says_it_is_source_only_static_evidence_when_no_host_report_was_supplied(self):
+        r = self.world(host=None).audit()
         self.assertIn("source-only", r["label"])
         self.assertIn("not CLI host evidence", r["label"])
         self.assertIn("not a model result", r["label"])
+
+    def test_the_result_does_not_say_there_was_no_host_evidence_when_a_host_report_was_supplied(self):
+        # the label follows the inputs: a report from the zero-model listing is partial CLI host evidence, so "not CLI host evidence"
+        # would be false. It still says that no model ran, and it never says the host was fully observed.
+        for kw in ({}, {"complete": False}):
+            with self.subTest(kw=kw):
+                label = self.world(**kw).audit()["label"]
+                self.assertNotIn("not CLI host evidence", label)
+                self.assertIn("host listing", label)
+                self.assertIn("not a model result", label)
+                self.assertNotIn("observed", label)
+
+    def test_the_label_is_the_only_thing_the_host_report_changes_between_these_two_worlds(self):
+        # counter-control: the two labels differ, so the test above can fail, and nothing else in the outcome moves with the label
+        with_host, without = self.world().audit(), self.world(host=None).audit()
+        self.assertNotEqual(with_host["label"], without["label"])
+        self.assertEqual((with_host["outcome"], with_host["ready_for_live"]), ("AUDIT: PASS", False))
+        self.assertEqual((without["outcome"], without["ready_for_live"]), ("AUDIT: BLOCKED", False))
 
     def test_render_prints_the_outcome_then_each_property_with_its_codes(self):
         r = self.world(fp=None).audit()
@@ -622,6 +640,47 @@ def pins_present() -> bool:
     return True
 
 
+class HostObservation(Base):
+    """What the target-configuration step says about the host's loading. Without a host report nothing was observed, so the loading is
+    `unobserved` and the count of surfaces that the host loads from the target is None. It is never a zero that reads as an observed
+    absence. With a report that does not claim to be complete the loading is `partial`, and with a complete one it is `observed`."""
+
+    SENTINEL = ".claude/skills/spec-workflow/SKILL.md"
+
+    def config(self, r, arm="A"):
+        c = r["arms"][arm]["steps"]["target_configuration"]
+        return c["host_loading"], c["loaded_by_host"]
+
+    def shadow(self, **kw):
+        return self.world(export_files={self.SENTINEL: "# a target skill of the same name\n"},
+                          extra_surfaces=[("skill", "spec-workflow", "export", self.SENTINEL)], **kw)
+
+    def test_no_host_report_is_unobserved_and_the_count_is_none_and_not_a_zero(self):
+        for arm in ARMS:
+            self.assertEqual(self.config(self.world(host=None, discovery=None).audit(), arm), ("unobserved", None), arm)
+
+    def test_no_host_report_stays_unobserved_with_a_static_shadowing_finding_and_the_count_is_still_none(self):
+        r = self.world(export_files={self.SENTINEL: "# a target skill\n"}, host=None).audit()
+        self.assertEqual(self.findings(r, kind="surface")[0]["code"], "target-surface-shadows")
+        self.assertEqual(self.config(r), ("unobserved", None))
+
+    def test_a_complete_host_report_is_observed_and_the_count_is_an_observed_zero_when_it_loads_nothing_from_the_target(self):
+        self.assertEqual(self.config(self.world().audit()), ("observed", 0))
+
+    def test_a_complete_host_report_counts_each_surface_it_loads_from_the_target(self):
+        self.assertEqual(self.config(self.shadow().audit()), ("observed", 1))
+
+    def test_a_host_report_that_is_not_complete_is_partial_and_still_counts_what_it_does_list(self):
+        self.assertEqual(self.config(self.world(complete=False).audit()), ("partial", 0))
+        self.assertEqual(self.config(self.shadow(complete=False).audit()), ("partial", 1))
+
+    def test_the_loading_and_the_count_never_change_a_property(self):
+        # counter-control: the same worlds keep their properties, so the fix is in the record and not in the result
+        self.expect(self.world(host=None, discovery=None).audit(), "AUDIT: BLOCKED", p3=("UNKNOWN", ["hook-dispatch-unobserved", "host-surface-unlisted"]))
+        self.expect(self.world(complete=False).audit(), "AUDIT: BLOCKED", p3=("UNKNOWN", ["host-surface-unlisted"]))
+        self.expect(self.shadow().audit(), "AUDIT: BLOCKED", p3=("FAIL", ["target-surface-shadows"]))
+
+
 class RealBytes(Base):
     """The frozen A and B bytes, a fresh export of the pinned start state, and the post-H5 launch of each arm. No host report exists
     offline, so this is the expected UNKNOWN or BLOCKED result and never a PASS."""
@@ -633,6 +692,19 @@ class RealBytes(Base):
         if not pins_present():
             raise unittest.SkipTest("the H04 pin refs are absent from this repository")
         cls.result = ha.audit_actual()
+        cls.calls = []
+        cls.fed = ha.audit_actual(inventory=cls.feed)
+
+    @classmethod
+    def feed(cls, arm, launch):
+        """A stand-in for the zero-model listing: a report that lists one skill under the arm's working directory for arm A and nothing
+        for arm B."""
+        cls.calls.append((arm, launch))
+        if arm == "B":
+            return None
+        cwd = launch["argv"][launch["argv"].index("-C") + 1]
+        return {"complete": False, "surfaces": [{"role": "skill", "name": "sentinel", "path": os.path.join(cwd, ".claude/skills/sentinel")}],
+                "hooks": [], "ran": []}
 
     def test_the_actual_audit_is_blocked_and_never_ready_for_live(self):
         r = self.result
@@ -675,6 +747,11 @@ class RealBytes(Base):
         dump = json.dumps(self.result)
         for needle in ("/Users/", "/private/", "/tmp/", "session-state", ".copilot/"):
             self.assertNotIn(needle, dump)
+
+    def test_the_label_follows_whether_a_listing_was_fed(self):
+        self.assertEqual(self.result["label"], ha.LABEL)
+        self.assertEqual(self.fed["label"], ha.HOST_LABEL)
+        self.assertNotEqual(ha.LABEL, ha.HOST_LABEL)
 
     def test_arm_a_routes_through_cwd_relative_commands_of_a_skill_that_arm_b_disables(self):
         a, b = (self.result["arms"][arm] for arm in ARMS)
@@ -723,6 +800,38 @@ class RealBytes(Base):
             self.assertGreater(rows["Skills"]["target"]["files"], 0, arm)
             self.assertGreater(rows["Instructions"]["target"]["files"], 0, arm)
             self.assertEqual(rows["Shipped packages"]["runtime"], {"files": 0, "sha256": None}, arm)
+
+    def test_without_a_listing_the_host_loading_is_unobserved_and_the_count_is_none_in_both_arms(self):
+        for arm in ARMS:
+            c = self.result["arms"][arm]["steps"]["target_configuration"]
+            self.assertEqual((c["host_loading"], c["loaded_by_host"]), ("unobserved", None), arm)
+
+    def test_the_inventory_callback_runs_once_per_arm_in_order_and_gets_the_launch_as_data(self):
+        self.assertEqual([arm for arm, _ in self.calls], ["A", "B"])
+        for arm, launch in self.calls:
+            self.assertEqual(launch["arm"], arm)
+            self.assertIn("--plugin-dir", launch["argv"])
+            self.assertIn("-C", launch["argv"])
+
+    def test_the_report_that_the_callback_returns_reaches_the_audit_of_that_arm_alone(self):
+        a, b = (self.fed["arms"][arm] for arm in ARMS)
+        shadows = [f for f in a["findings"] if f["code"] == "target-surface-shadows"]
+        self.assertEqual([(f["kind"], f["name"]) for f in shadows], [("surface", "sentinel")])
+        c = a["steps"]["target_configuration"]
+        self.assertEqual((c["host_loading"], c["loaded_by_host"]), ("partial", 1))
+        self.assertEqual(self.fed["arms"]["B"], self.result["arms"]["B"])  # None leaves the arm exactly as it was
+        self.assertEqual((b["steps"]["target_configuration"]["host_loading"], b["steps"]["target_configuration"]["loaded_by_host"]),
+                         ("unobserved", None))
+
+    def test_a_listing_adds_a_finding_and_never_a_pass_or_a_ready_flag(self):
+        self.assertEqual(self.fed["outcome"], "AUDIT: BLOCKED")
+        self.assertIs(self.fed["ready_for_live"], False)
+        a = self.fed["arms"]["A"]["properties"]
+        self.assertEqual(a["3"]["status"], "FAIL")
+        self.assertTrue({"routes-to-target", "target-surface-shadows"} <= set(a["3"]["codes"]))
+        for number in ("1", "2"):
+            self.assertEqual(a[number], self.result["arms"]["A"]["properties"][number])
+        self.assertEqual(self.fed["arms"]["B"]["properties"], self.result["arms"]["B"]["properties"])
 
 
 class ModuleShape(unittest.TestCase):
