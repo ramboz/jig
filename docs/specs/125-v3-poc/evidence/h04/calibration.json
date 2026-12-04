@@ -80,7 +80,7 @@
   "pending": [
     "The owner has not frozen the built evaluator and controls at these hashes (decision b).",
     "No live, smoke, trial or candidate-grading request has an approval.",
-    "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Arm A fails property 3 because a skill command routes into the export, the fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit receipt carries the rest, and the pair is invalid for live use."
+    "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Property 3 fails in both arms: arm A on a skill command that routes into the export, and both arms on enabled skills that the zero-model listing shows resolving to the working repository's own copies. The fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit and listing receipts carry the codes, and the pair is invalid for live use."
   ],
   "pending_count": 3,
   "roles": [

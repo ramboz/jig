@@ -340,6 +340,18 @@ class MainTests(FakeCase):
         for entry in json.loads(raw)["roles"]:
             self.assertEqual(set(entry), {"id", "kind", "expected_exit", "observed_exit", "set_match", "role_sha256"})
 
+    def test_the_pending_list_states_the_recorded_audit_state_and_does_not_understate_it(self):
+        # compliance r1 found the audit item calling the audit "unknown"; the recorded audit is BLOCKED with property 3 failing, and
+        # the zero-model listing shows it failing in both arms, so the item has to say that and that the pair is invalid for live use
+        self.publish()
+        self.go()
+        audit = json.loads(self.summary.read_text())["pending"][2]
+        for phrase in ("BLOCKED", "ready_for_live is false", "Property 3 fails in both arms", "arm A", "routes into the export",
+                       "zero-model listing", "fingerprint property is unknown in both arms", "hook dispatch is not observed offline",
+                       "invalid for live use"):
+            self.assertIn(phrase, audit)
+        self.assertNotIn("stays unknown", audit)
+
     def test_the_summary_carries_the_evaluator_derived_and_control_set_hashes(self):
         self.publish()
         self.go()
