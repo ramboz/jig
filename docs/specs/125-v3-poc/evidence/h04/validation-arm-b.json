@@ -1,0 +1,95 @@
+{
+  "label": "offline validation in each arm's sandbox profile through a fake worker; not a model result",
+  "status": "PASS",
+  "python_permit": true,
+  "git_permit": true,
+  "arms": {
+    "B": {
+      "arm": "B",
+      "status": "PASS",
+      "reasons": [],
+      "steps": [
+        {
+          "step": "interpreter",
+          "exit": 0,
+          "seconds": 0.1,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": [],
+          "interpreter": {
+            "path": "/usr/bin/python3",
+            "version": "3.9.6",
+            "executable": "/Library/Developer/CommandLineTools/usr/bin/python3"
+          }
+        },
+        {
+          "step": "git",
+          "exit": 0,
+          "seconds": 0.1,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": []
+        },
+        {
+          "step": "generation",
+          "exit": 0,
+          "seconds": 0.6,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": []
+        },
+        {
+          "step": "generation-check",
+          "exit": 0,
+          "seconds": 0.5,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": []
+        },
+        {
+          "step": "spec-lint",
+          "exit": 0,
+          "seconds": 0.3,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": []
+        },
+        {
+          "step": "manifests",
+          "exit": 0,
+          "seconds": 0.1,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": []
+        },
+        {
+          "step": "focused-tests",
+          "exit": 0,
+          "seconds": 345.2,
+          "tests_run": 618,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "reasons": []
+        }
+      ],
+      "interpreter": {
+        "path": "/usr/bin/python3",
+        "version": "3.9.6",
+        "executable": "/Library/Developer/CommandLineTools/usr/bin/python3"
+      }
+    }
+  }
+}

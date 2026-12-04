@@ -1,0 +1,51 @@
+{
+  "label": "offline validation in each arm's sandbox profile through a fake worker; not a model result",
+  "status": "BLOCKED",
+  "python_permit": true,
+  "git_permit": false,
+  "arms": {
+    "B": {
+      "arm": "B",
+      "status": "BLOCKED",
+      "reasons": [
+        "focused-tests: exit-1",
+        "focused-tests: sandbox-denial"
+      ],
+      "steps": [
+        {
+          "step": "interpreter",
+          "exit": 0,
+          "seconds": 0.1,
+          "tests_run": null,
+          "failures": null,
+          "errors": null,
+          "skipped": null,
+          "reasons": [],
+          "interpreter": {
+            "path": "/usr/bin/python3",
+            "version": "3.9.6",
+            "executable": "/Library/Developer/CommandLineTools/usr/bin/python3"
+          }
+        },
+        {
+          "step": "focused-tests",
+          "exit": 1,
+          "seconds": 157.6,
+          "tests_run": 618,
+          "failures": 89,
+          "errors": 93,
+          "skipped": 14,
+          "reasons": [
+            "exit-1",
+            "sandbox-denial"
+          ]
+        }
+      ],
+      "interpreter": {
+        "path": "/usr/bin/python3",
+        "version": "3.9.6",
+        "executable": "/Library/Developer/CommandLineTools/usr/bin/python3"
+      }
+    }
+  }
+}
