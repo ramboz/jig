@@ -11,6 +11,7 @@ import inspect
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,7 @@ REFS = {"empty": "", "bogus": "tasks.md#not-an-approval", "H02 A": d.APPROVAL_RE
 GROUPS = {
     "kinds": {"h04_seam.main"},
     "t3": set(),
-    "offline": {"export_h04.main", "h04_validate.main"},
+    "offline": {"export_h04.main", "h04_validate.main", "run_h04_offline.main"},
 }
 RECORD_KEYS = ["arm", "artifacts", "candidate", "grade", "label", "launch", "schema"]
 CAPTURE_FILES = {"capture.json", "export-head.txt", "git-evidence", "patch.diff", "proxy-log.json", "repo", "stderr.txt", "stream.jsonl",
@@ -336,23 +337,31 @@ class Classification(unittest.TestCase):
 
 
 class OfflineGroup(unittest.TestCase):
-    """The offline commands run under the same credential, network, launch and grader spies, and the call lists stay empty."""
+    """The offline commands run under the same credential, network, launch and grader spies, and the call lists stay empty. Each command
+    must also have done its work: a receipt path that the command refuses would keep the spies silent for the wrong reason."""
 
     def test_each_offline_entry_point_runs_with_every_spy_silent(self):
         if not pins_present():
             self.skipTest("the H04 pin refs are absent from this repository")
         tmp = temp_base()
         self.addCleanup(hl.remove_workspace, tmp)
-        runs = {"export_h04.main": ["--out", str(tmp / "export")],
-                "h04_validate.main": ["--arm", "A", "--only", "git", "--out", str(tmp / "receipt.json")]}
+        receipts = Path(tempfile.mkdtemp(prefix="h04-offline-spy-"))  # under the temp directory that the receipt check allows
+        self.addCleanup(shutil.rmtree, receipts, ignore_errors=True)
+        runs = {"export_h04.main": (["--out", str(tmp / "export")], lambda: (tmp / "export" / "tree").is_dir()),
+                "h04_validate.main": (["--arm", "A", "--only", "git", "--out", str(receipts / "receipt.json")],
+                                      lambda: (receipts / "receipt.json").is_file()),
+                "run_h04_offline.main": (["--evidence", str(receipts / "evidence")],
+                                         lambda: {p.name for p in (receipts / "evidence").glob("*.json")} == {"audit.json", "capture-schema.json"})}
         self.assertEqual(set(runs), GROUPS["offline"])
-        for name, args in runs.items():
+        for name, (args, did_its_work) in runs.items():
             module, func = name.split(".")
             entry = getattr(importlib.import_module(module), func)
             with self.subTest(entry=name), Spies() as sp:
-                run_entry(entry, args)
+                rc, _ = run_entry(entry, args)
                 self.assertTrue(sp.untouched(), sp.order)
                 self.assertEqual(sp.order, [])
+                self.assertTrue(did_its_work(), f"{name} did not do its work (exit {rc})")
+                self.assertEqual(rc, 0, name)
 
 
 # ---------------------------------------------------------------------------- the capture schema
