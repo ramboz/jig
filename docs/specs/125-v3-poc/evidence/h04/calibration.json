@@ -34,7 +34,7 @@
     "probes": 103
   },
   "calibrated": false,
-  "control_set_sha256": "948c66cc7a0261e3875c1bfd89fc54359dafa4e360fa951d8fb7308b765f3318",
+  "control_set_sha256": "4ccc8f6fdf56ff308e898683f5a69ab7dd5c94f205c4eead68957e90d3c0b66c",
   "counts": {
     "by_kind": {
       "boundary": {
@@ -74,13 +74,13 @@
     "roles": [],
     "sha256": "346b784536ac2f46be22ee58078ee4634d6a19d6b106a3de0cb5a068bc7ffc6a"
   },
-  "evaluator_sha256": "3505f451105dc79a856dbb15baa7aa90a24ab2138d476194b440a8b66250a2fe",
+  "evaluator_sha256": "a107085a85ce09dd5365fe129a2303954eb302793e7405731972bf98eba1dc41",
   "label": "offline control; not a model result",
   "partial": false,
   "pending": [
     "The owner has not frozen the built evaluator and controls at these hashes (decision b).",
     "No live, smoke, trial or candidate-grading request has an approval.",
-    "Host loading is not observed offline, so the actual runtime resolution audit stays unknown."
+    "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Arm A fails property 3 because a skill command routes into the export, the fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit receipt carries the rest, and the pair is invalid for live use."
   ],
   "pending_count": 3,
   "roles": [
@@ -137,7 +137,7 @@
       "id": "CN4",
       "kind": "negative",
       "observed_exit": 1,
-      "role_sha256": "1df948cb0c46319cbaa478f9790941d43be6bdc53ba377bdf550c24b0b4c70c6",
+      "role_sha256": "e37eca97b34de6164ef729f7cb6ec05999e26e25a1c9d0f3589a566106e82c6f",
       "set_match": true
     },
     {
@@ -257,7 +257,7 @@
       "id": "CN4-counter",
       "kind": "counter",
       "observed_exit": 0,
-      "role_sha256": "4571fdf8df62955a8a73144be2f5b9d96a658fc170c1b548f627cae9d349faa7",
+      "role_sha256": "185fe449aed2e7cf42bfc888143f32ca064c29965d053ca10addd7c671e73321",
       "set_match": true
     },
     {
