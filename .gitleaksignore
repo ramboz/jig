@@ -1,0 +1,5 @@
+# One known false positive. Line 468 of the H04 evaluator data map is a git
+# blob SHA-1 keyed by a case-repo file name that contains the word "secret".
+# It is not a credential. Regenerating the file can move the line, so a rebuild
+# may need this entry updated.
+docs/research/R-001-v3-poc/hidden/h04/target/derived.json:generic-api-key:468
