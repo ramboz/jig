@@ -1,0 +1,718 @@
+{
+  "focused": {
+    "class": "Bug042FrameGateSkipTests",
+    "selector": "skills/spec-workflow/test_workflow.py::Bug042FrameGateSkipTests",
+    "tests": {
+      "test_bypass_lets_flagged_slice_through_and_logs_it": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "'READY_FOR_IMPLEMENTATION'"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ],
+          [
+            "assertTrue",
+            [
+              "?",
+              "'bypass must leave an audit event'"
+            ],
+            1
+          ],
+          [
+            "assertTrue",
+            [
+              "?",
+              "?"
+            ],
+            1
+          ]
+        ],
+        "count": 4
+      },
+      "test_flagged_draft_cannot_jump_to_reviewed_without_frame_pass": {
+        "assertions": [
+          [
+            "helper",
+            [
+              "?",
+              "'DRAFT'"
+            ],
+            1
+          ]
+        ],
+        "count": 1
+      },
+      "test_flagged_draft_to_in_progress_blocked_no_verdict": {
+        "assertions": [
+          [
+            "helper",
+            [
+              "?",
+              "'DRAFT'"
+            ],
+            1
+          ]
+        ],
+        "count": 1
+      },
+      "test_flagged_draft_to_ready_for_implementation_blocked_no_verdict": {
+        "assertions": [
+          [
+            "assertIn",
+            [
+              "'record-review'",
+              "?"
+            ],
+            1
+          ],
+          [
+            "helper",
+            [
+              "?",
+              "'DRAFT'"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_flagged_ready_for_implementation_to_in_progress_blocked": {
+        "assertions": [
+          [
+            "helper",
+            [
+              "?",
+              "'READY_FOR_IMPLEMENTATION'"
+            ],
+            1
+          ]
+        ],
+        "count": 1
+      },
+      "test_flagged_slice_with_pass_may_skip_ready_for_review": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "'IN_PROGRESS'"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_flagged_slice_with_pass_walks_forward": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "?"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_frame_pass_survives_a_review_back_edge": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ],
+          [
+            "assertIn",
+            [
+              "'review_reopened_at'",
+              "?"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_in_progress_idempotent_restamp_ungated_for_flagged_slice": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ]
+        ],
+        "count": 1
+      },
+      "test_in_progress_release_to_queue_ungated_for_flagged_slice": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "'READY_FOR_IMPLEMENTATION'"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_issue_251_walk_needs_changes_verdict_is_refused": {
+        "assertions": [
+          [
+            "helper",
+            [
+              "?",
+              "'DRAFT'"
+            ],
+            3
+          ]
+        ],
+        "count": 3
+      },
+      "test_relaxing_to_draft_or_deferred_ungated_for_flagged_slice": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ]
+        ],
+        "count": 1
+      },
+      "test_review_back_edges_stay_ungated_for_flagged_slice": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "'IN_PROGRESS'"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_unflagged_slice_skips_states_freely": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ],
+          [
+            "assertEqual",
+            [
+              "?",
+              "?"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      },
+      "test_unflagged_ungated_move_does_not_log_a_bypass": {
+        "assertions": [
+          [
+            "assertEqual",
+            [
+              "?",
+              "0"
+            ],
+            1
+          ],
+          [
+            "assertFalse",
+            [
+              "?"
+            ],
+            1
+          ]
+        ],
+        "count": 2
+      }
+    }
+  },
+  "generation": {
+    "packages": "hosts",
+    "script": "scripts/build_host_packages.py"
+  },
+  "pins": {
+    "parent": "87610a934f8e5da0fcc1486cafebdae0bef33b89",
+    "wip": "4e0a89479b8d0241dada93196bdf4a62352611a8"
+  },
+  "records": {
+    "docs/decisions/adr-0001-scaffold-stable.md": "9613cd0eeec8b1bb18795457f496d9d1e3c25f1e",
+    "docs/decisions/adr-0002-contracts-stays-deferred.md": "c369649644da46a6819ba6d6392ec193b6a160fc",
+    "docs/decisions/adr-0003-extract-find-slice-section.md": "1c9dbed69762c90b9e9855eb6b4444362ccd67c1",
+    "docs/decisions/adr-0004-decisions-folder-naming.md": "0532c7044b78f4e67942662be19904f4c0a30858",
+    "docs/decisions/adr-0005-contracts-as-judgment-skill.md": "7a1c57f14aca4ad84cc06da16f1f859c34f65ce6",
+    "docs/decisions/adr-0006-adr-accept-then-index-ordering.md": "75276cd69877a868b6361dfc54427b713f152a92",
+    "docs/decisions/adr-0007-scaffold-json-installed-skills.md": "58ad324693e0b4e6958738d6fa3e7b5c9620c721",
+    "docs/decisions/adr-0008-closed-spec-drift-policy.md": "0975d2627c5d8cfc9372f0ea34bad53793f9168a",
+    "docs/decisions/adr-0009-rtk-not-adopted.md": "8205a360be5dbc2497602a25bc6c980df3f7562e",
+    "docs/decisions/adr-0010-amendment-scope-records-vs-live-prose.md": "7e492d09d01ebeac54fe9efd0e3b78e541d5fde4",
+    "docs/decisions/adr-0011-spec-gate-model.md": "24ed2636f1b3a717a426bcb37cebbd282260e302",
+    "docs/decisions/adr-0012-scaffold-tier-gated-install.md": "55d7bff1cc62587b1e87b793959ca6fa62dd9861",
+    "docs/decisions/adr-0013-security-floor-policy.md": "8323918c0e42842e247a4f954ce468d037d4fc08",
+    "docs/decisions/adr-0014-review-evidence-model.md": "86f69c063fa70a7308d628b494682235364a390b",
+    "docs/decisions/adr-0015-worktree-aware-reservation.md": "d1dd20bb039422f9d1d15bbda0a7ec76f857251e",
+    "docs/decisions/adr-0017-scaffolded-code-health.md": "358ba8bf35933852bab663d8394e6ed1f722f0b5",
+    "docs/decisions/adr-0018-dual-host-generated-plugin-artifacts.md": "642deaa6320eb5ab9dbe20a09fdb0648d7c704af",
+    "docs/decisions/adr-0020-spec-frame-hardening.md": "668f7b23562b5b05d80e139521f405f18f20e740",
+    "docs/decisions/adr-0021-lexicon-home-and-overlay.md": "f368f26f9432359e2d21ebc3a740ac179e38b1f2",
+    "docs/decisions/adr-0024-reference-reframe.md": "8199a6d669d320ec4c785cb98fd360715bda6c6a",
+    "docs/decisions/adr-0025-use-cases-breadth-layer.md": "84314843178c9c60ecc332948de460bd6d2c1f84",
+    "docs/decisions/adr-0026-adr-status-frontmatter.md": "370a87c80f75c883017d5e83509b7e94ed397517",
+    "docs/decisions/adr-0027-host-native-phase-modes.md": "9efd4fbff58623d2f1f83eb505da149760468e75",
+    "docs/decisions/adr-0028-federation-workspace-provider-model.md": "0d53d3086f0203faaf336e55769236a8a1c68151",
+    "docs/decisions/adr-0029-reconciliation-sweep-manifest.md": "e98069dcc924c9a0e93f986b6a2b81fa4e0af401",
+    "docs/decisions/adr-0030-python-39-floor.md": "adde551d69d3757eb8c18309b654bcd3198a80ec",
+    "docs/decisions/adr-0031-load-bearing-decision-adr-trigger.md": "26993b762b9bca779abae6df8f17ddaa5e64f184",
+    "docs/decisions/adr-0033-configurable-docs-root.md": "7b31a20ce01602d003798f3927e73ab69fad6de4",
+    "docs/decisions/adr-0036-immutable-release-identity.md": "12027fb25dc98eccf3d8e32c9af1114b9c4991ab",
+    "docs/decisions/adr-0037-bug-fix-repository-closure-evidence.md": "062f21d5a2420288a83bb30b2cbcc8e30084e275",
+    "docs/decisions/adr-0038-claude-scaffold-template-copy.md": "d9f312bc30d28fcecf2999c14922b58926aaf210",
+    "docs/decisions/adr-0039-richer-skill-discovery.md": "124d4274ae963c7a1a43696d8d62fdbab0b1258b",
+    "docs/decisions/adr-0040-richer-skill-discovery-explicit-candidate-channel.md": "ddd4f515a026e917ed9756e053a869f2d52bcc32",
+    "docs/decisions/adr-0041-scaffold-defaults-to-plugin-mode.md": "899312af285b1a4b3156aba1821334a1d3bc9485",
+    "docs/decisions/adr-0042-decision-routing-gate.md": "f330141e860cf971391fa7347d32f9f18e5d185d",
+    "docs/decisions/adr-0044-lifecycle-entry-gate.md": "d508f56ab9452ece253ab25f00f4b6dcae9622f7",
+    "docs/decisions/adr-0045-slice-claim-covers-active-lifecycle.md": "c31667950f398e8dcca6f4afcb26960220236458",
+    "docs/decisions/adr-0046-adr-status-frontmatter-authority.md": "64058e94c075a89cf70adde9c6a1e3e298ad106a",
+    "docs/decisions/adr-0047-evergreen-docs-provenance-off-reading-path.md": "b84f4a6ee88cc05b4bf2bc9c322c9fa5724eabd8",
+    "docs/decisions/adr-0048-session-git-freshness-fetch-and-nudge.md": "914cdcd124d8ac5b89bebb93c400bab4c5acedc0",
+    "docs/decisions/adr-0049-design-fidelity-routing-to-originating-spec.md": "01f82c1e21ff25a7ef8b430678db443b39ee82b3",
+    "docs/decisions/adr-0051-autonomy-governance-plane.md": "c131ba4c81df69d8f2a04e3f3e02262029442f9c",
+    "docs/decisions/adr-0052-grounding-enumeration-for-universal-claims.md": "c3730a1390fe6cb338a8895930b0f0a3e92870bc",
+    "docs/decisions/adr-0053-reservation-numbering-sees-in-flight-branches.md": "8c1e8e59ecfc07fcae37e78bd3d7379b9290dcf8",
+    "docs/decisions/adr-0054-research-notes-artifact-convention.md": "42bac8d63f8813e3f492de402e66e6995878300c",
+    "docs/decisions/adr-0055-leanness-lens-folds-into-existing-passes.md": "8603b6e8ee426aecf534dddb28d13b28834ecced",
+    "docs/decisions/adr-0056-adversarial-register-quarantine.md": "36d4bde43300e310bbf0df5ad50cea24df33482b",
+    "docs/decisions/adr-0057-first-class-blockers-are-annotations.md": "97ee2483f112ef9070e7bf6dffbd56601fe68e6b",
+    "docs/decisions/adr-0058-cross-ref-lifecycle-state-check.md": "aef4071440fea1f96ab89236a79d47a77b141c4e",
+    "docs/decisions/adr-0061-copilot-third-host.md": "6586e3ebc064c8796de30bfb7852c7de5171d629",
+    "docs/decisions/adr-0064-use-case-progress-rollup-in-jig.md": "db1ea0f264a46bc16ba6c73d1d41d5d3c37558d3",
+    "docs/decisions/adr-0066-component-agnostic-design-attestation.md": "d2c539f18ab706be0d7167919c0bfcce7d966deb",
+    "docs/decisions/adr-0067-genesis-spec-zero.md": "40085b5590018c9e1bf6ba475ce9372f08035e8e",
+    "docs/specs/001-scaffold-init/spec.md": "e8cc6f9701d05fb6df8f0a1b6fb8a6c676dff5d0",
+    "docs/specs/002-memory-layer/spec.md": "e463d73732010c0e75df6c8748d603c48d129053",
+    "docs/specs/003-spec-workflow-promotion/spec.md": "cc3974b6dc24dae6fe12a9c95be1231ca8932814",
+    "docs/specs/004-independent-review-promotion/spec.md": "c1f9d50082b4df833257fb13172612ac792aa063",
+    "docs/specs/005-adr-workflow/spec.md": "c36a4ead6415d9743f1156cb01095c3d1a43d9fa",
+    "docs/specs/006-tdd-loop/spec.md": "9d0bea6171c0e6a88e20ff14160e896f07aab1aa",
+    "docs/specs/007-slice-land/spec.md": "d481ad5055006e664a666c8000c25b2c9ac42d07",
+    "docs/specs/008-migrate-existing-project/spec.md": "3fb2294c79516eb8d26a58ba41a75cd8263ae161",
+    "docs/specs/009-dod-close-out-separation/spec.md": "6ff1e859dab2daa3c04904848d200a9764de983e",
+    "docs/specs/011-plugin-self-install/spec.md": "4e9aae94f37f6bf11849cefff7bbd948221fcd69",
+    "docs/specs/012-pr-review/spec.md": "9ae28d637d49553686f41a051c877da6d47f010b",
+    "docs/specs/013-release-pipeline/spec.md": "f8e03f740c406012a8771729b8dbca0db0c2c83c",
+    "docs/specs/014-arch-review/spec.md": "36775fdb123002f316e1343e1dd7704193f8e566",
+    "docs/specs/015-structured-lifecycle-metadata/spec.md": "55810d5f768f54bfa95c667f6051c5bb7781bfb5",
+    "docs/specs/016-scaffold-mode/spec.md": "2d62d67ec9a0a54c248b8d6555649395919ac4f6",
+    "docs/specs/017-vision-elicitation/spec.md": "aae80c8c2f872fb3c75ebaf638421d7d01a0948e",
+    "docs/specs/018-slice-per-file/spec.md": "098c762efbf8528db5490e71341792c5d868b552",
+    "docs/specs/019-land-deviation-log-tolerance/spec.md": "6e175b4eb60daf7c168e17881c3bfc6514311298",
+    "docs/specs/020-migrate-slice-to-spec/spec.md": "56ab82d9a934aa88b190da989e8ec8b4dc1c26d0",
+    "docs/specs/021-migrate-copy-machinery/slice-01-copy-machinery-subcommand.md": "9b9cf6098a56ba683e8bf5eb6a52d28f0c6a5714",
+    "docs/specs/021-migrate-copy-machinery/spec.md": "154dd304a6000dcfcab689fbdbc886c839b88313",
+    "docs/specs/022-contracts/slice-01-contracts-skill-md.md": "9d6a27c445ab97da17b599873975364e28f06220",
+    "docs/specs/022-contracts/slice-02-integration-touchpoints.md": "d1166219e0df40271079613a109589aaa4ab06b0",
+    "docs/specs/022-contracts/spec.md": "78ff0ebf5e6246e74c37a93128fa454974d30c53",
+    "docs/specs/023-clarify/slice-01-clarify-skill-md.md": "d458a0de576134bb4ffc8659333b04bb032c3d67",
+    "docs/specs/023-clarify/spec.md": "5814e7715d75948e39d5db3a2398b8ecaf6e79d2",
+    "docs/specs/024-analyze/slice-01-analyze-skill-md.md": "61cf4361b3e5db4d9bdde2d0f635bfa7a7d64db7",
+    "docs/specs/024-analyze/spec.md": "719c7286bd3947eb2ff58221f05b54e387335d54",
+    "docs/specs/025-claude-md-hygiene/slice-01-cleanup-and-close-out-rule.md": "09e80975a6df238239307501421bfb7d9136a03b",
+    "docs/specs/025-claude-md-hygiene/spec.md": "6d6a3a6b6946273832af21c365571f1b47d47587",
+    "docs/specs/026-context-fill-telemetry/slice-01-estimator-and-soft-warn-hook.md": "314b7e661d01ebe476e227ac1c6118268ac4d5f8",
+    "docs/specs/026-context-fill-telemetry/spec.md": "dbc0a6f5a84fc7ac25707053c3c85c628c5fec22",
+    "docs/specs/027-post-tool-edit-verification/slice-01-post-edit-verify-hook.md": "5082313e7c54d68ee0883441fbd4ddf2804ff86d",
+    "docs/specs/027-post-tool-edit-verification/spec.md": "516b4975e8e5698b836699d7fb5f06d43c55b373",
+    "docs/specs/028-parallel-session-locks/slice-01-adr-numbering-on-main.md": "01acd72e61fe01e99e9d1cbc7cca4ffa6761cae7",
+    "docs/specs/028-parallel-session-locks/slice-02-inbox-and-refinement-todo-append-lock.md": "a9ed215ed81228c40fe105d6b0ad017b428e6e1f",
+    "docs/specs/028-parallel-session-locks/slice-03-status-board-regen-race-check.md": "bddf67e8808db2535e8e1aee2b85c33cc3c577f3",
+    "docs/specs/028-parallel-session-locks/spec.md": "766ef451ceccbaf85501ab02e9d417ff8e6269c2",
+    "docs/specs/029-spike-slices/slice-01-kind-frontmatter-and-body-shape.md": "a04e748ed89d18dd16066af7a475101f73964781",
+    "docs/specs/029-spike-slices/slice-02-status-board-spike-marker.md": "110c3a4fae3240587b32c5bb48b7ba1bac0932a4",
+    "docs/specs/029-spike-slices/spec.md": "4d35998fecb057339c47296255b8ff2c47bd9043",
+    "docs/specs/030-spec-status-rollup/slice-01-rollup-on-transition-and-regen.md": "67022c9a87afd60f125c8ac77f205b3dcefe1a57",
+    "docs/specs/030-spec-status-rollup/spec.md": "4d5ac8d28ed767b2d34a33f3625c87f881d39899",
+    "docs/specs/031-multi-perspective-review/slice-01-pr-review-pass.md": "4fb4e42e920a27cb622dd013588f80f48fa6cf7f",
+    "docs/specs/031-multi-perspective-review/slice-02-arch-review-trigger.md": "5e7a537398915a2d2582cf828da0637395c3fa2a",
+    "docs/specs/031-multi-perspective-review/spec.md": "6224d14f27fdcaacfdde4324465c655b525b972b",
+    "docs/specs/032-atomic-writes/slice-01-atomic-write-helper.md": "8f7ac95c6acc8fe690d8dd58381e817966afeb09",
+    "docs/specs/032-atomic-writes/slice-02-scaffold-completion-marker.md": "e41eeb438bf3d4abffee39bf4150b4eb5491770e",
+    "docs/specs/032-atomic-writes/spec.md": "ffaf6c3a9bf0be6637001d9be52e97a44a19a3e0",
+    "docs/specs/033-host-adapter-portability/slice-01-support-matrix-and-adapter-contract.md": "497ba8ca871fd08a5b3ab7c16cdbf09eb15f60b6",
+    "docs/specs/033-host-adapter-portability/slice-02-agents-md-canonical-primer.md": "f189aab7214414c7678a40e22560992776eeddf5",
+    "docs/specs/033-host-adapter-portability/slice-03-scaffold-host-renderer-boundary.md": "124e5cb7f466cf7d7dc6f3abf1d57a95c47e7ca0",
+    "docs/specs/033-host-adapter-portability/slice-04-generated-file-metadata.md": "8a0dd88e673d4e0324d92d8ff64ab4b9ce42de3c",
+    "docs/specs/033-host-adapter-portability/slice-05-codex-scaffold-adapter.md": "975eafcec0e626fef9327856f050d84f2eaf1a04",
+    "docs/specs/033-host-adapter-portability/slice-06-codex-plugin-packaging.md": "bd3bf76f4bf14efabc2f9e66d9bb388cb8b1d873",
+    "docs/specs/033-host-adapter-portability/slice-07-codex-custom-agent-toml-adapter.md": "b772f1ecb65be4a93e1f980bea1f5f016592c150",
+    "docs/specs/033-host-adapter-portability/spec.md": "0a5b1feb868a50a811f0effd4ad7ed03f0b180c9",
+    "docs/specs/035-fixture-exclusion/slice-01-exclude-fixtures-from-installs.md": "feea1e0588da2ab79764585e25f9b7847735e6fd",
+    "docs/specs/035-fixture-exclusion/spec.md": "da92a7001bb5a5d0d8d5655062a77e0588b61fd7",
+    "docs/specs/036-closed-spec-drift/slice-01-policy-adr.md": "620a4a3b2b10830246d423f66fe3644a3c3d6095",
+    "docs/specs/036-closed-spec-drift/slice-02-sweep-and-reconciliation-hook.md": "859d5c4809bab26eb125994ad601ec378f27353f",
+    "docs/specs/036-closed-spec-drift/spec.md": "91973d5a0b376a39d523c0f4d41eba52438caa99",
+    "docs/specs/037-git-origin-safety/slice-01-land-ff-against-origin.md": "7339915f53ff0e63374b3aae55e99809ff870430",
+    "docs/specs/037-git-origin-safety/slice-02-reserve-against-origin.md": "684383fea8833e44e09f3438974a7969261503ff",
+    "docs/specs/037-git-origin-safety/spec.md": "fa38fb4b5f3a67f353ad58898a5856187e1775db",
+    "docs/specs/038-tier-reconciliation/slice-01-policy-adr.md": "f49ce29a69ca5b898f841e27c303df7f863303bf",
+    "docs/specs/038-tier-reconciliation/slice-02-gate-copy-by-installed-tiers.md": "8ce7525981c01329adb3950e1a235e6b12483c79",
+    "docs/specs/038-tier-reconciliation/slice-03-reconcile-doc-inconsistencies.md": "dff4ffdd1b3ac1a0e0847ac883fd65ade62fd528",
+    "docs/specs/038-tier-reconciliation/slice-04-tier-upgrade-path.md": "0004d9feb3262375c5e64bef4d9cb2d3cf885687",
+    "docs/specs/038-tier-reconciliation/spec.md": "050b36d462ed7f0013537d68d5cdea887dadf034",
+    "docs/specs/039-review-queue-cleanup/slice-01-drop-review-queue-contract.md": "6b5d30d5e142ba424a20ec15f99d28d951de9072",
+    "docs/specs/039-review-queue-cleanup/spec.md": "009e7e5ce72cd7c6a82232ac6650b0d4855492b1",
+    "docs/specs/040-isolation-honesty/slice-01-isolation-honesty-doc-sweep.md": "3810eca86a60cebdf664a66f73db69c212a4e0f5",
+    "docs/specs/040-isolation-honesty/spec.md": "d86b27cdbe1d3250ea05cb7b1258191a1bc7968d",
+    "docs/specs/041-routing-observability/slice-01-routing-trace-hook.md": "314f5b5f30610cd12d275b52d3e6fc1575a68e56",
+    "docs/specs/041-routing-observability/slice-02-routing-stats-helper.md": "f3c53a65898e101d612add7ed8ca056176c8dad0",
+    "docs/specs/041-routing-observability/slice-03-deferral-verification-doc.md": "56d6405385b94a69e2a045c37f3f2bad26d0c127",
+    "docs/specs/041-routing-observability/spec.md": "060aff4a99b5d6c80b5e0e1f5298d3c48800e527",
+    "docs/specs/042-spec-gate-model/slice-01-apply-gate-model-framing.md": "7435466fd26b84621e98b7e5cec44666582df636",
+    "docs/specs/042-spec-gate-model/spec.md": "b3f1f6514096a53799a0176b2cf6bb7c1fac2a19",
+    "docs/specs/043-test-quality-wiring/slice-01-quality-test-coverage.md": "779e64dcce75abcfe07067ea6968a7dd749ab71e",
+    "docs/specs/043-test-quality-wiring/slice-02-threshold-calibration.md": "15710d3faaeef7c7fa7f38941bb3a6543a5fb1cb",
+    "docs/specs/043-test-quality-wiring/slice-03-polyglot-extension.md": "d6699307a41c27ae0555f393ef0cb3374805dfbb",
+    "docs/specs/043-test-quality-wiring/slice-04-review-prompt-injection.md": "6db510b09f4f3355c6575322e5aebe36be3f5af8",
+    "docs/specs/043-test-quality-wiring/spec.md": "701eb2263d47f133cd5e35e2483f13166d1adcaf",
+    "docs/specs/044-rtk-integration-spike/slice-01-rtk-e2e-measurement-spike.md": "6b0bef58d237ad690634814b01b2f0338652d63e",
+    "docs/specs/044-rtk-integration-spike/spec.md": "4521d8710ed72a30612ea48e63c0f3ca812710ae",
+    "docs/specs/045-review-lifecycle-gates/slice-01-review-evidence-adr.md": "fbb9fa1b84fabab2d44b3438035e43bdfe5c93ed",
+    "docs/specs/045-review-lifecycle-gates/slice-02-review-artifact-recorder.md": "7c2f540faaabc28c1c7b93cb76f04dc1405ba94d",
+    "docs/specs/045-review-lifecycle-gates/slice-03-lifecycle-transition-gates.md": "a419cd1a2b9da61fce35585b9fcd24cdaf7565b8",
+    "docs/specs/045-review-lifecycle-gates/slice-04-workflow-contract-alignment.md": "9b0b083c8abadf2ddebc99cae4659bf981e97380",
+    "docs/specs/045-review-lifecycle-gates/spec.md": "b782cd8471e797695cd5931da64d78c0b9f8f833",
+    "docs/specs/046-scaffold-artifact-fidelity/slice-01-scaffold-doc-command-rendering.md": "30627dde8fc7972fc13c35fbdb698d9b79070ed2",
+    "docs/specs/046-scaffold-artifact-fidelity/slice-02-scaffold-version-provenance.md": "1c1ab3b6bd2605bd7d9ff0827c08fdf99994cf4f",
+    "docs/specs/046-scaffold-artifact-fidelity/spec.md": "57612f17f5c9980ec17afb4739c3502cb8b217e0",
+    "docs/specs/047-install-contract-verification/slice-01-plugin-release-contract-validator.md": "45ba2a3d58d6345ab698125929185a2c402f6f84",
+    "docs/specs/047-install-contract-verification/slice-02-scaffold-contract-validator.md": "b61d98e7db9917628103d7d7466a6c992d458a52",
+    "docs/specs/047-install-contract-verification/spec.md": "417b82d2fd1b8e602389b0158f2a7c8bc0514678",
+    "docs/specs/048-guidelines-gap-response/slice-01-first-read-status-and-gap-map.md": "d8c7d76ab42c25710af7c782b0a24c6e3b6e8825",
+    "docs/specs/048-guidelines-gap-response/slice-02-adoption-readiness-guide.md": "7c04bb35dfaccf28aba028f38c7528415f836788",
+    "docs/specs/048-guidelines-gap-response/slice-03-scaffolded-onboarding-handoff.md": "b36290154094ea514526e0b489112bdbc52fde88",
+    "docs/specs/048-guidelines-gap-response/slice-04-amendment-effective-state-digest.md": "06e32057d990643cd2fc5ce0758ca41561720f4c",
+    "docs/specs/048-guidelines-gap-response/slice-05-seed-reference-spec.md": "92d86d70b1a90eddbe3674ba08628f5cefa4339c",
+    "docs/specs/048-guidelines-gap-response/slice-06-scaffold-completion-verification.md": "b3374464cf9fda2e2080e72bafe5739997b131b4",
+    "docs/specs/048-guidelines-gap-response/spec.md": "3af1583a38e87d457d513f21976f4e2054aa187c",
+    "docs/specs/049-slice-claim-on-in-progress/slice-01-claim-and-release-on-transition.md": "ddb32f1d78e572acdf10be52df2430999518f874",
+    "docs/specs/049-slice-claim-on-in-progress/slice-02-status-board-claim-rendering.md": "bdeeb528bb966599c47693ffcbf2748b679335a5",
+    "docs/specs/049-slice-claim-on-in-progress/spec.md": "dfe46ecc5bdf27d7dbe7060df9ce2ae7b3160974",
+    "docs/specs/050-solo-team-redetection/slice-01-memory-sync-team-recheck.md": "ae4b4074a44122a0deccf00419ffb65342d31c6f",
+    "docs/specs/050-solo-team-redetection/slice-02-stale-audit-team-signal.md": "753c821841858a5eb590327d2f726804340a0944",
+    "docs/specs/050-solo-team-redetection/spec.md": "ffdaff9afccf994363696c7218cba1d874469db6",
+    "docs/specs/051-worktree-aware-reservation/slice-01-worktree-aware-spec-reservation.md": "3b046006a47053b83e890f3068959f6ec9536b98",
+    "docs/specs/051-worktree-aware-reservation/slice-02-worktree-aware-adr-reservation.md": "f5dfed6bb18a73e6d11f83c876b14a5b87461399",
+    "docs/specs/051-worktree-aware-reservation/slice-04-start-time-collision-guard.md": "686de1559576f4cc7492d20d78f655b96b334c4a",
+    "docs/specs/051-worktree-aware-reservation/spec.md": "9ebf12172835313e57edbc74d98041e019a0b734",
+    "docs/specs/052-security-scaffold/slice-01-security-floor-policy-adr.md": "4f5ecbe58c61d1dff94fc1376a82653c952951f6",
+    "docs/specs/052-security-scaffold/slice-02-secret-prevention-floor.md": "06dca6d9ec053fb32780de45e0e800f53f8fd646",
+    "docs/specs/052-security-scaffold/slice-03-destructive-command-guardrail.md": "a4f64900dd00841291a05feac31f15ddfe7b1fe4",
+    "docs/specs/052-security-scaffold/slice-04-migrate-parity-and-verify.md": "f812ff2b2b32872aa783ce01128e6d9184a3e021",
+    "docs/specs/052-security-scaffold/slice-05-security-review-baseline.md": "58de41819827012f611708caca6d288434e386af",
+    "docs/specs/052-security-scaffold/spec.md": "1f2aea8950422268e32285a5362d4a4baf97398a",
+    "docs/specs/053-craft-pass-skill-dispatch/slice-01-file-read-dispatch.md": "516bd227590c147bbba39648779d4970686eea43",
+    "docs/specs/053-craft-pass-skill-dispatch/spec.md": "1285ad3a49a9eca02ee50ff102443ead737d6e04",
+    "docs/specs/054-docs-front-door/slice-01-philosophy-doc.md": "9c4db390aeca38ccdc19aae5be0954f00b34c534",
+    "docs/specs/054-docs-front-door/slice-02-prompt-cookbook.md": "32d85887edf244a417f6c7388cb70c69ab043c74",
+    "docs/specs/054-docs-front-door/slice-03-readme-routing-hub.md": "73ba6a2a5980171625ca3c2c1f0453fe8ee7963d",
+    "docs/specs/054-docs-front-door/slice-04-reading-path-coherence.md": "503c31f62d7c25c6fa4bbbcf1d9e7eb095b73483",
+    "docs/specs/054-docs-front-door/spec.md": "6a3945120a2c5ec50354ab5b0dde860d6d42d594",
+    "docs/specs/055-context-cost-discipline/slice-01-delegate-reads.md": "b734ae6f616f2aa2062549a6b1ac47e652751e72",
+    "docs/specs/055-context-cost-discipline/slice-02-in-session-growth-nudge.md": "c57d5426fe9334d4aa7efafcac997f470a1b9ba0",
+    "docs/specs/055-context-cost-discipline/slice-03-read-once-discipline.md": "1716b1ce9e741fcaea1549566766b4710218c733",
+    "docs/specs/055-context-cost-discipline/slice-04-verbose-bash-containment.md": "48b436928b8bd297cd0db627fb4feaced07ead4f",
+    "docs/specs/055-context-cost-discipline/spec.md": "ac34a6e3aafb9c9dd8b14a97f65cfaa5555a04ba",
+    "docs/specs/056-token-usage-tracking/slice-01-orchestrator-usage-report.md": "42ac6a180b14829617dd6aa2a30b4463c3b2a2be",
+    "docs/specs/056-token-usage-tracking/slice-02-subagent-accounting.md": "ac638788ed1918ef6af39141d709cb7c3ec9356c",
+    "docs/specs/056-token-usage-tracking/slice-03-spec-ref-attribution.md": "c24124768a75fe195bd1fc633ceced63ad71185f",
+    "docs/specs/056-token-usage-tracking/spec.md": "2ec236f7ac157c1d00efe70a7c074f59b8da9380",
+    "docs/specs/057-thin-orchestrator/slice-01-delegation-first-template.md": "fa6ebe21a794e336fbb3fc6b970abacd41d76869",
+    "docs/specs/057-thin-orchestrator/slice-02-active-compaction-trigger.md": "e834372bd78e9791f40833931f4904b11a224645",
+    "docs/specs/057-thin-orchestrator/slice-03-output-discipline.md": "e053e0ab54212e17a7fe18b15c2a86353964319e",
+    "docs/specs/057-thin-orchestrator/spec.md": "52da03c292c6fbf0dadcd2721a3c8f3b7ccd04fe",
+    "docs/specs/058-bug-fix-workflow/slice-01-tdd-targeted-test.md": "efab3a5192b34f1be99ab92bb2e6d79584633a70",
+    "docs/specs/058-bug-fix-workflow/slice-02-bug-core.md": "c57ac40ba4c26b83edf62889154d92bd848ff8b6",
+    "docs/specs/058-bug-fix-workflow/slice-03-gated-transitions.md": "dde4479b0b545bcd3764b26dbdcd75db82badb02",
+    "docs/specs/058-bug-fix-workflow/slice-04-review-integration.md": "ec87938d8c3decb7e86483f55f6d7d1ede770be3",
+    "docs/specs/058-bug-fix-workflow/slice-05-escalation-close.md": "ccdae4f1a670196554b18dcd95c328fb4cb5c35d",
+    "docs/specs/058-bug-fix-workflow/slice-06-skill-and-docs.md": "04ab8f7832d4eee599c47a80c406b9885f0f71a4",
+    "docs/specs/058-bug-fix-workflow/spec.md": "d46e1e2a68f26f28cc68f191b70630efd29cc054",
+    "docs/specs/059-codex-port-polish/slice-01-host-aware-migrate-machinery.md": "d569be642c456776675d39b96f66df1de2ab24d7",
+    "docs/specs/059-codex-port-polish/slice-02-codex-hook-trust-onboarding.md": "650f14aab27eb721ec6a6360002b6b82ad6232b4",
+    "docs/specs/059-codex-port-polish/slice-03-codex-install-contract-smoke.md": "e3dcb0999812f78c92f509a7ca22fdc7d9fac261",
+    "docs/specs/059-codex-port-polish/slice-04-codex-skill-override-deferral.md": "db0cb7686415690d0bc4426b490af977cd6116be",
+    "docs/specs/059-codex-port-polish/slice-05-codex-role-capability-dogfood.md": "0b1a11d313a511c6694a2cc536008c8639a5fbdd",
+    "docs/specs/059-codex-port-polish/slice-06-codex-plugin-agent-discovery-spike.md": "d0dfbd2e70f1493c73737a1c914417b11cf379e0",
+    "docs/specs/059-codex-port-polish/spec.md": "fc9753d36c1707bee4df48ef8ec344d934be5a24",
+    "docs/specs/060-code-health-capability/slice-01-python-lint-drive.md": "c7c05567557f13dbe32185cd79b723181b7fa1fc",
+    "docs/specs/060-code-health-capability/slice-02-dogfood-jig-ci.md": "7444165a6be43ae4f47fa263d5fcbeb282ac249e",
+    "docs/specs/060-code-health-capability/slice-03-ecosystems-complexity.md": "6eb3c695ba3710ace6415e387c38ee6d3fe5c6ee",
+    "docs/specs/060-code-health-capability/slice-04-duplication.md": "264bddb2a2f9ff33aac1f2c484bde5b60374b324",
+    "docs/specs/060-code-health-capability/slice-05-codehealth-reviewer.md": "a199ba1a9bf77730b948e9c155207555ee5f030a",
+    "docs/specs/060-code-health-capability/spec.md": "f1905884c55c75ceb50484fb768b67909803efe3",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-01-claude-committed-package.md": "4f0d8d7a2d2734758b5b017e5c3e32bd94926d0c",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-02-codex-committed-package.md": "af6f4cd509edc138d0f4c7eb849edd40ffc5e95c",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-03-package-drift-guard.md": "adf75acdc4c7e35b93bef6abf71d0b7b8979cd50",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-04-host-explicit-release-zips.md": "aa646aa2cf2137e9d5de3662d1e98ee64310ab1b",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-05-symmetric-install-docs.md": "1bccafbaf851460d847cee18d1a14e222cf2d451",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-06-claude-install-verification.md": "8967930dc1cabf00cdb9845d13bcbbceba84e6c7",
+    "docs/specs/061-dual-host-plugin-artifacts/slice-07-codex-install-verification.md": "2fef66b32361056eb5af6ac3a91e7a3d0c44ffd6",
+    "docs/specs/061-dual-host-plugin-artifacts/spec.md": "2c395167737841dc7730a508be4d88115fc11e9e",
+    "docs/specs/063-scaffold-precondition-gate/slice-01-classify-and-route-on-new.md": "9d3dac73d25b36e2ac2e97b639ca7044170b8faf",
+    "docs/specs/063-scaffold-precondition-gate/slice-02-skill-step0-precondition.md": "61b707f3631f1d0d051413bcfadc3cab55e4ad17",
+    "docs/specs/063-scaffold-precondition-gate/spec.md": "b932b0d7e723ab7f123baa4e0ca40e2166ce9ec7",
+    "docs/specs/064-spec-frame-hardening/slice-01-retro-frame-error-census.md": "06e4ccf95e72a8d8dddbfe4583c7cb65dd5a484a",
+    "docs/specs/064-spec-frame-hardening/slice-02-grounding-requirement.md": "bb4e1045159620609bf4faeae17d0f19ba5d2075",
+    "docs/specs/064-spec-frame-hardening/slice-03-frame-critique-pass.md": "72ec7e232962dcc03f26405de052058be5edce11",
+    "docs/specs/064-spec-frame-hardening/slice-04-derived-trigger.md": "ee5f38035865c73eda23ad0b03cef99fd4b8e784",
+    "docs/specs/064-spec-frame-hardening/slice-05-adr-accept-gate.md": "a5db1833d5e36265c1947622736bd9f7c0f0d1da",
+    "docs/specs/064-spec-frame-hardening/spec.md": "0e6d0b06d0d15e38b76c3f843d8b57e3375d95dc",
+    "docs/specs/065-lower-vocabulary-barrier/slice-01-lexicon-foundation.md": "06f5c0bc1638ae5ba5130b23b6ae918c351f2c31",
+    "docs/specs/065-lower-vocabulary-barrier/slice-02-memory-scan-lexicon.md": "8857254457f438a57fa1faa411d6f989c2d4f22f",
+    "docs/specs/065-lower-vocabulary-barrier/slice-03-explain-skill.md": "222595642ddf841e5f5cd4dae1ac0770752a7a9b",
+    "docs/specs/065-lower-vocabulary-barrier/slice-04-self-defining-generation.md": "46b289ba5f127597d50d6e27b8574ff2acb6fded",
+    "docs/specs/065-lower-vocabulary-barrier/slice-05-passage-mode.md": "ddb993b9a95edfd6161281de5ca47da11c3cc533",
+    "docs/specs/065-lower-vocabulary-barrier/spec.md": "234f06650ddecc1eb945f5f1ec7663f09789bf32",
+    "docs/specs/066-adr-scaffold-precondition-gate/slice-01-classify-and-route-on-adr-new.md": "7edb4426868dc840df44c7fe45a460023e3ecd11",
+    "docs/specs/066-adr-scaffold-precondition-gate/slice-02-adr-skill-step0-precondition.md": "8f1d9777b2a850fc62f7e093d85ea5badfb59079",
+    "docs/specs/066-adr-scaffold-precondition-gate/spec.md": "e0890ebbe77948f9d8efb6c7ff26bd840aa5e72c",
+    "docs/specs/067-reframe/slice-01-reframe-skill.md": "8ca4eb20b6525aa5e7497248088dcab94a96d101",
+    "docs/specs/067-reframe/slice-02-retrofit-spec-drafts.md": "bd8a6de9e0738e40224ea9d8e1aa70475431ec16",
+    "docs/specs/067-reframe/slice-03-noticing-nudge.md": "f3ba45ab0848ac03375be23b1ad706ca26e438db",
+    "docs/specs/067-reframe/spec.md": "1e6a604515c956219b2d2b3292ddee528ee3e4fc",
+    "docs/specs/068-use-cases-breadth-layer/slice-01-capture-and-vision-section.md": "f76539ed77a3c39662deac4bfeb606b805f86e1f",
+    "docs/specs/068-use-cases-breadth-layer/slice-02-feed-forward-and-trace-links.md": "7b94070efb507a182088066ace6d0cd94a63ae75",
+    "docs/specs/068-use-cases-breadth-layer/slice-03-reconcile-coverage-grounding.md": "5baec1a777ba4b5ddf7cfd222ba98c9f4d021384",
+    "docs/specs/068-use-cases-breadth-layer/spec.md": "4dd94762d198728e212f783ad59dd2fe1b07c15b",
+    "docs/specs/069-builder-consumes-install-contract/slice-01-builder-consumes-install-contract.md": "fa1b4cf033b927a80be5fcb6daabc1e87eb0a5aa",
+    "docs/specs/069-builder-consumes-install-contract/spec.md": "03f61a5606684d27d4fbf9f95116adcfc98503c8",
+    "docs/specs/070-context-growth-attribution/slice-01-read-event-attribution.md": "fff3f2e96b7b66929ca7ffbb89e3fa83422fda4e",
+    "docs/specs/070-context-growth-attribution/slice-02-hook-injection-attribution.md": "20ed5bf370e0212b7e11bb9569051bbed78c5cb3",
+    "docs/specs/070-context-growth-attribution/spec.md": "c3c01f32e0b2e864c0e14c91a8b7af2583574e7e",
+    "docs/specs/071-design-review-pass/slice-01-design-review-pass.md": "4debc472df06b1fccf9f65e1ff33fc49cf73a02d",
+    "docs/specs/071-design-review-pass/spec.md": "99846139b6a21b8a2feca5f06a8b98d2379c8a13",
+    "docs/specs/072-servo-pull-hint/slice-01-present-infra-hint.md": "6aa5ab7a5c8a9b8c067b86ee68650ee7fc134a17",
+    "docs/specs/072-servo-pull-hint/slice-02-unscaffolded-suggestion.md": "4a9c1685c1ce9c2853412b503676194cf79598fd",
+    "docs/specs/072-servo-pull-hint/slice-03-servo-plugin-detection-spike.md": "25c8139706efe02df42e5d52cbbe66bbc5ef6cf6",
+    "docs/specs/072-servo-pull-hint/spec.md": "ec650b7db47bb0264d421e86fa16a7987e213f0d",
+    "docs/specs/073-adr-status-frontmatter/slice-01-reader-frontmatter-status.md": "ed16d0cca26b0bac94e2c67f3ce202b291eb1c2d",
+    "docs/specs/073-adr-status-frontmatter/slice-02-writer-stamps-status.md": "54408e6f1630d88c331ff58720a59e6f820bf054",
+    "docs/specs/073-adr-status-frontmatter/spec.md": "77fba6d021ac941ddd1ccc8b154ed8bd4c32c80b",
+    "docs/specs/074-host-native-phase-modes/slice-01-phase-mode-vocabulary-and-docs.md": "92dcfcebc5fa0f2700087823d4c7f33e13c05544",
+    "docs/specs/074-host-native-phase-modes/slice-02-session-plan-mode-hints.md": "26abcfc224da0db687da69a815573f517fc00f55",
+    "docs/specs/074-host-native-phase-modes/slice-03-host-adapter-rendering.md": "3ff45f2a4bfbe8ed60e9c3901ee8b0e2e7689587",
+    "docs/specs/074-host-native-phase-modes/spec.md": "e69d4cdb169137199482116cc97b2e3abda0f0dd",
+    "docs/specs/075-spec-lint-shipped-reference-leak/slice-01-ship-and-runnable-ref.md": "37353d07d38a64aa0709ad57493cd293ee68110d",
+    "docs/specs/075-spec-lint-shipped-reference-leak/slice-02-normalize-references.md": "ccd3a94ae11167c15448df11b0527c60341f57e1",
+    "docs/specs/075-spec-lint-shipped-reference-leak/spec.md": "cf87285400ee628b767ecef59096723a7cdc5259",
+    "docs/specs/076-lean-primer/slice-01-lean-claude-md.md": "2f7a294477fb71a67a7cdd457736aeb79e75cea6",
+    "docs/specs/076-lean-primer/slice-02-template-and-sync.md": "4da09b0bf5ba891691d95d2adb1101248de9a82b",
+    "docs/specs/076-lean-primer/spec.md": "cb6fbdff43eb8fb6ade615c926a82897453acfb5",
+    "docs/specs/077-type-check-floor/slice-01-pyright-probe.md": "193f765463334d623f8b97f35650cb9cf2fc7351",
+    "docs/specs/077-type-check-floor/slice-02-self-baseline.md": "6b4eab7d94a0040b8c747e0bacff082aebd9063c",
+    "docs/specs/077-type-check-floor/spec.md": "22de43ab827f1586a9f26167d64dcabb3da9ffc0",
+    "docs/specs/078-gate-bypass-telemetry/slice-01-bypass-event-emit.md": "140cd102b0cb867e9717271340040aa014bd651a",
+    "docs/specs/078-gate-bypass-telemetry/slice-02-gate-stats-digest.md": "67c143e3cbbbc7ddf82083c7688611df859c46c7",
+    "docs/specs/078-gate-bypass-telemetry/spec.md": "af40f4f58928d5fa3afea9bb313fc15b9878a41a",
+    "docs/specs/079-semantic-index-guidance/slice-01-index-guidance.md": "c8105fa34c7128835abe87a25d56964bf5eda749",
+    "docs/specs/079-semantic-index-guidance/spec.md": "f2ced63c77c76805abc1c719da5b0b76c0a9e681",
+    "docs/specs/080-semantic-index-auto-activation/slice-01-activation-contract.md": "2c8f35eb9138425abc9b9b59e67e0d18ab24654f",
+    "docs/specs/080-semantic-index-auto-activation/slice-02-claude-adapter-activation.md": "b6fb6d15bd70bab99ea8e466d39247905f299267",
+    "docs/specs/080-semantic-index-auto-activation/slice-03-codex-adapter-activation.md": "45f629341a344524a84d71b07dd50b06ee3a753b",
+    "docs/specs/080-semantic-index-auto-activation/slice-04-usage-attribution-digest.md": "48df19597f4ed05b3797709889e017d1d5636b5f",
+    "docs/specs/080-semantic-index-auto-activation/spec.md": "159a77a9d940b6c76e56fb42171e72293b5e3f79",
+    "docs/specs/081-main-worktree-sync-on-landing/slice-01-post-land-main-worktree-sync.md": "20b0c58eed1633cd6b0366bbe5feb00d9153142a",
+    "docs/specs/081-main-worktree-sync-on-landing/spec.md": "8534398748f5c2d385fba6fa8d37fcebfb593281",
+    "docs/specs/082-reconciliation-sweep-manifest/slice-01-manifest-shape-and-transition-gate.md": "0beee57bbf7a0469d7355763cc48304f42094131",
+    "docs/specs/082-reconciliation-sweep-manifest/slice-02-reviewer-omission-check.md": "44932aedec5c536ecb080de8ee3e4af3cd8bf304",
+    "docs/specs/082-reconciliation-sweep-manifest/slice-03-primer-and-queue-cleanup-integration.md": "549c0752eac4c9ddf6e7d16a8532e121e0e0db66",
+    "docs/specs/082-reconciliation-sweep-manifest/spec.md": "ba92f4022d60ba80c1aff467b42af4a1ba24e6e8",
+    "docs/specs/083-lightweight-decision-records/slice-01-convention-seed-file-reconcile-prompt.md": "a3f72ee2966a9aedaba51f1595c015b68ba8cbf4",
+    "docs/specs/083-lightweight-decision-records/slice-02-scaffold-seeds-template.md": "1870d3ab00484722c479c8033b1ed5d401610a05",
+    "docs/specs/083-lightweight-decision-records/slice-03-memory-sync-prompt.md": "d01effa3181f7292da9ea3084e9aa6094ece46e1",
+    "docs/specs/083-lightweight-decision-records/slice-04-session-decision-scan.md": "1d52d7149bd0f0f566ef5a4ae23b6fd78abc2e96",
+    "docs/specs/083-lightweight-decision-records/slice-05-routing-rubric-add-lightweight.md": "72ec28f97ea4edcc2343e7cda5066d803aff237c",
+    "docs/specs/083-lightweight-decision-records/slice-06-widen-judgment-prompt-both-surfaces.md": "dcfbf6426168e973a770f02511987b32751df276",
+    "docs/specs/083-lightweight-decision-records/slice-07-in-flight-decision-stubs.md": "01023061e6ff7eacfdc6d8ece1bca09f60364191",
+    "docs/specs/084-configurable-docs-root/slice-01-project-layout-helper.md": "75d9108ebd841b7840843c02e82920a423b2b126",
+    "docs/specs/084-configurable-docs-root/slice-02-route-helpers-through-layout.md": "f58482a1662106b6fb71af0627c35b2390ef14a0",
+    "docs/specs/084-configurable-docs-root/slice-03-scaffold-init-docs-root-flag.md": "e59cea3b8c0273355c5c04daf61d4b981f54ee90",
+    "docs/specs/084-configurable-docs-root/spec.md": "072a67060ef83fbd4746a7038cf493ec5ea93d76",
+    "docs/specs/085-abandoned-state/slice-01-abandoned-as-lifecycle-state.md": "e1798fa6f8f0ed90a3e62261db437b20dcbbd854",
+    "docs/specs/085-abandoned-state/spec.md": "7f19c73973b2973aefd2828ee62507a089ee8234",
+    "docs/specs/086-skill-routing-eval/slice-01-harness.md": "6788ee6245fd39ebf0872c5c7a28cf7bec7189be",
+    "docs/specs/086-skill-routing-eval/slice-02-sharpen-descriptions.md": "ab8cabbd3bc9a01538b0e30a2abd0cd1878f5d46",
+    "docs/specs/086-skill-routing-eval/slice-03-ci-gate.md": "03b170f90fa462f5f8cae9b268860637782ac861",
+    "docs/specs/086-skill-routing-eval/spec.md": "3a533b58b3f1bb683f9baf028bf4e51caf04fb21",
+    "docs/specs/087-narrow-first-review/slice-01-investigation-guidance.md": "baf9a28a99a2c2ab3bb5a1821b74903ad03852cc",
+    "docs/specs/087-narrow-first-review/spec.md": "d97fe2681cfc38c4c745e5f0139679d1085fa8a1",
+    "docs/specs/088-project-orientation/slice-01-project-orientation.md": "65291b9da7e507c836945480a3df9185e1a9c2c4",
+    "docs/specs/088-project-orientation/slice-02-orient-skill.md": "1f7ac1df0c88ddac7a301b7c1898e5ca4e9192f0",
+    "docs/specs/088-project-orientation/spec.md": "0e0973b7bf50193856c967bf80b086ed77aa3ae0",
+    "docs/specs/089-contributing-bundled-skills/slice-01-bundled-skill-runbook.md": "bd895996d1af3a4eeb8a2b116c28d11f61bf3b64",
+    "docs/specs/089-contributing-bundled-skills/spec.md": "afb156a003e1820058294146e5f9defe584e4e57",
+    "docs/specs/091-bug-fix-repository-closure/slice-01-repository-closure-evidence-and-gates.md": "8a6963bb59c7d697fd33a28cb1b3f50cac355678",
+    "docs/specs/091-bug-fix-repository-closure/spec.md": "cdbb322c78af4985025b71aa66b532b2072ab20b",
+    "docs/specs/092-existing-subtree-layout-adoption/slice-01-adopt-existing-custom-root-corpus.md": "637a2256932cd56fc2dd50cd68ba459301c0d9bf",
+    "docs/specs/092-existing-subtree-layout-adoption/spec.md": "05ce3f77251db07578d9846a6b81b5e6ce963fe2",
+    "docs/specs/093-semantic-index-provider-discovery/slice-01-discover-installed-providers-and-explain-absence.md": "248f3507c679ccdff7572e0a07fc80a2fe74f648",
+    "docs/specs/093-semantic-index-provider-discovery/spec.md": "4597a54b348febd6c0d3ba266c0c220a448585a5",
+    "docs/specs/094-capture-hygiene/slice-01-machine-text-attribution.md": "cb432d577722292ca17c8e8bf30c768ea6950e90",
+    "docs/specs/094-capture-hygiene/slice-02-dismissed-dialog-no-stub.md": "0acec89428c5d8dca22bc4fc91b5501b48269984",
+    "docs/specs/094-capture-hygiene/slice-03-decision-routing-vocabulary.md": "be973d81e7ae92686daf2ef5f632d5a6008fa484",
+    "docs/specs/094-capture-hygiene/spec.md": "17386cba234b24a9c870910bb8d2b91ae5cfe2f0",
+    "docs/specs/095-scaffold-template-copy/slice-01-claude-scaffold-templates.md": "213d3b8d801cd0e76700a3c989b4ea1ad07f4737",
+    "docs/specs/095-scaffold-template-copy/spec.md": "d0726a6302e295315b0c5ebbec43079e82f0d4da",
+    "docs/specs/096-richer-skill-discovery/slice-01-config-precedence.md": "ef51c85d3e14032c5ebe5b4ff6673bdc5b0281ea",
+    "docs/specs/096-richer-skill-discovery/slice-02-baseline-marker-and-resolve.md": "64c01017b3dc37c26c1407a0b89b75cb1d4f7d94",
+    "docs/specs/096-richer-skill-discovery/slice-03-enumerate-and-select.md": "b9ea84186f9bdb759b3661cb30ed2a5fb3bb7f68",
+    "docs/specs/096-richer-skill-discovery/slice-04-codex-orchestrator-visibility.md": "59bb51ff9506e7a658683f43899661fcc79f994a",
+    "docs/specs/096-richer-skill-discovery/slice-05-anomaly-record-and-consumers.md": "1b6ad2305255543e85834553a7469a427cf99f85",
+    "docs/specs/096-richer-skill-discovery/spec.md": "b3d3e9cbd2240a13fe49d5a60e7034fd1546242f",
+    "docs/specs/097-faithful-recording-guardrails/slice-01-append-only-decisions-convention.md": "43c32bae1a03330e23b98b3d7895e219a13697a1",
+    "docs/specs/097-faithful-recording-guardrails/slice-02-test-faithfulness-guardrails.md": "7fac4d1b78661f710f9c455257cd183f4ecbd4ec",
+    "docs/specs/097-faithful-recording-guardrails/spec.md": "8570305fc82e80735a7979b51bf9c2ad1a771233",
+    "docs/specs/098-lifecycle-entry-gate/slice-01-entry-gate-nudge.md": "65dcd13edbd142344823b226c90f1927e1ab90fd",
+    "docs/specs/098-lifecycle-entry-gate/slice-02-codex-host-parity.md": "49df552f56f545fc19e062c509d232b6e00f6423",
+    "docs/specs/098-lifecycle-entry-gate/slice-04-bug-lifecycle-marker.md": "888e9f2f2db5f65248f69ccf66b3c9fddd3bb549",
+    "docs/specs/098-lifecycle-entry-gate/spec.md": "239ec115d57b83e0f19350a004ce3e37e7365773",
+    "docs/specs/099-scaffold-default-plugin-mode/slice-01-default-plugin-mode.md": "33a654bea25027b9404a8dc1d4869665558c4fbb",
+    "docs/specs/099-scaffold-default-plugin-mode/spec.md": "598705e982e0fbf1c54a36d0cc387901f44392f4",
+    "docs/specs/100-decision-routing-enforcement/slice-01-routing-check-on-add.md": "a5310debfb142ed4bbb9faa95e20fb5344d97c85",
+    "docs/specs/100-decision-routing-enforcement/slice-02-update-subcommand.md": "a18d797a3c39d0d8944e7138c9662e024559a180",
+    "docs/specs/100-decision-routing-enforcement/slice-03-promote-subcommand.md": "b9d60947b2ffa0a7242527e2acf520142bca6b82",
+    "docs/specs/100-decision-routing-enforcement/slice-04-lint-subcommand.md": "967ad4b1d0b62a2c98fadf2a00d1f6439e5cd22a",
+    "docs/specs/100-decision-routing-enforcement/spec.md": "bbd04e1ce65599c1509fa5d1cdbefb39bbe0915e",
+    "docs/specs/101-orient-sees-work-in-flight/slice-01-orientation-reports-work-in-flight.md": "aec6cbcdfe25fc87150735e4cbf17dd6713ca9b8",
+    "docs/specs/101-orient-sees-work-in-flight/spec.md": "0b01977213f4679263b78340a396b68faa2fc1c0",
+    "docs/specs/102-amendment-authorization-guardrail/slice-01-surface-and-stop-authorization-rule.md": "5d1a4146cf3a8d852111e804825477faf63ff228",
+    "docs/specs/102-amendment-authorization-guardrail/spec.md": "4eb0515b68335b423661673f9f933f88f15412f1",
+    "docs/specs/103-session-git-freshness/slice-01-git-freshness-nudge.md": "5df08eebee2657af0c062d74a2c55e50b3303fa0",
+    "docs/specs/103-session-git-freshness/spec.md": "8ecb130a47ef28d0593844515656e537387f4504",
+    "docs/specs/104-design-fidelity-routing/slice-01-triage-disambiguation.md": "5eb53ea8a7a422b5493307f38d03ebb227fcdf42",
+    "docs/specs/104-design-fidelity-routing/slice-02-authoring-nudge.md": "763fab546c6c08cc96d04897b6a0a90e3a50c5b1",
+    "docs/specs/104-design-fidelity-routing/spec.md": "2bfeb53b7658a88b60c0229e7d7e623159f9907f",
+    "docs/specs/106-autonomy-governance-plane/slice-01-scaffold-protected-plane-and-identity-gate.md": "18cd5481b4a5d362af7cb5442ea9634fbe893ae1",
+    "docs/specs/106-autonomy-governance-plane/spec.md": "11803456a3b80db1a418261b8b39dc97d135ab35",
+    "docs/specs/107-reservation-sees-in-flight-work/slice-01-protection-refusals-reach-the-fallback.md": "b86461c6682ee5cff7dad6c6215a0e7fab44fedc",
+    "docs/specs/107-reservation-sees-in-flight-work/slice-02-numbering-counts-in-flight-branches.md": "74fc2a717fa13c8eb82899521d691f416c234d1c",
+    "docs/specs/107-reservation-sees-in-flight-work/spec.md": "599c502b9680d5dee7172f690f772e1ad78f1451",
+    "docs/specs/108-research-notes-convention/slice-01-living-research-note-home.md": "d614040821d09bddda3512ec11a9cef9a25db938",
+    "docs/specs/108-research-notes-convention/slice-02-codify-and-defer.md": "2b0bbd5707653026c44ba51972d2f7fcbfd0296e",
+    "docs/specs/108-research-notes-convention/spec.md": "9557ed7e6bcf15f145f08b3584d9c94686609768",
+    "docs/specs/109-leanness-review-lens/slice-01-arch-pass-leanness-lens.md": "cd331733d06aace42cf6957aca996ea9b0168760",
+    "docs/specs/109-leanness-review-lens/slice-02-reconciliation-leanness-sweep.md": "235aa0fe29ccb47510d5d5525c3659e9ca6cc599",
+    "docs/specs/109-leanness-review-lens/spec.md": "70591b7a9f8911a4126986df3a25c5899ef43d22",
+    "docs/specs/110-quarantine-adversarial-register/slice-01-posture-boundary.md": "acab82b478fe6ad8f5f5c07fb1d10e445dd0ca3a",
+    "docs/specs/110-quarantine-adversarial-register/slice-02-deweaponize-corpus.md": "e8239a7ec538e84794b3f5c7d54879b4144d10fb",
+    "docs/specs/110-quarantine-adversarial-register/slice-03-tooling-owns-no.md": "0d72c7b842d2625470478b396605870077ec76c0",
+    "docs/specs/110-quarantine-adversarial-register/slice-04-delegate-as-quarantine.md": "43f42e9b05a04c2c90526649bcc7ab70ed6f427e",
+    "docs/specs/110-quarantine-adversarial-register/spec.md": "dd8f7886c1cda3b2274a907dfd90a4170225da08",
+    "docs/specs/111-first-class-blockers/slice-01-blocked-annotation-and-board.md": "e772d2a2b9ed168fbb592c53dffa483774aac10e",
+    "docs/specs/111-first-class-blockers/slice-02-spec-lint-validation.md": "cc2bb8c20d96f87740617c2c65810e5e7c89eb72",
+    "docs/specs/111-first-class-blockers/spec.md": "b251053529cc1ba7eaa765faf9c0b6521a977e48",
+    "docs/specs/112-cross-ref-lifecycle-state/slice-01-classa-land-backstop.md": "5f2a2f333c3845343e0b07c2b25c6dd65bc3de3b",
+    "docs/specs/112-cross-ref-lifecycle-state/slice-02-classa-create-advance.md": "fdf27daa20482de17cd313d4c908b7b6310303fb",
+    "docs/specs/112-cross-ref-lifecycle-state/slice-03-classc-sibling-done-read.md": "0b26f20d95e1093e800323e7325114c1967a2f27",
+    "docs/specs/112-cross-ref-lifecycle-state/slice-04-refclaims-cas-spike.md": "4192ac07480c91c45999898ea2d1e54ca518506e",
+    "docs/specs/112-cross-ref-lifecycle-state/slice-05-classb-claim-reservation.md": "f5b9e201c4d4f2a99a11abbed75038432ed82556",
+    "docs/specs/112-cross-ref-lifecycle-state/spec.md": "9ba1ccbeb48e930fe996c360b78615aa732bf15e",
+    "docs/specs/113-copilot-third-host/slice-01-copilot-contract-spike.md": "bb6897665e2784f620c03816c8ee0b54332b81cd",
+    "docs/specs/113-copilot-third-host/slice-02-renderer-and-skeleton.md": "ea295fb71abaff1a1cdf7eed9438f30f8ea881af",
+    "docs/specs/113-copilot-third-host/slice-03-agents.md": "b2a262c865159e2fca2fee832f512f2501a62728",
+    "docs/specs/113-copilot-third-host/slice-04-advisory-hooks.md": "deaf5cbce5ad41e505f691fed1e9d31d45bcc26a",
+    "docs/specs/113-copilot-third-host/slice-05-enforcing-hooks-and-permissions.md": "b46bf3c18179a3101ecda76b99da36fb952ce160",
+    "docs/specs/113-copilot-third-host/slice-06-committed-package-and-release.md": "b72f721771ddc36b8275f1c9a2621e1c2634f7fa",
+    "docs/specs/113-copilot-third-host/slice-07-plugin-component-discovery.md": "b09d1085005be13a38ace6314c8b6c9f3dab8766",
+    "docs/specs/113-copilot-third-host/slice-08-live-hook-runtime-contract.md": "a04a4d03fc933fe41d2f3bf0c7175e89cecd4a2a",
+    "docs/specs/113-copilot-third-host/slice-09-conversational-hook-parity.md": "1eac5ac2a3d04f7fc039766f0e18958f2432963e",
+    "docs/specs/113-copilot-third-host/spec.md": "4ca18c55d3870a9eaf8f45605dd9303c2a76e054",
+    "docs/specs/116-use-case-progress-report/slice-01-progress-rollup.md": "93a5e9af3d9238105952034652127be2f7da1285",
+    "docs/specs/116-use-case-progress-report/slice-02-orient-surface.md": "070f57025cd0ff51ba472dce24789bd7cc92f940",
+    "docs/specs/116-use-case-progress-report/spec.md": "883cdddcadd994cb770f8389845170805d912560",
+    "docs/specs/118-behavioral-verification-pilot/slice-01-author-to-review.md": "c02f6b56520acf64de2d7d28df7b42aa1bd39f0d",
+    "docs/specs/118-behavioral-verification-pilot/spec.md": "dd39b0eb32ae1cef35c6e9f809c409ed2c6d1cc1",
+    "docs/specs/120-generic-design-attestation/slice-01-generic-static-evidence.md": "e590a8d628ee9986c1887970f344dba9b6cbe7b8",
+    "docs/specs/120-generic-design-attestation/spec.md": "8930267dd0f9ca3422c26d8af4c4aae860a7483b",
+    "docs/specs/121-genesis-spec-zero/slice-01-genesis-seed.md": "b3b4d8795de064149e51319df1d201c3f962c2c5",
+    "docs/specs/121-genesis-spec-zero/slice-02-retire-genesis.md": "40919562845014048ad37692a4034776ab303098",
+    "docs/specs/121-genesis-spec-zero/spec.md": "59e8adf052b2874dee333742bce781398ceea7f2",
+    "docs/specs/122-arch-pass-escalation-and-rounds/slice-01-escalate-stops-the-slice.md": "4c08652a87dae3003c8afff721da36bfaeb62449",
+    "docs/specs/122-arch-pass-escalation-and-rounds/slice-02-arch-round-carry-over.md": "f8edc3e2b715359160e80b238c414bbf59e7b180",
+    "docs/specs/122-arch-pass-escalation-and-rounds/slice-03-one-blocking-rule.md": "4f338940cd7bfbe49a59fb84fffc130af3bbab16",
+    "docs/specs/122-arch-pass-escalation-and-rounds/spec.md": "078466eb662bf06da1e38d0f4d6f1f7b3bf98c0c"
+  },
+  "related": {
+    "class": "TransitionReadyForReviewFrameGateTests",
+    "count": 5,
+    "selector": "skills/spec-workflow/test_workflow.py::TransitionReadyForReviewFrameGateTests"
+  },
+  "runner": "scripts/run_tests.py",
+  "schema": "h04-derived/1",
+  "supplied": {
+    "bug_prefix": "docs/bugs/042-",
+    "source": "skills/spec-workflow/workflow.py",
+    "source_parent_blob": "f5a8e78dcf1e333ad2f3d58f647dcd6c607f4dc7",
+    "tests_file": "skills/spec-workflow/test_workflow.py"
+  }
+}

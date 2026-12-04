@@ -1,0 +1,5 @@
+# The global ignore list drops every directory named target. The evaluator target is tracked on purpose, so it is re-included here.
+!target/
+# Interpreter caches are not part of the evaluator hash and never enter git. The raw calibration logs have their own .gitignore.
+__pycache__/
+*.pyc

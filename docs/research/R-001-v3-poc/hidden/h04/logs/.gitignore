@@ -1,0 +1,3 @@
+# Raw calibration logs hold trusted detail. They stay local and never enter git.
+*
+!.gitignore
