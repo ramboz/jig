@@ -93,9 +93,9 @@ E2 behaviors 1 to 4 are evaluator-owned and behavior-driven. The last step runs 
 | Evaluator hash | `a107085a85ce09dd5365fe129a2303954eb302793e7405731972bf98eba1dc41` |
 | Derived facts hash | `fe0e795052da7ce1dd22ed2029cf4536ad7a14ef8717ff4c40b27a00e0a9209e` (unchanged) |
 | Control-set hash | `4ccc8f6fdf56ff308e898683f5a69ab7dd5c94f205c4eead68957e90d3c0b66c` |
-| Public summary hash | `2f4c71cf8e6b2f8836d5524e889400fc0fcebd84cd9f93062e9b38d564a9d286` (`calibration.json`) |
+| Public summary hash | `2f4c71cf8e6b2f8836d5524e889400fc0fcebd84cd9f93062e9b38d564a9d286` (`calibration.json`, the interim pending wording at `50d70963`). `08fa0f66` superseded it with `2396572a713c888297365c94c101fcd044e8476ea05fa5f6bf2d30c358c25f92` (see `h12b-r2-disposition.md`) |
 
-The calibrator's third pending sentence changed. Old: "Host loading is not observed offline, so the actual runtime resolution audit stays unknown." New: "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Arm A fails property 3 because a skill command routes into the export, the fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit receipt carries the rest, and the pair is invalid for live use." The pending count stays 3 and no check id appears in it. `calibrate.py` is outside both hashes.
+The calibrator's third pending sentence changed. This is the interim wording; `08fa0f66` replaced it with the final wording (see `h12b-r2-disposition.md`). Old: "Host loading is not observed offline, so the actual runtime resolution audit stays unknown." New (interim): "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Arm A fails property 3 because a skill command routes into the export, the fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit receipt carries the rest, and the pair is invalid for live use." The pending count stays 3 and no check id appears in it. `calibrate.py` is outside both hashes.
 
 ## Still pending for people
 
