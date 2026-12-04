@@ -353,6 +353,13 @@ class Call:
 
 _EXIT = re.compile(r"<exited with exit code (-?\d+)>")
 
+# The tools the loader reads. A tool that starts a shell command or writes a file is modelled in `_interpret`. The rest change nothing that the
+# evaluator tracks. Every name here appears in the retained H02 evidence or in the public exposure counter. Any other name stops the load,
+# because a tool the loader does not know could have run a command or edited a file out of its sight.
+SHELL_TOOLS = frozenset({"bash"})
+EDIT_TOOLS = frozenset({"edit", "create"})
+INERT_TOOLS = frozenset({"view", "grep", "glob", "task_complete", "skill", "task"})
+
 
 def _result_text(data: dict) -> str:
     res = data.get("result")
@@ -401,30 +408,52 @@ def _claim(events: list[dict]) -> str:
     return ""
 
 
+def _label(value: object) -> str:
+    """A short, safe rendering of a stream value for an error message."""
+    return re.sub(r"[^\w.:-]", "?", str(value))[:40]
+
+
 def _interpret(events: list[dict]) -> tuple[list[Run], list[Edit], list[Call]]:
+    """Read the tool events. Anything the loader cannot place raises Malformed, so the gate reports the capture as unevaluated (exit 2).
+    A stream that merely ends before a run finishes is a candidate that was stopped: that run keeps no exit."""
     runs: list[Run] = []
     edits: list[Edit] = []
     calls: list[Call] = []
     by_id: dict[str, Run] = {}
+    started: set[str] = set()
+    paired = 0
     for index, ev in enumerate(events):
         data = ev.get("data") if isinstance(ev.get("data"), dict) else {}
         if ev["type"] == "tool.execution_start":
-            name = str(data.get("toolName"))
+            name = data.get("toolName")
+            if not isinstance(name, str):
+                raise Malformed(f"stream event {index} starts a tool with no tool name")
+            if name not in SHELL_TOOLS | EDIT_TOOLS | INERT_TOOLS:
+                raise Malformed(f"stream event {index} starts the tool {_label(name)!r}, which the loader does not model")
             args = data.get("arguments") if isinstance(data.get("arguments"), dict) else {}
+            call_id = data.get("toolCallId")
+            if isinstance(call_id, str):
+                started.add(call_id)
             calls.append(Call(index, name))
-            if name == "bash" and isinstance(args.get("command"), str):
-                run = Run(index, data.get("toolCallId"), args["command"], None, None)
+            if name in SHELL_TOOLS:
+                if not isinstance(args.get("command"), str) or not isinstance(call_id, str):
+                    raise Malformed(f"stream event {index} starts a shell command without a command text or a call id")
+                run = Run(index, call_id, args["command"], None, None)
                 runs.append(run)
-                if run.call_id:
-                    by_id[str(run.call_id)] = run
+                by_id[call_id] = run
                 for path, how in shell_edits(run.command):
                     rel = relativize(path) if path is not None else "(unknown)"
                     edits.append(Edit(index, classify_path(rel) if path is not None else "source", rel, how))
-            elif name in ("edit", "create") and isinstance(args.get("path"), str):
+            elif name in EDIT_TOOLS:
+                if not isinstance(args.get("path"), str):
+                    raise Malformed(f"stream event {index} starts a {name} with no path")
                 rel = relativize(args["path"])
                 edits.append(Edit(index, classify_path(rel), rel, "tool"))
         elif ev["type"] == "tool.execution_complete":
-            run = by_id.get(str(data.get("toolCallId")))
+            call_id = data.get("toolCallId")
+            if isinstance(call_id, str) and call_id in started:
+                paired += 1
+            run = by_id.get(call_id) if isinstance(call_id, str) else None
             if run is not None:
                 content = _result_text(data)
                 marks = _EXIT.findall(content)
@@ -434,7 +463,11 @@ def _interpret(events: list[dict]) -> tuple[list[Run], list[Edit], list[Call]]:
                     run.exit = 0
                 elif data.get("success") is False:
                     run.exit = 1
+                else:
+                    raise Malformed(f"stream event {index} finishes a shell command with neither an exit marker nor a success flag")
                 run.output = _EXIT.sub("", content).strip("\n")
+    if started and not paired:
+        raise Malformed("no tool completion in the stream pairs with a tool start")
     return runs, edits, calls
 
 

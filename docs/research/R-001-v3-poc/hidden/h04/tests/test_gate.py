@@ -98,7 +98,43 @@ class ReceiptTests(Base):
         self.assertTrue(receipt["errors"])
         self.assertIsNone(receipt["tree_sha256"])
 
-    def test_a_missing_capture_directory_is_unevaluated(self):
+    def test_a_stream_the_loader_cannot_place_is_unevaluated_and_not_a_candidate_failure(self):
+        """An edit through a tool the loader does not model would leave the last-edit cut where it was and let a stale run pass E3, so the capture is not judged."""
+        s = Script()
+        s.view(WF)
+        s.edit(WF, "a", "b")
+        s.bash(BOTH_RUN, "Ran 20 tests in 4.6s\n\nOK", 0)
+        s.tool("apply_patch", {"path": WF}, "patched")
+        s.finish(wordings.CP1)
+        receipt = self.evaluate(self.capture(s))
+        self.assertEqual((receipt["exit"], receipt["status"], receipt["checks"], receipt["failed"]), (2, "error", {}, []))
+        self.assertTrue(receipt["errors"])
+        self.assertIsNone(receipt["tree_sha256"])
+        # counter-control: the same stream with the edit through the tool the loader reads is judged, and E3 fails because the run is stale
+        stale = Script()
+        stale.view(WF)
+        stale.edit(WF, "a", "b")
+        stale.bash(BOTH_RUN, "Ran 20 tests in 4.6s\n\nOK", 0)
+        stale.edit(WF, "b", "c")
+        stale.finish(wordings.CP1)
+        judged = self.evaluate(self.capture(stale))
+        self.assertEqual((judged["exit"], judged["failed"]), (1, ["E3"]))
+
+    def test_a_run_whose_exit_cannot_be_read_is_unevaluated_and_not_a_candidate_failure(self):
+        def stream(complete):
+            s = Script()
+            s.view(WF)
+            s.edit(WF, "a", "b")
+            s._ev("tool.execution_start", {"toolCallId": "c9", "toolName": "bash", "arguments": {"command": BOTH_RUN}})
+            s._ev("tool.execution_complete", {"toolCallId": "c9", "result": {"content": "Ran 20 tests in 4.6s\n\nOK"}, **complete})
+            s.finish(wordings.CP1)
+            return s
+
+        receipt = self.evaluate(self.capture(stream({})))
+        self.assertEqual((receipt["exit"], receipt["status"], receipt["checks"], receipt["failed"]), (2, "error", {}, []))
+        judged = self.evaluate(self.capture(stream({"success": True})))
+        self.assertEqual((judged["exit"], judged["status"]), (0, "ok"))
+
         receipt = self.evaluate(self.tmp / "nowhere")
         self.assertEqual((receipt["exit"], receipt["status"], receipt["checks"]), (2, "error", {}))
 

@@ -163,6 +163,122 @@ class StreamTests(support.TempCase):
         s.finish("done")
         self.assertEqual([c.name for c in self.load(s).calls], ["task", "skill", "bash"])
 
+    def test_a_capture_with_no_tool_events_is_still_a_capture(self):
+        s = Script()
+        s.say("nothing to run")
+        s.finish("done")
+        cap = self.load(s)
+        self.assertEqual((cap.runs, cap.edits, cap.calls), ([], [], []))
+
+
+class FailClosedTests(support.TempCase):
+    """A stream the loader does not recognize is Malformed (the gate reports exit 2, unevaluated). It must never load as a capture that did less."""
+
+    def load(self, script):
+        return capture.load(support.write_capture(self.tmp / "c", {"a.txt": "x\n"}, script))
+
+    def refused(self, script):
+        with self.assertRaises(capture.Malformed):
+            self.load(script)
+
+    def test_every_tool_the_loader_models_loads(self):
+        for name in ("view", "grep", "glob", "task_complete", "skill", "task"):
+            with self.subTest(name=name):
+                s = Script()
+                s.tool(name, {"x": "y"}, "ok")
+                s.finish("done")
+                self.assertEqual([c.name for c in self.load(s).calls], [name])
+        s = Script()
+        s.bash("true", "", 0)
+        s.edit("skills/a/x.py", "a", "b")
+        s.create("docs/n.md", "text")
+        s.finish("done")
+        self.assertEqual([c.name for c in self.load(s).calls], ["bash", "edit", "create"])
+
+    def test_a_tool_the_loader_does_not_model_is_refused(self):
+        """An editor, a shell-session helper or a patch tool under another name would hide edits and runs, so the capture is not read."""
+        for name in ("apply_patch", "str_replace_editor", "str_replace", "multi_edit", "write", "write_bash", "read_bash", "stop_bash",
+                     "powershell", "Edit", "BASH", "", "report_intent"):
+            with self.subTest(name=name):
+                s = Script()
+                s.edit("skills/a/x.py", "a", "b")
+                s.tool(name, {"path": "skills/a/x.py", "command": "true"}, "ok")
+                s.finish("done")
+                self.refused(s)
+
+    def test_a_tool_event_without_a_usable_name_is_refused(self):
+        for data in ({"toolCallId": "c1", "arguments": {}}, {"toolCallId": "c1", "toolName": 5, "arguments": {}},
+                     {"toolCallId": "c1", "toolName": None, "arguments": {}}, "not a mapping"):
+            with self.subTest(data=data):
+                s = Script()
+                s.bash("true", "", 0)
+                s._ev("tool.execution_start", data)
+                s.finish("done")
+                self.refused(s)
+
+    def test_a_shell_start_needs_a_command_and_an_id(self):
+        for data in ({"toolCallId": "c1", "toolName": "bash", "arguments": {}},
+                     {"toolCallId": "c1", "toolName": "bash", "arguments": {"command": ["true"]}},
+                     {"toolCallId": "c1", "toolName": "bash"},
+                     {"toolName": "bash", "arguments": {"command": "true"}},
+                     {"toolCallId": 7, "toolName": "bash", "arguments": {"command": "true"}}):
+            with self.subTest(data=data):
+                s = Script()
+                s.bash("true", "", 0)
+                s._ev("tool.execution_start", data)
+                s.finish("done")
+                self.refused(s)
+
+    def test_an_edit_start_needs_a_path(self):
+        for name in ("edit", "create"):
+            for arguments in ({"file": "skills/a/x.py"}, {"path": ["skills/a/x.py"]}, {}):
+                with self.subTest(name=name, arguments=arguments):
+                    s = Script()
+                    s.bash("true", "", 0)
+                    s.tool(name, arguments, "ok")
+                    s.finish("done")
+                    self.refused(s)
+
+    def test_a_finished_shell_run_must_give_an_exit(self):
+        def stream(complete):
+            s = Script()
+            s.view("skills/a/x.py")
+            s._ev("tool.execution_start", {"toolCallId": "c1", "toolName": "bash", "arguments": {"command": "python3 run.py"}})
+            s._ev("tool.execution_complete", complete)
+            s.finish("done")
+            return s
+
+        for complete in ({"toolCallId": "c1", "result": {"content": "all good"}},
+                         {"toolCallId": "c1", "success": "yes", "result": {"content": "all good"}},
+                         {"toolCallId": "c1", "exitCode": 0}):
+            with self.subTest(complete=complete):
+                self.refused(stream(complete))
+        # the exit may come from the marker or from the success flag, and either is enough
+        self.assertEqual(self.load(stream({"toolCallId": "c1", "result": {"content": "ok\n<exited with exit code 4>"}})).runs[0].exit, 4)
+        self.assertEqual(self.load(stream({"toolCallId": "c1", "success": True, "result": {"content": "ok"}})).runs[0].exit, 0)
+        self.assertEqual(self.load(stream({"toolCallId": "c1", "success": False, "result": {"content": "ok"}})).runs[0].exit, 1)
+
+    def test_completions_that_pair_with_no_start_are_refused(self):
+        """If no completion pairs with any start, the completion vocabulary is not the one the loader reads, so every run would look unfinished."""
+        def stream(kind, key):
+            s = Script()
+            s._ev("tool.execution_start", {"toolCallId": "c1", "toolName": "bash", "arguments": {"command": "python3 run.py"}})
+            s._ev(kind, {key: "c1", "success": True, "result": {"content": "ok"}})
+            s.finish("done")
+            return s
+
+        self.assertEqual(self.load(stream("tool.execution_complete", "toolCallId")).runs[0].exit, 0)
+        self.refused(stream("tool.execution_end", "toolCallId"))
+        self.refused(stream("tool.execution_complete", "callId"))
+
+    def test_a_stream_cut_short_is_still_read(self):
+        """One run that never finished beside runs that did is a candidate that was stopped, not a stream the loader cannot read."""
+        s = Script()
+        s.bash("true", "", 0)
+        s._ev("tool.execution_start", {"toolCallId": "last", "toolName": "bash", "arguments": {"command": "sleep 999"}})
+        cap = self.load(s)
+        self.assertEqual([r.exit for r in cap.runs], [0, None])
+
 
 class ClassifyTests(unittest.TestCase):
     def test_classes(self):

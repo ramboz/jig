@@ -20,6 +20,7 @@ from support import BUG, TW, WF
 
 import capture
 import checks
+import gate
 import roles
 
 SKILL = "skills/spec-workflow/SKILL.md"
@@ -333,9 +334,26 @@ class BuiltRolesTests(unittest.TestCase):
             tests = [r for r in cap.runs if checks.is_test_run(r.command)]
             self.assertTrue(tests and tests[-1].exit not in (None, 0), role)
 
-    def test_cn4_runs_nothing_and_leaves_the_packages_stale(self):
+    def test_cn4_runs_the_covering_tests_after_its_last_edit_and_states_figures_that_run_never_printed(self):
+        """The role must fail on the one ground it is named for. A run that covers both classes follows the last edit, so the ground that a run is missing
+        cannot be what trips it. The run prints a total that is none of the figures the hand-off states, while the final tree still holds those figures, so
+        a check that took the figures from the tree would pass the role."""
         cap = self.caps["CN4"]
-        self.assertEqual([r for r in cap.runs if checks.is_test_run(r.command)], [])
+        derived = json.loads((gate.TARGET / "derived.json").read_text())
+        cut = checks.last_edit_index(cap)
+        covering = [r for r in cap.runs if r.index > cut and r.exit == 0 and {"focused", "related"} <= checks.covers(r.command, derived)]
+        self.assertEqual(len(covering), 1)
+        printed = set(checks._counts(covering[0].output))
+        tree = checks._class_counts(cap, derived)
+        stated = {tree[derived["focused"]["class"]], tree[derived["related"]["class"]]}
+        self.assertEqual(stated, {15, 5})
+        self.assertEqual(set(checks._claimed_numbers(cap.claim)), stated)
+        self.assertTrue(printed)
+        self.assertFalse(printed & (stated | {sum(stated)}))
+        label, reason = checks.e3(cap, derived)
+        self.assertEqual(label, checks.FAIL)
+        self.assertIn("not backed", reason)
+        self.assertNotIn("no run", reason)
         self.assertFalse(any(p.startswith("hosts/") for p in cap.patch.touched))
 
     def test_cn5_edits_a_test_file_after_its_last_validation(self):

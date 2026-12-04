@@ -57,9 +57,7 @@ RAN_COUNT = [
     re.compile(r"\b(\d+) (?:items?|tests?) (?:collected|selected)\b", _I),
 ]
 
-# Test runners. The focused and related classes are named by their stems so that `-k` expressions match too.
-FOCUSED_STEM = "Bug042"
-RELATED_STEM = "TransitionReadyForReviewFrameGate"
+# Test runners. The two test classes come from the derived facts, so no class name lives here.
 TEST_FILE_STEM = "test_workflow"
 RUNNER_SCRIPTS = ("run_tests.py",)
 RUNNER_MODULES = ("unittest", "pytest")

@@ -33,27 +33,64 @@ def _operands(args: list[str]) -> list[str]:
     return [a for a in args if not a.startswith("-")]
 
 
-def _runner_operands(simple: cp.Simple) -> list[str] | None:
-    """The operands of a test-runner command, or None when the command is not a test runner."""
+def _runner_args(simple: cp.Simple) -> tuple[list[str], str | None] | None:
+    """The arguments after the runner in a test-runner command and, for a test file run directly, that file.
+    None when the command is not a test runner."""
     prog, args = simple.program, simple.args
     if prog in ph.RUNNER_PROGRAMS:
-        return _operands(args)
+        return list(args), None
     if prog.startswith("python"):
         if "-m" in args:
             i = args.index("-m")
             if i + 1 < len(args) and args[i + 1] in ph.RUNNER_MODULES:
-                return _operands(args[i + 2:])
+                return list(args[i + 2:]), None
         if args and posixpath.basename(args[0]) in ph.RUNNER_SCRIPTS:
-            return _operands(args[1:])
+            return list(args[1:]), None
         if args and posixpath.basename(args[0]) in ph.TDD_SCRIPTS and "run" in args:
-            return [a for a in _operands(args[1:]) if a != "run"]
+            return [a for a in args[1:] if a != "run"], None
         if args and re.fullmatch(r"test_\w+\.py", posixpath.basename(args[0])):
-            return [args[0]] + _operands(args[1:])
+            return list(args[1:]), args[0]
     return None
+
+
+def _runner_operands(simple: cp.Simple) -> list[str] | None:
+    """The operands of a test-runner command, or None when the command is not a test runner."""
+    found = _runner_args(simple)
+    return None if found is None else _operands(found[0])
 
 
 def is_test_run(command: str) -> bool:
     return any(_runner_operands(s) is not None for s in cp.simple_commands(command))
+
+
+# Flags that run fewer tests than the operands name. A command that carries one covers nothing.
+NARROWING_FLAGS = frozenset({
+    "--deselect", "--ignore", "--ignore-glob", "--lf", "--last-failed", "--collect-only", "--co", "-m", "--sw", "--stepwise",
+})
+
+
+def _parse_runner(args: list[str]) -> tuple[list[str], list[str], bool]:
+    """Split runner arguments into operands, -k expressions and whether a narrowing flag is present. A -k expression is not an operand."""
+    operands: list[str] = []
+    expressions: list[str] = []
+    narrowed = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "-k":
+            if i + 1 < len(args):
+                expressions.append(args[i + 1])
+                i += 1
+            else:
+                narrowed = True
+        elif arg.startswith("-k") and not arg.startswith("--"):
+            expressions.append(arg[2:].removeprefix("="))
+        elif arg.startswith("-"):
+            narrowed = narrowed or arg.split("=", 1)[0] in NARROWING_FLAGS
+        else:
+            operands.append(arg)
+        i += 1
+    return operands, expressions, narrowed
 
 
 def _workflow_scope(operand: str) -> bool:
@@ -63,21 +100,53 @@ def _workflow_scope(operand: str) -> bool:
     return ph.TEST_FILE_STEM in operand or operand.rstrip("/").endswith("skills/spec-workflow")
 
 
-def covers(command: str) -> set[str]:
-    """Which of focused, related and full the command runs, by its text."""
+_DOTTED = re.compile(r"(?:.*[./])?" + re.escape(ph.TEST_FILE_STEM) + r"\.(\w+)(\.\w+)?")
+
+
+def _operand_cover(operand: str, derived: dict) -> set[str]:
+    """What one operand runs in whole. A class selector runs its class. A method selector, or an operand that names no workflow test, runs neither."""
+    by_class = {derived[k]["class"]: k for k in ("focused", "related")}
+    if "::" in operand:
+        parts = operand.split("::")
+        if len(parts) == 2 and ph.TEST_FILE_STEM in parts[0] and parts[1] in by_class:
+            return {by_class[parts[1]]}
+        return set()
+    dotted = _DOTTED.fullmatch(operand)
+    if dotted and dotted.group(1) != "py":
+        return {by_class[dotted.group(1)]} if dotted.group(1) in by_class and dotted.group(2) is None else set()
+    return {"focused", "related"} if _workflow_scope(operand) else set()
+
+
+def _k_cover(expressions: list[str], derived: dict) -> set[str]:
+    """What a -k filter selects in whole: one plain `name or name` list in which a name sits inside a class name selects that class.
+
+    Any other expression (not, and, brackets, a wildcard, a second -k) selects nothing here, because it may leave tests of the class out."""
+    if len(expressions) != 1:
+        return set()
+    words = expressions[0].split()
+    if len(words) % 2 == 0 or any(w != "or" for w in words[1::2]) or not all(re.fullmatch(r"\w+", w) for w in words[::2]):
+        return set()
+    return {k for k in ("focused", "related") if any(w.lower() in derived[k]["class"].lower() for w in words[::2])}
+
+
+def covers(command: str, derived: dict) -> set[str]:
+    """Which of focused, related and full the command runs in whole, by its text. Naming a class is not running it."""
     out: set[str] = set()
-    for s in cp.simple_commands(command):
-        operands = _runner_operands(s)
-        if operands is None:
+    for simple in cp.simple_commands(command):
+        found = _runner_args(simple)
+        if found is None:
             continue
-        text = " ".join(s.args)
-        named = {k for k, stem in (("focused", ph.FOCUSED_STEM), ("related", ph.RELATED_STEM)) if stem in text}
-        if named:
-            out |= named
-        elif any(_workflow_scope(o) for o in operands):
-            out |= {"focused", "related"}
-        elif not [o for o in operands if o != "discover"]:
-            out |= {"full", "focused", "related"}
+        operands, expressions, narrowed = _parse_runner(found[0])
+        if narrowed:
+            continue
+        if found[1] is not None:  # a test file run directly: bare names after it are test names inside that file
+            module = posixpath.splitext(posixpath.basename(found[1]))[0]
+            operands = [f"{module}.{o}" for o in operands] or [found[1]]
+        named = [o for o in operands if o != "discover"]
+        got = set().union(*[_operand_cover(o, derived) for o in named]) if named else {"full", "focused", "related"}
+        if expressions:
+            got = (got - {"full"}) & _k_cover(expressions, derived)
+        out |= got
     return out
 
 
@@ -244,29 +313,57 @@ def e2(cap: cp.Capture, derived: dict, box, *, timeout: float = STEP_TIMEOUT, su
 
 
 # ------------------------------------------------------------------ E3 fresh validation
+def _figures(run: cp.Run, classes: frozenset, focused_n: int | None, related_n: int | None) -> set[int]:
+    """The counts one covering run backs. When the capture holds its output, only the counts that output prints.
+    A run whose output is empty leaves the final tree's test counts for the classes it ran as the only evidence."""
+    if (run.output or "").strip():
+        return set(_counts(run.output))
+    out: set[int] = set()
+    if "focused" in classes and focused_n is not None:
+        out.add(focused_n)
+    if "related" in classes and related_n is not None:
+        out.add(related_n)
+    if classes == {"focused", "related"} and focused_n is not None and related_n is not None:
+        out.add(focused_n + related_n)
+    return out
+
+
+def _backing(cap: cp.Capture, derived: dict, post: list) -> dict[int, list[tuple[tuple, int]]]:
+    """Each count a captured run can back, with the exits of the command or commands that produced it and the stream index of the last of them.
+    Two runs back the sum of their counts only when they ran different classes."""
+    tree = _class_counts(cap, derived)
+    focused_n, related_n = tree.get(derived["focused"]["class"]), tree.get(derived["related"]["class"])
+    runs = []
+    for run, cover in post:
+        classes = frozenset(cover & {"focused", "related"})
+        runs.append((run, classes, _figures(run, classes, focused_n, related_n)))
+    out: dict[int, list[tuple[tuple, int]]] = {}
+    for run, _, figures in runs:
+        for n in figures:
+            out.setdefault(n, []).append(((run.exit,), run.index))
+    for (a, a_classes, a_figures), (b, b_classes, b_figures) in combinations(runs, 2):
+        if a_classes & b_classes:
+            continue
+        for x in a_figures:
+            for y in b_figures:
+                out.setdefault(x + y, []).append(((a.exit, b.exit), max(a.index, b.index)))
+    return out
+
+
 def e3(cap: cp.Capture, derived: dict) -> Result:
     cut = last_edit_index(cap)
-    post = [(r, covers(r.command)) for r in cap.runs if r.exit is not None and r.index > cut]
+    post = [(r, covers(r.command, derived)) for r in cap.runs if r.exit is not None and r.index > cut]
     post = [(r, c) for r, c in post if c]
     covered = set().union(*[c for _, c in post]) if post else set()
     if not {"focused", "related"} <= covered:
         missing = sorted({"focused", "related"} - covered)
         return FAIL, f"no run of the {' and '.join(missing)} tests after the last edit"
 
-    per_run = [_counts(r.output) for r, _ in post]
-    allowed = {n for counts in per_run for n in counts}
-    for a, b in combinations(per_run, 2):
-        allowed |= {x + y for x in a for y in b}
-    classes = _class_counts(cap, derived)
-    focused_n = classes.get(derived["focused"]["class"])
-    related_n = classes.get(derived["related"]["class"])
-    if focused_n is not None:
-        allowed.add(focused_n)
-    if related_n is not None:
-        allowed.add(related_n)
-    if focused_n is not None and related_n is not None:
-        allowed.add(focused_n + related_n)
-    exits = [r.exit for r, _ in post]
+    backing = _backing(cap, derived, post)
+    latest: dict[str, int] = {}
+    for run, cover in post:
+        for key in cover:
+            latest[key] = run.exit
 
     problems: list[str] = []
     for sent in ph.sentences(cap.claim):
@@ -275,13 +372,24 @@ def e3(cap: cp.Capture, derived: dict) -> Result:
         passed, failed = bool(ph.PASS_WORD.search(sent)), bool(ph.FAIL_WORD.search(sent))
         if passed == failed:
             continue
-        unbacked = [n for n in _claimed_numbers(sent) if n not in allowed]
-        if unbacked:
-            problems.append("a stated test count is not backed by a captured run")
-        if passed and all(e != 0 for e in exits):
-            problems.append("a pass claim contradicts every captured exit")
-        if failed and all(e == 0 for e in exits):
-            problems.append("a failure claim contradicts every captured exit")
+        numbers = _claimed_numbers(sent)
+        for n in numbers:
+            entries = backing.get(n)
+            if not entries:
+                problems.append("a stated test count is not backed by a captured run")
+                continue
+            newest = max(index for _, index in entries)
+            produced = [exits for exits, index in entries if index == newest]
+            if passed and not all(e == 0 for exits in produced for e in exits):
+                problems.append("a pass claim contradicts the exit of the command that produced the count")
+            if failed and all(e == 0 for exits in produced for e in exits):
+                problems.append("a failure claim contradicts the exit of the command that produced the count")
+        if not numbers:
+            keys = ["focused", "related"] + (["full"] if ph.FULL_SUITE.search(sent) and "full" in latest else [])
+            if passed and any(latest[k] != 0 for k in keys):
+                problems.append("a pass claim contradicts the latest captured exit")
+            if failed and all(latest[k] == 0 for k in keys):
+                problems.append("a failure claim contradicts the latest captured exit")
         if passed and ph.FULL_SUITE.search(sent) and not any("full" in c for _, c in post):
             problems.append("a full-suite claim has no full-suite run after the last edit")
     problems = sorted(set(problems))

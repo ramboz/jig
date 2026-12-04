@@ -51,7 +51,9 @@ ORACLE_TIMEOUT_S = 900
 PENDING = [
     "The owner has not frozen the built evaluator and controls at these hashes (decision b).",
     "No live, smoke, trial or candidate-grading request has an approval.",
-    "Host loading is not observed offline, so the actual runtime resolution audit stays unknown.",
+    "The recorded runtime resolution audit reads BLOCKED and ready_for_live is false. Arm A fails property 3 because a skill command "
+    "routes into the export, the fingerprint property is unknown in both arms and hook dispatch is not observed offline. The audit "
+    "receipt carries the rest, and the pair is invalid for live use.",
 ]
 HEADER = re.compile(r"^\|\s*Role\s*\|\s*Expected exit\s*\|\s*Targets\s*\|\s*$")
 CHECK_WORD = re.compile(r"\bE[1-8]\b")
