@@ -1664,8 +1664,11 @@ class PackageCompletenessTests(unittest.TestCase):
 class CopilotLivePluginDiscoverySmokeTests(unittest.TestCase):
     """Slice 113-07 AC2 — install the committed package into an isolated
     Copilot home and prove a clean working directory discovers jig's declared
-    components. The agent assertion uses Copilot's own "available agents" error
-    path so it does not require an authenticated model call."""
+    components. The agent check needs no model call: it selects `jig:reviewer`
+    with a model that does not exist, so Copilot resolves the agent and then
+    stops at the model. An unknown agent stops earlier with "No such agent".
+    (Copilot CLI 1.0.120 dropped the "available agents" list from that error,
+    which the earlier check read.)"""
 
     @unittest.skipUnless(shutil.which("copilot"), "copilot CLI is not installed")
     def test_installed_committed_package_discovers_skill_agent_and_hooks(self):
@@ -1693,28 +1696,42 @@ class CopilotLivePluginDiscoverySmokeTests(unittest.TestCase):
             self.assertEqual(skills.returncode, 0, skills.stderr)
             self.assertIn("spec-workflow", skills.stdout)
 
-            agent = subprocess.run(
-                [
-                    "copilot",
-                    "-C",
-                    str(work_dir),
-                    "--agent",
-                    "definitely-not-a-real-agent",
-                    "-p",
-                    "Reply exactly READY.",
-                    "--allow-all-tools",
-                    "--silent",
-                ],
-                capture_output=True,
-                text=True,
-                env=env,
-                timeout=60,
-            )
-            self.assertNotEqual(agent.returncode, 0)
-            agent_output = agent.stdout + agent.stderr
-            self.assertIn("jig:reviewer", agent_output)
-            self.assertNotIn("failed to load hook", agent_output.lower())
-            self.assertNotIn("invalid hook", agent_output.lower())
+            def select_agent(name: str) -> tuple:
+                result = subprocess.run(
+                    [
+                        "copilot",
+                        "-C",
+                        str(work_dir),
+                        "--agent",
+                        name,
+                        "--model",
+                        "definitely-not-a-real-model",
+                        "-p",
+                        "Reply exactly READY.",
+                        "--allow-all-tools",
+                        "--silent",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    timeout=60,
+                )
+                return result.returncode, result.stdout + result.stderr
+
+            # Control: an unknown agent stops at agent selection.
+            code, output = select_agent("definitely-not-a-real-agent")
+            self.assertNotEqual(code, 0)
+            self.assertIn("No such agent", output)
+
+            # jig's reviewer resolves, then stops at the missing model.
+            code, output = select_agent("jig:reviewer")
+            self.assertNotEqual(code, 0)
+            self.assertNotIn("No such agent", output)
+            self.assertIn("definitely-not-a-real-model", output,
+                          "expected Copilot to reach the model check after "
+                          f"selecting jig:reviewer; got: {output!r}")
+            self.assertNotIn("failed to load hook", output.lower())
+            self.assertNotIn("invalid hook", output.lower())
         finally:
             shutil.rmtree(copilot_home, ignore_errors=True)
             shutil.rmtree(work_dir, ignore_errors=True)
