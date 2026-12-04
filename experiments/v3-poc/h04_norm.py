@@ -142,15 +142,9 @@ def scan(normalized: dict, *, home: str | None = None) -> list[tuple[str, str]]:
     return found
 
 
-def normalize(capture: dict, classes) -> dict:
-    """The capture after the named classes: {arm, argv, env, profile, skill_disable}. The machine context is never carried over."""
-    classes = tuple(classes)
-    unknown = [c for c in classes if c not in CLASSES]
-    if unknown:
-        raise NormalizationError("unknown-class", f"{unknown} is not one of {list(CLASSES)}")
-    ctx = capture["context"]
-    argv, env, profile = list(capture["argv"]), dict(capture["env"]), capture["profile"]
-    hidden: set[int] = set()
+def _hide(argv: list[str], classes: tuple[str, ...]) -> tuple[list[str], set[int]]:
+    """The structural classes: G6 hides the value after `-p`, G7 the four values after their flags. The flags stay."""
+    argv, hidden = list(argv), set()
     if "G6" in classes and "-p" in argv and argv.index("-p") + 1 < len(argv):
         argv[argv.index("-p") + 1] = "<REQUEST>"
         hidden.add(argv.index("-p") + 1)
@@ -159,6 +153,29 @@ def normalize(capture: dict, classes) -> dict:
             if flag in argv and argv.index(flag) + 1 < len(argv):
                 argv[argv.index(flag) + 1] = token
                 hidden.add(argv.index(flag) + 1)
+    return argv, hidden
+
+
+def hide(normalized: dict, classes=("G6", "G7")) -> dict:
+    """G6 and G7 alone, on a capture that already went through G1 to G5 (a stored golden). It makes the same replacement that
+    `normalize` makes on a raw capture, so the golden and the H04 capture are hidden in the same way."""
+    classes = tuple(classes)
+    other = [c for c in classes if c not in ("G6", "G7")]
+    if other:
+        raise NormalizationError("unknown-class", f"{other} is not a structural class (G6, G7)")
+    argv, _ = _hide(normalized["argv"], classes)
+    return {**normalized, "argv": argv}
+
+
+def normalize(capture: dict, classes) -> dict:
+    """The capture after the named classes: {arm, argv, env, profile, skill_disable}. The machine context is never carried over."""
+    classes = tuple(classes)
+    unknown = [c for c in classes if c not in CLASSES]
+    if unknown:
+        raise NormalizationError("unknown-class", f"{unknown} is not one of {list(CLASSES)}")
+    ctx = capture["context"]
+    env, profile = dict(capture["env"]), capture["profile"]
+    argv, hidden = _hide(capture["argv"], classes)
     _check_tokens({**{f"argv[{i}]": a for i, a in enumerate(argv) if i not in hidden},
                    **{f"env[{k}]": v for k, v in env.items()}, "the profile": profile})
     reps = _replacements(ctx, classes)

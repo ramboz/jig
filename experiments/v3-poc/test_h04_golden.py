@@ -266,5 +266,30 @@ class StoredGoldens(unittest.TestCase):
                     self.assertEqual((dest / name).read_bytes(), (hl.GOLDEN_DIR / name).read_bytes())
 
 
+class StructuralHide(unittest.TestCase):
+    def test_hiding_after_g1_to_g5_equals_normalizing_with_all_seven_classes(self):
+        for arm in ARMS:
+            with self.subTest(arm=arm):
+                cap = capture(self, arm)
+                one = hn.hide(hn.normalize(cap, hn.H02_PRESERVATION))
+                two = hn.normalize(cap, hn.H04_COMPARISON)
+                self.assertEqual(hn.diff(one, two), [])
+                self.assertEqual(hn.hide(one), one)
+
+    def test_hide_covers_the_request_and_the_four_values_and_keeps_every_flag(self):
+        gold = hl.load_golden("A")
+        out = hn.hide(gold)
+        for flag, token in (("-p", "<REQUEST>"), ("--model", "<MODEL>"), ("--reasoning-effort", "<EFFORT>"),
+                            ("--max-ai-credits", "<CREDITS>"), ("--max-autopilot-continues", "<CONTINUES>")):
+            self.assertEqual(after(out["argv"], flag), token)
+        self.assertEqual(len(out["argv"]), len(gold["argv"]))
+        self.assertEqual(out["env"], gold["env"])
+        self.assertEqual(out["profile"], gold["profile"])
+
+    def test_hide_takes_no_path_class(self):
+        with self.assertRaises(hn.NormalizationError):
+            hn.hide(hl.load_golden("A"), ("G1",))
+
+
 if __name__ == "__main__":
     unittest.main()
