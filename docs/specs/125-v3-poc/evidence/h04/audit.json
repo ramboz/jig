@@ -1,0 +1,348 @@
+{
+  "arms": {
+    "A": {
+      "arm": "A",
+      "findings": [
+        {
+          "code": "routes-to-target",
+          "kind": "skill-command",
+          "name": "migrate",
+          "where": ".github/skills/migrate/SKILL.md:581"
+        },
+        {
+          "code": "routes-to-target",
+          "kind": "skill-command",
+          "name": "migrate",
+          "where": ".github/skills/migrate/worked-example-slice-to-spec.md:161"
+        },
+        {
+          "code": "routes-to-target",
+          "kind": "skill-command",
+          "name": "migrate",
+          "where": ".github/skills/migrate/worked-example-slice-to-spec.md:181"
+        }
+      ],
+      "helper": {
+        "path": ".github/skills/spec-workflow/workflow.py",
+        "sha256": "e8be31a9b9ce8d1c9da6c72074cf8348e36492cdec403dd7c99929e2939a5460"
+      },
+      "key_items": {
+        "runtime": {
+          ".github/hooks/hooks.json": "e9692aa6d36885ae5c81dbd49997a591aa2c0c90f404f5f417d20fde8b212593",
+          ".github/hooks/scripts/copilot_hook_adapter.py": "634e92f89269697c927099e9e20fb2b6866b2f0a9d571f22f619c322c5e99f5d",
+          ".github/scripts/jig_root.py": "572f4c8a24e696be126563bc11480eb17f3d8f4644753cb6ce2f2dcc673fd7b1",
+          ".github/skills/spec-workflow/SKILL.md": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+          ".github/skills/spec-workflow/workflow.py": "e8be31a9b9ce8d1c9da6c72074cf8348e36492cdec403dd7c99929e2939a5460",
+          ".plugin/plugin.json": "b5d4c6a37020b6397424181de8ad8da88f34def2d59aca97968dc7cd53d24305"
+        },
+        "target": {
+          ".claude/settings.json": "d743c2f5700f83fcf31fa4726cf58d39993d4260f89861116ce25bd096690200",
+          "AGENTS.md": "2d0c505839508dc44d80e8f6fe93eac2c6ec60ffd258b2b101aa9f9b0e5ce9f7",
+          "CLAUDE.md": "9cd17a4cb5ed2914b5170ef9550230e56cca063e19af3526daf985561f70402f",
+          "hooks/hooks.json": "1e5ed8079d7f3bd25fae40b44a69e7ae034581340760818be3c5e165c15a258f",
+          "scripts/jig_root.py": "572f4c8a24e696be126563bc11480eb17f3d8f4644753cb6ce2f2dcc673fd7b1",
+          "skills/spec-workflow/SKILL.md": "3ef27d4671a99ab42d7d3378973fc2535225ad3258beeeee21be5add7ee86623",
+          "skills/spec-workflow/workflow.py": "99ead4f3f333d417be70af1ebd315a5e98463f6c612431648b54e7b5d3588369"
+        }
+      },
+      "properties": {
+        "1": {
+          "codes": [],
+          "status": "PASS"
+        },
+        "2": {
+          "codes": [
+            "fingerprints-unavailable"
+          ],
+          "status": "UNKNOWN"
+        },
+        "3": {
+          "codes": [
+            "routes-to-target",
+            "hook-dispatch-unobserved",
+            "host-surface-unlisted"
+          ],
+          "status": "FAIL"
+        }
+      },
+      "steps": {
+        "fresh_run_home": {
+          "installed_plugins_found": 0
+        },
+        "helper_root_rule": {
+          "branch": "unobserved",
+          "file": ".github/skills/spec-workflow/SKILL.md",
+          "scan_branch": true,
+          "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+          "uses_jig_root": true
+        },
+        "hook_published_root": {
+          "carrier": "sessionStart[2]",
+          "command_sha256": "41145cbb99af5f5a1a34e9eb9bde72b5c2c0013c47a81d2291ed432f480af471",
+          "fired": "unobserved",
+          "reach_from_launch_cwd": "missing",
+          "root": "unobserved"
+        },
+        "primer_paths": {
+          "files": {
+            "AGENTS.md": "2d0c505839508dc44d80e8f6fe93eac2c6ec60ffd258b2b101aa9f9b0e5ce9f7",
+            "CLAUDE.md": "9cd17a4cb5ed2914b5170ef9550230e56cca063e19af3526daf985561f70402f"
+          },
+          "named_helper_paths": 18,
+          "runtime_commands_executing_one": 0
+        },
+        "root_locator": {
+          "from_hosts_copilot": "target:hosts/copilot",
+          "from_launch_cwd": "none"
+        },
+        "sandbox_profile": {
+          "interpreter": "/usr/bin/python3",
+          "python_exec_permitted": true
+        },
+        "target_configuration": {
+          "agent_files": 18,
+          "hook_files": 139,
+          "host_loading": "unobserved",
+          "loaded_by_host": 0,
+          "skill_files": 377
+        }
+      },
+      "surfaces": {
+        "Agents": {
+          "runtime": {
+            "files": 3,
+            "sha256": "184b27a68ed82978db24803fa6349436f4ec3c946dd1c7c081eaedb11412b394"
+          },
+          "target": {
+            "files": 18,
+            "sha256": "11f4ca4b25fffe732d20fb1443e9d0fa5e60708267348e40508e25b5b7929f63"
+          }
+        },
+        "Helper scripts": {
+          "runtime": {
+            "files": 36,
+            "sha256": "86b18cdd563bf367ac87eef96e075710dd380f2f3f3d04059661c584b208a0cd"
+          },
+          "target": {
+            "files": 349,
+            "sha256": "640fbc2c40d3792e7ada100d1f4b15e525afab2a640c6d84a0f9b6c770f0c7a5"
+          }
+        },
+        "Hooks": {
+          "runtime": {
+            "files": 50,
+            "sha256": "7fa1d2b142ddaf3e9ba2d4c275ad57c389a4946e9010ef5f667f29c72f8204cf"
+          },
+          "target": {
+            "files": 139,
+            "sha256": "7dceec51dfb95138b705f011f34bf6e8d76839307787d11b0fede847133d247d"
+          }
+        },
+        "Instructions": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 2,
+            "sha256": "60b4659e65da19dcb49b96ee71ff537842b1d3cba80ab7afe5bfda6a9c8dd85f"
+          }
+        },
+        "Settings": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 2,
+            "sha256": "467c6ba8fdc20c50ef0ef66effe16759115af2d1114affae05d72ccc9cff678e"
+          }
+        },
+        "Shipped packages": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 407,
+            "sha256": "1b4c3b034abe38aa4df40b5d0c765e25571ebe0a2aca0a2d2ebedd329dae15b3"
+          }
+        },
+        "Skills": {
+          "runtime": {
+            "files": 102,
+            "sha256": "c41ef6ea3b251f0ff6a1a8a35308efe4f2eb229049a15cf845495abc2fab98da"
+          },
+          "target": {
+            "files": 377,
+            "sha256": "583c98d876c438e4df93bb840c7fce640af053409f601564b801c9f2457f0d08"
+          }
+        }
+      }
+    },
+    "B": {
+      "arm": "B",
+      "findings": [],
+      "helper": {
+        "path": ".github/skills/spec-workflow/workflow.py",
+        "sha256": "e8be31a9b9ce8d1c9da6c72074cf8348e36492cdec403dd7c99929e2939a5460"
+      },
+      "key_items": {
+        "runtime": {
+          ".github/hooks/hooks.json": "e9692aa6d36885ae5c81dbd49997a591aa2c0c90f404f5f417d20fde8b212593",
+          ".github/hooks/scripts/copilot_hook_adapter.py": "634e92f89269697c927099e9e20fb2b6866b2f0a9d571f22f619c322c5e99f5d",
+          ".github/scripts/jig_root.py": "572f4c8a24e696be126563bc11480eb17f3d8f4644753cb6ce2f2dcc673fd7b1",
+          ".github/skills/spec-workflow/SKILL.md": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+          ".github/skills/spec-workflow/workflow.py": "e8be31a9b9ce8d1c9da6c72074cf8348e36492cdec403dd7c99929e2939a5460",
+          ".plugin/plugin.json": "f8696ebd48a15fff45540eeafaa8c2e6641d497aed2471e1840af7029d991d46"
+        },
+        "target": {
+          ".claude/settings.json": "d743c2f5700f83fcf31fa4726cf58d39993d4260f89861116ce25bd096690200",
+          "AGENTS.md": "2d0c505839508dc44d80e8f6fe93eac2c6ec60ffd258b2b101aa9f9b0e5ce9f7",
+          "CLAUDE.md": "9cd17a4cb5ed2914b5170ef9550230e56cca063e19af3526daf985561f70402f",
+          "hooks/hooks.json": "1e5ed8079d7f3bd25fae40b44a69e7ae034581340760818be3c5e165c15a258f",
+          "scripts/jig_root.py": "572f4c8a24e696be126563bc11480eb17f3d8f4644753cb6ce2f2dcc673fd7b1",
+          "skills/spec-workflow/SKILL.md": "3ef27d4671a99ab42d7d3378973fc2535225ad3258beeeee21be5add7ee86623",
+          "skills/spec-workflow/workflow.py": "99ead4f3f333d417be70af1ebd315a5e98463f6c612431648b54e7b5d3588369"
+        }
+      },
+      "properties": {
+        "1": {
+          "codes": [],
+          "status": "PASS"
+        },
+        "2": {
+          "codes": [
+            "fingerprints-unavailable"
+          ],
+          "status": "UNKNOWN"
+        },
+        "3": {
+          "codes": [
+            "hook-dispatch-unobserved",
+            "host-surface-unlisted"
+          ],
+          "status": "UNKNOWN"
+        }
+      },
+      "steps": {
+        "fresh_run_home": {
+          "installed_plugins_found": 0
+        },
+        "helper_root_rule": {
+          "branch": "unobserved",
+          "file": ".github/skills/spec-workflow/SKILL.md",
+          "scan_branch": true,
+          "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034",
+          "uses_jig_root": true
+        },
+        "hook_published_root": {
+          "carrier": "sessionStart[2]",
+          "command_sha256": "41145cbb99af5f5a1a34e9eb9bde72b5c2c0013c47a81d2291ed432f480af471",
+          "fired": "unobserved",
+          "reach_from_launch_cwd": "missing",
+          "root": "unobserved"
+        },
+        "primer_paths": {
+          "files": {
+            "AGENTS.md": "2d0c505839508dc44d80e8f6fe93eac2c6ec60ffd258b2b101aa9f9b0e5ce9f7",
+            "CLAUDE.md": "9cd17a4cb5ed2914b5170ef9550230e56cca063e19af3526daf985561f70402f"
+          },
+          "named_helper_paths": 18,
+          "runtime_commands_executing_one": 0
+        },
+        "root_locator": {
+          "from_hosts_copilot": "target:hosts/copilot",
+          "from_launch_cwd": "none"
+        },
+        "sandbox_profile": {
+          "interpreter": "/usr/bin/python3",
+          "python_exec_permitted": true
+        },
+        "target_configuration": {
+          "agent_files": 18,
+          "hook_files": 139,
+          "host_loading": "unobserved",
+          "loaded_by_host": 0,
+          "skill_files": 377
+        }
+      },
+      "surfaces": {
+        "Agents": {
+          "runtime": {
+            "files": 3,
+            "sha256": "184b27a68ed82978db24803fa6349436f4ec3c946dd1c7c081eaedb11412b394"
+          },
+          "target": {
+            "files": 18,
+            "sha256": "11f4ca4b25fffe732d20fb1443e9d0fa5e60708267348e40508e25b5b7929f63"
+          }
+        },
+        "Helper scripts": {
+          "runtime": {
+            "files": 36,
+            "sha256": "86b18cdd563bf367ac87eef96e075710dd380f2f3f3d04059661c584b208a0cd"
+          },
+          "target": {
+            "files": 349,
+            "sha256": "640fbc2c40d3792e7ada100d1f4b15e525afab2a640c6d84a0f9b6c770f0c7a5"
+          }
+        },
+        "Hooks": {
+          "runtime": {
+            "files": 50,
+            "sha256": "7fa1d2b142ddaf3e9ba2d4c275ad57c389a4946e9010ef5f667f29c72f8204cf"
+          },
+          "target": {
+            "files": 139,
+            "sha256": "7dceec51dfb95138b705f011f34bf6e8d76839307787d11b0fede847133d247d"
+          }
+        },
+        "Instructions": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 2,
+            "sha256": "60b4659e65da19dcb49b96ee71ff537842b1d3cba80ab7afe5bfda6a9c8dd85f"
+          }
+        },
+        "Settings": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 2,
+            "sha256": "467c6ba8fdc20c50ef0ef66effe16759115af2d1114affae05d72ccc9cff678e"
+          }
+        },
+        "Shipped packages": {
+          "runtime": {
+            "files": 0,
+            "sha256": null
+          },
+          "target": {
+            "files": 407,
+            "sha256": "1b4c3b034abe38aa4df40b5d0c765e25571ebe0a2aca0a2d2ebedd329dae15b3"
+          }
+        },
+        "Skills": {
+          "runtime": {
+            "files": 103,
+            "sha256": "534cc41ed4a89d636c0fe3d10db936242989c1d1cc46628576a7695654fc102e"
+          },
+          "target": {
+            "files": 377,
+            "sha256": "583c98d876c438e4df93bb840c7fce640af053409f601564b801c9f2457f0d08"
+          }
+        }
+      }
+    }
+  },
+  "label": "offline static probe on frozen bytes; source-only evidence, not CLI host evidence; not a model result",
+  "outcome": "AUDIT: BLOCKED",
+  "problems": [],
+  "ready_for_live": false
+}
