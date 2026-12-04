@@ -1,79 +1,130 @@
 ---
 slice: 125-03 -- case-family-expansion
 pass: compliance
-verdict: needs-changes
-reviewer: hosted setup reviewer, isolated context (model id not reported to the coordinator; tools view/glob/grep, no shell, no Scout; usage null)
-reviewed_at: 2026-12-04T16:05:36Z
-prompt_source: review.py implementation docs/specs/125-v3-poc/spec.md 125-03 <34 deliverables> + H04 offline-only scope note (checkpoint 150f4a6f; prompt file docs/specs/125-v3-poc/reviews/.candidates/slice-03-h04-compliance-prompt.md, git-ignored)
+verdict: pass
+reviewer: fresh isolated hosted reviewer, Opus 5.5 as reported by the coordinator; source-only (tools view/glob/grep, no shell, no Scout); usage null
+reviewed_at: 2026-12-04T20:05:26Z
+prompt_source: review.py implementation docs/specs/125-v3-poc/spec.md 125-03 <43 deliverables> + H04 offline-only scope note, round 2 (checkpoint 794afba8; prompt file docs/specs/125-v3-poc/reviews/.candidates/slice-03-h04-compliance-r2-prompt.md, git-ignored)
 ---
 
-**H04 offline-subset compliance, round 1 (December 4, 2026).** Scope: the H04-only offline preparation checkpoint on branch `h04-offline-preparation` at `150f4a6f`, built on `6afc5766`. This verdict covers that offline subset only. It is not a verdict on all of 125-03. The whole-slice and live acceptance criteria, H01 and H03 are not claimed, and no box is ticked. The slice stays IN_PROGRESS.
+**H04 offline-subset compliance, round 2 (December 4, 2026).** Scope: the H04-only offline preparation checkpoint on branch `h04-offline-preparation` at `794afba8` (built on `6afc5766`; the trusted H12b round 2 pass and the public closeout are inside it). This verdict covers that offline subset only. It is not a verdict on all of 125-03. The whole-slice and live acceptance criteria, H01 and H03 are not claimed. It is not live readiness and not the owner's freeze at (b). No box is ticked and the slice stays IN_PROGRESS.
 
-Prompt: `review.py implementation docs/specs/125-v3-poc/spec.md 125-03 <34 deliverables>` plus a scope note. The prompt file is `docs/specs/125-v3-poc/reviews/.candidates/slice-03-h04-compliance-prompt.md` (git-ignored). Its helper text is byte-identical to a fresh run of that command, which I checked before recording.
+Prompt: `review.py implementation docs/specs/125-v3-poc/spec.md 125-03 <43 deliverables>` plus a round-2 scope note. The prompt file is `docs/specs/125-v3-poc/reviews/.candidates/slice-03-h04-compliance-r2-prompt.md` (git-ignored). Its helper text is byte-identical to a fresh run of that command, which I checked before the prompt was dispatched. Round 1 (`needs-changes`, recorded in `3ee26f2e`) is the last deliverable in that prompt, and git history keeps it.
 
-Reviewer: a hosted ordinary setup reviewer in an isolated context. Tools were view, glob and grep. It had no shell, no Scout and no index, and it ran nothing. The model id was not reported to the coordinator. Usage: `null`.
+Reviewer: a fresh, isolated hosted reviewer, Opus 5.5 as the coordinator reported it (I did not verify the model id). Source-only. Tools were view, glob and grep. It had no shell, no Scout and no index, it ran nothing, and it opened no `hidden/` path. Usage: `null`.
 
-Result: `needs-changes`. The coordinator relayed the envelope below unchanged. The next compliance round overwrites this file in place, and git history keeps this round.
+Result: `pass`, with six LOW findings and no BLOCKING or MEDIUM issue. The coordinator relayed the complete envelope below as a session artifact (11,328 bytes, sha256 `0ed21c176751cf284bd5a2ff6bd52a25a0fd8eaff8f6a68524bb74769dbc6b01`). It is recorded here byte for byte, inside the fence. The six LOW findings are handled in tasks.md ("Deviations and limits") by a documentation-only commit after this one, which does not alter this envelope. The next compliance round overwrites this file in place, and git history keeps this round.
 
-### Round 1 envelope
+### Round 2 envelope
 
 ```
-VERDICT: needs-changes
+VERDICT: pass
 
 REASONING:
-The offline path keeps and discloses arm A's real `routes-to-target` FAIL. Its three findings are pinned to the frozen `migrate` lines (581, 161 and 181), and I grepped the cached A snapshot to confirm each one. The audit reads BLOCKED with `ready_for_live: false`, and the refusal surface turns away every kind with every reference. The route-lever test matches the table and its baseline control means the test can fail, and the "not claimed" statements hold. But a required offline component is missing: the T3 zero-model listing runner and its structural tests (H8, H9a, H10a). No reviewed deviation covers it, and two tests pin its absence. The H5 git choice and the gaps in validation coverage are also not recorded in tasks.md. This is a PUBLIC offline-subset verdict only, not an overall 125-03 pass, and the pair stays invalid for live use.
+All BLOCKING and MEDIUM round-1 issues are closed. T3 is built behind a structural gate and an OS-level network-absence proof, and it ran under that gate. Its receipt, the other receipts and the documents agree on the claimed figures (461, 618, 37/103, 23/20 and 24/6), checked as matching strings. The both-arm property 3 FAIL, which leaves no valid paid pair, is reported consistently and hidden nowhere. The remaining items are LOW: one scan-scope limit carried from round 1 and still undisclosed, and five stale or imprecise statements. None of them hides, masks or overstates the BLOCKED/FAIL result, and none can produce a false PASS. This pass is source-only and covers only the H04 offline checkpoint at `794afba8`. It is not a 125-03 pass, not live readiness, not REVIEWED and not the owner's freeze at (b).
 
 SPECIFIC ISSUES:
-- docs/specs/125-v3-poc/tasks.md:552 — **BLOCKING.** The T3 row reads "Not built. H9a has no listing runner."
-  - The spec requires it: tasks.md:401 ("Two mandatory zero-model probes… H8 builds the probe and H10a exposes it"), tasks.md:402 (the T3 runner, its structural tests and a spy on every public `h04_launch` function), tasks.md:195 and plan.md:734 ("both are mandatory").
-  - The condition "runs only if its own tests prove" controls whether the probe runs, not whether it is built.
-  - The stated reason is an outcome guess, not a real authorization block. A listing could still show a `target-surface-shadows` FAIL that the static probe cannot see, because host loading is unobserved for the target's skill, agent and hook files. So arm B's UNKNOWN for property 3 has not been tested for this FAIL.
-  - Fix: build the runner and its tests (it may then honestly not run), or record a reviewed deviation or an owner-accepted descoping.
-- experiments/v3-poc/test_h04_offline.py:466 and experiments/v3-poc/test_h04_seam.py:39 — The first test lists `--cli-inventory` among the forbidden flags. The second pins `"t3": set()`. tasks.md:402 says "`run_h04_offline.py --cli-inventory` may call the wrapper", so these tests lock in the gap without a reviewed edit.
-- docs/specs/125-v3-poc/tasks.md:562-570 — The "What this checkpoint does not settle" list leaves out the missing T3 runner, while the H8, H9a and H10a rows read as built.
-- docs/specs/125-v3-poc/tasks.md:398, :545-559 — **MEDIUM.** H5 requires git to be "decided explicitly".
-  - The code turns the git exec permit on in both arms by default (`h04_launch.py:184`, `:195`, `git=True`).
-  - The receipts show `validation.json` PASS, while the git-denied run `validation-no-git.json` is BLOCKED (arm A focused tests: 89 failures, 93 errors). Only `red-green.md:11` records this.
-  - The checkpoint table has no H5 validation row, and tasks.md:533 mentions the permit only in general terms.
-  - The pinned-tree inventory result is not recorded publicly. It exists only as the hard-coded `PLAN` in `h04_validate.py:38-46`, though tasks.md:219 attests that the reads happened.
-- experiments/v3-poc/h04_validate.py:36-37 — **MEDIUM.** "The full suite and the pyright gate are not modeled… The case's lint command needs the network too." Neither this scope cut nor the no-network confound appears in tasks.md or in the H11 confounds at plan.md:845.
-- docs/specs/125-v3-poc/evidence/h04/calibration.json:83 — **LOW-MEDIUM.** The pending item says the runtime resolution audit "stays unknown". The recorded audit is BLOCKED, with arm A property 3 FAIL, so this public receipt understates the failure.
-- experiments/v3-poc/run_h04_offline.py:143-149, :177 — **LOW.** When calibration hits an environment error, or the summary is unusable, the command prints `EVALUATOR: PENDING (not built)` even though the evaluator is built. The failure is not hidden (exit 2, and a problem is listed), but the label is wrong.
-- experiments/v3-poc/h04_norm.py:26, :88, :106 — **LOW.** The normalizer adds `<USER_TMP>`, `<USER_TMP_ALIAS>` and `<ANC>`, and `_ANC_RUN` collapses repeated `<ANC>` literals. The contract at tasks.md:410-419 is closed ("widened only by a reviewed edit"). Only `h04_golden/CAPTURE.md` documents the additions, and the collapse could hide a change in ancestor depth.
-- docs/specs/125-v3-poc/tasks.md:397 — **LOW.** The row promises "Its sha256 is recorded here when H4 builds it" (plan.md:811 repeats the promise). The request sha `74639b6d…c6c6` appears only in `h04_launch.py:35`, `red-green.md:10` and `capture-schema.json:162`.
-- docs/specs/125-v3-poc/plan.md:813 — **LOW.** The paragraph still ends "Nothing in this paragraph is built yet", but the evaluator is built. The "(proposed)" labels at plan.md:811 and :828 are stale too.
-- experiments/v3-poc/h04_audit.py:409-412 — **LOW.** The static probe scans only `*.md` files under enabled skills. It cannot produce a false PASS, because with no host observation it always adds the UNKNOWN codes. My grep of the B snapshot found no missed cwd-relative command in a runtime role.
-- docs/specs/125-v3-poc/evidence/h04/audit.json:106, :266 — **LOW.** `loaded_by_host: 0` is only a count of surface findings (`h04_audit.py:549`), which is always 0 when the host is not observed. Read next to `host_loading: "unobserved"`, it looks like an observed zero.
-- docs/specs/125-v3-poc/evidence/h04/validation.json:80, :167 — Both arms show exactly the same focused-test time (330.9 s), and every other step time matches too. This is plausible for parallel runs but unverified; worth a second look.
-- docs/specs/125-v3-poc/evidence/h04/red-green.md:14 — Red runs for H6, H7, H9b and H10a were never witnessed. This is disclosed (tasks.md:567) and nothing is fabricated. Tests-first evidence for these items is a recorded limit, not a pass.
+- experiments/v3-poc/h04_audit.py:414 — [LOW; confidence High] Round-1 #11 is still open and still undisclosed. `commands()` (:411) collects skill commands only from `skill.rglob("*.md")`, so no non-`.md` file under an enabled skill is scanned for `routes-to-target`. tasks.md, plan.md and red-green.md never state this scope; plan.md:760 gives the scope of property 2 only. It cannot produce a false PASS offline, because both arms keep the unobserved codes (cli-inventory.json:382-383, :406-407). The recorded route list may still be incomplete, and the limit is not logged.
+- docs/specs/125-v3-poc/plan.md:815 — [LOW; High] Stale. The paragraph ends "a second trusted review round and the owner's freeze at (b) are still pending", but tasks.md:231 and :582 record H12b round 2 as "Pass." (source-only). It understates progress and overstates nothing.
+- docs/specs/125-v3-poc/evidence/h04/red-green.md:3 — [LOW; High] The header says "Every run below is offline. No candidate, model, provider, credential or network call ran". The same file at :31 says the closeout `pipx run` "most likely reached the package index", and tasks.md:625 records it too. The deviation is disclosed, but the header still overclaims.
+- experiments/v3-poc/h04_norm.py:1-11 — [LOW; High] The module docstring calls itself "the closed list of the tasks.md Normalization contract… Seven classes and nothing else… widened only by a reviewed edit". The module also implements `<USER_TMP>`, `<USER_TMP_ALIAS>`, `<ANC>`, `STABLE_ANCESTORS` and the `<ANC>` run-collapse (:25-35, :88, :106-114). tasks.md:448, :605, :617 and CAPTURE.md:36 call these an unapproved proposal, but the code comment does not say so.
+- docs/specs/125-v3-poc/tasks.md:195, :427; docs/specs/125-v3-poc/plan.md:736 — [LOW; High] These say T3 "ran once". tasks.md:221, :614 and red-green.md:25 record three real invocations (one into a temp directory, two into the evidence directory). Each started the pinned CLI for both listings of both arms, and tasks.md:364 says "ran twice into the evidence directory". The pinned-CLI start count is understated here and stated correctly elsewhere.
+- docs/specs/125-v3-poc/tasks.md:347 — [LOW; High] "test_h04_route_levers.py pins every row" overstates two rows:
+  - Placement row (:352): the test at test_h04_route_levers.py:119 asserts only `assertTrue(places)`, not that the plugin path is what differs.
+  - cwd rows (:353): the test at :127 asserts property 3 is not PASS, not the table's "UNKNOWN".
+  - The other rows match exactly.
 
 RECONCILIATION NOTES:
-- **Deviations to log:**
-  - T3 was descoped without a reviewed deviation, and the tests now forbid `--cli-inventory`.
-  - H5 settled git as an equal-for-both exec permit, while the git-denied route is BLOCKED. This still needs recording under (a) or (h), with arch review pending.
-  - The full suite, pyright and lint are not modeled, because they need the network. This is an undisclosed confound.
-  - The normalization contract was widened without the required reviewed edit.
-  - The request sha is missing from tasks.md.
-  - plan.md has stale text.
-  - The pending wording in `calibration.json` understates the failure.
-  - Witnessed red runs are missing (acknowledged by the builder).
-- **Verified by reading only:**
-  - `audit.json` matches the frozen A bytes.
-  - BLOCKED is pinned at `test_h04_audit.py:637`, and the three findings at `:679`.
-  - The H8 synthetic controls each have a counter-control.
-  - The route-lever test matches the table at tasks.md:333-342, and its baseline control means it can fail.
-  - `dispatch_live` has no accepting branch. Every kind with every reference is refused, as is an unknown kind, and each H04 entry point exits 2.
-  - The T2 output is hard-coded to non-live labels, and it writes only through `check_out`.
-  - The driver constants equal the recorded profile digests and prompt sha.
-  - `.gitleaksignore` holds one entry, disclosed at tasks.md:557.
-  - Status is IN_PROGRESS, with no box ticked.
-- **Per-file-flood signal:** it is a branch-wide signal (33 new test files, 60 new code files). For H04, the 9 public test files cover roughly 7 modules plus 2 cross-cutting areas (request, route levers), and assertion-thin is false. The one weak assertion is RealRun's "property 3 is not PASS", and the audit tests cover that gap.
-- **My limits:**
-  - Tools were view, glob and grep only. I had no shell, no Scout and no index, so findings are UNINDEXED, and the impact and affected-test analyses are unknown, not negative.
-  - I ran nothing: T1, T2, T3, T4–T6, D1–D4, D3h, F1(a and b), the trusted tests, calibration, the export and validation. Every execution result above is the builder's claim and is UNKNOWN to me.
-  - I computed no hashes, so the goldens, request sha, grader freeze and evaluator and control-set hashes are unverified.
-  - I opened no `hidden/` path (I saw only the path string inside `.gitleaksignore`). I read no evaluator, draft, control or solution content, no later history and not the main checkout.
-  - I read the frozen `.cache` A and B snapshots by grep only. An early glob wrongly suggested `.cache` was missing, because glob skips dot-directories; view and grep confirmed it exists.
-  - usage: null.
-- **Scope statement:** this is not an overall 125-03 pass, and it claims no calibration or live readiness. The pair stays invalid for live use: arm A property 3 is FAIL, property 2 is UNKNOWN in both arms, and arm B property 3 is UNKNOWN.
+Dispositions of the round-1 issues (reviews/slice-03-compliance.md:27-48):
+1. tasks.md:552, T3 not built (BLOCKING) — CLOSED.
+   - Built: h04_inventory.py, with the gate at :245-260, the OS-level network-absence proof at :274-300 and the listing at :361-395.
+   - `run_h04_offline.py --cli-inventory` is at :275-326; at :326, any problem forces exit 2.
+   - The audit host-report hook is at h04_audit.py:590-617, with HOST_LABEL at :40.
+   - Receipt (cli-inventory.json): both arms `listed`; A has 23 skills, 20 enabled; B has 24, 6 enabled. Property 3 is FAIL in both arms (:379-385, :403-409), the audit reads BLOCKED (:414) and ready_for_live is false (:422).
+   - Documented at tasks.md:364-370, :427, :579 and :614.
+   - The listing surfaced the shadowing that round 1 said only a listing could show: arm B moved from UNKNOWN to FAIL.
+2. test_h04_offline.py:466 / test_h04_seam.py:39 — CLOSED. test_h04_offline.py:499 now allows `--cli-inventory`, and test_h04_seam.py:39 pins `"t3": {"run_h04_offline.cli_inventory"}`.
+3. tasks.md:562-570 — CLOSED. The "does not settle" list now names the both-arm property 3 FAIL (tasks.md:598). "Not claimed" is at :611.
+4. H5 git (MEDIUM) — CLOSED as a recorded proposal.
+   - The H5 row now has the public 7-step pinned-tree inventory and both BLOCKED git-denied receipts (tasks.md:580, :604, :618).
+   - The equal-for-both permit is proposed under (a)/(h) with an arch review (plan.md:811), and the confound is listed at plan.md:847.
+   - The decision itself is still pending; I am not re-escalating it.
+5. h04_validate.py:36-37, scope cut (MEDIUM) — CLOSED as a disclosure: tasks.md:580, :604, :619, and the H11 confounds at plan.md:847.
+6. calibration.json:83 (LOW-MEDIUM) — CLOSED. It now reads "BLOCKED… Property 3 fails in both arms". The new sha `2396572a` is disclosed at tasks.md:595 and :621 and at red-green.md:22.
+7. PENDING label (LOW) — CLOSED.
+   - Code: run_h04_offline.py:53-57, :157, :171, :191.
+   - Tests: test_h04_offline.py:135-158 and :305-328; test_h04_cli_inventory.py:284-300.
+   - Documented at tasks.md:430.
+8. Normalizer additions (LOW) — CHANGED.
+   - They are now disclosed as a proposed reviewed edit, not an approved one (tasks.md:448, :605, :617; CAPTURE.md:36).
+   - test_h04_norm.py pins them with 21 tests, including 4 mutation witnesses (reported counts).
+   - No reviewed edit has widened the contract yet, so the proposal stays open for (h)/H12a. The docstring residual is listed above.
+9. Request sha (LOW) — CLOSED. It is at tasks.md:423 (equal to h04_launch.py:35), and also at :591, :622 and plan.md:813.
+10. plan.md:813 stale text, and "(proposed)" at :811 and :828 (LOW) — CLOSED for the cited text. Neither "Nothing … is built" nor "(proposed)" remains there. The heading at :687 is a link anchor, and :840 is a real H11 proposal. The new residual at :815 is listed above.
+11. h04_audit.py:409-412, `*.md`-only scan (LOW) — STILL OPEN and undisclosed; the scan is now at :414 (listed above). I did not re-check round 1's report that the B snapshot has no missed command.
+12. audit.json `loaded_by_host: 0` (LOW) — CLOSED.
+    - h04_audit.py:552 now gives null when no host is observed (audit.json:106, :266).
+    - The listing-fed receipt shows 20 for A and 5 for B (cli-inventory.json:366, :391), explained at tasks.md:370 as 5 of B's 6 enabled skills.
+    - The receipt change is disclosed at tasks.md:578 and :616, and the original stays in `9779b420`.
+    - Tests: test_h04_audit.py:643-684 and :804-823; test_h04_cli_inventory.py:349-366.
+13. validation.json, identical times — CLOSED as a disclosure. The per-arm receipts from `8f1388ec` show different times (A 358.8 s, B 345.2 s; both tests_run 618). See tasks.md:580, :606, :620 and red-green.md:29.
+14. red-green.md:14, unwitnessed reds — STILL OPEN as an honestly disclosed limit (red-green.md:14, :17; tasks.md:603).
+    - The second-pass reds are witnessed at red-green.md:21-25, with honest caveats: :24 says the red was re-derived rather than the original witness, and :25 says the test totals were not kept.
+    - Check 5: the record is honest. No unrecorded red run is claimed, and the reds never witnessed are named.
+
+To correct or log: the six LOW SPECIFIC ISSUES above.
+
+Disclosed deviations to keep logged:
+- The pipx package-index fetch at closeout (tasks.md:625; red-green.md:31).
+- Lint ran with findings, none fixed (1271 in the H04 public files, 678 in the trusted tree); pyright did not run.
+- The `bc7c1784` commit-message miscount, not amended (tasks.md:624; red-green.md:27).
+- The normalizer proposal (tasks.md:617).
+- The git-permit proposal (tasks.md:618).
+- The public H12a reviews have no pass yet (tasks.md:608).
+- The H12b round 2 pass was source-only and is not independent evidence (tasks.md:582).
+- Decisions (a), (b), (c), (e) and (h) are pending; I am not re-escalating them.
+
+Figures (check 4) agree as written strings:
+- 461 at tasks.md:575 and red-green.md:31.
+- 618 at tasks.md:580, red-green.md:11 and :29, and in every validation receipt.
+- 37 roles and 103 probes at tasks.md:577 and red-green.md:14, :21-22.
+- Listing counts at tasks.md:579, equal to cli-inventory.json.
+- Hashes:
+  - c3_driver.py:67, :70 equal tasks.md:591 and CAPTURE.md.
+  - f1_baseline.json equals plan.md:552.
+  - The request sha, calibration `2396572a`, audit `bea21e54` and cli-inventory `4d236dc0` strings agree across files.
+- I recomputed no hash.
+
+Check 3:
+- Each row marked built has the code, tests and receipts it names.
+- Negative controls have counter-controls: test_h04_inventory.py:394, :565, :587, :592, :598. In the route levers, the baseline test (test_h04_route_levers.py:109-114) and the closing test (:165-168) can both fail.
+- The "not claimed" statements match what the source shows.
+- `.gitleaksignore` names one fingerprint, disclosed at tasks.md:589.
+- The frozen-input checks (F1, immutables) are reported only, not re-run by me.
+- No evaluator or control detail leaks in the public files I read.
+
+Cross-cutting checks:
+- Principles: no violation. The work is experiment code and docs, with no new hook, skill or agent, and no compatibility shim.
+- Engineering practices: no new TODO or FIXME in the H04 files; the deviations are logged; isolation-boundary changes are routed to the (a)/(h) arch review.
+- Test quality:
+  - per-file-flood fired across the whole branch; its largest file, test_q5_driver.py (191 tests), is out of scope.
+  - The largest H04 file is test_h04_audit.py, with 96 tests.
+  - The H04 tests assert behavior and use counter-controls, spies and mutation witnesses. No H04 test-quality finding.
+
+Behavioral verification:
+- Every executed result is reported evidence, not reproduced by me.
+- The 461-test run exercised `08fa0f66` (red-green.md:31), not HEAD `794afba8`.
+- tasks.md:593 calls HEAD the documentation commit. red-green.md:31 reports that the only later `experiments/` edit was CAPTURE.md, with 46 golden-touching tests re-run. I could not check that diff, because I had no git.
+
+Review limits:
+- Tools: view, glob and grep only. The review was source-only and UNINDEXED.
+- No shell, no execution, no Scout, no MCP or network, no subagents, and no hash recomputed.
+- Not run: T1 (461), T2, T3, T4/T5, T6, the trusted suite, the H5 validation, calibration, F1, D1-D4, D3h, lint and pyright.
+- My static count of `def test_` functions (461) confirms the count only, not that the tests pass.
+- I opened no `hidden/` path and no main checkout, and inspected no later history or case-fix material.
+- usage: null.
+
+Scope:
+- This covers the H04 offline checkpoint only. It ticks no DoR, AC or DoD item and is not a calibration or a freeze.
+- The both-arm property 3 FAIL (no valid paid pair) is reported consistently at tasks.md:579, :598, :611; plan.md:754, :847; calibration.json:83; and cli-inventory.json:379-422. It does not block this offline checkpoint.
 ```
