@@ -33,6 +33,8 @@ Classes G1 to G5 only (the closed list in the tasks.md Normalization contract):
 
 The ancestor directories of the G2 and G3 roots are machine-specific. A run of them collapses to one `<ANC>` literal, so the depth of the chain is not recorded.
 
+Status of these additions (December 4, 2026). The closed contract in tasks.md names G1 to G5 and says it is widened only by a reviewed edit. The `<ANC>` collapse, `<USER_TMP>` and `<USER_TMP_ALIAS>` go beyond the plain wording of G2 and G3. They are a proposal that waits for that reviewed edit (see the Normalization contract in tasks.md), not an approved widening. `test_h04_norm.py` pins them, and its four mutation witnesses show where a looser normalizer would hide a change. No golden byte changed.
+
 G6 (the request) and G7 (the model, the effort value, the credit limit and the continues) are not applied here. The stored argv keeps H02's own request and values. The H04 comparison applies G6 and G7 to the golden and to the H04 launch in the same way.
 
 The skill-disable list is stored as it is. It lives in the run home, outside the argv, the environment and the profile.

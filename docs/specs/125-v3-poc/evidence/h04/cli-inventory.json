@@ -1,0 +1,424 @@
+{
+  "arms": {
+    "A": {
+      "arm": "A",
+      "blockers": [],
+      "instructions": {
+        "count": 2,
+        "rows": [
+          {
+            "default_disabled": false,
+            "id": "model-agents-md",
+            "label": "AGENTS.md",
+            "location": "repository",
+            "source_path": "AGENTS.md",
+            "type": "model"
+          },
+          {
+            "default_disabled": false,
+            "id": "model-claude-md",
+            "label": "CLAUDE.md",
+            "location": "repository",
+            "source_path": "CLAUDE.md",
+            "type": "model"
+          }
+        ]
+      },
+      "problems": [],
+      "proof": {
+        "os": true,
+        "structural": true
+      },
+      "skills": {
+        "count": 23,
+        "disabled": 3,
+        "enabled": 20,
+        "rows": [
+          {
+            "enabled": true,
+            "name": "adr-workflow",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "analyze",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "arch-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "bug-fix",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "clarify",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "code-health",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "contracts",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "customize-cloud-agent",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": true,
+            "name": "explain",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "github-pr-media",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": true,
+            "name": "independent-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "memory-sync",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "migrate",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "orient",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "pr-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "pr-stack",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": true,
+            "name": "reframe",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "scaffold-init",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "security-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "slice-land",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "spec-workflow",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "tdd-loop",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "vision-elicitation",
+            "rooted_at": "cwd",
+            "source": "project"
+          }
+        ]
+      },
+      "status": "listed"
+    },
+    "B": {
+      "arm": "B",
+      "blockers": [],
+      "instructions": {
+        "count": 2,
+        "rows": [
+          {
+            "default_disabled": false,
+            "id": "model-agents-md",
+            "label": "AGENTS.md",
+            "location": "repository",
+            "source_path": "AGENTS.md",
+            "type": "model"
+          },
+          {
+            "default_disabled": false,
+            "id": "model-claude-md",
+            "label": "CLAUDE.md",
+            "location": "repository",
+            "source_path": "CLAUDE.md",
+            "type": "model"
+          }
+        ]
+      },
+      "problems": [],
+      "proof": {
+        "os": true,
+        "structural": true
+      },
+      "skills": {
+        "count": 24,
+        "disabled": 18,
+        "enabled": 6,
+        "rows": [
+          {
+            "enabled": false,
+            "name": "adr-workflow",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "analyze",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "arch-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "bug-fix",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "clarify",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "code-health",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "contracts",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "customize-cloud-agent",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": false,
+            "name": "explain",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "github-pr-media",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": true,
+            "name": "independent-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "memory-sync",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "migrate",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "orient",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "pr-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "pr-stack",
+            "rooted_at": "other",
+            "source": "builtin"
+          },
+          {
+            "enabled": false,
+            "name": "reframe",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "scaffold-init",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "security-review",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "slice-land",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "spec-workflow",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": true,
+            "name": "start",
+            "rooted_at": "plugin",
+            "source": "plugin"
+          },
+          {
+            "enabled": true,
+            "name": "tdd-loop",
+            "rooted_at": "cwd",
+            "source": "project"
+          },
+          {
+            "enabled": false,
+            "name": "vision-elicitation",
+            "rooted_at": "cwd",
+            "source": "project"
+          }
+        ]
+      },
+      "status": "listed"
+    }
+  },
+  "audit": {
+    "arms": {
+      "A": {
+        "host_loading": "partial",
+        "loaded_by_host": 20,
+        "properties": {
+          "1": {
+            "codes": [],
+            "status": "PASS"
+          },
+          "2": {
+            "codes": [
+              "fingerprints-unavailable"
+            ],
+            "status": "UNKNOWN"
+          },
+          "3": {
+            "codes": [
+              "routes-to-target",
+              "target-surface-shadows",
+              "hook-dispatch-unobserved",
+              "host-surface-unlisted"
+            ],
+            "status": "FAIL"
+          }
+        }
+      },
+      "B": {
+        "host_loading": "partial",
+        "loaded_by_host": 5,
+        "properties": {
+          "1": {
+            "codes": [],
+            "status": "PASS"
+          },
+          "2": {
+            "codes": [
+              "fingerprints-unavailable"
+            ],
+            "status": "UNKNOWN"
+          },
+          "3": {
+            "codes": [
+              "target-surface-shadows",
+              "hook-dispatch-unobserved",
+              "host-surface-unlisted"
+            ],
+            "status": "FAIL"
+          }
+        }
+      }
+    },
+    "outcome": "AUDIT: BLOCKED"
+  },
+  "calibrated": false,
+  "cli": {
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "version": "1.0.115-7"
+  },
+  "label": "offline zero-model listing; not a model result",
+  "ready_for_live": false,
+  "schema": "h04-cli-inventory/1"
+}

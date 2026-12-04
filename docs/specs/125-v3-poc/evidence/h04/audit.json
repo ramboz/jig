@@ -103,7 +103,7 @@
           "agent_files": 18,
           "hook_files": 139,
           "host_loading": "unobserved",
-          "loaded_by_host": 0,
+          "loaded_by_host": null,
           "skill_files": 377
         }
       },
@@ -263,7 +263,7 @@
           "agent_files": 18,
           "hook_files": 139,
           "host_loading": "unobserved",
-          "loaded_by_host": 0,
+          "loaded_by_host": null,
           "skill_files": 377
         }
       },
