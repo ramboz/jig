@@ -365,8 +365,15 @@ All three are reachable as real `subagent_type` values when jig is installed as
 a Claude Code plugin (the bundled `jig` marketplace, or any future public
 install). When jig runs from source rather than an installed plugin, every
 caller falls back to `subagent_type: "general-purpose"`. `review.py
-subagent-type` lets SKILL.md's bash recipe pick the real `reviewer`
+subagent-type` lets SKILL.md's bash recipe pick the real reviewer
 deterministically when installed and degrade to `general-purpose` otherwise.
+An installed plugin's agents register under `<plugin>:<agent>`, so the helper
+answers `jig:reviewer` there, found from its own install path: Claude Code
+substitutes `${CLAUDE_PLUGIN_ROOT}` into skill text but does not export it to
+Bash-tool processes, and an env-only check answered `general-purpose` in every
+installed session through 2.17.1. A source checkout that registers the agent
+itself (`.claude/agents/reviewer.md`, with `CLAUDE_PLUGIN_ROOT` exported) gets
+the bare `reviewer`.
 
 ### Later structural decisions
 

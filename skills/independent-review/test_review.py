@@ -616,6 +616,64 @@ class SubagentTypeTests(unittest.TestCase):
                          msg=f"stderr: {result.stderr}")
         self.assertEqual(result.stdout.strip(), "reviewer")
 
+    def _installed_copy(self, td: str, name: object = "jig",
+                        agent: bool = True) -> Path:
+        """Copy the helper into a Claude Code plugin-cache layout
+        (`<config>/plugins/cache/<marketplace>/<plugin>/<version>/`): the
+        shape an installed plugin runs from. A copy, not a symlink —
+        `Path(__file__).resolve()` would follow a link back to the source."""
+        import shutil
+        root = Path(td) / "plugins" / "cache" / "mkt" / "jig" / "9.9.9"
+        for sub in ("independent-review", "_common"):
+            shutil.copytree(REPO_ROOT / "skills" / sub, root / "skills" / sub,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        (root / ".claude-plugin").mkdir(parents=True)
+        (root / ".claude-plugin" / "plugin.json").write_text(
+            json.dumps({"name": name}))
+        if agent:
+            (root / "agents").mkdir()
+            (root / "agents" / "reviewer.md").write_text("---\nname: reviewer\n---\n")
+        return root / "skills" / "independent-review" / "review.py"
+
+    def _run_copy(self, helper: Path, mode: str, env_overrides=None):
+        env = os.environ.copy()
+        env.pop("CLAUDE_PLUGIN_ROOT", None)
+        env.update(env_overrides or {})
+        return subprocess.run([sys.executable, str(helper), "subagent-type", mode],
+                              capture_output=True, text=True, env=env)
+
+    def test_installed_plugin_returns_namespaced_reviewer_without_env_var(self):
+        # The Bash tool does not export CLAUDE_PLUGIN_ROOT to child processes,
+        # so a 2.17.1 install answered `general-purpose` and every pass (arch
+        # included) ran with every tool. The helper now finds its own install
+        # and answers with the name Claude Code registers a plugin agent
+        # under: `<plugin>:reviewer`.
+        with tempfile.TemporaryDirectory() as td:
+            helper = self._installed_copy(td)
+            for mode in ("arch-review", "implementation", "pr-review"):
+                with self.subTest(mode=mode):
+                    r = self._run_copy(helper, mode)
+                    self.assertEqual(r.returncode, 0, f"stderr: {r.stderr}")
+                    self.assertEqual(r.stdout, "jig:reviewer\n")
+
+    def test_installed_plugin_answer_does_not_depend_on_env_var(self):
+        with tempfile.TemporaryDirectory() as td:
+            helper = self._installed_copy(td)
+            root = helper.parents[2]
+            r = self._run_copy(helper, "arch-review",
+                               {"CLAUDE_PLUGIN_ROOT": str(root)})
+            self.assertEqual(r.stdout.strip(), "jig:reviewer")
+
+    def test_installed_plugin_without_usable_agent_or_name_falls_back(self):
+        for label, kwargs in (("no agent", {"agent": False}),
+                              ("no name", {"name": None}),
+                              ("blank name", {"name": " "})):
+            with self.subTest(label), tempfile.TemporaryDirectory() as td:
+                helper = self._installed_copy(td, **kwargs)
+                r = self._run_copy(helper, "arch-review")
+                self.assertEqual(r.returncode, 0, f"stderr: {r.stderr}")
+                self.assertEqual(r.stdout.strip(), "general-purpose")
+
     def test_missing_mode_argument_errors(self):
         result = self._run("subagent-type", drop_plugin_root=True)
         self.assertNotEqual(result.returncode, 0,
