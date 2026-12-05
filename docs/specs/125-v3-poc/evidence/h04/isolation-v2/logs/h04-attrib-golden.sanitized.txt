@@ -1,0 +1,42 @@
+.............F.FF........
+======================================================================
+FAIL: test_the_skill_disable_list_is_compared_apart_and_differs_by_design (test_h04_golden.GoldenCapture.test_the_skill_disable_list_is_compared_apart_and_differs_by_design)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 206, in test_the_skill_disable_list_is_compared_apart_and_differs_by_design
+    self.assertTrue(set(a) < set(b))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte (test_h04_golden.StoredGoldens.test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte) (file='b.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 266, in test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte
+    self.assertEqual((dest / name).read_bytes(), (hl.GOLDEN_DIR / name).read_bytes())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'{\n[4629 chars]tack"\n  ],\n  "profile_file": "b.sb",\n  "pro[81 chars]n}\n' != b'{\n[4629 chars]tack",\n    "adr-workflow",\n    "analyze",\n [365 chars]n}\n'
+
+======================================================================
+FAIL: test_goldens_equal_the_unmodified_driver_after_g1_to_g5 (test_h04_golden.StoredGoldens.test_goldens_equal_the_unmodified_driver_after_g1_to_g5) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 225, in test_goldens_equal_the_unmodified_driver_after_g1_to_g5
+    self.assertEqual(found, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.660s
+
+FAILED (failures=3)
+real 1.06
+user 0.22
+sys 0.26

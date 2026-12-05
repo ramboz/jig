@@ -1,0 +1,71 @@
+....F.F......F.....F.....F..........................................................................ssssssssssssssssssssssssssssss..ssssssss.......
+======================================================================
+FAIL: test_the_arms_differ_only_where_they_name_their_own_snapshot (test_h04_launch.CrossArm.test_the_arms_differ_only_where_they_name_their_own_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 310, in test_the_arms_differ_only_where_they_name_their_own_snapshot
+    self.assertIn("skill_disable", found)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'skill_disable' not found in ['argv[28]', 'profile line 36', 'profile line 41']
+
+======================================================================
+FAIL: test_the_skill_disable_list_differs_by_design_and_is_reported_apart (test_h04_launch.CrossArm.test_the_skill_disable_list_differs_by_design_and_is_reported_apart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 360, in test_the_skill_disable_list_differs_by_design_and_is_reported_apart
+    self.assertTrue(set(a["skill_disable"]) < set(b["skill_disable"]))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries (test_h04_launch.H04Launch.test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 66, in test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_h02_values_are_carried_and_labelled_pending_for_decision_a (test_h04_launch.H04Launch.test_the_h02_values_are_carried_and_labelled_pending_for_decision_a) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 164, in test_the_h02_values_are_carried_and_labelled_pending_for_decision_a
+    self.assertEqual(hl.compare_to_golden(changed(cap, set_after("--model", "other-model"))), [])  # G7 hides it by design
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines (test_h04_launch.H04Launch.test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 88, in test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+----------------------------------------------------------------------
+Ran 147 tests in 40.355s
+
+FAILED (failures=5, skipped=38)

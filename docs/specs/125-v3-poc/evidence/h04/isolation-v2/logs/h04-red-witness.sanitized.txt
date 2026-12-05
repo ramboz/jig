@@ -1,0 +1,912 @@
+EEEEEEEFEEE..EFEEE..F.FE....F.....F.F...F....FFFF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEEFFE....FFFssssssssssssssssssssssssssssssssssssss
+======================================================================
+ERROR: test_a_working_directory_that_is_not_absolute_is_refused (test_h04_launch.SkillIgnore.test_a_working_directory_that_is_not_absolute_is_refused) (cwd='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 313, in test_a_working_directory_that_is_not_absolute_is_refused
+    hl.skill_ignore(bad)
+    ^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'skill_ignore'
+
+======================================================================
+ERROR: test_a_working_directory_that_is_not_absolute_is_refused (test_h04_launch.SkillIgnore.test_a_working_directory_that_is_not_absolute_is_refused) (cwd='.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 313, in test_a_working_directory_that_is_not_absolute_is_refused
+    hl.skill_ignore(bad)
+    ^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'skill_ignore'
+
+======================================================================
+ERROR: test_a_working_directory_that_is_not_absolute_is_refused (test_h04_launch.SkillIgnore.test_a_working_directory_that_is_not_absolute_is_refused) (cwd='ws/repo')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 313, in test_a_working_directory_that_is_not_absolute_is_refused
+    hl.skill_ignore(bad)
+    ^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'skill_ignore'
+
+======================================================================
+ERROR: test_a_working_directory_that_is_not_absolute_is_refused (test_h04_launch.SkillIgnore.test_a_working_directory_that_is_not_absolute_is_refused) (cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 313, in test_a_working_directory_that_is_not_absolute_is_refused
+    hl.skill_ignore(bad)
+    ^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'skill_ignore'
+
+======================================================================
+ERROR: test_each_arms_launch_carries_the_rule_for_its_own_working_directory (test_h04_launch.SkillIgnore.test_each_arms_launch_carries_the_rule_for_its_own_working_directory) (arm='A')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 321, in test_each_arms_launch_carries_the_rule_for_its_own_working_directory
+    self.assertEqual(cap["skill_ignore"], [f"{cwd}/.github/skills", f"{cwd}/.claude/skills"])
+                     ~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_each_arms_launch_carries_the_rule_for_its_own_working_directory (test_h04_launch.SkillIgnore.test_each_arms_launch_carries_the_rule_for_its_own_working_directory) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 321, in test_each_arms_launch_carries_the_rule_for_its_own_working_directory
+    self.assertEqual(cap["skill_ignore"], [f"{cwd}/.github/skills", f"{cwd}/.claude/skills"])
+                     ~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_the_contract_name_and_the_closed_directories (test_h04_launch.SkillIgnore.test_the_contract_name_and_the_closed_directories)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 303, in test_the_contract_name_and_the_closed_directories
+    self.assertEqual(hl.LAUNCH_CONTRACT, "h04-launch/2")
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'LAUNCH_CONTRACT'
+
+======================================================================
+ERROR: test_the_rule_is_the_closed_directories_under_the_working_directory (test_h04_launch.SkillIgnore.test_the_rule_is_the_closed_directories_under_the_working_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 307, in test_the_rule_is_the_closed_directories_under_the_working_directory
+    self.assertEqual(hl.skill_ignore("/run/ws/repo"), ["/run/ws/repo/.github/skills", "/run/ws/repo/.claude/skills"])
+                     ^^^^^^^^^^^^^^^
+AttributeError: module 'h04_launch' has no attribute 'skill_ignore'
+
+======================================================================
+ERROR: test_the_rule_never_reaches_the_arms_frozen_plugin (test_h04_launch.SkillIgnore.test_the_rule_never_reaches_the_arms_frozen_plugin) (arm='A')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 329, in test_the_rule_never_reaches_the_arms_frozen_plugin
+    for entry in cap["skill_ignore"]:
+                 ~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_the_rule_never_reaches_the_arms_frozen_plugin (test_h04_launch.SkillIgnore.test_the_rule_never_reaches_the_arms_frozen_plugin) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 329, in test_the_rule_never_reaches_the_arms_frozen_plugin
+    for entry in cap["skill_ignore"]:
+                 ~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms (test_h04_launch.CrossArm.test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms) (change='shortened')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 432, in test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms
+    self.assertEqual(hl.compare_arms(a, changed(b, edit)), ["the skill ignore rule of arm B is not the closed rule"])
+                                        ~~~~~~~^^^^^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 45, in changed
+    edit(out)
+    ~~~~^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 425, in <lambda>
+    cases = {"shortened": lambda c: c.__setitem__("skill_ignore", c["skill_ignore"][:1]),
+                                                                  ~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms (test_h04_launch.CrossArm.test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms) (change='reordered')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 432, in test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms
+    self.assertEqual(hl.compare_arms(a, changed(b, edit)), ["the skill ignore rule of arm B is not the closed rule"])
+                                        ~~~~~~~^^^^^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 45, in changed
+    edit(out)
+    ~~~~^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 427, in <lambda>
+    "reordered": lambda c: c["skill_ignore"].reverse(),
+                           ~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms (test_h04_launch.CrossArm.test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms) (change='the plugin directory added')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 432, in test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms
+    self.assertEqual(hl.compare_arms(a, changed(b, edit)), ["the skill ignore rule of arm B is not the closed rule"])
+                                        ~~~~~~~^^^^^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 45, in changed
+    edit(out)
+    ~~~~^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 428, in <lambda>
+    "the plugin directory added": lambda c: c["skill_ignore"].append(after(c["argv"], "--plugin-dir")),
+                                            ~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms (test_h04_launch.CrossArm.test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms) (change='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 432, in test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms
+    self.assertEqual(hl.compare_arms(a, changed(b, edit)), ["the skill ignore rule of arm B is not the closed rule"])
+                                        ~~~~~~~^^^^^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 45, in changed
+    edit(out)
+    ~~~~^^^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 429, in <lambda>
+    "missing": lambda c: c.pop("skill_ignore")}
+                         ~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_the_skill_ignore_rule_is_the_same_relative_rule_in_both_arms (test_h04_launch.CrossArm.test_the_skill_ignore_rule_is_the_same_relative_rule_in_both_arms)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 418, in test_the_skill_ignore_rule_is_the_same_relative_rule_in_both_arms
+    self.assertEqual(relative(a), relative(b))
+                     ~~~~~~~~^^^
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 417, in <lambda>
+    relative = lambda cap: [os.path.relpath(p, after(cap["argv"], "-C")) for p in cap["skill_ignore"]]  # noqa: E731
+                                                                                  ~~~^^^^^^^^^^^^^^^^
+KeyError: 'skill_ignore'
+
+======================================================================
+ERROR: test_the_settings_digest_names_the_working_directory_as_a_placeholder_so_it_is_the_same_on_every_machine (test_h04_inventory.Listing.test_the_settings_digest_names_the_working_directory_as_a_placeholder_so_it_is_the_same_on_every_machine)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 491, in test_the_settings_digest_names_the_working_directory_as_a_placeholder_so_it_is_the_same_on_every_machine
+    self.assertEqual(hi.settings_sha256(one.plan()), common.sha256_bytes(text.encode()))
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'h04_inventory' has no attribute 'settings_sha256'
+
+======================================================================
+ERROR: test_the_settings_file_is_the_h02_file_for_the_three_builtins_plus_the_skill_ignore_rule_and_is_no_longer_the_h02_bytes (test_h04_inventory.Listing.test_the_settings_file_is_the_h02_file_for_the_three_builtins_plus_the_skill_ignore_rule_and_is_no_longer_the_h02_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 464, in test_the_settings_file_is_the_h02_file_for_the_three_builtins_plus_the_skill_ignore_rule_and_is_no_longer_the_h02_bytes
+    written = (rig.copilot_home / "settings.json").read_text()
+  File "<PYTHON_LIB>/pathlib/__init__.py", line 792, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_LIB>/pathlib/__init__.py", line 776, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<TMPDIR>/copilot-home/settings.json'
+
+======================================================================
+ERROR: test_the_ignored_directories_are_a_closed_copy_of_the_launch_wrappers (test_h04_inventory.ModuleShape.test_the_ignored_directories_are_a_closed_copy_of_the_launch_wrappers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 879, in test_the_ignored_directories_are_a_closed_copy_of_the_launch_wrappers
+    self.assertEqual(hi.SKILL_IGNORE_DIRS, hl.SKILL_IGNORE_DIRS)
+                     ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'h04_inventory' has no attribute 'SKILL_IGNORE_DIRS'
+
+======================================================================
+FAIL: test_the_h02_capture_and_the_goldens_hold_no_rule_and_the_launch_still_equals_them (test_h04_launch.SkillIgnore.test_the_h02_capture_and_the_goldens_hold_no_rule_and_the_launch_still_equals_them) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 342, in test_the_h02_capture_and_the_goldens_hold_no_rule_and_the_launch_still_equals_them
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms (test_h04_launch.CrossArm.test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms) (change='emptied')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 432, in test_a_rule_that_is_not_the_closed_rule_of_its_own_arm_fails_alone_or_in_both_arms
+    self.assertEqual(hl.compare_arms(a, changed(b, edit)), ["the skill ignore rule of arm B is not the closed rule"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['the skill ignore rule of arm B is not the closed rule']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'the skill ignore rule of arm B is not the closed rule'
+
+- []
++ ['the skill ignore rule of arm B is not the closed rule']
+
+======================================================================
+FAIL: test_the_arms_differ_only_where_they_name_their_own_snapshot (test_h04_launch.CrossArm.test_the_arms_differ_only_where_they_name_their_own_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 361, in test_the_arms_differ_only_where_they_name_their_own_snapshot
+    self.assertIn("skill_disable", found)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'skill_disable' not found in ['argv[28]', 'profile line 36', 'profile line 41']
+
+======================================================================
+FAIL: test_the_skill_disable_list_differs_by_design_and_is_reported_apart (test_h04_launch.CrossArm.test_the_skill_disable_list_differs_by_design_and_is_reported_apart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 411, in test_the_skill_disable_list_differs_by_design_and_is_reported_apart
+    self.assertTrue(set(a["skill_disable"]) < set(b["skill_disable"]))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries (test_h04_launch.H04Launch.test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 66, in test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_h02_values_are_carried_and_labelled_pending_for_decision_a (test_h04_launch.H04Launch.test_the_h02_values_are_carried_and_labelled_pending_for_decision_a) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 164, in test_the_h02_values_are_carried_and_labelled_pending_for_decision_a
+    self.assertEqual(hl.compare_to_golden(changed(cap, set_after("--model", "other-model"))), [])  # G7 hides it by design
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_launch_has_the_schema_of_the_h02_capture_plus_the_one_skill_ignore_key (test_h04_launch.H04Launch.test_the_launch_has_the_schema_of_the_h02_capture_plus_the_one_skill_ignore_key)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 238, in test_the_launch_has_the_schema_of_the_h02_capture_plus_the_one_skill_ignore_key
+    self.assertEqual(sorted(cap), sorted([*ref, "skill_ignore"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['argv', 'arm', 'context', 'env', 'profile', 'skill_disable'] != ['argv', 'arm', 'context', 'env', 'profile', 'skill_disable', 'skill_ignore']
+
+Second list contains 1 additional elements.
+First extra element 6:
+'skill_ignore'
+
+- ['argv', 'arm', 'context', 'env', 'profile', 'skill_disable']
++ ['argv', 'arm', 'context', 'env', 'profile', 'skill_disable', 'skill_ignore']
+?                                                             ++++++++++++++++
+
+
+======================================================================
+FAIL: test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines (test_h04_launch.H04Launch.test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 88, in test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_a_missing_key_is_refused_alone (test_h04_inventory.Plan.test_a_missing_key_is_refused_alone) (key='skill_ignore')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 213, in test_a_missing_key_is_refused_alone
+    self.assertEqual(hi.structural_blockers(without(rig.plan(), key)), ["plan-malformed"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['plan-malformed']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'plan-malformed'
+
+- []
++ ['plan-malformed']
+
+======================================================================
+FAIL: test_a_skill_ignore_rule_that_is_not_the_closed_rule_of_the_working_directory_is_refused_alone (test_h04_inventory.Plan.test_a_skill_ignore_rule_that_is_not_the_closed_rule_of_the_working_directory_is_refused_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 232, in test_a_skill_ignore_rule_that_is_not_the_closed_rule_of_the_working_directory_is_refused_alone
+    self.assertEqual(hi.structural_blockers(rig.plan(skill_ignore=list(good))), [])  # the counter-control: the same rule, whole
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['plan-malformed'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'plan-malformed'
+
+- ['plan-malformed']
++ []
+
+======================================================================
+FAIL: test_an_arm_is_a_or_b_and_a_skill_name_may_hold_the_characters_the_snapshots_use (test_h04_inventory.Plan.test_an_arm_is_a_or_b_and_a_skill_name_may_hold_the_characters_the_snapshots_use)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 244, in test_an_arm_is_a_or_b_and_a_skill_name_may_hold_the_characters_the_snapshots_use
+    self.assertEqual(hi.structural_blockers(Rig(self, arm=arm, disabled=["pr-stack", "a.b_c-1"]).plan()), [], arm)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['plan-malformed'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'plan-malformed'
+
+- ['plan-malformed']
++ [] : A
+
+======================================================================
+FAIL: test_the_plan_has_exactly_the_twelve_closed_keys_and_the_baseline_plan_has_no_blocker (test_h04_inventory.Plan.test_the_plan_has_exactly_the_twelve_closed_keys_and_the_baseline_plan_has_no_blocker)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 198, in test_the_plan_has_exactly_the_twelve_closed_keys_and_the_baseline_plan_has_no_blocker
+    self.assertEqual(hi.PLAN_KEYS, frozenset(KEYS))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the second set but not the first:
+'skill_ignore'
+
+======================================================================
+FAIL: test_a_different_settings_file_in_the_run_home_is_a_conflict_and_nothing_is_listed (test_h04_inventory.Listing.test_a_different_settings_file_in_the_run_home_is_a_conflict_and_nothing_is_listed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 501, in test_a_different_settings_file_in_the_run_home_is_a_conflict_and_nothing_is_listed
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", ["settings-conflict"], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['settings-conflict'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['settings-conflict'], [])
+
+======================================================================
+FAIL: test_a_listing_command_that_cannot_start_is_did_not_start (test_h04_inventory.Listing.test_a_listing_command_that_cannot_start_is_did_not_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 567, in test_a_listing_command_that_cannot_start_is_did_not_start
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["did-not-start"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['did-not-start'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['did-not-start'])
+
+======================================================================
+FAIL: test_a_listing_that_does_not_finish_is_killed_and_recorded_as_a_timeout (test_h04_inventory.Listing.test_a_listing_that_does_not_finish_is_killed_and_recorded_as_a_timeout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 556, in test_a_listing_that_does_not_finish_is_killed_and_recorded_as_a_timeout
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["timeout"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['timeout'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['timeout'])
+
+======================================================================
+FAIL: test_a_listing_that_writes_into_the_working_directory_is_recorded_and_a_write_elsewhere_is_not (test_h04_inventory.Listing.test_a_listing_that_writes_into_the_working_directory_is_recorded_and_a_write_elsewhere_is_not)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 573, in test_a_listing_that_writes_into_the_working_directory_is_recorded_and_a_write_elsewhere_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["cwd-modified"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['cwd-modified'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['cwd-modified'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='no path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='path not a string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='enabled not a bool')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='name not a string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='name with a space')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='empty name')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='source not a string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='row not a mapping')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='a mapping, not a list')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (skills='a number')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 533, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["skill-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['skill-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['skill-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='no id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='no label')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='no source path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='source path not a string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='default flag not a bool')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='row not a mapping')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not) (instructions='a mapping, not a list')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 541, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("failed", ["instruction-list-unparsable"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('failed', ['instruction-list-unparsable'])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [])
++ ('failed', ['instruction-list-unparsable'])
+
+======================================================================
+FAIL: test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not (test_h04_inventory.Listing.test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 545, in test_a_row_that_is_not_the_cli_shape_is_unparsable_and_an_extra_key_or_a_missing_optional_one_is_not
+    self.assertEqual((record["status"], record["problems"]), ("listed", []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('listed', [])
+
+First differing element 0:
+'not-run'
+'listed'
+
+- ('not-run', [])
++ ('listed', [])
+
+======================================================================
+FAIL: test_each_way_a_listing_can_fail_has_its_own_code_and_no_other (test_h04_inventory.Listing.test_each_way_a_listing_can_fail_has_its_own_code_and_no_other) (label='skill exit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 520, in test_each_way_a_listing_can_fail_has_its_own_code_and_no_other
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", [code], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['skill-list-exit'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['skill-list-exit'], [])
+
+======================================================================
+FAIL: test_each_way_a_listing_can_fail_has_its_own_code_and_no_other (test_h04_inventory.Listing.test_each_way_a_listing_can_fail_has_its_own_code_and_no_other) (label='skill text')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 520, in test_each_way_a_listing_can_fail_has_its_own_code_and_no_other
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", [code], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['skill-list-unparsable'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['skill-list-unparsable'], [])
+
+======================================================================
+FAIL: test_each_way_a_listing_can_fail_has_its_own_code_and_no_other (test_h04_inventory.Listing.test_each_way_a_listing_can_fail_has_its_own_code_and_no_other) (label='instruction exit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 520, in test_each_way_a_listing_can_fail_has_its_own_code_and_no_other
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", [code], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['instruction-list-exit'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['instruction-list-exit'], [])
+
+======================================================================
+FAIL: test_each_way_a_listing_can_fail_has_its_own_code_and_no_other (test_h04_inventory.Listing.test_each_way_a_listing_can_fail_has_its_own_code_and_no_other) (label='instruction text')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 520, in test_each_way_a_listing_can_fail_has_its_own_code_and_no_other
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", [code], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['instruction-list-unparsable'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['instruction-list-unparsable'], [])
+
+======================================================================
+FAIL: test_the_command_sees_only_the_closed_environment_and_cannot_open_a_connection (test_h04_inventory.Listing.test_the_command_sees_only_the_closed_environment_and_cannot_open_a_connection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 589, in test_the_command_sees_only_the_closed_environment_and_cannot_open_a_connection
+    self.assertEqual((record["status"], record["problems"]), ("listed", []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('listed', [])
+
+First differing element 0:
+'not-run'
+'listed'
+
+- ('not-run', [])
++ ('listed', [])
+
+======================================================================
+FAIL: test_the_h02_settings_file_already_in_the_run_home_is_now_a_conflict_and_the_new_file_is_not (test_h04_inventory.Listing.test_the_h02_settings_file_already_in_the_run_home_is_now_a_conflict_and_the_new_file_is_not)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 481, in test_the_h02_settings_file_already_in_the_run_home_is_now_a_conflict_and_the_new_file_is_not
+    self.assertEqual((record["status"], record["problems"], record["blockers"]), ("failed", ["settings-conflict"], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', [], ['plan-malformed']) != ('failed', ['settings-conflict'], [])
+
+First differing element 0:
+'not-run'
+'failed'
+
+- ('not-run', [], ['plan-malformed'])
++ ('failed', ['settings-conflict'], [])
+
+======================================================================
+FAIL: test_the_host_environment_is_not_passed_to_any_spawn (test_h04_inventory.Listing.test_the_host_environment_is_not_passed_to_any_spawn)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 598, in test_the_host_environment_is_not_passed_to_any_spawn
+    self.assertEqual(record["status"], "listed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'not-run' != 'listed'
+- not-run
++ listed
+
+
+======================================================================
+FAIL: test_the_same_settings_file_already_there_is_not_a_conflict (test_h04_inventory.Listing.test_the_same_settings_file_already_there_is_not_a_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 510, in test_the_same_settings_file_already_there_is_not_a_conflict
+    self.assertEqual((record["status"], record["problems"]), ("listed", []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', []) != ('listed', [])
+
+First differing element 0:
+'not-run'
+'listed'
+
+- ('not-run', [])
++ ('listed', [])
+
+======================================================================
+FAIL: test_when_both_listings_answer_the_record_is_listed_after_five_spawns_in_the_closed_order (test_h04_inventory.Listing.test_when_both_listings_answer_the_record_is_listed_after_five_spawns_in_the_closed_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 438, in test_when_both_listings_answer_the_record_is_listed_after_five_spawns_in_the_closed_order
+    self.assertEqual((record["status"], record["blockers"], record["problems"]), ("listed", [], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('not-run', ['plan-malformed'], []) != ('listed', [], [])
+
+First differing element 0:
+'not-run'
+'listed'
+
+- ('not-run', ['plan-malformed'], [])
++ ('listed', [], [])
+
+======================================================================
+FAIL: test_the_closed_names_are_the_ones_the_spec_lists (test_h04_inventory.ModuleShape.test_the_closed_names_are_the_ones_the_spec_lists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 876, in test_the_closed_names_are_the_ones_the_spec_lists
+    self.assertEqual(hi.PLAN_KEYS, frozenset(KEYS))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the second set but not the first:
+'skill_ignore'
+
+======================================================================
+FAIL: test_every_public_launch_function_and_every_standard_spy_can_fire (test_h04_inventory.Spied.test_every_public_launch_function_and_every_standard_spy_can_fire)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 812, in test_every_public_launch_function_and_every_standard_spy_can_fire
+    self.assertIn(must, names)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: 'skill_ignore' not found in ['arm_snapshot', 'build_h04_launch', 'build_workspace', 'capture_h02', 'compare_arms', 'compare_to_golden', 'developer_dir', 'git_permits', 'load_golden', 'machine_context', 'python_permits', 'remove_workspace', 'request_text', 'skill_disable', 'validation_permits', 'write_golden']
+
+======================================================================
+FAIL: test_the_runner_called_directly_fires_no_standard_spy_and_no_launch_spy_whether_it_lists_or_refuses (test_h04_inventory.Spied.test_the_runner_called_directly_fires_no_standard_spy_and_no_launch_spy_whether_it_lists_or_refuses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 828, in test_the_runner_called_directly_fires_no_standard_spy_and_no_launch_spy_whether_it_lists_or_refuses
+    self.assertEqual(hi.run_listing(listing.plan())["status"], "listed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'not-run' != 'listed'
+- not-run
++ listed
+
+
+======================================================================
+FAIL: test_the_runner_never_reads_a_credential_from_the_host_environment (test_h04_inventory.Spied.test_the_runner_never_reads_a_credential_from_the_host_environment)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_inventory.py", line 837, in test_the_runner_never_reads_a_credential_from_the_host_environment
+    self.assertEqual(hi.structural_blockers(rig.plan()), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['plan-malformed'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'plan-malformed'
+
+- ['plan-malformed']
++ []
+
+----------------------------------------------------------------------
+Ran 101 tests in 2.160s
+
+FAILED (failures=47, errors=18, skipped=38)

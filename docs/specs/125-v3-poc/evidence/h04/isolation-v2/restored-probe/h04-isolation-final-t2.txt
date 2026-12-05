@@ -1,0 +1,9 @@
+EVALUATOR: PENDING (not built)
+CONTROLS: PENDING (not built)
+LIVE: BLOCKED (no H04 approval)
+calibrated: false
+problems: ["the audit or the stand-in dry run could not run (FileNotFoundError)"]
+AUDIT: NOT RUN
+ready_for_live: false
+
+command_exit=2

@@ -1,0 +1,37 @@
+EFF
+======================================================================
+ERROR: test_the_contract_block_names_only_the_arms_that_were_listed (test_h04_cli_inventory.ContractWithoutFrozenBytes.test_the_contract_block_names_only_the_arms_that_were_listed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_cli_inventory.py", line 541, in test_the_contract_block_names_only_the_arms_that_were_listed
+    self.assertEqual(sorted(self.receipt()["contract"]["settings_sha256"]), ["A"])
+                            ~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'contract'
+
+======================================================================
+FAIL: test_the_plan_takes_the_closed_ignore_rule_from_the_launch_and_a_launch_without_it_is_refused (test_h04_cli_inventory.ContractWithoutFrozenBytes.test_the_plan_takes_the_closed_ignore_rule_from_the_launch_and_a_launch_without_it_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_cli_inventory.py", line 512, in test_the_plan_takes_the_closed_ignore_rule_from_the_launch_and_a_launch_without_it_is_refused
+    self.assertEqual(set(plan), hi.PLAN_KEYS)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'cli_sha256', 'tmpdir', 'cwd', 'plugin_d[73 chars]ile'} != frozenset({'cli_sha256', 'tmpdir', 'cwd',[100 chars]le'})
+
+======================================================================
+FAIL: test_the_receipt_names_the_contract_the_ignored_directories_and_the_settings_digest_of_each_arm_that_listed (test_h04_cli_inventory.ContractWithoutFrozenBytes.test_the_receipt_names_the_contract_the_ignored_directories_and_the_settings_digest_of_each_arm_that_listed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_cli_inventory.py", line 524, in test_the_receipt_names_the_contract_the_ignored_directories_and_the_settings_digest_of_each_arm_that_listed
+    self.assertEqual(receipt["schema"], "h04-cli-inventory/2")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'h04-cli-inventory/1' != 'h04-cli-inventory/2'
+- h04-cli-inventory/1
+?                   ^
++ h04-cli-inventory/2
+?                   ^
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.163s
+
+FAILED (failures=2, errors=1)

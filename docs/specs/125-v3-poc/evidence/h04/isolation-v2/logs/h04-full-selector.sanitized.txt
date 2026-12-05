@@ -1,0 +1,118 @@
+............................................................................s.....ssssssssssssssssssssssss...sssssss..sssssssss......................................................F.FF...........................................................................F.F.......F.....F.....F..................................................................................s................s.............................F....................................
+======================================================================
+FAIL: test_the_skill_disable_list_is_compared_apart_and_differs_by_design (test_h04_golden.GoldenCapture.test_the_skill_disable_list_is_compared_apart_and_differs_by_design)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 206, in test_the_skill_disable_list_is_compared_apart_and_differs_by_design
+    self.assertTrue(set(a) < set(b))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte (test_h04_golden.StoredGoldens.test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte) (file='b.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 266, in test_a_fresh_write_reproduces_the_stored_goldens_byte_for_byte
+    self.assertEqual((dest / name).read_bytes(), (hl.GOLDEN_DIR / name).read_bytes())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'{\n[4629 chars]tack"\n  ],\n  "profile_file": "b.sb",\n  "pro[81 chars]n}\n' != b'{\n[4629 chars]tack",\n    "adr-workflow",\n    "analyze",\n [365 chars]n}\n'
+
+======================================================================
+FAIL: test_goldens_equal_the_unmodified_driver_after_g1_to_g5 (test_h04_golden.StoredGoldens.test_goldens_equal_the_unmodified_driver_after_g1_to_g5) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_golden.py", line 225, in test_goldens_equal_the_unmodified_driver_after_g1_to_g5
+    self.assertEqual(found, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_arms_differ_only_where_they_name_their_own_snapshot (test_h04_launch.CrossArm.test_the_arms_differ_only_where_they_name_their_own_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 364, in test_the_arms_differ_only_where_they_name_their_own_snapshot
+    self.assertIn("skill_disable", found)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'skill_disable' not found in ['argv[28]', 'profile line 36', 'profile line 41']
+
+======================================================================
+FAIL: test_the_skill_disable_list_differs_by_design_and_is_reported_apart (test_h04_launch.CrossArm.test_the_skill_disable_list_differs_by_design_and_is_reported_apart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 414, in test_the_skill_disable_list_differs_by_design_and_is_reported_apart
+    self.assertTrue(set(a["skill_disable"]) < set(b["skill_disable"]))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries (test_h04_launch.H04Launch.test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 66, in test_the_argv_is_the_golden_argv_plus_exactly_the_new_allow_entries
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_h02_values_are_carried_and_labelled_pending_for_decision_a (test_h04_launch.H04Launch.test_the_h02_values_are_carried_and_labelled_pending_for_decision_a) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 164, in test_the_h02_values_are_carried_and_labelled_pending_for_decision_a
+    self.assertEqual(hl.compare_to_golden(changed(cap, set_after("--model", "other-model"))), [])  # G7 hides it by design
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines (test_h04_launch.H04Launch.test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines) (arm='B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_launch.py", line 88, in test_the_profile_is_the_golden_profile_plus_exactly_the_new_permit_lines
+    self.assertEqual(hl.compare_to_golden(cap), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skill_disable'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skill_disable'
+
+- ['skill_disable']
++ []
+
+======================================================================
+FAIL: test_each_offline_entry_point_runs_with_every_spy_silent (test_h04_seam.OfflineGroup.test_each_offline_entry_point_runs_with_every_spy_silent) (entry='run_h04_offline.main')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_seam.py", line 363, in test_each_offline_entry_point_runs_with_every_spy_silent
+    self.assertTrue(did_its_work(), f"{name} did not do its work (exit {rc})")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : run_h04_offline.main did not do its work (exit 2)
+
+----------------------------------------------------------------------
+Ran 446 tests in 198.991s
+
+FAILED (failures=9, skipped=43)
+real 199.39
+user 28.33
+sys 124.85
+exit=1

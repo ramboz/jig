@@ -1,0 +1,17 @@
+.............................F......
+======================================================================
+FAIL: test_each_offline_entry_point_runs_with_every_spy_silent (test_h04_seam.OfflineGroup.test_each_offline_entry_point_runs_with_every_spy_silent) (entry='run_h04_offline.main')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORKTREE>/experiments/v3-poc/test_h04_seam.py", line 363, in test_each_offline_entry_point_runs_with_every_spy_silent
+    self.assertTrue(did_its_work(), f"{name} did not do its work (exit {rc})")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : run_h04_offline.main did not do its work (exit 2)
+
+----------------------------------------------------------------------
+Ran 36 tests in 73.906s
+
+FAILED (failures=1)
+real 74.26
+user 10.44
+sys 43.57
