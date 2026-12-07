@@ -59,7 +59,7 @@ inputs, strip target config or weaken a check to continue.
 | A2 | Demonstrated credit/request/time controls. Same preparation child, only after A1 passes. | not run, blocked by the A1 failure | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`. Prove the 150-credit ceiling before forwarding, the 100-request bound and 1,800-second kill with offline controls. This regression command alone cannot prove those properties. Unknown metering/control stops execution; no paid probe is permitted. |
 | A3 | Preregister and execute exactly one pair. Sol coordinates fresh, same-model candidates only after prerequisites and applicable spend authority clear. | not run, blocked by the A1 failure | Record randomized order, task-byte hash, candidate model/settings, exact bounded launch command and receipts before the first arm. One pair is not counterbalanced. Retain capped/invalid results; do not rerun. |
 | A4 | Fresh independent grading. Opus 5.5/default grader, separate from candidates and only with applicable 20-credit authorization. | not run, blocked by the A1 failure | Four public ACs, native exits, scope/preserved behavior and actual workflow exposure; exact bounded grader command must be recorded before use. No solution or evaluator material enters candidates. |
-| A5 | Truthful reconciliation, committed evidence and parent handoff. Sol, default context; meaningful executable changes get their required independent passes. | queued after the observed outcome, including a prerequisite stop | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 496765a8027418fc11ec7de2317f55c31f8bc8fc HEAD .`. No historical box/status/claim changes, unrequested PR, main merge, force push or adopter-main integration. |
+| A5 | Truthful reconciliation, committed evidence and parent handoff. Sol, default context; meaningful executable changes get their required independent passes. | stopped-checkpoint reconciliation complete; comparison remains blocked | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 496765a8027418fc11ec7de2317f55c31f8bc8fc HEAD .`. No historical box/status/claim changes, unrequested PR, main merge, force push or adopter-main integration. |
 
 Initial checkpoint: when this section was first written, no child had been
 dispatched and no adopter dependency install, baseline, runtime probe or
@@ -105,7 +105,55 @@ never in a main checkout or the configured airlock project checkout.
 
 Result: A1 FAIL (December 7, 2026). Digests, trees, the skill listing and one loopback socket denial were observed. A's literal helper path is missing in the pinned export, and the tested launch does not give the locator a discoverable runtime. Dispatch and immutable runtime roles are UNKNOWN. Baseline (`npm ci`, test, lint) and A2 controls are unrun. Receipts: `evidence/adopter/MANIFEST.md`, `probe-armA.json`, `probe-armB.json`, kept as diagnostic evidence. No profile, launch or gate was changed.
 
-The current comparison stops under the published small-check gate. A future contract change needs its own owner direction. A3 and A4 stay blocked. A5 stays with the coordinator for final checks and handoff.
+The current comparison stops under the published small-check gate. A future contract change needs its own owner direction. A3 and A4 stay blocked.
+
+### A5 stopped-checkpoint reconciliation (December 7, 2026)
+
+**Outcome: blocked before candidates.** This is a failed prerequisite checkpoint,
+not a valid A/B comparison. Neither candidate ran. Application quality, workflow
+use, native arm cost/time and independent grading are unmeasured, not failed or
+zero. The per-arm workflow category is `not-run`, not H02's "neither". No order
+was randomized because the execution gate never opened. Native baseline,
+credit/request/time stopping controls and the separate judge authorization
+remain unverified. Hosted coordinator/preparer usage is unknown (`null`).
+
+**Evidence review.** The coordinator directly read the one-off diagnostic,
+the manifest and the relevant receipt fields. The initial isolation claims were
+too broad. Documentation was corrected in `8b5c9c29`: supplied environment
+keys do not prove credential isolation, one refused loopback socket does not
+prove every network boundary, and the locator ran outside Seatbelt. Hook/agent
+dispatch and runtime immutability remain UNKNOWN. The script and raw JSONs
+were not rewritten or rerun. They remain diagnostic evidence, not a validated
+launcher or a fresh independent grade. No production runtime/backend or
+adopter application code changed.
+
+**Verification.** Stored-data assertions passed for the frozen digests, equal
+export/CLI hashes, the recorded socket control, skill-list verification and
+the failed helper observations. All 8 A and 23 B recorded CLI commands are
+discovery/configuration commands. Syntax compilation passed without executing
+the diagnostic. The [manifest](evidence/adopter/MANIFEST.md#coordinator-verification)
+keeps the replayable assertions and original-byte hashes. Spec lint, board
+audit and launch-base whitespace checks exited 0 at `8b5c9c29`; the final
+documentation checkpoint repeats them before handoff.
+
+**Reconciliation sweep.** Updated: this restart list and the adopter evidence
+manifest. No-op: frozen profiles, target inputs, plan/ACs, architecture,
+conventions, status boards and all historical H04/125-03 records. Scope is five
+files: this work list, one manifest, the retained diagnostic and its two JSON
+receipts. No infrastructure framework, candidate solution, dependency install,
+new evaluator, PR or main integration was added. Memory-sync summary and
+team-check ran; no experiment-specific observation was promoted to general
+memory and the existing team opt-out produced no nudge.
+
+**Safe handoff.** The local `v3-poc` ref still equals launch base
+`496765a8027418fc11ec7de2317f55c31f8bc8fc` at verification. Evidence is committed
+on `adopter-comparison-execution`; the preparation branch and its worktree
+are preserved. No shared branch was overwritten or pushed. The parent can
+integrate the scoped checkpoint commits after checking its current tip.
+There is no authorized follow-on queued. Proceeding past this stop needs a
+separate owner decision about the helper/launch contract, then the still-open
+prerequisites. It is not permission to change frozen inputs or accept cap
+overshoot.
 
 ## Adopter-repository proposal (December 7, 2026, PROPOSED)
 
