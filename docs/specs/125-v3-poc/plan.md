@@ -6,6 +6,16 @@ The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
 ## Adopter-repository experiment (PROPOSED, December 7, 2026)
 
+**Execution status (December 7, 2026).** The approved launch repair and
+green pinned native baseline are recorded in [tasks.md](tasks.md). Fresh
+prospective compliance, craft and architecture reviews passed for that
+offline increment. The comparison is BLOCKED before paid execution:
+strict 150-native-credit enforcement, including outstanding responses,
+is unproved. No candidate or judge ran. The original proposal below is
+retained as written; its preparation and review statements describe the
+proposal's drafting point, not the current outcome. The task, four ACs,
+source pin and frozen profiles are unchanged.
+
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 
 **Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Static source (read-only `gh`, UNINDEXED) confirms the gap at the pin. Native reproduction and baseline were not run.

@@ -49,11 +49,11 @@ unknown (`null`).
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | R0 | Rotated Sol/default coordinator, session `b380a118-fb9c-47a6-bef6-835208ee61e1`, branch `adopter-comparison-continuation`: retain the recorded authority and update this work list before dispatch | inherited `ea4fa8b8b0e8207b31a570abd89f303b2104df42`, clean; no main merge | `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor ea4fa8b8b0e8207b31a570abd89f303b2104df42 HEAD`. The three incoming `origin/main` commits were inspected, not integrated. |
-| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); R4 pending | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
+| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); fresh compliance/craft/arch passed for the offline increment | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
 | R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
 | R3 | Rotated Sol/default coordinator owns stopping-control proof; the existing Sonnet preparer handles bounded offline test corrections | BLOCKED: strict native-credit ceiling UNKNOWN; exact 100/101 proxy component control passed | [Current qualification](evidence/adopter/launch-repair/r3-control-qualification.json), [100/101 control](evidence/adopter/launch-repair/r3-request-100-101.json) and [four existing proxy checks](evidence/adopter/launch-repair/r3-existing-proxy-tests.json). The paid adopter bridge and its 1800-second stop have not run. The earlier read-only audit is not reused as enforcement evidence. No quantified overshoot exception exists. |
-| R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | required, not yet run | Read the authorized increment and actual receipts. Persist new envelopes under `reviews/adopter-launch-repair-<pass>-rN.md`, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review the executable increment even if R3 blocks candidates. |
-| R5 | Rotated Sol/default coordinator: run the one pair and fresh grading only when all applicable gates clear; otherwise persist the evidenced blocker and reconcile the executable increment | gated by R1-R4 and applicable authority | Preserve the identical task, same fresh Sonnet 5.5 candidate model/settings, randomized recorded order, no-repeat rules and exact limits. Before final handoff run `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. No PR, main merge or publication over a moved `v3-poc` tip. |
+| R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | compliance, craft and arch passed; reconciliation pending | [Compliance](reviews/adopter-launch-repair-compliance-r1.md), [craft](reviews/adopter-launch-repair-craft-r1.md), [architecture](reviews/adopter-launch-repair-arch-r1.md). Each is a fresh Sol/default read-only pass at `b4fff498`, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review limits and non-blocking nits are retained below. |
+| R5 | Rotated Sol/default coordinator: run the one pair and fresh grading only when all applicable gates clear; otherwise persist the evidenced blocker and reconcile the executable increment | BLOCKED at R3, before preregistration, candidates or judging | Preserve the identical task, same fresh Sonnet 5.5 candidate model/settings, randomized recorded order, no-repeat rules and exact limits. Before final handoff run `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. No PR, main merge or publication over a moved `v3-poc` tip. |
 
 #### Rotated continuation work (December 7, 2026)
 
@@ -134,6 +134,69 @@ test_q5_driver.Proxy`, with `V3POC_A_SNAPSHOT` set to the existing external
 frozen A snapshot. Verify the full A/B digests before and after. Require
 42 real tests and no skipped locator check. No fixture is fabricated and
 no broader historical suite is called green.
+
+### Deviation log (adopter launch repair, prospective)
+
+The comparison did not run. R1/R2 preparation succeeded, but R3 did not
+establish a strict native-credit bound. No task solution, smoke, repeated
+trial, candidate, judge, order draw or model/settings preregistration was
+added. Native correctness and workflow exposure remain not observed/not
+run in both arms. No workflow-result category is assigned.
+
+The rotated continuation changed evidence storage and documentation, not
+runtime behavior. The three whitespace-failing logs are in one lossless
+archive with an explicit original-path map. Each member matches its
+original Git blob. All 23 inherited adopter JSON/script receipts and the
+launch runtime/tests remain unchanged. The exact baseline `diff --check`
+now passes without normalization or relaxed flags.
+
+The coordinator ran 42 real launch/default tests with no skips and checked
+both full frozen profile digests before and after. Four existing proxy
+checks passed. The separate exact 100/101 control exercised the real TLS
+loopback proxy with an inert callback while response 100 was outstanding.
+It proves request admission only. It is not a credit meter, a paid bridge
+qualification or an executed 1800-second stop.
+
+Fresh compliance, craft and architecture passes cover the prospective
+offline increment only. Their complete envelopes are retained separately.
+Two craft nits are recorded without changing the historical executed script:
+the qualifier's printed `ok` does not aggregate every recorded outcome, so
+receipt-level inspection is required; the Git home-read unit control
+accepts any failure and alone does not prove a filesystem denial. A
+synthetic external-file positive/negative control remains a non-blocking
+test improvement. It is not substituted with a credential-absence claim.
+Scout-excluded base Seatbelt text and raw logs were not source-reviewed.
+The reviewers inspected composition/JSON and independently checked archive
+hashes. These limits stay visible.
+
+No product boundary, public contract, convention, lightweight product
+decision or new ADR was introduced by this continuation. No closed record,
+historical verdict, 125-03 box or `H04_APPROVAL_REF` changed. Hosted
+preparation and reviewer usage remains unknown (`null`).
+
+### Reconciliation sweep (adopter launch repair, prospective)
+
+| Surface | Disposition |
+|---|---|
+| Current work list and authority | Updated owners, exact check commands, R3 blocker, observed outcomes and prospective review scope. The original launch-repair authority is unchanged. |
+| Adopter plan front | Added a current status note above the retained original proposal. The request, all four ACs, source pin, full profile digests and limits are unchanged. |
+| Launch evidence | Updated the existing manifest and added current component/test/preservation receipts. Kept every inherited JSON/script receipt and every raw log byte. |
+| Review evidence | Separate `adopter-launch-repair-*-r1.md` records. No `record-review` call writes an old `slice-03-*` path; no slice transition runs. |
+| Runtime, target and native baseline | No additional executable change or candidate solution. Frozen profiles were hash-checked. Both-arm green native baselines remain inherited observations, not rerun or comparison results. |
+| Leanness and review nits | No billing/experiment framework or extra runtime adapter. Documented qualifier-summary limits; retained the non-blocking Git control improvement without overclaiming its evidence. |
+| Architecture, conventions, primers and closed records | No-op. No product-level decision or spec closure; no permission inferred to amend a closed record. |
+| Memory and inbox | Memory-sync considered the findings task-specific; kept them in this record and evidence. Summary/team-check ran, and the existing team opt-out suppressed a nudge. No new glossary, inbox or memory entry. |
+| Coverage and status board | Coverage advisory: no use-case gaps or dangling links; three pre-existing unrelated orphan specs left unchanged. The board remains derived and unchanged; `check-board` passes. |
+| Publication | At `2026-12-07T17:48:11Z`, local and remote `v3-poc` both remained `1429a786b9e743d24ca52916f9033c05cf6bcf9c`. This branch contains it. No push, main merge, PR or adopter-main integration. Handoff the scoped commit; recheck the remote tip before any later publication and report a moved tip rather than overwrite it. |
+
+**Remaining paid-execution decision.** Keep paid work blocked unless a
+verified provider/pre-admission contract covers the strict 150-credit
+bound, including outstanding responses and permitted subagents, or the
+owner supplies a new explicit quantified budget exception. No such
+exception is recorded or inferred. A credit decision does not itself
+qualify the paid bridge, request/1800-second wiring, credential/hook/agent
+unknowns or judge authority. The approved launch repair needs no new
+approval cycle.
 
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
 

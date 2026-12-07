@@ -45,5 +45,15 @@ arm; no neither/A-only/B-only/both category is assigned. Native candidate and
 judge usage is null, as is hosted preparation/review usage. These checks do
 not complete the comparison or any 125-03 criterion.
 
+**Review limits.** The executed v2 qualifier's printed `ok` is not a complete
+gate: it omits some recorded outcomes, including inventory verification.
+Read the individual helper, inventory and denial-control fields in both
+receipts. Keep that executed script unchanged. The Git home-read unit
+control accepts any command failure, so it alone does not establish a
+filesystem-read denial. Neither it nor the environment-key inventory is
+proof of credential absence. The fresh reviews did not read the
+Scout-excluded base Seatbelt fragment or raw `.log` text; they inspected
+composition and receipts, and independently verified archive bytes.
+
 ## Lossless archive of three raw logs
 `baseline-armA-npm_test_1.log`, `baseline-armA-npm_test_2.log` and `control-unsandboxed-armA-npm_test.log` have trailing blank lines, which `git diff --check` rejects. They are stored byte-for-byte in `whitespace-raw-logs.tar`. `whitespace-raw-logs.map.json` has each original path, member, byte count and SHA-256, and the archive hash. Extracted bytes matched the originals before the text copies were removed. The v2 logs and every JSON receipt are unchanged.
