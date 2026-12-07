@@ -51,7 +51,7 @@ unknown (`null`).
 | R0 | Rotated Sol/default coordinator, session `b380a118-fb9c-47a6-bef6-835208ee61e1`, branch `adopter-comparison-continuation`: retain the recorded authority and update this work list before dispatch | inherited `ea4fa8b8b0e8207b31a570abd89f303b2104df42`, clean; no main merge | `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor ea4fa8b8b0e8207b31a570abd89f303b2104df42 HEAD`. The three incoming `origin/main` commits were inspected, not integrated. |
 | R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); R4 pending | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
 | R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
-| R3 | Rotated Sol/default coordinator owns stopping-control proof; the existing Sonnet preparer handles bounded offline test corrections | qualifying the current backend; native-credit ceiling still UNKNOWN | First run `PYTHONPATH=experiments/v3-poc python3 -B -m unittest test_q5_driver.Launch` and the real adopter launch tests with `V3POC_A_SNAPSHOT` resolved. Record exact additional 100/101-request and deadline selectors/probes before execution. Restore only the documented public H02 fixture if an actual test needs it. The earlier [read-only control audit](evidence/adopter/control-contract-audit.json) is not a current enforcement receipt. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
+| R3 | Rotated Sol/default coordinator owns stopping-control proof; the existing Sonnet preparer handles bounded offline test corrections | BLOCKED: strict native-credit ceiling UNKNOWN; exact 100/101 proxy component control passed | [Current qualification](evidence/adopter/launch-repair/r3-control-qualification.json), [100/101 control](evidence/adopter/launch-repair/r3-request-100-101.json) and [four existing proxy checks](evidence/adopter/launch-repair/r3-existing-proxy-tests.json). The paid adopter bridge and its 1800-second stop have not run. The earlier read-only audit is not reused as enforcement evidence. No quantified overshoot exception exists. |
 | R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | required, not yet run | Read the authorized increment and actual receipts. Persist new envelopes under `reviews/adopter-launch-repair-<pass>-rN.md`, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review the executable increment even if R3 blocks candidates. |
 | R5 | Rotated Sol/default coordinator: run the one pair and fresh grading only when all applicable gates clear; otherwise persist the evidenced blocker and reconcile the executable increment | gated by R1-R4 and applicable authority | Preserve the identical task, same fresh Sonnet 5.5 candidate model/settings, randomized recorded order, no-repeat rules and exact limits. Before final handoff run `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. No PR, main merge or publication over a moved `v3-poc` tip. |
 
@@ -95,6 +95,45 @@ R3 offline invocations, recorded before use:
   pending response. Preserve the exact probe text and its result in the
   continuation evidence. This proves only the component's request counter,
   not native-credit accounting or a paid adopter launch.
+
+#### R3 outcome and prospective review scope
+
+The current backend does not supply a verified strict native-credit
+contract on the inspected path. `build_launch` passes a CLI credit flag.
+The driver loads candidate-writable usage after exit, and the proxy checks
+request count before forwarding without a verified credit reservation or
+maximum response cost. These observations do not establish every possible
+provider capability. They do leave the required 150-credit bound,
+including an outstanding response, unproved. No paid candidate or judge
+starts. There is no overshoot exception to apply.
+
+The real loopback proxy did enforce 100 forwarded requests while response
+100 was outstanding: request 101 received HTTP 403, one violation hook
+fired, and the callback count stayed at 100. Four existing proxy checks
+also passed. These are component results. The actual paid adopter bridge
+and its 1800-second stop remain unqualified. The historical H02 entry and
+its 3600-second default are not repurposed as an adopter entry.
+
+R4 reviews the authorized launch-repair increment from `1429a786` through
+the current branch, including the actual v2 receipts, lossless raw-log
+archive and current R3 evidence. The checks are: the same external runtime
+overlay in both frozen arms with real helper/locator success and preserved
+denial controls; a green native baseline on unchanged pinned source; legacy
+launch defaults preserved while adopter helper-port access is removed; and
+honest failures, unknowns, no-spend and historical-scope accounting.
+These are the prospective review boundaries, not new 125-03 acceptance
+criteria or permission to clear its historical boxes. Hook/agent dispatch,
+credential absence beyond supplied env keys, actual candidate skill use
+and paid bridge behavior are still UNKNOWN or NOT RUN.
+
+Before that review, the rotated coordinator will run
+`PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v
+test_adopter_launch test_q5_driver.Launch test_q5_driver.Snapshot
+test_q5_driver.Identity test_q5_driver.EndpointScope test_q5_driver.Parsing
+test_q5_driver.Proxy`, with `V3POC_A_SNAPSHOT` set to the existing external
+frozen A snapshot. Verify the full A/B digests before and after. Require
+42 real tests and no skipped locator check. No fixture is fabricated and
+no broader historical suite is called green.
 
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
 

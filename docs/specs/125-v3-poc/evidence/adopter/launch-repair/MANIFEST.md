@@ -32,5 +32,18 @@ These are diagnostic receipts. Independent review of the code is R4, not claimed
 - Git is the Command Line Tools binary, exec-allowed with its git-core dir. `mkfifo` is exec-allowed. Nothing else was widened.
 - UNKNOWN: hook and agent dispatch, helper use by a candidate, credential absence beyond supplied env keys, hosted preparation usage. The 36 `test_q5_driver` errors (missing cached H02 input in this worktree) are identical with and without this change. R4 review is not claimed.
 
+## Rotated continuation checks
+
+- `continuation-preservation-check.json`: all three archived members match the original `60d4be4a` Git blobs byte-for-byte. All 23 inherited adopter `.json` and `.py` receipts remain exact Git-blob matches to `ea4fa8b8`. The inherited launch module, driver and launch tests are also unchanged.
+- `continuation-targeted-tests.json`: 42 real launch/default tests passed with the existing frozen A snapshot selected. No test was skipped. Both full profile digests matched their frozen values before and after.
+- `r3-existing-proxy-tests.json`: four existing offline request-counter controls passed. These use fake credentials and local callback responses.
+- `r3-request-100-101.json`: exact probe source, its SHA-256 and raw output. Response 100 stayed outstanding while request 101 was refused. Exactly 100 requests reached the inert callback.
+- `r3-control-qualification.json`: current inspected-path findings and their limits. The strict 150-native-credit bound is UNKNOWN and blocks paid execution. The actual paid adopter bridge and its 1800-second stop are NOT RUN. The earlier `../control-contract-audit.json` is preserved, not promoted to current enforcement evidence.
+
+No candidate or judge ran. Workflow exposure is not observed/not run in each
+arm; no neither/A-only/B-only/both category is assigned. Native candidate and
+judge usage is null, as is hosted preparation/review usage. These checks do
+not complete the comparison or any 125-03 criterion.
+
 ## Lossless archive of three raw logs
 `baseline-armA-npm_test_1.log`, `baseline-armA-npm_test_2.log` and `control-unsandboxed-armA-npm_test.log` have trailing blank lines, which `git diff --check` rejects. They are stored byte-for-byte in `whitespace-raw-logs.tar`. `whitespace-raw-logs.map.json` has each original path, member, byte count and SHA-256, and the archive hash. Extracted bytes matched the originals before the text copies were removed. The v2 logs and every JSON receipt are unchanged.

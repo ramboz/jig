@@ -1,0 +1,34 @@
+{
+  "kind": "rotated coordinator evidence preservation verification",
+  "source_revision": "c7017565fc74cd2779884e7feae1ec622d6ca366",
+  "archive_sha256": "9afc04866dba93330d99c9afca21069aecf48a7754974db5a38eb59ed507510a",
+  "archive_bytes": 307200,
+  "verified_members": [
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/baseline-armA-npm_test_1.log",
+      "member": "baseline-armA-npm_test_1.log",
+      "bytes": 146954,
+      "sha256": "96bb69b63641ba42fa27393870da2ad7d9a0e124bed005801c289fff3b705a91",
+      "equal_to_original_git_blob": true
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/baseline-armA-npm_test_2.log",
+      "member": "baseline-armA-npm_test_2.log",
+      "bytes": 147462,
+      "sha256": "095b235eccd58fce5d98646f8173409d51be599f247830be3d00210d6c055af2",
+      "equal_to_original_git_blob": true
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/control-unsandboxed-armA-npm_test.log",
+      "member": "control-unsandboxed-armA-npm_test.log",
+      "bytes": 4725,
+      "sha256": "25f07dcded8b6a3bae57217d48f9bfb40c5f655551c546e35c475f84c5528564",
+      "equal_to_original_git_blob": true
+    }
+  ],
+  "unchanged_inherited_adopter_json_and_script_receipts": 23,
+  "enumeration": "Every .json and .py tracked beneath evidence/adopter at inherited ea4fa8b8; exact Git blob identity checked at HEAD.",
+  "inherited_launch_runtime_and_tests_unchanged": true,
+  "real_provider_calls": 0,
+  "hosted_preparation_and_review_credits": null
+}
