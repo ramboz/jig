@@ -65,6 +65,45 @@ No child has been dispatched and no adopter dependency install, baseline,
 runtime probe or candidate run has occurred at this checkpoint. The preparer
 adds its session identity, actual commands, receipts and next state here.
 
+### A1/A2 preparer record (December 7, 2026, before any work)
+
+**Identity.** Copilot session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`, app project session
+`e8de292f-e10e-4a34-84ed-2cd2c9d40535`, branch `adopter-offline-preflight` (generated as
+`psychic-winner`), launched from `adopter-comparison-execution` at
+`474bb5a664e94c0452f4f2a52617ac9406e79e40`. Model: Claude Sonnet 5.5, default context.
+Hosted usage for this preparation is unknown (`null`), not zero.
+
+**Authority, as received.** The parent passed a paraphrase of new direct App execution
+direction. That is not a fresh H04 approval and not a budget exception.
+`H04_APPROVAL_REF` stays `None`, no 125-03 box is ticked and the H04 stop, historical
+records and claims are untouched. No main integration, force push, PR, frozen-input
+change or candidate work is in scope. Scratch lives under the session artifacts folder,
+never in a main checkout or the configured airlock project checkout.
+
+**Intended commands (recorded before running).**
+
+1. Pin and tree: `git rev-parse HEAD`, `git status --short`.
+2. Digests: `python3 -B` snippet calling `experiments/v3-poc/common.tree_digest` plus
+   `digest_of_digest` on the retained read-only A and B snapshot directories (found in an
+   older worktree's `experiments/v3-poc/.cache`, read only), and `common.sha256_file` on the
+   pinned Copilot CLI `1.0.115-7`.
+3. Task trees: `git clone --no-checkout https://github.com/ramboz/airlockjs.git <scratch>/src`,
+   `git -C <scratch>/src archive d2fc4b74adc7807ec2b49128fd010dabd63a2649 | tar -x -C <scratch>/armA`
+   and again for `armB`, then compare `common.tree_digest` of both and
+   `git rev-parse d2fc4b74…^{tree}`. Public network only for this fetch.
+4. Static route and shadow check: for A's three literal relative `skills/spec-workflow/workflow.py`
+   commands, test whether that path exists in the export; list host-config roots in the export.
+5. Listing-only probe, only if it can be shown task-free, credential-free and network-denied:
+   the pinned CLI `--plugin-dir <snapshot> skill list --json` under `sandbox-exec` with the
+   existing deny-default base profile, `env -i`, a temp `COPILOT_HOME`, cwd at the export,
+   plus a network-denial control (`curl` inside the same profile must fail).
+6. If A1 passes: `npm ci` (Node 22.23.5) in the scratch copy, then isolated no-network
+   `npm test` and `npm run lint`.
+7. A2 only if A1 fully passes: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`
+   and offline cap/request/kill controls (exact commands added before they run).
+
+Result and receipts: see the next-state paragraph below once written.
+
 ## Adopter-repository proposal (December 7, 2026, PROPOSED)
 
 The owner's scoped direction (December 7): park H04 and plan one realistic task in a separate adopter repository. Keep the frozen A/B profiles. Specify an offline isolation check and fixed cost and stop limits before any paid run. This is documentation only. It grants no paid run, evaluator freeze, probe or new candidate session, and it does not complete or tick 125-03.
