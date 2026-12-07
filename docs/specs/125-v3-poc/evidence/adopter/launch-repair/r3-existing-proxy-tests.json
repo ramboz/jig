@@ -1,0 +1,24 @@
+{
+  "kind": "R3 existing offline component tests",
+  "source_revision": "c952ba5971f169fe22f5e82eb901139b1134013b",
+  "started_at": "2026-12-07T17:10:17.016177+00:00",
+  "command": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_q5_driver.SpendCeiling.test_smoke_hard_cap_refuses_the_sixth_request_and_fires_the_hook",
+    "test_q5_driver.SpendCeiling.test_trial_flag_only_request_401_is_forwarded_flagged_and_never_killed",
+    "test_q5_driver.SpendCeiling.test_count_increments_when_no_cap_is_set",
+    "test_q5_driver.SpendCeiling.test_the_hard_cap_guard_is_what_refuses"
+  ],
+  "pythonpath": "experiments/v3-poc",
+  "returncode": 0,
+  "stdout": "",
+  "stderr": "test_smoke_hard_cap_refuses_the_sixth_request_and_fires_the_hook (test_q5_driver.SpendCeiling.test_smoke_hard_cap_refuses_the_sixth_request_and_fires_the_hook) ... ok\ntest_trial_flag_only_request_401_is_forwarded_flagged_and_never_killed (test_q5_driver.SpendCeiling.test_trial_flag_only_request_401_is_forwarded_flagged_and_never_killed) ... ok\ntest_count_increments_when_no_cap_is_set (test_q5_driver.SpendCeiling.test_count_increments_when_no_cap_is_set) ... ok\ntest_the_hard_cap_guard_is_what_refuses (test_q5_driver.SpendCeiling.test_the_hard_cap_guard_is_what_refuses) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.943s\n\nOK\n",
+  "real_provider_calls": 0,
+  "real_credential_lookup": false,
+  "hosted_preparation_and_review_credits": null,
+  "claim_boundary": "Existing request-counter tests; not a 100/101 or native-credit proof."
+}

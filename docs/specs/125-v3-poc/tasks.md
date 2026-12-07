@@ -78,6 +78,24 @@ unproved. If the existing backend cannot supply that contract through a
 bounded adaptation, record the missing contract and review the deliverable
 as blocked. Hosted preparation and reviewer usage remain unknown (`null`).
 
+R3 offline invocations, recorded before use:
+
+- `PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v
+  test_q5_driver.SpendCeiling.test_smoke_hard_cap_refuses_the_sixth_request_and_fires_the_hook
+  test_q5_driver.SpendCeiling.test_trial_flag_only_request_401_is_forwarded_flagged_and_never_killed
+  test_q5_driver.SpendCeiling.test_count_increments_when_no_cap_is_set
+  test_q5_driver.SpendCeiling.test_the_hard_cap_guard_is_what_refuses`.
+  These are existing proxy controls with fake credentials and local callback
+  responses. They are not paid smoke or trial invocations.
+- An inline `PYTHONPATH=experiments/v3-poc python3 -B` probe reuses
+  `test_q5_driver.ProxyHarness`, `via_proxy` and `post`, with
+  `max_model_requests=100`, fake credentials and an inert callback. Send
+  99 complete requests, hold response 100 outstanding, attempt request 101,
+  assert 100 upstream calls and a refused 101st request, then release the
+  pending response. Preserve the exact probe text and its result in the
+  continuation evidence. This proves only the component's request counter,
+  not native-credit accounting or a paid adopter launch.
+
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
 
 Preparer: child session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`, branch

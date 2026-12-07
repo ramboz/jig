@@ -1,0 +1,65 @@
+{
+  "kind": "R3 offline exact 100/101 forwarded-request component control",
+  "source_revision": "c952ba5971f169fe22f5e82eb901139b1134013b",
+  "started_at": "2026-12-07T17:10:39.428162+00:00",
+  "command": [
+    "python3",
+    "-B",
+    "-c",
+    "<probe_source>"
+  ],
+  "pythonpath": "experiments/v3-poc",
+  "probe_source": "\nimport json, threading\nimport c3_proxy as px\nfrom test_q5_driver import ProxyHarness, via_proxy, post, DUMMY\nhost = 'api.individual.githubcopilot.com'\nentered = threading.Event()\nrelease = threading.Event()\ncalls, hooks, pending, failures = [], [], [], []\ndef upstream(h, m, p, headers, body):\n    calls.append(p)\n    if len(calls) == 100:\n        entered.set()\n        if not release.wait(10):\n            raise TimeoutError('probe did not release outstanding response 100')\n    return 200, {}, b'{\"model\":\"claude-sonnet-5.5\"}'\ndef fire(h):\n    return via_proxy(h.proxy, h.ca, host, post('/responses', DUMMY, '{\"model\":\"claude-sonnet-5.5\"}'))\ndef complete(h):\n    try:\n        pending.append(fire(h))\n    except Exception as error:\n        failures.append({'type': type(error).__name__, 'message': str(error)})\nwith ProxyHarness(upstream, model_policy=px.ModelPolicy('claude-sonnet-5.5'),\n                  max_model_requests=100, on_violation=hooks.append) as h:\n    done = [fire(h).split(b'\\r\\n', 1)[0].decode() for _ in range(99)]\n    assert all(status.startswith('HTTP/1.1 200 ') for status in done), done\n    thread = threading.Thread(target=complete, args=(h,))\n    thread.start()\n    try:\n        assert entered.wait(10), 'request 100 did not reach inert upstream'\n        refused = fire(h).split(b'\\r\\n', 1)[0].decode()\n        identity = h.proxy.model_identity()\n        observed = {'completed_before_pending': len(done), 'upstream_calls_while_response_100_outstanding': len(calls),\n                    'pending_response_released_at_observation': release.is_set(), 'request_101_status': refused,\n                    'model_identity_while_pending': identity, 'violation_hook_calls': len(hooks)}\n        assert len(calls) == 100, observed\n        assert refused.startswith('HTTP/1.1 403 '), observed\n        assert identity['hard_cap'] == 100 and identity['forwarded_model_requests'] == 100 and identity['ceiling_reached'], observed\n        assert len(hooks) == 1 and hooks[0]['ceiling_reached'], hooks\n    finally:\n        release.set()\n        thread.join(timeout=10)\n    assert not thread.is_alive() and not failures, failures\n    assert len(pending) == 1 and pending[0].startswith(b'HTTP/1.1 200 '), pending\n    observed.update(pending_response_completed=True, final_upstream_calls=len(calls))\nprint(json.dumps(observed, sort_keys=True))\n",
+  "probe_source_sha256": "3c22662c5ef8710dba22845c3de0a54c8ea6912e5413fef2cad64ed14345774d",
+  "returncode": 0,
+  "stdout": "{\"completed_before_pending\": 99, \"final_upstream_calls\": 100, \"model_identity_while_pending\": {\"allowed_models\": [\"claude-sonnet-5.5\"], \"approved_model_requested\": true, \"ceiling\": 100, \"ceiling_exceeded\": false, \"ceiling_reached\": true, \"fallback_or_auto_observed\": false, \"flag_over\": null, \"forwarded_model_requests\": 100, \"hard_cap\": 100, \"model_request_attempts\": 101, \"model_requests\": 101, \"refused_auto_or_missing\": 0, \"refused_auto_or_missing_or_outside\": 0, \"requested_models\": [\"claude-sonnet-5.5\"], \"requested_outside_allowed_set\": [], \"served_differs_from_requested\": [], \"served_id_equivalence_applied\": [], \"served_id_equivalence_table\": {\"claude-opus-5.5\": [\"claude-opus-5-5\"], \"claude-sonnet-5.5\": [\"claude-sonnet-5-5\"]}, \"served_model_unobserved\": 2, \"served_models\": [\"claude-sonnet-5.5\"]}, \"pending_response_completed\": true, \"pending_response_released_at_observation\": false, \"request_101_status\": \"HTTP/1.1 403 Forbidden\", \"upstream_calls_while_response_100_outstanding\": 100, \"violation_hook_calls\": 1}\n",
+  "stderr": "",
+  "real_provider_calls": 0,
+  "real_credential_lookup": false,
+  "hosted_preparation_and_review_credits": null,
+  "claim_boundary": "Real TLS loopback proxy with inert callback and fake credentials. Component only, not the paid adopter bridge or a native-credit bound.",
+  "observed": {
+    "completed_before_pending": 99,
+    "final_upstream_calls": 100,
+    "model_identity_while_pending": {
+      "allowed_models": [
+        "claude-sonnet-5.5"
+      ],
+      "approved_model_requested": true,
+      "ceiling": 100,
+      "ceiling_exceeded": false,
+      "ceiling_reached": true,
+      "fallback_or_auto_observed": false,
+      "flag_over": null,
+      "forwarded_model_requests": 100,
+      "hard_cap": 100,
+      "model_request_attempts": 101,
+      "model_requests": 101,
+      "refused_auto_or_missing": 0,
+      "refused_auto_or_missing_or_outside": 0,
+      "requested_models": [
+        "claude-sonnet-5.5"
+      ],
+      "requested_outside_allowed_set": [],
+      "served_differs_from_requested": [],
+      "served_id_equivalence_applied": [],
+      "served_id_equivalence_table": {
+        "claude-opus-5.5": [
+          "claude-opus-5-5"
+        ],
+        "claude-sonnet-5.5": [
+          "claude-sonnet-5-5"
+        ]
+      },
+      "served_model_unobserved": 2,
+      "served_models": [
+        "claude-sonnet-5.5"
+      ]
+    },
+    "pending_response_completed": true,
+    "pending_response_released_at_observation": false,
+    "request_101_status": "HTTP/1.1 403 Forbidden",
+    "upstream_calls_while_response_100_outstanding": 100,
+    "violation_hook_calls": 1
+  }
+}

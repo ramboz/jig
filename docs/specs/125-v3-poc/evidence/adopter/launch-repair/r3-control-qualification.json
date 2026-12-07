@@ -1,0 +1,77 @@
+{
+  "kind": "adopter R3 current-backend qualification",
+  "source_revision": "c952ba5971f169fe22f5e82eb901139b1134013b",
+  "runtime_changes_since_source_revision": false,
+  "status": "BLOCKED before any paid execution",
+  "scope": "The inspected c3_driver.py, c3_proxy.py and adopter_launch.py paths, plus executed offline proxy component controls. This does not establish every possible provider-side capability.",
+  "native_credits": {
+    "required_per_arm": 150,
+    "outcome": "UNKNOWN",
+    "blocks_paid_execution": true,
+    "observed_source": [
+      "experiments/v3-poc/c3_driver.py:228-257 passes --max-ai-credits as a CLI argument.",
+      "experiments/v3-poc/c3_driver.py:670-710 waits for exit before loading usage.json and explicitly labels that candidate-writable file as evidence, not a trusted meter.",
+      "experiments/v3-poc/c3_proxy.py:409-430 configures request counters, not a native-credit reservation.",
+      "experiments/v3-poc/c3_proxy.py:623-643 checks the request count before invoking upstream; this admission path provides no native-credit balance or reservation check.",
+      "experiments/v3-poc/c3_proxy.py:344-380 forwards the request and streams the response. The inspected path supplies no verified maximum native-credit cost for that response."
+    ],
+    "missing_contract": "An enforceable pre-forwarding or provider-side native-credit bound that includes all outstanding responses and any permitted subagent calls. A 100-request bound does not bound unknown credits per request.",
+    "cli_credit_flag_hard_bound_verified": false,
+    "trusted_native_credit_meter_verified": false,
+    "maximum_outstanding_response_credits": null,
+    "quantified_owner_overshoot_exception": null,
+    "decision": "Do not start a paid arm. Do not invent a price table, replacement billing framework or soft-cap exception."
+  },
+  "forwarded_requests": {
+    "required_per_arm": 100,
+    "component_outcome": "PASS",
+    "receipt": "r3-request-100-101.json",
+    "observed": "99 responses completed, response 100 remained outstanding, request 101 received HTTP 403, exactly 100 requests reached the inert callback, and one violation hook fired. Response 100 then completed.",
+    "existing_regression_receipt": "r3-existing-proxy-tests.json",
+    "actual_paid_adopter_bridge_outcome": "NOT RUN",
+    "claim_boundary": "The existing proxy component accepts an explicit hard cap of 100. This is not a paid adopter launch qualification or a native-credit proof."
+  },
+  "wall_seconds": {
+    "required_per_arm": 1800,
+    "actual_adopter_deadline_outcome": "NOT RUN",
+    "observed_source": [
+      "experiments/v3-poc/c3_driver.py:75-78 retains historical 3600-second trial and 300-second smoke settings.",
+      "experiments/v3-poc/c3_driver.py:540-545 accepts timeout_s as a backend argument.",
+      "experiments/v3-poc/c3_driver.py:670-700 waits with that timeout, kills the process group on timeout and sweeps descendants.",
+      "experiments/v3-poc/c3_driver.py:1019-1026 wires historical settings into real_run, not an adopter-specific 1800-second invocation."
+    ],
+    "claim_boundary": "Source inspection is not an executed 1800-second stop or proof that provider-side billing stops when the local process exits."
+  },
+  "paid_entry_boundary": {
+    "outcome": "NOT QUALIFIED for the adopter",
+    "observed_source": [
+      "experiments/v3-poc/c3_driver.py:964-998 retains historical approval references and the frozen H02 prompt check.",
+      "experiments/v3-poc/c3_driver.py:565-570 exports the historical H02 input.",
+      "experiments/v3-poc/adopter_launch.py:81-131 supplies overlay and profile helpers, not an approved paid adopter execution entry."
+    ],
+    "decision": "Do not repurpose consumed H02 authority, restart H04, or pass historical defaults as adopter limits. Further paid-bridge work waits for a verified native-credit contract."
+  },
+  "execution": {
+    "paid_candidate_runs_started": 0,
+    "paid_judge_runs_started": 0,
+    "real_provider_calls_in_recorded_controls": 0,
+    "real_credential_lookup_in_recorded_controls": false,
+    "native_candidate_credits": null,
+    "native_judge_credits": null,
+    "hosted_preparation_and_review_credits": null,
+    "candidate_preregistration": "NOT RUN",
+    "randomized_order": null,
+    "native_correctness": "NOT RUN",
+    "workflow_exposure_arm_a": "not observed/not run",
+    "workflow_exposure_arm_b": "not observed/not run",
+    "workflow_result_category": null,
+    "fresh_independent_grading": "NOT RUN"
+  },
+  "historical_boundaries": {
+    "slice_125_03_boxes_advanced": false,
+    "h04_restarted": false,
+    "h04_approval_ref_changed": false,
+    "closed_records_amended": false,
+    "earlier_control_audit_reused_as_enforcement_receipt": false
+  }
+}
