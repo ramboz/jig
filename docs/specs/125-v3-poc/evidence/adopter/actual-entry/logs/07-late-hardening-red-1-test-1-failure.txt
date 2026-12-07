@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_a_blind_final_check_is_reported_as_unverified_and_the_run_directory_is_kept (test_adopter_execution_runs.UnverifiedCleanupTests.test_a_blind_final_check_is_reported_as_unverified_and_the_run_directory_is_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 433, in test_a_blind_final_check_is_reported_as_unverified_and_the_run_directory_is_kept
+    self.assertIsNone(term["remaining_after_cleanup"], term)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 is not None : {'group_gone': True, 'tracked_processes': 1, 'killed_by_tracker': 0, 'killed_by_sweep': 0, 'remaining_after_cleanup': 0, 'process_table_unreadable': False, 'process_table_read_failures': 0, 'cleanup_passes': 1, 'output_pipes_drained': True, 'sigterm_after_s': None, 'sigkill_after_s': None, 'method': 'SIGTERM to the process group, SIGKILL after the grace; after exit every tracked descendant and every process naming the run directory is SIGKILLed', 'layout_removed_after_receipt': True}
+
+----------------------------------------------------------------------
+Ran 1 test in 2.616s
+
+FAILED (failures=1)

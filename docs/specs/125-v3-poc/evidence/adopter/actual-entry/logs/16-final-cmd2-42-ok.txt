@@ -1,0 +1,48 @@
+test_build_launch_default_path_is_unchanged_and_extra_path_is_first (test_adopter_launch.TestDriverExtensions.test_build_launch_default_path_is_unchanged_and_extra_path_is_first) ... ok
+test_git_can_init_commit_and_push_to_a_local_bare_remote_in_the_workspace (test_adopter_launch.TestNativeTools.test_git_can_init_commit_and_push_to_a_local_bare_remote_in_the_workspace) ... ok
+test_git_does_not_widen_authority (test_adopter_launch.TestNativeTools.test_git_does_not_widen_authority) ... ok
+test_git_still_cannot_move_the_overlay (test_adopter_launch.TestNativeTools.test_git_still_cannot_move_the_overlay) ... ok
+test_mkfifo_works_in_the_workspace (test_adopter_launch.TestNativeTools.test_mkfifo_works_in_the_workspace) ... ok
+test_selected_git_is_a_real_binary_not_a_shim (test_adopter_launch.TestNativeTools.test_selected_git_is_a_real_binary_not_a_shim) ... ok
+test_adopter_env_omits_helper_port (test_adopter_launch.TestNoLegacyHelperPort.test_adopter_env_omits_helper_port) ... ok
+test_adopter_profile_grants_only_the_proxy_port (test_adopter_launch.TestNoLegacyHelperPort.test_adopter_profile_grants_only_the_proxy_port) ... ok
+test_default_profile_still_grants_the_helper_port (test_adopter_launch.TestNoLegacyHelperPort.test_default_profile_still_grants_the_helper_port) ... ok
+test_apply_creates_symlinks_and_leaves_snapshot_bytes (test_adopter_launch.TestOverlayPlan.test_apply_creates_symlinks_and_leaves_snapshot_bytes) ... ok
+test_apply_refuses_a_plugin_collision (test_adopter_launch.TestOverlayPlan.test_apply_refuses_a_plugin_collision) ... ok
+test_apply_refuses_a_target_collision_and_writes_nothing (test_adopter_launch.TestOverlayPlan.test_apply_refuses_a_target_collision_and_writes_nothing) ... ok
+test_plan_enumerates_exactly_two_symlinks (test_adopter_launch.TestOverlayPlan.test_plan_enumerates_exactly_two_symlinks) ... ok
+test_plan_refuses_a_missing_snapshot_skills_dir (test_adopter_launch.TestOverlayPlan.test_plan_refuses_a_missing_snapshot_skills_dir) ... ok
+test_rules_deny_write_on_every_overlay_path (test_adopter_launch.TestOverlayPlan.test_rules_deny_write_on_every_overlay_path) ... ok
+test_candidate_cannot_remove_repoint_or_move_the_overlay (test_adopter_launch.TestSandboxedBoundary.test_candidate_cannot_remove_repoint_or_move_the_overlay) ... ok
+test_literal_relative_route_runs_inside_the_sandbox (test_adopter_launch.TestSandboxedBoundary.test_literal_relative_route_runs_inside_the_sandbox) ... ok
+test_locator_resolves_inside_the_sandbox (test_adopter_launch.TestSandboxedBoundary.test_locator_resolves_inside_the_sandbox) ... ok
+test_operator_home_is_unreadable (test_adopter_launch.TestSandboxedBoundary.test_operator_home_is_unreadable) ... ok
+test_target_edits_and_copilot_home_writes_stay_possible (test_adopter_launch.TestSandboxedBoundary.test_target_edits_and_copilot_home_writes_stay_possible) ... ok
+test_flags_env_and_no_blanket_permissions (test_q5_driver.Launch.test_flags_env_and_no_blanket_permissions) ... ok
+test_reasoning_effort_optional (test_q5_driver.Launch.test_reasoning_effort_optional) ... ok
+test_worker_profile_grants_cli_only_what_it_needs (test_q5_driver.Launch.test_worker_profile_grants_cli_only_what_it_needs) ... ok
+test_hashed_read_only_and_stable (test_q5_driver.Snapshot.test_hashed_read_only_and_stable) ... ok
+test_missing_plugin_refuses (test_q5_driver.Snapshot.test_missing_plugin_refuses) ... ok
+test_drift_refuses_before_any_launch_in_a_trial (test_q5_driver.Identity.test_drift_refuses_before_any_launch_in_a_trial) ... ok
+test_refuses_on_hash_drift (test_q5_driver.Identity.test_refuses_on_hash_drift) ... ok
+test_off_allowlist_method_or_path_is_refused_403_logged_never_forwarded (test_q5_driver.EndpointScope.test_off_allowlist_method_or_path_is_refused_403_logged_never_forwarded) ... ok
+test_the_documented_endpoints_are_allowed (test_q5_driver.EndpointScope.test_the_documented_endpoints_are_allowed) ... ok
+test_the_guard_is_what_refuses (test_q5_driver.EndpointScope.test_the_guard_is_what_refuses) ... ok
+test_last_assistant_message_and_tree_delta (test_q5_driver.Parsing.test_last_assistant_message_and_tree_delta) ... ok
+test_usage_unknown_fields_are_null_with_reason (test_q5_driver.Parsing.test_usage_unknown_fields_are_null_with_reason) ... ok
+test_gh_auth_token_source_is_operator_side_and_cached (test_q5_driver.Proxy.test_gh_auth_token_source_is_operator_side_and_cached) ... ok
+test_injects_real_credential_operator_side_only (test_q5_driver.Proxy.test_injects_real_credential_operator_side_only) ... ok
+test_no_operator_credential_means_401_not_forwarding (test_q5_driver.Proxy.test_no_operator_credential_means_401_not_forwarding) ... ok
+test_non_allowlisted_host_and_port_are_refused_and_logged (test_q5_driver.Proxy.test_non_allowlisted_host_and_port_are_refused_and_logged) ... ok
+test_real_upstream_forwards_over_verified_tls_and_streams (test_q5_driver.Proxy.test_real_upstream_forwards_over_verified_tls_and_streams) ... ok
+test_response_scrub_guard_is_what_hides_the_credential (test_q5_driver.Proxy.test_response_scrub_guard_is_what_hides_the_credential) ... ok
+test_session_substitution_guard_is_what_hides_the_session_token (test_q5_driver.Proxy.test_session_substitution_guard_is_what_hides_the_session_token) ... ok
+test_session_token_substitution_both_directions (test_q5_driver.Proxy.test_session_token_substitution_both_directions) ... ok
+test_unknown_session_token_is_not_swapped (test_q5_driver.Proxy.test_unknown_session_token_is_not_swapped) ... ok
+test_unknown_token_is_never_forwarded (test_q5_driver.Proxy.test_unknown_token_is_never_forwarded) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 10.712s
+
+OK
+exit=0

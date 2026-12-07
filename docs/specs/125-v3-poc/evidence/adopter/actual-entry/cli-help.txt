@@ -1,0 +1,71 @@
+=== adopter_execution.py prepare --help
+usage: adopter_execution.py prepare [-h] [--src SRC] --dest DEST [--npm NPM]
+                                    [--out OUT]
+
+options:
+  -h, --help   show this help message and exit
+  --src SRC    the pinned common input (default: the recovered location)
+  --dest DEST  a new directory for the prepared copy
+  --npm NPM    npm to use (default: the one beside the pinned node)
+  --out OUT    record file to write (default: <dest>.prepare.json)
+=== adopter_execution.py probe --help
+usage: adopter_execution.py probe [-h] --arm {A,B} --out OUT [--cli CLI]
+                                  [--input INPUT] [--snapshot SNAPSHOT]
+
+options:
+  -h, --help           show this help message and exit
+  --arm {A,B}
+  --out OUT            record file to write
+  --cli CLI
+  --input INPUT
+  --snapshot SNAPSHOT
+=== adopter_execution.py candidate --help
+usage: adopter_execution.py candidate [-h] --arm {A,B} [--input INPUT]
+                                      [--snapshot SNAPSHOT] --prereg PREREG
+                                      --out OUT [--retain RETAIN]
+                                      [--i-have-owner-approval I_HAVE_OWNER_APPROVAL]
+                                      [--expected-login EXPECTED_LOGIN]
+                                      [--cli CLI]
+                                      [--spent-so-far SPENT_SO_FAR]
+
+options:
+  -h, --help            show this help message and exit
+  --arm {A,B}
+  --input INPUT         the prepared input copy (from `prepare`); default is
+                        the unprepared common input
+  --snapshot SNAPSHOT
+  --prereg PREREG       the preregistration JSON
+  --out OUT             the directory for claims and receipts
+  --retain RETAIN       the directory for retained artifacts (default:
+                        <out>/retained)
+  --i-have-owner-approval I_HAVE_OWNER_APPROVAL
+                        the exact approval reference
+  --expected-login EXPECTED_LOGIN
+                        the GitHub login the operator's gh session belongs to
+  --cli CLI
+  --spent-so-far SPENT_SO_FAR
+                        native credits already used, when a receipt cannot say
+=== adopter_execution.py judge --help
+usage: adopter_execution.py judge [-h] --bundle BUNDLE
+                                  --prompt-file PROMPT_FILE --prereg PREREG
+                                  --out OUT [--retain RETAIN]
+                                  [--i-have-owner-approval I_HAVE_OWNER_APPROVAL]
+                                  [--expected-login EXPECTED_LOGIN]
+                                  [--cli CLI] [--spent-so-far SPENT_SO_FAR]
+
+options:
+  -h, --help            show this help message and exit
+  --bundle BUNDLE       the read-only directory the judge reads
+  --prompt-file PROMPT_FILE
+                        the preregistered judge prompt
+  --prereg PREREG       the preregistration JSON
+  --out OUT             the directory for claims and receipts
+  --retain RETAIN       the directory for retained artifacts (default:
+                        <out>/retained)
+  --i-have-owner-approval I_HAVE_OWNER_APPROVAL
+                        the exact approval reference
+  --expected-login EXPECTED_LOGIN
+                        the GitHub login the operator's gh session belongs to
+  --cli CLI
+  --spent-so-far SPENT_SO_FAR
+                        native credits already used, when a receipt cannot say

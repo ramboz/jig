@@ -1,0 +1,47 @@
+EE
+======================================================================
+ERROR: test_sigint_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigint_stops_the_run_and_cleans_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 374, in test_sigint_stops_the_run_and_cleans_up
+    self.interrupt(signal.SIGINT)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 367, in interrupt
+    rec = self.rig.run({"steps": [{"op": "spawn", "kind": "setsid", "ms": 120000}, {"op": "sleep", "ms": 120000}]}, wall_clock_s=120)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 361, in run
+    rec = ae.run_role(spec, credentials=self.credentials)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1659, in run_role
+    return _RoleRun(spec, credentials, intr).execute()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1640, in execute
+    self._claim()
+    ~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1293, in _claim
+    raise EntryRefusal("interrupted", "an operator interrupt arrived before the claim: nothing was started")
+adopter_execution.EntryRefusal: interrupted: an operator interrupt arrived before the claim: nothing was started
+
+======================================================================
+ERROR: test_sigterm_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 377, in test_sigterm_stops_the_run_and_cleans_up
+    self.interrupt(signal.SIGTERM)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 367, in interrupt
+    rec = self.rig.run({"steps": [{"op": "spawn", "kind": "setsid", "ms": 120000}, {"op": "sleep", "ms": 120000}]}, wall_clock_s=120)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 361, in run
+    rec = ae.run_role(spec, credentials=self.credentials)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1659, in run_role
+    return _RoleRun(spec, credentials, intr).execute()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1640, in execute
+    self._claim()
+    ~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1293, in _claim
+    raise EntryRefusal("interrupted", "an operator interrupt arrived before the claim: nothing was started")
+adopter_execution.EntryRefusal: interrupted: an operator interrupt arrived before the claim: nothing was started
+
+----------------------------------------------------------------------
+Ran 2 tests in 7.477s
+
+FAILED (errors=2)

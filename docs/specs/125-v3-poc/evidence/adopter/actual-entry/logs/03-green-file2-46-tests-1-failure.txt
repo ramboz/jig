@@ -1,0 +1,141 @@
+test_a_fifo_or_link_left_by_the_role_cannot_hang_or_leak_through_the_operator_reads (test_adopter_execution_runs.ClosedRoleTests.test_a_fifo_or_link_left_by_the_role_cannot_hang_or_leak_through_the_operator_reads)
+The candidate may run mkfifo. A FIFO in the repo, in the usage-file slot and in the log directory, and a link out of the log ... ok
+test_environment_is_the_closed_set_even_with_ambient_credentials (test_adopter_execution_runs.ClosedRoleTests.test_environment_is_the_closed_set_even_with_ambient_credentials) ... ok
+test_filesystem_boundaries_hold (test_adopter_execution_runs.ClosedRoleTests.test_filesystem_boundaries_hold) ... ok
+test_network_is_closed_except_the_proxy_port (test_adopter_execution_runs.ClosedRoleTests.test_network_is_closed_except_the_proxy_port) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=6 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=9 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=8 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=11 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_runtime_roles_run_and_the_rest_is_denied (test_adopter_execution_runs.ClosedRoleTests.test_runtime_roles_run_and_the_rest_is_denied) ... ok
+test_target_integrity_observes_config_edits_and_keeps_the_pinned_input (test_adopter_execution_runs.ClosedRoleTests.test_target_integrity_observes_config_edits_and_keeps_the_pinned_input) ... ok
+test_discovery_violations_are_observations_and_never_kill_the_run (test_adopter_execution_runs.DiscoveryDispatchTests.test_discovery_violations_are_observations_and_never_kill_the_run) ... ok
+test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them (test_adopter_execution_runs.DiscoveryDispatchTests.test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them) ... ok
+test_no_exposure_is_unknown_never_zero_or_neither (test_adopter_execution_runs.DiscoveryDispatchTests.test_no_exposure_is_unknown_never_zero_or_neither) ... ok
+test_judge_is_read_only_over_the_bundle_with_its_own_soft_target (test_adopter_execution_runs.JudgeRoleTests.test_judge_is_read_only_over_the_bundle_with_its_own_soft_target) ... ok
+test_judge_soft_target_stops_at_20 (test_adopter_execution_runs.JudgeRoleTests.test_judge_soft_target_stops_at_20) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=13 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=17 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_judge_target_follows_the_combined_remainder (test_adopter_execution_runs.JudgeRoleTests.test_judge_target_follows_the_combined_remainder) ... ok
+test_a_stand_in_cli_is_refused_before_any_credential_lookup (test_adopter_execution_runs.MainWiringTests.test_a_stand_in_cli_is_refused_before_any_credential_lookup) ... ok
+test_main_reaches_the_supervised_run_with_the_owner_limits (test_adopter_execution_runs.MainWiringTests.test_main_reaches_the_supervised_run_with_the_owner_limits)
+Real-mode wiring: main builds the 100/1800/150 spec, the real input and frozen snapshot gates pass, and the supervised run stops ... ok
+test_a_request_for_the_wrong_model_is_refused_and_kills_the_run (test_adopter_execution_runs.ModelTests.test_a_request_for_the_wrong_model_is_refused_and_kills_the_run) ... ok
+test_a_run_whose_requests_never_name_the_approved_model_is_invalid (test_adopter_execution_runs.ModelTests.test_a_run_whose_requests_never_name_the_approved_model_is_invalid) ... /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:479: ResourceWarning: unclosed file <_io.FileIO name=8 mode='rb' closefd=True>
+  @staticmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:479: ResourceWarning: unclosed file <_io.FileIO name=13 mode='rb' closefd=True>
+  @staticmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:479: ResourceWarning: unclosed file <_io.FileIO name=11 mode='rb' closefd=True>
+  @staticmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:479: ResourceWarning: unclosed file <_io.FileIO name=18 mode='rb' closefd=True>
+  @staticmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_served_alias_is_accepted (test_adopter_execution_runs.ModelTests.test_a_served_alias_is_accepted) ... ok
+test_a_served_mismatch_is_flagged_invalid_without_a_kill (test_adopter_execution_runs.ModelTests.test_a_served_mismatch_is_flagged_invalid_without_a_kill) ... ok
+test_normal_run_records_the_usage_model_keys (test_adopter_execution_runs.ModelTests.test_normal_run_records_the_usage_model_keys) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=20 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_usage_models_outside_the_allowed_set_make_the_run_invalid (test_adopter_execution_runs.ModelTests.test_usage_models_outside_the_allowed_set_make_the_run_invalid) ... ok
+test_sigint_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigint_stops_the_run_and_cleans_up) ... ok
+test_sigterm_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up) ... FAIL
+test_an_unexpected_failure_after_the_claim_is_a_receipt_not_a_traceback (test_adopter_execution_runs.ReceiptTests.test_an_unexpected_failure_after_the_claim_is_a_receipt_not_a_traceback) ... ok
+test_argv_and_the_native_flag_reach_the_process (test_adopter_execution_runs.ReceiptTests.test_argv_and_the_native_flag_reach_the_process) ... ok
+test_quiet_natural_exit_receipt_shape (test_adopter_execution_runs.ReceiptTests.test_quiet_natural_exit_receipt_shape) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=22 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=26 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=29 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_retained_artifacts_and_receipts_carry_no_credential (test_adopter_execution_runs.ReceiptTests.test_retained_artifacts_and_receipts_carry_no_credential) ... ok
+test_the_owner_numbers_flow_into_the_actual_run_by_default (test_adopter_execution_runs.ReceiptTests.test_the_owner_numbers_flow_into_the_actual_run_by_default) ... ok
+test_the_receipt_never_claims_success_or_a_grade (test_adopter_execution_runs.ReceiptTests.test_the_receipt_never_claims_success_or_a_grade) ... /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:479: ResourceWarning: unclosed file <_io.FileIO name=26 mode='rb' closefd=True>
+  @staticmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_upstream_sees_only_the_injected_credential_never_the_dummy (test_adopter_execution_runs.ReceiptTests.test_upstream_sees_only_the_injected_credential_never_the_dummy) ... ok
+test_exactly_100_requests_do_not_stop_the_run (test_adopter_execution_runs.RequestCapTests.test_exactly_100_requests_do_not_stop_the_run) ... ok
+test_the_101st_model_request_is_refused_and_the_run_is_stopped (test_adopter_execution_runs.RequestCapTests.test_the_101st_model_request_is_refused_and_the_run_is_stopped) ... ok
+test_the_101st_non_model_request_is_refused_and_the_run_is_stopped (test_adopter_execution_runs.RequestCapTests.test_the_101st_non_model_request_is_refused_and_the_run_is_stopped) ... ok
+test_a_spent_budget_leaves_no_room_and_nothing_starts (test_adopter_execution_runs.SoftTargetTests.test_a_spent_budget_leaves_no_room_and_nothing_starts) ... ok
+test_missing_usage_and_no_observation_leave_the_final_unknown (test_adopter_execution_runs.SoftTargetTests.test_missing_usage_and_no_observation_leave_the_final_unknown) ... ok
+test_no_live_credit_exposure_is_stated_not_hidden (test_adopter_execution_runs.SoftTargetTests.test_no_live_credit_exposure_is_stated_not_hidden) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=32 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_target_observed_by_polling_the_usage_file (test_adopter_execution_runs.SoftTargetTests.test_target_observed_by_polling_the_usage_file) ... ok
+test_target_observed_in_the_cli_log_directory (test_adopter_execution_runs.SoftTargetTests.test_target_observed_in_the_cli_log_directory) ... ok
+test_target_observed_in_the_session_event_log (test_adopter_execution_runs.SoftTargetTests.test_target_observed_in_the_session_event_log) ... /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1902: ResourceWarning: unclosed file <_io.FileIO name=8 mode='rb' closefd=True>
+  close_fds, tuple(sorted(map(int, fds_to_keep))),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1902: ResourceWarning: unclosed file <_io.FileIO name=34 mode='rb' closefd=True>
+  close_fds, tuple(sorted(map(int, fds_to_keep))),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1902: ResourceWarning: unclosed file <_io.FileIO name=32 mode='rb' closefd=True>
+  close_fds, tuple(sorted(map(int, fds_to_keep))),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1902: ResourceWarning: unclosed file <_io.FileIO name=37 mode='rb' closefd=True>
+  close_fds, tuple(sorted(map(int, fds_to_keep))),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun (test_adopter_execution_runs.SoftTargetTests.test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun) ... ok
+test_the_combined_target_lowers_the_native_flag_and_the_stop (test_adopter_execution_runs.SoftTargetTests.test_the_combined_target_lowers_the_native_flag_and_the_stop) ... ok
+test_a_process_that_ignores_sigterm_is_killed_after_the_grace (test_adopter_execution_runs.WallClockTests.test_a_process_that_ignores_sigterm_is_killed_after_the_grace) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=34 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=38 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_natural_exit_still_reaps_every_surviving_descendant (test_adopter_execution_runs.WallClockTests.test_natural_exit_still_reaps_every_surviving_descendant) ... ok
+test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded (test_adopter_execution_runs.WallClockTests.test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded) ... ok
+test_wall_clock_stops_a_double_forked_descendant (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_a_double_forked_descendant) ... /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:616: ResourceWarning: unclosed file <_io.FileIO name=41 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_wall_clock_stops_a_setsid_descendant_that_holds_the_output_pipe (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_a_setsid_descendant_that_holds_the_output_pipe) ... ok
+test_wall_clock_stops_the_process_and_a_same_group_descendant (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_the_process_and_a_same_group_descendant) ... ok
+
+======================================================================
+FAIL: test_sigterm_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 377, in test_sigterm_stops_the_run_and_cleans_up
+    self.interrupt(signal.SIGTERM)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 371, in interrupt
+    self.assert_clean(rec, self.child_pids(rec))
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 52, in assert_clean
+    self.assertTrue(T.pid_gone(p), f"pid {p} survived the run")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : pid 48934 survived the run
+
+----------------------------------------------------------------------
+Ran 46 tests in 290.472s
+
+FAILED (failures=1)
+
+real	4m51.430s
+user	0m38.441s
+sys	1m3.870s

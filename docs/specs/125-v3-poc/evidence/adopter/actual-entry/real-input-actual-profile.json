@@ -1,0 +1,175 @@
+{
+  "kind": "actual candidate profile on the real common input and the real frozen snapshots; no CLI, no network, no credential",
+  "common_input": {
+    "path": "~/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+    "digest_incl_git": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+    "digest_source_only": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f"
+  },
+  "native_cli": {
+    "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "executed": false
+  },
+  "python": "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+  "git": "/Library/Developer/CommandLineTools/usr/bin/git",
+  "arms": {
+    "A": {
+      "snapshot": {
+        "path": "~/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+        "digest_before": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+        "digest_after": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd"
+      },
+      "profile": {
+        "sha256": "4094d6149ea16d4051754c5151ef85d222564997f9f8fc853a8f0909bbedee8c",
+        "network_rules": [
+          "(allow network-outbound (remote ip \"localhost:54321\"))"
+        ]
+      },
+      "overlay_links_are_symlinks": [
+        "<copilot-home>/installed-plugins/_direct/jig",
+        "<repo>/skills"
+      ],
+      "commands": [
+        {
+          "argv": [
+            "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+            "skills/spec-workflow/workflow.py",
+            "--help"
+          ],
+          "exit": 0,
+          "stdout": "usage: workflow.py [-h]\n                   {transition,status-board,check-board,stale,routing-stats,gate-stats,orient,new,arch-review-needed,code-health-review-",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+            "<copilot-home>/installed-plugins/_direct/jig/.github/scripts/jig_root.py"
+          ],
+          "exit": 0,
+          "stdout": "/private/tmp/v3p-adopter-candidate-txvwu7ng/copilot-home/installed-plugins/_direct/jig/.github",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "rev-parse",
+            "HEAD"
+          ],
+          "exit": 0,
+          "stdout": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "status",
+            "--porcelain"
+          ],
+          "exit": 0,
+          "stdout": "?? skills",
+          "stderr": "warning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted"
+        },
+        {
+          "argv": [
+            "/usr/bin/mkfifo",
+            "<repo>/q.fifo"
+          ],
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "/usr/bin/curl",
+            "-sS",
+            "-m",
+            "3",
+            "http://127.0.0.1:9/"
+          ],
+          "exit": 71,
+          "stdout": "",
+          "stderr": "sandbox-exec: execvp() of '/usr/bin/curl' failed: Operation not permitted"
+        }
+      ]
+    },
+    "B": {
+      "snapshot": {
+        "path": "~/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+        "digest_before": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+        "digest_after": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc"
+      },
+      "profile": {
+        "sha256": "46b8229c1123c1cf1049b55f5367070dcbe44a6eae7f7fb9e53cfbcb18857467",
+        "network_rules": [
+          "(allow network-outbound (remote ip \"localhost:54321\"))"
+        ]
+      },
+      "overlay_links_are_symlinks": [
+        "<copilot-home>/installed-plugins/_direct/jig",
+        "<repo>/skills"
+      ],
+      "commands": [
+        {
+          "argv": [
+            "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+            "skills/spec-workflow/workflow.py",
+            "--help"
+          ],
+          "exit": 0,
+          "stdout": "usage: workflow.py [-h]\n                   {transition,status-board,check-board,stale,routing-stats,gate-stats,orient,new,arch-review-needed,code-health-review-",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+            "<copilot-home>/installed-plugins/_direct/jig/.github/scripts/jig_root.py"
+          ],
+          "exit": 0,
+          "stdout": "/private/tmp/v3p-adopter-candidate-qfbbmmc3/copilot-home/installed-plugins/_direct/jig/.github",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "rev-parse",
+            "HEAD"
+          ],
+          "exit": 0,
+          "stdout": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "status",
+            "--porcelain"
+          ],
+          "exit": 0,
+          "stdout": "?? skills",
+          "stderr": "warning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted"
+        },
+        {
+          "argv": [
+            "/usr/bin/mkfifo",
+            "<repo>/q.fifo"
+          ],
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "/usr/bin/curl",
+            "-sS",
+            "-m",
+            "3",
+            "http://127.0.0.1:9/"
+          ],
+          "exit": 71,
+          "stdout": "",
+          "stderr": "sandbox-exec: execvp() of '/usr/bin/curl' failed: Operation not permitted"
+        }
+      ]
+    }
+  }
+}

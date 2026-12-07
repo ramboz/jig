@@ -1,0 +1,50 @@
+FEFE
+======================================================================
+ERROR: test_probe_runs_only_discovery_commands_with_no_network_and_no_credential (test_adopter_execution.ProbeTests.test_probe_runs_only_discovery_commands_with_no_network_and_no_credential)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1188, in test_probe_runs_only_discovery_commands_with_no_network_and_no_credential
+    self.assertEqual(rec["entry_module"], {"path": "experiments/v3-poc/adopter_execution.py", "sha256": common.sha256_file(Path(ae.__file__))})
+                     ~~~^^^^^^^^^^^^^^^^
+KeyError: 'entry_module'
+
+======================================================================
+ERROR: test_quiet_natural_exit_receipt_shape (test_adopter_execution_runs.ReceiptTests.test_quiet_natural_exit_receipt_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 83, in test_quiet_natural_exit_receipt_shape
+    self.assertEqual(rec["entry_module"], {"path": "experiments/v3-poc/adopter_execution.py", "sha256": common.sha256_file(Path(ae.__file__))})
+                     ~~~^^^^^^^^^^^^^^^^
+KeyError: 'entry_module'
+
+======================================================================
+FAIL: test_probe_counts_a_flag_only_where_the_help_introduces_it_as_an_option (test_adopter_execution.ProbeTests.test_probe_counts_a_flag_only_where_the_help_introduces_it_as_an_option)
+`--model` does not satisfy `--mode`, and a flag named inside a sentence is not an option line. Short options count too.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1220, in test_probe_counts_a_flag_only_where_the_help_introduces_it_as_an_option
+    self.assertIn("--mode", cli["help_flags_missing"])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '--mode' not found in ['--log-dir', '--plugin-dir', '--add-dir', '--reasoning-effort', '--no-ask-user', '--disable-builtin-mcps', '--secret-env-vars', '--deny-tool', '--deny-url', '--no-auto-update', '--disable-client-telemetry']
+
+======================================================================
+FAIL: test_every_option_the_entry_launches_with_is_one_the_real_help_probe_checks (test_adopter_execution.LaunchShapeTests.test_every_option_the_entry_launches_with_is_one_the_real_help_probe_checks)
+The probe checks ae.HELP_FLAGS against the real CLI help. A launch option outside that set would reach the one real launch
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 557, in test_every_option_the_entry_launches_with_is_one_the_real_help_probe_checks
+    self.assertEqual(sorted(used - set(ae.HELP_FLAGS)), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['-C', '-p'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'-C'
+
+- ['-C', '-p']
++ []
+
+----------------------------------------------------------------------
+Ran 4 tests in 6.944s
+
+FAILED (failures=2, errors=2)

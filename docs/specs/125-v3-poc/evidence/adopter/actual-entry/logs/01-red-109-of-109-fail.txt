@@ -1,0 +1,1247 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_default_paths_are_the_recovered_locations (test_adopter_execution.ConstantTests.test_default_paths_are_the_recovered_locations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_hard_and_soft_limits_are_the_owner_numbers (test_adopter_execution.ConstantTests.test_hard_and_soft_limits_are_the_owner_numbers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_historical_h02_approval_and_defaults_are_not_reused (test_adopter_execution.ConstantTests.test_historical_h02_approval_and_defaults_are_not_reused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_limits_block_states_hard_and_soft_limits (test_adopter_execution.ConstantTests.test_limits_block_states_hard_and_soft_limits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_parser_has_no_limit_digest_or_model_override (test_adopter_execution.ConstantTests.test_parser_has_no_limit_digest_or_model_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_pins_match_the_recovered_identities_and_the_backend (test_adopter_execution.ConstantTests.test_pins_match_the_recovered_identities_and_the_backend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_lower_later_value_never_reduces_the_maximum (test_adopter_execution.CreditObserverTests.test_a_lower_later_value_never_reduces_the_maximum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_final_read_is_labelled_not_live (test_adopter_execution.CreditObserverTests.test_final_read_is_labelled_not_live)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_session_event_files_are_scanned_with_their_own_label (test_adopter_execution.CreditObserverTests.test_session_event_files_are_scanned_with_their_own_label)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_stdout_events_are_read_in_nano_credits_with_source_and_time (test_adopter_execution.CreditObserverTests.test_stdout_events_are_read_in_nano_credits_with_source_and_time)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_usage_file_and_log_polls (test_adopter_execution.CreditObserverTests.test_usage_file_and_log_polls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_no_event_is_unknown_never_zero (test_adopter_execution.DispatchObserverTests.test_no_event_is_unknown_never_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_top_level_tools_skills_tasks_and_jig_literals (test_adopter_execution.DispatchObserverTests.test_top_level_tools_skills_tasks_and_jig_literals)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_credential_failure_after_the_claim_starts_nothing_and_keeps_the_claim (test_adopter_execution.GateTests.test_a_credential_failure_after_the_claim_starts_nothing_and_keeps_the_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_second_launch_for_the_same_role_is_refused_without_credentials (test_adopter_execution.GateTests.test_a_second_launch_for_the_same_role_is_refused_without_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_cli_hash_drift_is_refused (test_adopter_execution.GateTests.test_cli_hash_drift_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_credentials_are_consulted_exactly_once_after_pin_and_claim (test_adopter_execution.GateTests.test_credentials_are_consulted_exactly_once_after_pin_and_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_frozen_snapshot_digest_drift_is_refused (test_adopter_execution.GateTests.test_frozen_snapshot_digest_drift_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_input_digest_drift_is_refused (test_adopter_execution.GateTests.test_input_digest_drift_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_offline_control_refuses_real_credential_objects (test_adopter_execution.GateTests.test_offline_control_refuses_real_credential_objects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_overlay_collision_is_refused_before_any_claim (test_adopter_execution.GateTests.test_overlay_collision_is_refused_before_any_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prelaunch_pin_failure_is_refused_before_claim_and_credentials (test_adopter_execution.GateTests.test_prelaunch_pin_failure_is_refused_before_claim_and_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_real_mode_refuses_every_changed_constant (test_adopter_execution.GateTests.test_real_mode_refuses_every_changed_constant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_deadline_is_anchored_at_the_claim (test_adopter_execution.GateTests.test_the_deadline_is_anchored_at_the_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_both_arms_launch_with_identical_prompt_and_flags_except_the_plugin (test_adopter_execution.LaunchShapeTests.test_both_arms_launch_with_identical_prompt_and_flags_except_the_plugin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_candidate_argv_is_the_closed_adopter_shape (test_adopter_execution.LaunchShapeTests.test_candidate_argv_is_the_closed_adopter_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_candidate_env_is_the_entire_closed_environment (test_adopter_execution.LaunchShapeTests.test_candidate_env_is_the_entire_closed_environment)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_candidate_profile_grants_one_proxy_port_and_the_named_runtime_roles (test_adopter_execution.LaunchShapeTests.test_candidate_profile_grants_one_proxy_port_and_the_named_runtime_roles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_launch_and_profile_are_read_only_over_the_bundle (test_adopter_execution.LaunchShapeTests.test_judge_launch_and_profile_are_read_only_over_the_bundle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_probe_profile_has_no_network_rule_at_all (test_adopter_execution.LaunchShapeTests.test_probe_profile_has_no_network_rule_at_all)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 469, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_third_candidate_launch_is_refused (test_adopter_execution.MainGateTests.test_a_third_candidate_launch_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_approval_reference_is_required_and_exact (test_adopter_execution.MainGateTests.test_approval_reference_is_required_and_exact)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_arm_order_follows_the_prereg (test_adopter_execution.MainGateTests.test_arm_order_follows_the_prereg)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_exit_code_distinguishes_a_post_claim_failure (test_adopter_execution.MainGateTests.test_exit_code_distinguishes_a_post_claim_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_expected_login_is_required_and_validated (test_adopter_execution.MainGateTests.test_expected_login_is_required_and_validated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_needs_both_candidate_receipts (test_adopter_execution.MainGateTests.test_judge_needs_both_candidate_receipts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_prompt_must_match_the_preregistered_hash (test_adopter_execution.MainGateTests.test_judge_prompt_must_match_the_preregistered_hash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prereg_must_be_complete (test_adopter_execution.MainGateTests.test_prereg_must_be_complete)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_real_credentials_factory_does_one_lookup_and_one_identity_check (test_adopter_execution.MainGateTests.test_real_credentials_factory_does_one_lookup_and_one_identity_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_real_credentials_factory_fails_closed (test_adopter_execution.MainGateTests.test_real_credentials_factory_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_success_path_builds_a_real_spec_from_constants_and_the_prereg (test_adopter_execution.MainGateTests.test_success_path_builds_a_real_spec_from_constants_and_the_prereg)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_unknown_prior_spend_needs_an_explicit_number_and_remaining_credit_is_enforced (test_adopter_execution.MainGateTests.test_unknown_prior_spend_needs_an_explicit_number_and_remaining_credit_is_enforced)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 889, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_closed_gate_refuses_model_posts_but_not_other_requests (test_adopter_execution.MeteredUpstreamTests.test_closed_gate_refuses_model_posts_but_not_other_requests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 632, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_concurrent_callers_never_exceed_the_cap (test_adopter_execution.MeteredUpstreamTests.test_concurrent_callers_never_exceed_the_cap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 632, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_forwards_up_to_the_cap_then_refuses_and_signals_once_per_refusal (test_adopter_execution.MeteredUpstreamTests.test_forwards_up_to_the_cap_then_refuses_and_signals_once_per_refusal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 632, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prepare_copies_installs_in_a_closed_env_and_keeps_the_pinned_bytes (test_adopter_execution.PrepareTests.test_prepare_copies_installs_in_a_closed_env_and_keeps_the_pinned_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1147, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prepare_refuses_a_source_that_is_not_the_pinned_input (test_adopter_execution.PrepareTests.test_prepare_refuses_a_source_that_is_not_the_pinned_input)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1147, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prepare_refuses_an_existing_destination_and_a_failed_install (test_adopter_execution.PrepareTests.test_prepare_refuses_an_existing_destination_and_a_failed_install)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1147, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_arm_b_disables_the_non_allowed_jig_skills_and_arm_a_does_not (test_adopter_execution.ProbeTests.test_arm_b_disables_the_non_allowed_jig_skills_and_arm_a_does_not)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1065, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_probe_profile_denies_loopback_while_an_unsandboxed_control_connects (test_adopter_execution.ProbeTests.test_probe_profile_denies_loopback_while_an_unsandboxed_control_connects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1065, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_probe_refuses_a_pin_failure_and_records_it (test_adopter_execution.ProbeTests.test_probe_refuses_a_pin_failure_and_records_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1065, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_probe_runs_only_discovery_commands_with_no_network_and_no_credential (test_adopter_execution.ProbeTests.test_probe_runs_only_discovery_commands_with_no_network_and_no_credential)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1065, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_wrapper_refuses_anything_that_is_not_a_discovery_command (test_adopter_execution.ProbeTests.test_wrapper_refuses_anything_that_is_not_a_discovery_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1065, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_actual_profile_runs_helper_locator_git_and_mkfifo_on_the_real_inputs (test_adopter_execution.RealInputTests.test_actual_profile_runs_helper_locator_git_and_mkfifo_on_the_real_inputs)
+The real common input and each real frozen snapshot under the entry's own candidate profile. No CLI, no network.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_common_input_identity_full_and_source_only (test_adopter_execution.RealInputTests.test_common_input_identity_full_and_source_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_every_recovered_input_exists (test_adopter_execution.RealInputTests.test_every_recovered_input_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_frozen_profile_snapshots_hash_to_their_frozen_digests (test_adopter_execution.RealInputTests.test_frozen_profile_snapshots_hash_to_their_frozen_digests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_native_cli_binary_hash (test_adopter_execution.RealInputTests.test_native_cli_binary_hash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_load_request_refuses_a_plan_that_changed (test_adopter_execution.RequestTests.test_load_request_refuses_a_plan_that_changed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_request_forces_no_workflow_choice (test_adopter_execution.RequestTests.test_request_forces_no_workflow_choice)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_request_is_the_plan_text_byte_for_byte_and_hash_pinned (test_adopter_execution.RequestTests.test_request_is_the_plan_text_byte_for_byte_and_hash_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_effective_target_keeps_the_combined_soft_target_and_reserves_the_judge (test_adopter_execution.SweepAndSpendTests.test_effective_target_keeps_the_combined_soft_target_and_reserves_the_judge)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_marker_regex_matches_the_run_base_only (test_adopter_execution.SweepAndSpendTests.test_marker_regex_matches_the_run_base_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_prior_spend_counts_only_real_receipts_and_flags_unknowns (test_adopter_execution.SweepAndSpendTests.test_prior_spend_counts_only_real_receipts_and_flags_unknowns)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_environment_is_the_closed_set_even_with_ambient_credentials (test_adopter_execution_runs.ClosedRoleTests.test_environment_is_the_closed_set_even_with_ambient_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_filesystem_boundaries_hold (test_adopter_execution_runs.ClosedRoleTests.test_filesystem_boundaries_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_network_is_closed_except_the_proxy_port (test_adopter_execution_runs.ClosedRoleTests.test_network_is_closed_except_the_proxy_port)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_runtime_roles_run_and_the_rest_is_denied (test_adopter_execution_runs.ClosedRoleTests.test_runtime_roles_run_and_the_rest_is_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_target_integrity_observes_config_edits_and_keeps_the_pinned_input (test_adopter_execution_runs.ClosedRoleTests.test_target_integrity_observes_config_edits_and_keeps_the_pinned_input)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_discovery_violations_are_observations_and_never_kill_the_run (test_adopter_execution_runs.DiscoveryDispatchTests.test_discovery_violations_are_observations_and_never_kill_the_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them (test_adopter_execution_runs.DiscoveryDispatchTests.test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_no_exposure_is_unknown_never_zero_or_neither (test_adopter_execution_runs.DiscoveryDispatchTests.test_no_exposure_is_unknown_never_zero_or_neither)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_is_read_only_over_the_bundle_with_its_own_soft_target (test_adopter_execution_runs.JudgeRoleTests.test_judge_is_read_only_over_the_bundle_with_its_own_soft_target)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_soft_target_stops_at_20 (test_adopter_execution_runs.JudgeRoleTests.test_judge_soft_target_stops_at_20)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_judge_target_follows_the_combined_remainder (test_adopter_execution_runs.JudgeRoleTests.test_judge_target_follows_the_combined_remainder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_stand_in_cli_is_refused_before_any_credential_lookup (test_adopter_execution_runs.MainWiringTests.test_a_stand_in_cli_is_refused_before_any_credential_lookup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_main_reaches_the_supervised_run_with_the_owner_limits (test_adopter_execution_runs.MainWiringTests.test_main_reaches_the_supervised_run_with_the_owner_limits)
+Real-mode wiring: main builds the 100/1800/150 spec, the real input and frozen snapshot gates pass, and the supervised run stops
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_request_for_the_wrong_model_is_refused_and_kills_the_run (test_adopter_execution_runs.ModelTests.test_a_request_for_the_wrong_model_is_refused_and_kills_the_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_run_whose_requests_never_name_the_approved_model_is_invalid (test_adopter_execution_runs.ModelTests.test_a_run_whose_requests_never_name_the_approved_model_is_invalid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_served_alias_is_accepted (test_adopter_execution_runs.ModelTests.test_a_served_alias_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_served_mismatch_is_flagged_invalid_without_a_kill (test_adopter_execution_runs.ModelTests.test_a_served_mismatch_is_flagged_invalid_without_a_kill)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_normal_run_records_the_usage_model_keys (test_adopter_execution_runs.ModelTests.test_normal_run_records_the_usage_model_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_usage_models_outside_the_allowed_set_make_the_run_invalid (test_adopter_execution_runs.ModelTests.test_usage_models_outside_the_allowed_set_make_the_run_invalid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_sigint_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigint_stops_the_run_and_cleans_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_sigterm_stops_the_run_and_cleans_up (test_adopter_execution_runs.OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_an_unexpected_failure_after_the_claim_is_a_receipt_not_a_traceback (test_adopter_execution_runs.ReceiptTests.test_an_unexpected_failure_after_the_claim_is_a_receipt_not_a_traceback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_argv_and_the_native_flag_reach_the_process (test_adopter_execution_runs.ReceiptTests.test_argv_and_the_native_flag_reach_the_process)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_quiet_natural_exit_receipt_shape (test_adopter_execution_runs.ReceiptTests.test_quiet_natural_exit_receipt_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_retained_artifacts_and_receipts_carry_no_credential (test_adopter_execution_runs.ReceiptTests.test_retained_artifacts_and_receipts_carry_no_credential)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_owner_numbers_flow_into_the_actual_run_by_default (test_adopter_execution_runs.ReceiptTests.test_the_owner_numbers_flow_into_the_actual_run_by_default)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_receipt_never_claims_success_or_a_grade (test_adopter_execution_runs.ReceiptTests.test_the_receipt_never_claims_success_or_a_grade)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_upstream_sees_only_the_injected_credential_never_the_dummy (test_adopter_execution_runs.ReceiptTests.test_upstream_sees_only_the_injected_credential_never_the_dummy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_exactly_100_requests_do_not_stop_the_run (test_adopter_execution_runs.RequestCapTests.test_exactly_100_requests_do_not_stop_the_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_101st_model_request_is_refused_and_the_run_is_stopped (test_adopter_execution_runs.RequestCapTests.test_the_101st_model_request_is_refused_and_the_run_is_stopped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_101st_non_model_request_is_refused_and_the_run_is_stopped (test_adopter_execution_runs.RequestCapTests.test_the_101st_non_model_request_is_refused_and_the_run_is_stopped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_spent_budget_leaves_no_room_and_nothing_starts (test_adopter_execution_runs.SoftTargetTests.test_a_spent_budget_leaves_no_room_and_nothing_starts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_missing_usage_and_no_observation_leave_the_final_unknown (test_adopter_execution_runs.SoftTargetTests.test_missing_usage_and_no_observation_leave_the_final_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_no_live_credit_exposure_is_stated_not_hidden (test_adopter_execution_runs.SoftTargetTests.test_no_live_credit_exposure_is_stated_not_hidden)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_target_observed_by_polling_the_usage_file (test_adopter_execution_runs.SoftTargetTests.test_target_observed_by_polling_the_usage_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_target_observed_in_the_cli_log_directory (test_adopter_execution_runs.SoftTargetTests.test_target_observed_in_the_cli_log_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_target_observed_in_the_session_event_log (test_adopter_execution_runs.SoftTargetTests.test_target_observed_in_the_session_event_log)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun (test_adopter_execution_runs.SoftTargetTests.test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_combined_target_lowers_the_native_flag_and_the_stop (test_adopter_execution_runs.SoftTargetTests.test_the_combined_target_lowers_the_native_flag_and_the_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_a_process_that_ignores_sigterm_is_killed_after_the_grace (test_adopter_execution_runs.WallClockTests.test_a_process_that_ignores_sigterm_is_killed_after_the_grace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_natural_exit_still_reaps_every_surviving_descendant (test_adopter_execution_runs.WallClockTests.test_natural_exit_still_reaps_every_surviving_descendant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded (test_adopter_execution_runs.WallClockTests.test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_wall_clock_stops_a_double_forked_descendant (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_a_double_forked_descendant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_wall_clock_stops_a_setsid_descendant_that_holds_the_output_pipe (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_a_setsid_descendant_that_holds_the_output_pipe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+======================================================================
+FAIL: test_wall_clock_stops_the_process_and_a_same_group_descendant (test_adopter_execution_runs.WallClockTests.test_wall_clock_stops_the_process_and_a_same_group_descendant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 38, in setUp
+    super().setUp()
+    ~~~~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 252, in setUp
+    self.fail(f"adopter_execution is not importable yet: {IMPORT_ERROR!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: adopter_execution is not importable yet: ModuleNotFoundError("No module named 'adopter_execution'")
+
+----------------------------------------------------------------------
+Ran 109 tests in 0.012s
+
+FAILED (failures=109)
+
+real	0m0.440s
+user	0m0.119s
+sys	0m0.047s

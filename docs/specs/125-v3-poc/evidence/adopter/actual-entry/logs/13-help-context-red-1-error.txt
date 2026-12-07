@@ -1,0 +1,14 @@
+E
+======================================================================
+ERROR: test_probe_keeps_the_description_lines_that_follow_each_flag_it_found (test_adopter_execution.ProbeTests.test_probe_keeps_the_description_lines_that_follow_each_flag_it_found)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1230, in test_probe_keeps_the_description_lines_that_follow_each_flag_it_found
+    ctx = rec["cli"]["help_flag_context"]
+          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'help_flag_context'
+
+----------------------------------------------------------------------
+Ran 1 test in 1.552s
+
+FAILED (errors=1)

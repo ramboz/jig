@@ -1,0 +1,195 @@
+{
+  "directory": "logs",
+  "files": [
+    {
+      "path": "01-red-109-of-109-fail.txt",
+      "bytes": 95611,
+      "sha256": "858301d0b91b30a6d29f4b85b8518080f5bcc098046461e37e1cc72257cd0526"
+    },
+    {
+      "path": "02-green-file1-64-tests-3-errors.txt",
+      "bytes": 15937,
+      "sha256": "9f81de61bca669d59bc0b5473e59e6647117d5a5c62168e96afdc831baf3407b"
+    },
+    {
+      "path": "03-green-file2-46-tests-1-failure.txt",
+      "bytes": 17003,
+      "sha256": "9f14700dc9a224d94e6fe3697cf54e4b135292988dd9eaacdb977fe60fd82db5"
+    },
+    {
+      "path": "04-green-114-ok-17-resource-warnings.txt",
+      "bytes": 6466,
+      "sha256": "35a1d06b40ed6e0f213c59cfe6345bea689500c636d1c9e98f1b2469b0b446ab"
+    },
+    {
+      "path": "05-green-116-ok.txt",
+      "bytes": 225,
+      "sha256": "09d2e24708de0497337814de0b089f9b1542adf901f4e0d445d82e9228711288"
+    },
+    {
+      "path": "06-late-hardening-red-7-tests-3-failures.txt",
+      "bytes": 2964,
+      "sha256": "dfa4fbec085ced523b3b15848a6c560e7917634996df7ee084961e541949c008"
+    },
+    {
+      "path": "07-late-hardening-red-1-test-1-failure.txt",
+      "bytes": 1370,
+      "sha256": "d7d60f1529945c2d2626cd1f6a95f5c73c5794b8b1a1be22c61c16b4434f2221"
+    },
+    {
+      "path": "08-cmd2-42-ok.txt",
+      "bytes": 5692,
+      "sha256": "3ec62fe153127a775c274cdc05a1576bc174b41162365fefab5870776a84e88d"
+    },
+    {
+      "path": "09-cmd3-attempt-1-usage-error.txt",
+      "bytes": 299,
+      "sha256": "38972631972272da616fbfeec6eb53c542ace0381a19c14254fb69ab0b5ff9c2"
+    },
+    {
+      "path": "10-cmd3-attempt-2-48-ok.txt",
+      "bytes": 8345,
+      "sha256": "85a3b42ec02b90545adef797a363040458b9c2e707e23e1fb067d9574e5a9ed5"
+    },
+    {
+      "path": "11-option-checks-red-4-tests-2-failures-2-errors.txt",
+      "bytes": 3599,
+      "sha256": "a9823ad1b518a8678428a08c113a3eab64179d61852f0c8fe1b16de75aaef071"
+    },
+    {
+      "path": "12-option-checks-green-24-ok.txt",
+      "bytes": 124,
+      "sha256": "695cb8d5cb35adfcbd5771df57dbb2092676ee81fa3194e3145ffb99f43c7255"
+    },
+    {
+      "path": "13-help-context-red-1-error.txt",
+      "bytes": 786,
+      "sha256": "21bacfab801da441a6bb6c4e39ef1f2f707c0dfeb0f4caa6f3cde2478fc2f281"
+    },
+    {
+      "path": "14-help-context-green-15-ok.txt",
+      "bytes": 115,
+      "sha256": "e2851e4ee0d165455d1902aafb8f618f84304c0ff9a4af813aa5521021f6eabd"
+    },
+    {
+      "path": "15-final-cmd1-119-ok.txt",
+      "bytes": 228,
+      "sha256": "7d2bf4a3abd71adf0f0819a52d30193e9331c4da255d30afcf989823f5d13462"
+    },
+    {
+      "path": "16-final-cmd2-42-ok.txt",
+      "bytes": 5692,
+      "sha256": "ab5ceb173fd50179cb249a74307d157cbb61619697fa974701c8b3f56b529511"
+    },
+    {
+      "path": "17-final-cmd3-53-ok.txt",
+      "bytes": 9179,
+      "sha256": "c95646015679168bbb63c877561c1061933bed8ec13e5bc6a115511d78f028c8"
+    },
+    {
+      "path": "flake-loops/d1.log",
+      "bytes": 101,
+      "sha256": "b49e55624f7cccb466406af7344c7a8b1b1319173cbd1efae7b32982678b38fe"
+    },
+    {
+      "path": "flake-loops/d2.log",
+      "bytes": 3688,
+      "sha256": "f3fdc79566f1e4e0f1c8bab5d7a1715798933061ef67180c75c1233ec2b502fc"
+    },
+    {
+      "path": "flake-loops/e1.log",
+      "bytes": 101,
+      "sha256": "d7ebf7ec669f08c64f9e531cbc1a7f2238b60fd25c1bdeeff58cb773872d7b91"
+    },
+    {
+      "path": "flake-loops/e2.log",
+      "bytes": 102,
+      "sha256": "8e75891cf51ed0254e34b7c49f8608a1edd857fa8154a99d145553f8f05dbf76"
+    },
+    {
+      "path": "flake-loops/e3.log",
+      "bytes": 101,
+      "sha256": "69fcc17d5dccdcb25f73b88db435642e12e2125aecf4e06bfc21c9386b652851"
+    },
+    {
+      "path": "flake-loops/e4.log",
+      "bytes": 102,
+      "sha256": "3f700509ef4bfcff554e3583b641b0b45e8e572dec724bb4ceddd3bc5b4f6334"
+    },
+    {
+      "path": "flake-loops/e5.log",
+      "bytes": 102,
+      "sha256": "061a004d66eebbe0b5fdb2ce1d0c5b0e267b560abfdf947d9b4cbe9adcd79b74"
+    },
+    {
+      "path": "flake-loops/e6.log",
+      "bytes": 102,
+      "sha256": "ebde59396c7a98be020dd51884070a99a4e87524dc5658b710b1d433609d5c60"
+    },
+    {
+      "path": "flake-loops/e7.log",
+      "bytes": 102,
+      "sha256": "f63de73475168fcf2634b393d24c96fe38dcf0df121d0854e9f365efd38f0a38"
+    },
+    {
+      "path": "flake-loops/e8.log",
+      "bytes": 101,
+      "sha256": "5862636f3c13387d336b2871576fd3bd9d082c35ef624a483c1fd56b63783844"
+    },
+    {
+      "path": "flake-loops/f1.log",
+      "bytes": 2704,
+      "sha256": "c84ee1eb7015b705ec153f52823247d783c34438518c9812c2b4907f6f894013"
+    },
+    {
+      "path": "flake-loops/f2.log",
+      "bytes": 1962,
+      "sha256": "8926371222a4e34e4c407db357380511f875fa19dfdfecc58dfc2f31004e1f57"
+    },
+    {
+      "path": "flake-loops/f3.log",
+      "bytes": 2952,
+      "sha256": "fe19053328539e35060cf300d633ddb5664479bdc3fde739728a93db9dedd3a0"
+    },
+    {
+      "path": "flake-loops/f4.log",
+      "bytes": 1962,
+      "sha256": "720bc9c0e5bf831ec2ace3753d6a7f897d33a591990a5ea2c736fdf5945a9e5b"
+    },
+    {
+      "path": "flake-loops/f5.log",
+      "bytes": 1962,
+      "sha256": "5b09934aba6ff9ef4f248ff7e2a5d007d1512e15fc0fc072173ab77c6c8f2ab5"
+    },
+    {
+      "path": "flake-loops/g1.log",
+      "bytes": 102,
+      "sha256": "0f2910c8b7c64decb60f25bea136c7d20c582b15dab9bcc3ee6edeec9b2da042"
+    },
+    {
+      "path": "flake-loops/g2.log",
+      "bytes": 102,
+      "sha256": "29e29b907502e92bebfe71a85b3c27f60eb9b9b33f68bd47f386eb52f3f14f82"
+    },
+    {
+      "path": "flake-loops/g3.log",
+      "bytes": 102,
+      "sha256": "a4caa56c12fe715dbbb3344f7e2c9c7cc5e01d4539b65c388989310ed4ba7ccc"
+    },
+    {
+      "path": "flake-loops/g4.log",
+      "bytes": 102,
+      "sha256": "6d09be9abc15f65f6f515bd3454018dcd6fc9aa944a9f7027fc41a6fd586fefc"
+    },
+    {
+      "path": "flake-loops/g5.log",
+      "bytes": 102,
+      "sha256": "489a2df40e5f5ff6302aee3ffa609611dbf9806c26ea9f4b337065d435e7928f"
+    },
+    {
+      "path": "flake-loops/g6.log",
+      "bytes": 102,
+      "sha256": "72fbbe19ae46247ddc307685624d8506abce3424bf2b65cfbcb28fe2f6d164f7"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+..../Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:633: ResourceWarning: unclosed file <_io.FileIO name=6 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:633: ResourceWarning: unclosed file <_io.FileIO name=9 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:633: ResourceWarning: unclosed file <_io.FileIO name=8 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:633: ResourceWarning: unclosed file <_io.FileIO name=11 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py:633: ResourceWarning: unclosed file <_io.FileIO name=12 mode='rb' closefd=True>
+  rows[int(parts[0])] = {"ppid": int(parts[1]), "pgid": int(parts[2]), "stat": parts[3], "lstart": parts[4].strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...
+----------------------------------------------------------------------
+Ran 10 tests in 54.993s
+
+OK

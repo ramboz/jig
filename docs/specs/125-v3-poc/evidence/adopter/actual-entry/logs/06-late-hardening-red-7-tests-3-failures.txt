@@ -1,0 +1,50 @@
+F...FF.
+======================================================================
+FAIL: test_a_role_that_never_started_spent_nothing_and_a_claim_without_a_receipt_is_unknown_spend (test_adopter_execution.SweepAndSpendTests.test_a_role_that_never_started_spent_nothing_and_a_claim_without_a_receipt_is_unknown_spend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 848, in test_a_role_that_never_started_spent_nothing_and_a_claim_without_a_receipt_is_unknown_spend
+    self.assertEqual((known, unknown), (3.5, ["candidate-B (claimed, no receipt)"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (3.5, ['candidate-A']) != (3.5, ['candidate-B (claimed, no receipt)'])
+
+First differing element 1:
+['candidate-A']
+['candidate-B (claimed, no receipt)']
+
+- (3.5, ['candidate-A'])
++ (3.5, ['candidate-B (claimed, no receipt)'])
+
+======================================================================
+FAIL: test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet (test_adopter_execution.SweepAndSpendTests.test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 792, in test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet
+    self.assertEqual((quiet["passes"], quiet["quiet_passes"], quiet["swept"], quiet["blind"]), (2, 2, 0, False))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1, 1, 0, False) != (2, 2, 0, False)
+
+First differing element 0:
+1
+2
+
+- (1, 1, 0, False)
+?  ^  ^
+
++ (2, 2, 0, False)
+?  ^  ^
+
+
+======================================================================
+FAIL: test_the_process_table_and_the_sweep_report_an_unreadable_ps_instead_of_an_empty_answer (test_adopter_execution.SweepAndSpendTests.test_the_process_table_and_the_sweep_report_an_unreadable_ps_instead_of_an_empty_answer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 769, in test_the_process_table_and_the_sweep_report_an_unreadable_ps_instead_of_an_empty_answer
+    self.assertIsNone(ae._process_table(), bad)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {} is not None : /nonexistent/ps
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.248s
+
+FAILED (failures=3)

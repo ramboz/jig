@@ -68,7 +68,7 @@ outcome below describe the preceding checkpoint and retain its evidence.
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | S0 | Sol/default coordinator, session `6000dffc-06ed-4080-a88f-d1b66b9b834a`, branch `adopter-trial-execution`: verify the recorded policy and restart point before dispatch | complete before implementation dispatch | Clean worktree at `defe86e5fd486ed9f5786ff546e3efe1e72d4a94`; both required commits are ancestors. Local and live `v3-poc` equal `7cc97e7b2487256e305f134ef5b662345ff6cc41`, observed December 7, 2026. Commands: `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor <required-commit> HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. No main merge. |
-| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | assigned before launch; no candidate or judge started | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. |
+| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | implemented and tested offline; results are in the S1 execution record below; no candidate or judge started, the real CLI has not run a task, and S2 review has not run | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. Actual: 119 tests, then 42, then 53 (see the record). |
 | S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | follows S1 | Record exact real-entry qualification commands and receipts before paid execution. Cover native meter/soft-stop semantics, the actual 100/101 admission and 1800-second wiring/termination, both-arm isolation and preserved frozen inputs. Old subset passes do not clear a new executable increment. |
 | S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | gated by S1-S2 | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
 | S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
@@ -95,6 +95,134 @@ The native CLI is
 `/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot`;
 Node is `/Users/ramboz/.nvm/versions/node/v22.23.5/bin`.
 The implementer must record actual identities before invocation.
+
+#### S1 execution record (adopter-entry, December 7, 2026)
+
+Recorded at 12:15 PT, before any test of the new entry ran. The worktree
+was clean at `fb7421d5db1b34648c7800c8d88397156074b509` on
+`adopter-trial-execution`. The restart-point text above says
+`adopter-comparison-execution`. The S0 row and the checkout name the real
+branch, and no other branch is used.
+
+- **Files.** New: `experiments/v3-poc/adopter_execution.py` (the entry) and
+  `experiments/v3-poc/test_adopter_execution.py` (its controls). Reused and
+  not edited: `adopter_launch.py`, `c3_driver.py`, `c3_proxy.py`,
+  `c3_profile.py`, `isolation.py`, `common.py`. No existing file was a
+  smaller starting point, because `real_run` is bound to the H02 approval,
+  its 3600-second and 400-request defaults and a stub-checked H02 launch.
+  Evidence goes to `docs/specs/125-v3-poc/evidence/adopter/actual-entry/`.
+- **Resolved commands.**
+  1. `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`.
+     The red run must find and fail named tests, then the green run must pass them.
+  2. `V3POC_A_SNAPSHOT=/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_launch test_q5_driver.Launch test_q5_driver.Snapshot test_q5_driver.Identity test_q5_driver.EndpointScope test_q5_driver.Parsing test_q5_driver.Proxy`.
+     The earlier record is 42 tests with none skipped.
+  3. The changed-boundary entry controls inside command 1 write offline
+     receipts to a directory named by `V3POC_ENTRY_RECEIPTS`. The retained
+     100/101 proxy receipt is reused where valid, and the new entry runs its
+     own 100/101 control through the same supervisor path.
+  The 196-test legacy suite has 36 missing-H02-cache errors. It is not run
+  as a gate and is not reported green.
+- **Identities checked on this host.** Common input with `.git`
+  `0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a`;
+  source-only `785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f`.
+  Profile A `d80803ea...822fd` and profile B `d0a21391...43dc` both
+  matched at the `effective-waddle` cache paths named above. Native CLI
+  sha256 `ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5`.
+  The CLI version is not yet observed. It runs only inside the provider-free
+  probe profile, and the receipt records whatever it reports. (Observed
+  afterwards: `1.0.115-7`, see the results below.)
+  Selected Python is
+  `/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14`.
+  Git is `/Library/Developer/CommandLineTools/usr/bin/git` with
+  `GIT_EXEC_PATH=/Library/Developer/CommandLineTools/usr/libexec/git-core`.
+- **Design choices for review.** The 100-request cap counts every request
+  handed to the upstream, not only model calls. Only the operator's one-time
+  identity check sits outside that count, and the receipt says so. The
+  1800-second clock starts when the entry claims the arm, not when the CLI
+  spawns. Discovery and dispatch are observed and recorded, never used to
+  kill a run. Native credit exposure while running is UNKNOWN until a real
+  stream is seen, so the entry also passes the native `--max-ai-credits`
+  flag and reports how many live observations it actually made.
+- **What this increment will not do.** No provider or model call, no
+  credential lookup, no paid smoke, no candidate or grading run, no
+  real-registry install, no H02 approval or cache recovery. All offline
+  controls use fake credentials, an inert local upstream and a generated
+  fake CLI.
+- **TDD state and results.** Written after the runs. Times are UTC on
+  December 7, 2026. Raw logs, receipts, hashes and the full account are in
+  [actual-entry/MANIFEST.md](evidence/adopter/actual-entry/MANIFEST.md).
+  - **Actual files and selectors.** The entry is `adopter_execution.py`
+    (1960 lines, sha256 `3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b`).
+    Its controls ended up in two files, so the gate, probe and unit controls
+    run in seconds and the stand-in-CLI end-to-end runs take minutes:
+    `test_adopter_execution.py` (71 tests) and
+    `test_adopter_execution_runs.py` (48 tests). Both match the
+    `test_adopter_execution*.py` pattern of command 1.
+  - **Red.** 20:47:41Z: command 1 found 109 tests and all 109 failed,
+    because the module did not exist. That shows discovery is not empty. It
+    does not show that each assertion can fail, so later behavioural reds
+    were added (below).
+  - **First greens and fixes.** File 1 ran 64 tests with 3 errors (a watch
+    created too late in the module, fixed). File 2 ran 46 tests with 1
+    failure (`OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up`,
+    "pid 48934 survived the run"). The interrupt tests also had a timing bug
+    of their own (a fixed 2.5 s timer racing the 2 to 4 s pre-claim staging)
+    and now signal after the stand-in CLI reports ready. The survivor was
+    seen once. The hypothesis is that cleanup accepted one quiet pass while a
+    detached child was between fork and exec. Cleanup now needs two
+    consecutive quiet passes, and an unreadable `ps` is never quiet. Repeated
+    loops and three full runs passed afterwards, so no survivor has recurred.
+    The cause is unproven.
+  - **Behavioural reds.** By temporarily reverting late hardening and
+    restoring the module byte for byte: 3 of 7 tests failed (unreadable `ps`,
+    settle loop, claim without a receipt counted as unknown spend), then 1
+    of 1 failed (blind cleanup run). A gap found by reading the probe
+    against the real help (flags matched by substring, so `--mode` matched
+    `--model`, and `-p` and `-C` were never checked) went red with 4 tests
+    (2 failures, 2 errors), then green. A second red and green added the
+    description lines under each found flag.
+  - **Final runs on one tree** (module and both test files hashed before and
+    after, unchanged). Command 1: 119 tests OK in 215.7 s
+    (23:00:05Z to 23:03:42Z). Command 2: 42 tests OK, none skipped
+    (23:03:51Z to 23:04:03Z). Command 3 ran separately, which differs from the
+    pre-run text above: `cd experiments/v3-poc && V3POC_ENTRY_RECEIPTS=<dir>
+    python3 -B -m unittest -v test_adopter_execution.RealInputTests
+    test_adopter_execution_runs`, 53 tests OK in 210.3 s
+    (23:04:07Z to 23:07:38Z), 46 JSON records saved. A first attempt at
+    command 3 hit a usage error (`-v` before `discover`) and ran no test.
+    The 196-test legacy suite still has 36 missing-H02-cache errors and was
+    not run as a gate.
+  - **Real provider-free probe** of the pinned CLI, both arms
+    (`GitHub Copilot CLI 1.0.115-7.`, sha256 matches the pin): all 20 option
+    tokens the launch uses are real option lines in the 15998-byte help, the
+    skill inventory verified with 0 violations, no process was left, and the
+    probe used no task, credential or network rule. The real help says
+    `--usage-output-file` writes final usage "when the session ends", so live
+    credit exposure is UNKNOWN until a real run. `real-input-actual-profile.json`
+    runs the entry's candidate profile on the real common input and both
+    frozen snapshots: helper, locator, `git` at `d2fc4b74...` and `mkfifo`
+    exit 0, `curl` denied, both snapshot digests unchanged.
+  - **Offline-control receipts.** 45 receipts, 44 started, 11 mechanical
+    checks pass. They cover the 100/101 cap (100 end naturally, a 101st
+    model or non-model request is refused and stops the role), wall-clock
+    stops of the process and same-group, double-forked and `setsid`
+    descendants, soft-target stops from stdout, the usage file, a log
+    directory and a session event log, served-versus-requested model
+    handling, closed environment, filesystem and network roles, unchanged
+    target config, discovery and dispatch observations and the judge role.
+    Wall-clock controls used shortened clocks (3 to 120 s). The 1800-second
+    value is pinned in real mode by constants and two tests.
+  - **Retained 100/101 proxy receipt** (`r3-request-100-101.json`, file
+    sha256 `1cb046569462a8bf4de0f2eaf7f5e095802c09a0a8eba2a581baa108dfd8be46`).
+    Its source revision `c952ba59` has 0 changed lines for the proxy, driver,
+    launch, profile, isolation, seatbelt, common and their tests at this HEAD.
+    It stays valid as a backend component control only.
+  - **State.** The entry is implemented and tested offline. No candidate or
+    judge has started, and the real CLI has never run `-p` under it. Not
+    exercised: a real task launch, the real `prepare` (public registry), a
+    real credential lookup, native live credit exposure, and judge tool-deny
+    semantics. S2 fresh reviews have not run. The end-to-end comparison is
+    not complete.
 
 ### Current work: approved launch repair (December 7, 2026, 08:04 PT)
 

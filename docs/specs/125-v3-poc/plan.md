@@ -25,6 +25,20 @@ and drafting-time preparation statements are superseded by this current
 authority where stated; they are not another approval cycle. Other missing
 or failed qualifications remain visible.
 
+**Adopter entry record (December 7, 2026).** The actual entry is
+`experiments/v3-poc/adopter_execution.py`, with controls in
+`test_adopter_execution.py` and `test_adopter_execution_runs.py`. It is
+implemented and tested offline: 119, 42 and 53 tests passed in the three
+recorded commands, with 45 offline-control receipts and a real provider-free
+probe of the pinned CLI for both arms. Files, resolved commands, identities,
+results and limits are in the
+[S1 execution record](tasks.md#s1-execution-record-adopter-entry-december-7-2026)
+and [actual-entry/MANIFEST.md](evidence/adopter/actual-entry/MANIFEST.md).
+No candidate or judge has run, and no provider call, credential lookup or
+paid smoke is part of this increment. The real CLI has never run a task under
+the entry, fresh review has not run, and the end-to-end comparison is not
+complete.
+
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 
 **Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Static source (read-only `gh`, UNINDEXED) confirms the gap at the pin. Native reproduction and baseline were not run.

@@ -1,0 +1,230 @@
+{
+  "directory": "offline-control-receipts",
+  "files": [
+    {
+      "path": "ClosedRoleTests.test_a_fifo_or_link_left_by_the_role_cannot_hang_or_leak_through_the_operator_reads.json",
+      "bytes": 20460,
+      "sha256": "59f2d75dcc2e2b333266779df452d73515e4395dd596c9431e1e13ef84a89c68"
+    },
+    {
+      "path": "ClosedRoleTests.test_environment_is_the_closed_set_even_with_ambient_credentials.json",
+      "bytes": 20974,
+      "sha256": "fb5a75986fc9f11a1d4d4844f055f632ed35cf63906984f410f99161003fc7a8"
+    },
+    {
+      "path": "ClosedRoleTests.test_filesystem_boundaries_hold.json",
+      "bytes": 21079,
+      "sha256": "d956db60b657ae9bbaf73b9c2881f65d5758e0f24bddcc136a0fef81f81cf90b"
+    },
+    {
+      "path": "ClosedRoleTests.test_network_is_closed_except_the_proxy_port.json",
+      "bytes": 20925,
+      "sha256": "af4ccd755c665b4664ad3052eaec1e6ad63bc7dc5f3518a53f62e73038e088a0"
+    },
+    {
+      "path": "ClosedRoleTests.test_runtime_roles_run_and_the_rest_is_denied.json",
+      "bytes": 21159,
+      "sha256": "e46c0d1b2c03edce23537dac47e25deff77cd08e5075db9326fbf8dd42441d5f"
+    },
+    {
+      "path": "ClosedRoleTests.test_target_integrity_observes_config_edits_and_keeps_the_pinned_input.json",
+      "bytes": 21687,
+      "sha256": "6da3aca9af208e4b31be4a0e69892cd2424baf0786c35cfc6bfe0bb74856252f"
+    },
+    {
+      "path": "DiscoveryDispatchTests.test_discovery_violations_are_observations_and_never_kill_the_run.json",
+      "bytes": 21400,
+      "sha256": "b5ef06e75bf84890b79098865fc3610b12ec8e1bf84ec5aded50938a0733d898"
+    },
+    {
+      "path": "DiscoveryDispatchTests.test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them.json",
+      "bytes": 21652,
+      "sha256": "d9b3813dcd77b50159f6203161086e18abd33c605607d2d86bcfb535bacd6042"
+    },
+    {
+      "path": "DiscoveryDispatchTests.test_no_exposure_is_unknown_never_zero_or_neither.json",
+      "bytes": 21007,
+      "sha256": "6276a9295fc7e2c9f81b268ebd11048dec997d2bbeb343309d9a57cb4357949c"
+    },
+    {
+      "path": "JudgeRoleTests.test_judge_is_read_only_over_the_bundle_with_its_own_soft_target.json",
+      "bytes": 12758,
+      "sha256": "207a6f0b2d94d9b94aa4067ef1eb67c8f3df09c81879d7af6155a396ce696ff4"
+    },
+    {
+      "path": "JudgeRoleTests.test_judge_soft_target_stops_at_20.json",
+      "bytes": 12202,
+      "sha256": "f010f76323097ce1014cdef7aff0052ba61fa73c4f99cfedc5f714bfb705d7b1"
+    },
+    {
+      "path": "JudgeRoleTests.test_judge_target_follows_the_combined_remainder.json",
+      "bytes": 12672,
+      "sha256": "e1d1a95ea750af8d8a99c7986cf7ea7487c7ecf5ccf67f14128a80bc93aace30"
+    },
+    {
+      "path": "ModelTests.test_a_request_for_the_wrong_model_is_refused_and_kills_the_run.1.json",
+      "bytes": 20473,
+      "sha256": "44d552e24ad99b5489e463f24fddc74b62d1750ba171ec10ce583ac73b7c0cfd"
+    },
+    {
+      "path": "ModelTests.test_a_request_for_the_wrong_model_is_refused_and_kills_the_run.json",
+      "bytes": 20469,
+      "sha256": "bf90de89f590c531fb99f7f0f43146b47dc2f6977c36cfab6d16b7cb644f4b02"
+    },
+    {
+      "path": "ModelTests.test_a_run_whose_requests_never_name_the_approved_model_is_invalid.json",
+      "bytes": 20970,
+      "sha256": "b8198190d1915a9a22a95c878585332c117a4822ab63105364b0e1b67ca012f2"
+    },
+    {
+      "path": "ModelTests.test_a_served_alias_is_accepted.json",
+      "bytes": 21057,
+      "sha256": "d04135424411681100c0934aa796886fc6d4a836192af585027478ce1484ac4f"
+    },
+    {
+      "path": "ModelTests.test_a_served_mismatch_is_flagged_invalid_without_a_kill.json",
+      "bytes": 21254,
+      "sha256": "bc017ec34dd2a0fe5e3b991f026b119e6c55de9c33e83f61ab278c73b171e719"
+    },
+    {
+      "path": "ModelTests.test_normal_run_records_the_usage_model_keys.json",
+      "bytes": 20994,
+      "sha256": "504645aea5694ef9428365637bf898205a18c338c41c495aa85a963390d2fcc1"
+    },
+    {
+      "path": "ModelTests.test_usage_models_outside_the_allowed_set_make_the_run_invalid.json",
+      "bytes": 21099,
+      "sha256": "5213827e5380ce00a32879b42e0afef5c3df994189a3e312c37f590c1df2acb2"
+    },
+    {
+      "path": "OperatorInterruptTests.test_sigint_stops_the_run_and_cleans_up.json",
+      "bytes": 20543,
+      "sha256": "e4423a0b6a9a6055a20053233ba9fb4a4ac2dcf68d1616f8f7a319792be33c64"
+    },
+    {
+      "path": "OperatorInterruptTests.test_sigterm_stops_the_run_and_cleans_up.json",
+      "bytes": 20550,
+      "sha256": "08be034faa76b05ccd0d6a2d96c26f4f0a3a5e2aee508bdd873e513967f2c9e2"
+    },
+    {
+      "path": "ReceiptTests.test_an_unexpected_failure_after_the_claim_is_a_receipt_not_a_traceback.json",
+      "bytes": 18341,
+      "sha256": "8bcd5ddd07348904ec31d0044a4a7f2d201a7e8220171357108376532655db4e"
+    },
+    {
+      "path": "ReceiptTests.test_argv_and_the_native_flag_reach_the_process.json",
+      "bytes": 20934,
+      "sha256": "adcef7cca6eb505be4ce6895de38edea3da8baecaefcd02ce8a410415f315772"
+    },
+    {
+      "path": "ReceiptTests.test_quiet_natural_exit_receipt_shape.json",
+      "bytes": 20973,
+      "sha256": "373f40fdd1f7552b9e6a29d5d1b72eba9b3628ae002824a021a36e11d75e84dc"
+    },
+    {
+      "path": "ReceiptTests.test_retained_artifacts_and_receipts_carry_no_credential.json",
+      "bytes": 21229,
+      "sha256": "2cfcc22b2d91aae26ccb52e4f82d7a839b0c40a764f0eb28cec4e8a4856fceff"
+    },
+    {
+      "path": "ReceiptTests.test_the_owner_numbers_flow_into_the_actual_run_by_default.json",
+      "bytes": 20974,
+      "sha256": "e0ce8d1400df4691a4f96a2350f719240f200ac22af5f1dfe35dc23266e8f9b2"
+    },
+    {
+      "path": "ReceiptTests.test_the_receipt_never_claims_success_or_a_grade.json",
+      "bytes": 20930,
+      "sha256": "f141687148cd46de79ffbd4a199c4f477a30b9b4fd49f9153b223e4c5c63f2c6"
+    },
+    {
+      "path": "ReceiptTests.test_upstream_sees_only_the_injected_credential_never_the_dummy.json",
+      "bytes": 21040,
+      "sha256": "7c15ce6c14db8beca17de6adc7ab1dcb8f654c5beac624fad3e5334777bf7e43"
+    },
+    {
+      "path": "RequestCapTests.test_exactly_100_requests_do_not_stop_the_run.json",
+      "bytes": 20928,
+      "sha256": "0318e07f04fd8e94a1e47cea0e9ebd2b36679200d0244442de538f8a6f6f0897"
+    },
+    {
+      "path": "RequestCapTests.test_the_101st_model_request_is_refused_and_the_run_is_stopped.json",
+      "bytes": 20440,
+      "sha256": "52db9cf2c2cd932c3c56030c7d18dd085be4a424e256400a57a8f08770747010"
+    },
+    {
+      "path": "RequestCapTests.test_the_101st_non_model_request_is_refused_and_the_run_is_stopped.json",
+      "bytes": 20363,
+      "sha256": "aafa842bb614b8d5e291004f65b17c362eb619d44023b4a233bf04919d129ecf"
+    },
+    {
+      "path": "SoftTargetTests.test_missing_usage_and_no_observation_leave_the_final_unknown.json",
+      "bytes": 20354,
+      "sha256": "e18e5227270b5287b99fe7a950c2f8e1f21228f12d8a779e0867ce0d29a14ccf"
+    },
+    {
+      "path": "SoftTargetTests.test_no_live_credit_exposure_is_stated_not_hidden.json",
+      "bytes": 21009,
+      "sha256": "69b4ef07b93e31b0dc3b3e22c0dacf6698207196ad5e4fa9be6a9109fa8e1986"
+    },
+    {
+      "path": "SoftTargetTests.test_target_observed_by_polling_the_usage_file.json",
+      "bytes": 20938,
+      "sha256": "d6415baf329ec4b8ad14193a500f00422a5c650b9eb21182352c96c91050630e"
+    },
+    {
+      "path": "SoftTargetTests.test_target_observed_in_the_cli_log_directory.json",
+      "bytes": 20648,
+      "sha256": "13e48a2e43a4eff5b8b2d45b7c600ade89839e6a57acf7a605911e760fc2f37d"
+    },
+    {
+      "path": "SoftTargetTests.test_target_observed_in_the_session_event_log.json",
+      "bytes": 20672,
+      "sha256": "820415d6663a5f14b0c8822dcbffe2afb7486b157179981ec983dc7d207816a6"
+    },
+    {
+      "path": "SoftTargetTests.test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun.json",
+      "bytes": 21333,
+      "sha256": "f79dcd5991767b3340a71b15335d838e98820b289ef7fc0a9a71add7500ce37d"
+    },
+    {
+      "path": "SoftTargetTests.test_the_combined_target_lowers_the_native_flag_and_the_stop.json",
+      "bytes": 20543,
+      "sha256": "503e599b4a776aa3dede016a183a54115085bef994fa17eb2203be60b63a5e5b"
+    },
+    {
+      "path": "UnverifiedCleanupTests.test_a_blind_final_check_is_reported_as_unverified_and_the_run_directory_is_kept.json",
+      "bytes": 21174,
+      "sha256": "8ea7ca4384905ee67eb6129c73ffc45afb9e6b610b30883c70f0929a3b841578"
+    },
+    {
+      "path": "WallClockTests.test_a_process_that_ignores_sigterm_is_killed_after_the_grace.json",
+      "bytes": 20357,
+      "sha256": "bae7f93a9cb8ccc6df202267ffc20a5b81efdf4854c7ae8c09abd1d9e7b782a7"
+    },
+    {
+      "path": "WallClockTests.test_natural_exit_still_reaps_every_surviving_descendant.json",
+      "bytes": 20960,
+      "sha256": "18a4fafb47f0d42d7458315f149ecb82220c273c0c1cbcbf18252284a5d55a41"
+    },
+    {
+      "path": "WallClockTests.test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded.json",
+      "bytes": 20354,
+      "sha256": "39cb41b4a8bc1171f1e600f4762429ad3ad54120f3bfdc74f38e736becaed80c"
+    },
+    {
+      "path": "WallClockTests.test_wall_clock_stops_a_double_forked_descendant.json",
+      "bytes": 20318,
+      "sha256": "651a81c668e7113acf34b79a3b0f76ca7cbcfb7cf2d159957fffb81417cb7274"
+    },
+    {
+      "path": "WallClockTests.test_wall_clock_stops_a_setsid_descendant_that_holds_the_output_pipe.json",
+      "bytes": 20356,
+      "sha256": "cc81686a63dc4889d496d80c4af4444c8e5a3be2971437a14ba5b95285b37dc2"
+    },
+    {
+      "path": "WallClockTests.test_wall_clock_stops_the_process_and_a_same_group_descendant.json",
+      "bytes": 20355,
+      "sha256": "82e1828c2c7b3e351f82cda63c101824ba5562b6ad365b8378c0857c9440fb27"
+    }
+  ]
+}

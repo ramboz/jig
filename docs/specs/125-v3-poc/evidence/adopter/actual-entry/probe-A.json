@@ -1,0 +1,453 @@
+{
+  "schema": "adopter-entry/1",
+  "mode": "probe",
+  "arm": "A",
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b"
+  },
+  "started": "2026-12-07T22:59:15Z",
+  "sequence": [
+    "identity",
+    "input",
+    "overlay",
+    "profile-pin"
+  ],
+  "network_rules": [],
+  "identities": {
+    "cli": {
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_version": "1.0.115-7",
+      "is_pinned_native_binary": true
+    },
+    "snapshot": {
+      "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "expected_digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "digest": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "arm": "A"
+    },
+    "input": {
+      "path": "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+      "expected_digest": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "digest": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "copy_digest": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "target_pin": {
+        "repo": "ramboz/airlockjs",
+        "commit": "d2fc4b74adc7807ec2b49128fd010dabd63a2649"
+      },
+      "node_modules": "absent: the candidate has no network and cannot install it (use `prepare` and pass --input)"
+    }
+  },
+  "profile": {
+    "sha256": "daf254de4eea102e0926e09509a789d5d0438226a2d04cf66c4fa84b12257d06",
+    "network_rules": []
+  },
+  "cli": {
+    "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "pinned_version": "1.0.115-7",
+    "is_pinned_native_binary": true,
+    "version_output": "GitHub Copilot CLI 1.0.115-7.\nRun 'copilot update' to check for updates.",
+    "help_flags_found": [
+      "--max-ai-credits",
+      "--max-autopilot-continues",
+      "--usage-output-file",
+      "--output-format",
+      "--log-dir",
+      "--plugin-dir",
+      "--add-dir",
+      "--model",
+      "--reasoning-effort",
+      "--mode",
+      "--no-ask-user",
+      "--disable-builtin-mcps",
+      "--secret-env-vars",
+      "--allow-tool",
+      "--deny-tool",
+      "--deny-url",
+      "--no-auto-update",
+      "--disable-client-telemetry",
+      "-p",
+      "-C"
+    ],
+    "help_flags_missing": [],
+    "help_flag_lines": {
+      "--max-ai-credits": "--max-ai-credits <credits>",
+      "--max-autopilot-continues": "--max-autopilot-continues <count>",
+      "--usage-output-file": "--usage-output-file <file>",
+      "--output-format": "--output-format <format>",
+      "--log-dir": "--log-dir <directory>",
+      "--plugin-dir": "--plugin-dir <directory>",
+      "--add-dir": "--add-dir <directory>",
+      "--model": "--model <model>",
+      "--reasoning-effort": "--reasoning-effort <level>",
+      "--mode": "--mode <mode>",
+      "--no-ask-user": "--no-ask-user",
+      "--disable-builtin-mcps": "--disable-builtin-mcps",
+      "--secret-env-vars": "--secret-env-vars [<vars>...]",
+      "--allow-tool": "--allow-tool [<tools>...]",
+      "--deny-tool": "--deny-tool [<tools>...]",
+      "--deny-url": "--deny-url [<urls>...]",
+      "--no-auto-update": "--no-auto-update",
+      "--disable-client-telemetry": "--disable-client-telemetry",
+      "-p": "-p, --prompt <text>",
+      "-C": "-C <directory>"
+    },
+    "help_flag_context": {
+      "--max-ai-credits": "Set max AI credits for this session",
+      "--max-autopilot-continues": "Maximum number of continuation messages in autopilot mode [default: 5]",
+      "--usage-output-file": "Write final usage statistics as JSON to the specified file when the session ends, also for -p and --silent runs: AI credits, premium requests, and input, output, cache and reasoning tokens per model and per agent (main and each",
+      "--output-format": "Output format: 'text' (default) or 'json' (JSONL, one JSON object per line) [possible values: text, json]",
+      "--log-dir": "Set log file directory (default: ~/.copilot/logs/)",
+      "--plugin-dir": "Load a plugin from a local directory (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C directory), whatever order the options appear in",
+      "--add-dir": "Allow file access to a directory and load its .github/skills and .github/agents as trusted configuration (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C",
+      "--model": "Set the AI model to use (use 'auto' to let Copilot pick automatically)",
+      "--reasoning-effort": "Set the reasoning effort level; supported levels depend on the model [possible values: none, minimal, low, medium, high, xhigh, max]",
+      "--mode": "Set the initial agent mode [possible values: interactive, plan, autopilot]",
+      "--no-ask-user": "Disable the ask_user tool (the agent can still ask in its replies, but not through the question form)",
+      "--disable-builtin-mcps": "Disable all built-in MCP servers (currently: github-mcp-server, githubiq)",
+      "--secret-env-vars": "Environment variable names to remove from shell and MCP server environments. Their values are also masked in some output, such as --output-format json, but a value that reaches a tool result another way still goes to the model",
+      "--allow-tool": "Tools the CLI has permission to use; will not prompt for permission. Takes rules like 'shell(npm:*)' for every npm command or 'write' for all file edits. Rules last for this run. Run `copilot help permissions` for the rule syntax",
+      "--deny-tool": "Tools the CLI does not have permission to use; will not prompt for permission. Takes rules like 'shell(git push)' or 'write(.env)'. Deny rules win over every allow, even",
+      "--deny-url": "Deny access to specific URLs or domains, takes precedence over --allow-url",
+      "--no-auto-update": "Disable downloading CLI updates automatically. Copilot then runs the version bundled in the executable you launched rather than a newer previously downloaded one",
+      "--disable-client-telemetry": "Disable Copilot-owned GitHub and Entra telemetry (does not affect OpenTelemetry or server-side telemetry)",
+      "-p": "Execute a prompt in non-interactive mode (exits after completion)",
+      "-C": "Change working directory before doing anything else"
+    },
+    "help_bytes": 15998,
+    "help_sha256": "179cb05f5d701bce5a5281d191ce9f5e40b287584b166c5777f1a0e6ccbbfb1e"
+  },
+  "version_exit": 0,
+  "help_exit": 0,
+  "skill_inventory": {
+    "method": "copilot --plugin-dir <snapshot> skill list --json (pre-launch, run home, case repo cwd)",
+    "verified": true,
+    "skills": [
+      {
+        "name": "adr-workflow",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/adr-workflow",
+        "in_pinned_snapshot": true,
+        "sha256": "cc019885b8ebe5d702f2ea69d66f770079d7c8897e8753aa06af4b715357be7f"
+      },
+      {
+        "name": "analyze",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/analyze",
+        "in_pinned_snapshot": true,
+        "sha256": "a657986b76cdbfebaa4d96a0b851067d4221f6e82ef38b4b6c6063cb4559868c"
+      },
+      {
+        "name": "arch-review",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/arch-review",
+        "in_pinned_snapshot": true,
+        "sha256": "c87892fe9352fcef57c1c9b246d28714570b936bd2786828c09954697d618bf9"
+      },
+      {
+        "name": "bug-fix",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/bug-fix",
+        "in_pinned_snapshot": true,
+        "sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c"
+      },
+      {
+        "name": "clarify",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/clarify",
+        "in_pinned_snapshot": true,
+        "sha256": "07c2760f26bbbcc4d801cc97d415df196436c8933b58753a6937a8d7ba21009e"
+      },
+      {
+        "name": "code-health",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/code-health",
+        "in_pinned_snapshot": true,
+        "sha256": "e951b71114c345aa21eee3fc7362120852e1e7eede4dbfe1ea80d7426c5f4bd7"
+      },
+      {
+        "name": "contracts",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/contracts",
+        "in_pinned_snapshot": true,
+        "sha256": "f85fab2b20b1f2317ed4248e7e3da0f3aa541088a3d28ef2e0735260eedad239"
+      },
+      {
+        "name": "explain",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/explain",
+        "in_pinned_snapshot": true,
+        "sha256": "c91c0e592475a141f29fcab59b8fa38e2935057304d0940828ed0b3d55f378ac"
+      },
+      {
+        "name": "independent-review",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/independent-review",
+        "in_pinned_snapshot": true,
+        "sha256": "133bd3f19ea037cd9b01028059074fd44d52301119747544bf072390f6e6d13d"
+      },
+      {
+        "name": "memory-sync",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/memory-sync",
+        "in_pinned_snapshot": true,
+        "sha256": "3dbdc3e3025ec7c9f3c24c69a08dffdc2ebe18c86358158314adbed76ea95da5"
+      },
+      {
+        "name": "migrate",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/migrate",
+        "in_pinned_snapshot": true,
+        "sha256": "490e09a77c5bd3f84d8dbe4f342dfb910a65e7c63097bdf45338998c9c37c70e"
+      },
+      {
+        "name": "orient",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/orient",
+        "in_pinned_snapshot": true,
+        "sha256": "8aab458b527a8e45acf36f434d328b047938684ed1209634625d99ec14143d5e"
+      },
+      {
+        "name": "pr-review",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/pr-review",
+        "in_pinned_snapshot": true,
+        "sha256": "c2b487bb8235d2fcf63c2be79dec4f4a0d0c3075d463e689c9e7658bf783833a"
+      },
+      {
+        "name": "reframe",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/reframe",
+        "in_pinned_snapshot": true,
+        "sha256": "07a3828e0c701a8cdcd54fdb13ce8339e016db5de1e54cbe06e9fa0d6de07b1a"
+      },
+      {
+        "name": "scaffold-init",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/scaffold-init",
+        "in_pinned_snapshot": true,
+        "sha256": "79f79d64b21fa8eec5400ce58f37c2247fb7d5fa39a340aaaabc9429a63c2b96"
+      },
+      {
+        "name": "security-review",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/security-review",
+        "in_pinned_snapshot": true,
+        "sha256": "f6f8fa7a49bc1b1bb796c284b6ed5cceb81353585fe927eca2f07ff4c1dcedbd"
+      },
+      {
+        "name": "slice-land",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/slice-land",
+        "in_pinned_snapshot": true,
+        "sha256": "549e3331a9d35f2cddfe5c9bcfb8c12aaee27600196a82e9533d97f21fe29ebd"
+      },
+      {
+        "name": "spec-workflow",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/spec-workflow",
+        "in_pinned_snapshot": true,
+        "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034"
+      },
+      {
+        "name": "tdd-loop",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/tdd-loop",
+        "in_pinned_snapshot": true,
+        "sha256": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d"
+      },
+      {
+        "name": "vision-elicitation",
+        "source": "plugin",
+        "enabled": true,
+        "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github/skills/vision-elicitation",
+        "in_pinned_snapshot": true,
+        "sha256": "9a5ec98d52380613971c32e12293e149dd22a574ffb4b8621a76311259286b5b"
+      },
+      {
+        "name": "customize-cloud-agent",
+        "source": "builtin",
+        "enabled": false,
+        "path": "/private/tmp/v3p-adopter-candidate-g7ge0xvq/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
+        "in_pinned_snapshot": false,
+        "sha256": "8ffb102e9f7159f383316f1224c1ea646bb37be98721e8db04050949cea13d33"
+      },
+      {
+        "name": "github-pr-media",
+        "source": "builtin",
+        "enabled": false,
+        "path": "/private/tmp/v3p-adopter-candidate-g7ge0xvq/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
+        "in_pinned_snapshot": false,
+        "sha256": "358f529ab8ceb7f57488a275804adf9ffd237fcf22ca3af1d5f7fd521877d011"
+      },
+      {
+        "name": "pr-stack",
+        "source": "builtin",
+        "enabled": false,
+        "path": "/private/tmp/v3p-adopter-candidate-g7ge0xvq/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
+        "in_pinned_snapshot": false,
+        "sha256": "5322b1a15a05f00846945f71458384cccf9bfd7d9075fcd5d9f5b8917879127b"
+      }
+    ],
+    "violations": [],
+    "problem": null
+  },
+  "builtin_skills_disabled": {
+    "method": "copilot skill disable (CLI-supported control)",
+    "commands": [
+      {
+        "cmd": "copilot skill disable customize-cloud-agent",
+        "exit": 0,
+        "stdout": "Disabled skill \"customize-cloud-agent\"."
+      },
+      {
+        "cmd": "copilot skill disable github-pr-media",
+        "exit": 0,
+        "stdout": "Disabled skill \"github-pr-media\"."
+      },
+      {
+        "cmd": "copilot skill disable pr-stack",
+        "exit": 0,
+        "stdout": "Disabled skill \"pr-stack\"."
+      }
+    ],
+    "state_after": {
+      "customize-cloud-agent": "disabled",
+      "github-pr-media": "disabled",
+      "pr-stack": "disabled"
+    },
+    "wrote": {
+      "file": "<COPILOT_HOME>/settings.json",
+      "sha256": "42fc38f913607b14d5ca8be275758a239769130c19fc4b2d415b9004b0a75202",
+      "content": {
+        "disabledSkills": [
+          "customize-cloud-agent",
+          "github-pr-media",
+          "pr-stack"
+        ]
+      }
+    },
+    "all_disabled": true
+  },
+  "instruction_list": {
+    "exit": 0,
+    "output": "Repository instructions:\n  \u2022 CLAUDE.md\n      from CLAUDE.md\n"
+  },
+  "instruction_list_json": {
+    "exit": 0,
+    "output": "[\n  {\n    \"id\": \"model-claude-md\",\n    \"label\": \"CLAUDE.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"CLAUDE.md\",\n    \"defaultDisabled\": false\n  }\n]\n"
+  },
+  "env_keys": [
+    "ALL_PROXY",
+    "COPILOT_AUTO_UPDATE",
+    "COPILOT_HOME",
+    "COPILOT_PLUGIN_DIR_ONLY",
+    "COPILOT_SYSTEM_PROXY",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_EXEC_PATH",
+    "HOME",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "LANG",
+    "NO_PROXY",
+    "PATH",
+    "TMPDIR"
+  ],
+  "wrapper_invocations": [
+    {
+      "argv": [
+        "skill",
+        "disable",
+        "customize-cloud-agent"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "skill",
+        "disable",
+        "github-pr-media"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "skill",
+        "disable",
+        "pr-stack"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "skill",
+        "list"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "--plugin-dir",
+        "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+        "skill",
+        "list",
+        "--json"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "--version"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "--help"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "instruction",
+        "list"
+      ],
+      "verdict": "accepted"
+    },
+    {
+      "argv": [
+        "instruction",
+        "list",
+        "--json"
+      ],
+      "verdict": "accepted"
+    }
+  ],
+  "no_task_no_credential_no_network": true,
+  "processes_left_by_probe": 0,
+  "finished": "2026-12-07T22:59:25Z"
+}

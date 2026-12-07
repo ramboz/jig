@@ -1,0 +1,323 @@
+{
+  "schema": "adopter-entry/1",
+  "mode": "offline-control",
+  "role": "judge",
+  "arm": null,
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b"
+  },
+  "request": {
+    "sha256": "7bc309d57692b6d32d35707dd3bbbe7b66242ff44ab66b77008905f81ff8ee1d",
+    "bytes": 39,
+    "source": "the prompt supplied for this role"
+  },
+  "identities": {
+    "cli": {
+      "path": "/private/tmp/v3p-aetest-24_zv5gi/fake-cli-1",
+      "sha256": "628c990f333568bf772175bbea80dc72e9d8a0b491e30ad29198e05816331268",
+      "pinned_sha256": "628c990f333568bf772175bbea80dc72e9d8a0b491e30ad29198e05816331268",
+      "pinned_version": "fake",
+      "is_pinned_native_binary": false
+    },
+    "bundle": {
+      "path": "/private/tmp/v3p-aetest-24_zv5gi/bundle",
+      "digest": "1fa0a062ad2440977284fded93ce2aafafdba6b22b1987a40aa9735991edb875"
+    }
+  },
+  "launch": {
+    "argv": [
+      "/private/tmp/v3p-aetest-24_zv5gi/fake-cli-1",
+      "-p",
+      "<prompt>",
+      "--mode",
+      "autopilot",
+      "--model",
+      "claude-sonnet-5.5",
+      "--max-ai-credits",
+      "10",
+      "--max-autopilot-continues",
+      "3",
+      "--usage-output-file",
+      "<run>/out/usage.json",
+      "--output-format",
+      "json",
+      "--log-dir",
+      "<run>/logs",
+      "-C",
+      "<run>/ws/repo",
+      "--add-dir",
+      "/private/tmp/v3p-aetest-24_zv5gi/bundle",
+      "--no-auto-update",
+      "--no-ask-user",
+      "--disable-builtin-mcps",
+      "--disable-client-telemetry",
+      "--secret-env-vars",
+      "COPILOT_GITHUB_TOKEN",
+      "--allow-tool=read",
+      "--deny-tool=write",
+      "--deny-tool=shell",
+      "--deny-tool=memory",
+      "--deny-url=https://*",
+      "--deny-url=http://*"
+    ],
+    "env_keys": [
+      "COPILOT_AUTO_UPDATE",
+      "COPILOT_GITHUB_TOKEN",
+      "COPILOT_HOME",
+      "COPILOT_PLUGIN_DIR_ONLY",
+      "COPILOT_SYSTEM_PROXY",
+      "HOME",
+      "HTTPS_PROXY",
+      "HTTP_PROXY",
+      "LANG",
+      "NODE_EXTRA_CA_CERTS",
+      "NO_PROXY",
+      "PATH",
+      "SSL_CERT_FILE",
+      "TMPDIR"
+    ],
+    "profile": {
+      "sha256": "63f5f7bb3923338fe2b507d5cafca876304271fc70db52f97996cf74b32c7d3c",
+      "network_rules": [
+        "(allow network-outbound (remote ip \"localhost:49640\"))"
+      ]
+    }
+  },
+  "limits": {
+    "hard": {
+      "max_forwarded_requests": 100,
+      "wall_clock_s": 60
+    },
+    "soft": {
+      "role_target_native_credits": 20,
+      "combined_target_native_credits": 320,
+      "effective_target_native_credits": 10,
+      "spent_before_this_role_native_credits": 310,
+      "soft_grace_s": 1.5,
+      "term_grace_s": 1.5
+    },
+    "note": "Hard local limits: at most 100 forwarded requests and 60 seconds from the claim, both covering the process and its descendants. Soft native-credit targets are observed, not guaranteed: the entry stops issuing new work when one is seen and keeps the final usage and overrun. Local termination cannot bound already-incurred provider charges, and requests in flight at a stop can add an unknown amount. The owner accepts that and no guaranteed maximum credit cost."
+  },
+  "timing": {
+    "claimed_at": "2026-12-07T23:04:47Z",
+    "claimed_epoch": 1796684687.039149,
+    "deadline_epoch": 1796684747.039149,
+    "spawned_epoch": 1796684687.2340548,
+    "ended_epoch": 1796684687.449694,
+    "wall_clock_s_limit": 60,
+    "elapsed_s_from_claim": 0.411,
+    "elapsed_s_from_spawn": 0.216
+  },
+  "outcome": {
+    "exit": 0,
+    "signal": null,
+    "stop_reason": "natural_exit",
+    "not_started": false,
+    "stop_requests": [],
+    "completion_claim": {
+      "text": null,
+      "raw_sha256": null,
+      "event_type": null,
+      "completion_claim_source": null,
+      "reason": "no session.task_complete summary and no non-empty assistant message in the JSONL stream",
+      "cli_reported_success": null,
+      "note": "The CLI's own completion claim, quoted as reported. It is not a verified result and nobody has graded it."
+    }
+  },
+  "forwarded_requests": {
+    "unit": "requests the proxy would send upstream, model and non-model, counted before sending",
+    "cap": 100,
+    "forwarded": 0,
+    "refused_over_cap": 0,
+    "gated_after_stop": 0,
+    "cap_reached": false,
+    "note": "A request past the cap is refused locally, never sent, and stops the role. The operator identity check before the claim-anchored run is not counted."
+  },
+  "native_credits": {
+    "target": 20,
+    "effective_target": 10,
+    "target_kind": "combined",
+    "native_flag_passed": 10,
+    "observations": [
+      {
+        "credits": 0.0,
+        "source": "usage_file_final",
+        "observed_at": "2026-12-07T23:04:48Z",
+        "live": false
+      }
+    ],
+    "live_observations": 0,
+    "soft_stop_basis": "no live observation of native credits was available while the role ran (the host wrote none to stdout, the usage file, the log directory or session state in time); the stop relied on the CLI's own --max-ai-credits 10 and the local request and time limits; the final usage was read after exit from usage_file_final",
+    "soft_target_observed_at_s": null,
+    "soft_target_observation": null,
+    "final": {
+      "credits": 0.0,
+      "source": "usage_file_final",
+      "observed_at": "2026-12-07T23:04:48Z"
+    },
+    "overrun": {
+      "credits": -10.0,
+      "exceeded": false
+    },
+    "limits_note": "Hard local limits: at most 100 forwarded requests and 60 seconds from the claim, both covering the process and its descendants. Soft native-credit targets are observed, not guaranteed: the entry stops issuing new work when one is seen and keeps the final usage and overrun. Local termination cannot bound already-incurred provider charges, and requests in flight at a stop can add an unknown amount. The owner accepts that and no guaranteed maximum credit cost.",
+    "semantics": "Observed from totalNanoAiu where the host exposes it (1 credit = 1e9). This is a soft target, not a quota, a meter or a guarantee."
+  },
+  "termination": {
+    "group_gone": true,
+    "tracked_processes": 1,
+    "killed_by_tracker": 0,
+    "killed_by_sweep": 0,
+    "remaining_after_cleanup": 0,
+    "process_table_unreadable": false,
+    "process_table_read_failures": 0,
+    "cleanup_passes": 2,
+    "output_pipes_drained": true,
+    "sigterm_after_s": null,
+    "sigkill_after_s": null,
+    "method": "SIGTERM to the process group, SIGKILL after the grace; after exit every tracked descendant and every process naming the run directory is SIGKILLed",
+    "layout_removed_after_receipt": true
+  },
+  "model_identity": {
+    "model_requests": 0,
+    "requested_models": [],
+    "served_models": [],
+    "refused_auto_or_missing_or_outside": 0,
+    "refused_auto_or_missing": 0,
+    "requested_outside_allowed_set": [],
+    "served_differs_from_requested": [],
+    "served_model_unobserved": 0,
+    "served_id_equivalence_applied": [],
+    "served_id_equivalence_table": {
+      "claude-sonnet-5.5": [
+        "claude-sonnet-5-5"
+      ],
+      "claude-opus-5.5": [
+        "claude-opus-5-5"
+      ]
+    },
+    "approved_model_requested": false,
+    "allowed_models": [
+      "claude-sonnet-5.5"
+    ],
+    "fallback_or_auto_observed": false,
+    "forwarded_model_requests": 0,
+    "model_request_attempts": 0,
+    "hard_cap": 100,
+    "ceiling": 100,
+    "ceiling_reached": false,
+    "flag_over": null,
+    "ceiling_exceeded": false,
+    "usage_model_metrics_keys": [
+      "claude-sonnet-5.5"
+    ],
+    "usage_models_outside_allowed_set": [],
+    "approved_model_not_among_requests": true,
+    "served_model_all_unobserved": false
+  },
+  "run_validity": "invalid: no model request reached the proxy",
+  "discovery": {
+    "observe_only": true,
+    "applicable": false,
+    "reason": "the judge role loads no plugin and no skills overlay"
+  },
+  "dispatch": {
+    "status": "UNKNOWN: the host stream exposed no tool.execution_start event, so dispatch was not observed",
+    "top_level_tools": null,
+    "nested_tool_events": null,
+    "skill_calls": null,
+    "task_calls": null,
+    "jig_literals_in_arguments": null
+  },
+  "workflow_exposure_reading": "Workflow exposure is read as neither, A only, B only or both, and only from what the host stream exposed. An unobserved dispatch is never read as neither.",
+  "target_integrity": {
+    "applicable": false,
+    "reason": "the judge has no target working copy; its bundle is read-only",
+    "bundle_digest_before": "1fa0a062ad2440977284fded93ce2aafafdba6b22b1987a40aa9735991edb875",
+    "bundle_digest_after": "1fa0a062ad2440977284fded93ce2aafafdba6b22b1987a40aa9735991edb875",
+    "bundle_unchanged": true,
+    "special_files_removed_before_retention": []
+  },
+  "usage": {
+    "present": true,
+    "raw_sha256": "cca83580f3d47fa2a2a3ddc6dafdf8954dc14c031dbd1282ae5dda2d6fd0398a",
+    "raw": {
+      "totalNanoAiu": 0,
+      "aiCreditsStatus": "ok",
+      "modelMetrics": {
+        "claude-sonnet-5.5": {
+          "totalNanoAiu": 0,
+          "requests": 0
+        }
+      }
+    },
+    "ai_credits": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "premium_requests": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "input_tokens": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "output_tokens": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "cache_read_tokens": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "cache_write_tokens": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    },
+    "per_agent": {
+      "value": null,
+      "reason": "field not present in the usage file"
+    }
+  },
+  "hosted_preparation_and_review_credits": null,
+  "limitations": [
+    "Native credits are a soft target. The entry stops new work when it observes the target, but requests already in flight can add an unknown amount, and local termination cannot bound charges the provider has already incurred.",
+    "Live credit observation depends on what the host writes to stdout, its log directory and its session state while it runs. If it writes none, the stop relies on the CLI's own --max-ai-credits flag, the 100 request cap and the 1800 second stop.",
+    "usage.json is written by the CLI inside the sandbox. It is evidence, not trusted accounting.",
+    "A descendant that detaches, is never seen by the process table sampler and never names the run directory can escape the sweep.",
+    "Hosted preparation and reviewer cost is not measured here and is recorded as null, not zero.",
+    "node_modules is not digested per run, and retention copies it.",
+    "A served model that differs from the requested model is flagged in the receipt. It does not stop the run.",
+    "The receipt records observations. It does not grade, verify or score the candidate's work."
+  ],
+  "warnings": [
+    "The CLI is a stand-in, not the pinned native binary (sha256 ca37905c33ae): this receipt shows entry wiring only and says nothing about the real CLI.",
+    "Offline control: a fake credential and an inert local upstream were used. This is not a real run and no provider was called.",
+    "Local termination cannot bound charges already incurred at the provider; requests in flight at a stop can add an unknown amount.",
+    "usage.json is written by the CLI inside the sandbox: evidence, not trusted accounting."
+  ],
+  "sequence": [
+    "identity",
+    "claim",
+    "credentials",
+    "proxy",
+    "spawn",
+    "cleanup",
+    "receipt"
+  ],
+  "artifacts": {
+    "dir": "/private/tmp/v3p-aetest-24_zv5gi/retain/offline-control-judge-test_judge_target_follows_the_combined_remainder",
+    "sha256": {
+      "stream.jsonl": "c9035392602aba826d9b4f7ecb3256ab93a0c07758efb6b051de03a759278698",
+      "usage.json": "cca83580f3d47fa2a2a3ddc6dafdf8954dc14c031dbd1282ae5dda2d6fd0398a",
+      "proxy-log.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "export-head.txt": "6794b37e9bbcfd0d250a305fab255706473d3c5e3797887eb9756b0ea334964b"
+    },
+    "repo_tree_digest_incl_git": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "git_stripped_to_inert_txt": [],
+    "note": "repo/ is a copy with .git/hooks and .git/config stripped to git-evidence/*.txt (redaction applies to text files only); gitignored cache"
+  },
+  "receipt_file": "/private/tmp/v3p-aetest-24_zv5gi/out/offline-control-judge-test_judge_target_follows_the_combined_remainder.receipt.json"
+}
