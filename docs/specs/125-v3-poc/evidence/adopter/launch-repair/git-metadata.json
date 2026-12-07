@@ -1,0 +1,164 @@
+{
+ "label": "adopter R2 follow-up: clean local Git metadata for the exact pin",
+ "pin": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+ "origin_url": "https://github.com/ramboz/airlockjs.git",
+ "git": "/Library/Developer/CommandLineTools/usr/bin/git",
+ "git_version": "git version 2.54.0 (Apple Git-157)",
+ "steps": [
+  {
+   "argv": [
+    "git",
+    "init",
+    "-q",
+    "-b",
+    "main",
+    "--template=/tmp/v3p-gitmeta-fn7h40_3/empty-template",
+    "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "fetch",
+    "-q",
+    "--depth",
+    "1",
+    "https://github.com/ramboz/airlockjs.git",
+    "d2fc4b74adc7807ec2b49128fd010dabd63a2649"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "rev-parse",
+    "FETCH_HEAD"
+   ],
+   "exit": 0,
+   "stdout": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "update-ref",
+    "refs/heads/main",
+    "d2fc4b74adc7807ec2b49128fd010dabd63a2649"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "remote",
+    "add",
+    "origin",
+    "https://github.com/ramboz/airlockjs.git"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "reset",
+    "-q"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "--version"
+   ],
+   "exit": 0,
+   "stdout": "git version 2.54.0 (Apple Git-157)",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "rev-parse",
+    "HEAD"
+   ],
+   "exit": 0,
+   "stdout": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "status",
+    "--porcelain"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "diff",
+    "--name-status",
+    "d2fc4b74adc7807ec2b49128fd010dabd63a2649"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "tag",
+    "--list"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "branch",
+    "--list"
+   ],
+   "exit": 0,
+   "stdout": "* main",
+   "stderr": ""
+  },
+  {
+   "argv": [
+    "git",
+    "rev-list",
+    "--count",
+    "HEAD"
+   ],
+   "exit": 0,
+   "stdout": "1",
+   "stderr": ""
+  }
+ ],
+ "head": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+ "status_porcelain": "",
+ "tracked_changes_vs_pin": "",
+ "tag_list": "",
+ "branches": "* main",
+ "config_file": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n\tignorecase = true\n\tprecomposeunicode = true\n[remote \"origin\"]\n\turl = https://github.com/ramboz/airlockjs.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n",
+ "hooks_dir_entries": [],
+ "tracked_source_digest_excluding_git": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "export_digest_excluding_git": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "pinned_source_unchanged": true,
+ "git_metadata_digest": "e21feccab7fcebf8983bdefcf5777cf872a77792930183f700541f670e74847d",
+ "commit_count_in_history": "1",
+ "shallow": true
+}

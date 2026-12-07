@@ -21,3 +21,13 @@ These are diagnostic receipts. Independent review of the code is R4, not claimed
 
 ## UNKNOWN
 - Hook and agent dispatch. Whether a candidate uses the helpers. Credential absence beyond the supplied env keys.
+
+## v2: git metadata, native tools, requalification, green baseline
+- Receipts: `git-metadata.json`, `qualify-v2-armA.json`, `qualify-v2-armB.json`, `baseline-v2-armA.json`, `baseline-v2-armB.json`, `baseline-v2-arm*-npm_*.log`. Scripts: `adopter_git_metadata.py`, `adopter_launch_qualify_v2.py`, `adopter_baseline_v2.py`. v1 files are kept.
+- All `.log` receipts named earlier are now tracked (`git add -f`, the operator's global ignore hides them).
+- Common input including `.git`: `0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a`, equal in both arms.
+- Observed: both arms qualify ok; `npm test` 2561 passed, 5 skipped and `npm run lint` exit 0, twice each, in the no-network sandbox. Pinned source unchanged.
+- `?? skills` in `git status` is the launch overlay link.
+- Network: `network_rules` is empty in both qualification receipts, so the sandbox has no port allowance at all. The legacy helper port is not granted. `c3_driver` gained `helper_port=False` for adopter launches; defaults are unchanged.
+- Git is the Command Line Tools binary, exec-allowed with its git-core dir. `mkfifo` is exec-allowed. Nothing else was widened.
+- UNKNOWN: hook and agent dispatch, helper use by a candidate, credential absence beyond supplied env keys, hosted preparation usage. The 36 `test_q5_driver` errors (missing cached H02 input in this worktree) are identical with and without this change. R4 review is not claimed.

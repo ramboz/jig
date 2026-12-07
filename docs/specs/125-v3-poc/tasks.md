@@ -49,8 +49,8 @@ unknown (`null`).
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | R0 | Sol/default: record this authority, pin and restart work list before dispatch | done | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`; `git ls-remote --heads origin v3-poc` |
-| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | observed working; R4 pending; requalify after the R2 follow-up | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
-| R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | baseline RED preserved; bounded workspace follow-up assigned below | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
+| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); R4 pending | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
+| R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
 | R3 | Sol/default coordinates stopping-control proof after R1/R2; Sonnet implements a bounded correction only if justified | gated by R1/R2 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. The [read-only control audit](evidence/adopter/control-contract-audit.json) records the current gap, not an executed control or a pass. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
 | R4 | Fresh Sol/default or Opus 5.5/default independent review of substantive launch/runtime changes and their actual receipts | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
 | R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
@@ -139,6 +139,61 @@ profiles preserved. R3/R4 and all paid-execution gates still follow. Ordinary
 corrections remain delegated; report a genuine scope boundary or three
 consecutive failures of the same root cause rather than another routine
 preparation decision.
+
+#### R2 follow-up record (Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`, branch `adopter-offline-preflight`)
+
+Merged coordinator `a0e6a0a9` as `d5551023`. The five `.log` receipts the
+first manifest named were gitignored by the operator's global `*.log` rule and
+missing from the received commit. They are now tracked (`git add -f`). No
+secret or operator path appears in them (checked by grep).
+
+Resolved commands, recorded before use (all offline except the one public
+`git fetch` and `npm ci`, both trusted setup with a blank HOME and no
+credentials):
+
+1. TDD: `python3 -B -m unittest test_adopter_launch.TestNativeTools` (red
+   first: `test_profile() got an unexpected keyword argument 'native_tools'`).
+2. Metadata: `python3 -B launch-repair/adopter_git_metadata.py <armA export>
+   <common input> launch-repair/git-metadata.json`: empty-template `git init`,
+   `git fetch --depth 1 <public url> <pin>`, local branch at the fetched pin,
+   plain-text public `origin`, no commit, no tag, no copied config or hooks.
+3. Byte-equal A/B inputs: `cp -a` the common input to arm A and arm B, then
+   compare tree digests including `.git`.
+4. Qualification: `adopter_launch_qualify_v2.py` per arm (v1 kept), then
+   `adopter_baseline_v2.py` (v1 kept).
+5. Checks: `python3 -B -m unittest discover -s experiments/v3-poc -p
+   'test_adopter_launch*.py'`, `python3 -B -m unittest
+   experiments/v3-poc/test_q5_driver.py`, `test_p3_isolation.py`.
+
+**R2 follow-up results (observed, offline, no model call).**
+
+- Git metadata: shallow single-commit `.git`, `main` at the pin
+  `d2fc4b74`, plain public `origin`, no tag, no hooks, no copied config. HEAD
+  equals the pin, tracked diff empty. Receipt `git-metadata.json`.
+- Common input digest including `.git`: `0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a`,
+  identical in arm A and arm B copies.
+- Qualification v2 (both arms): ok, native git and mkfifo work in the sandbox,
+  git network, git write outside the workspace and git read of the operator
+  home are denied. Nine negative controls denied. Role paths and snapshots
+  unchanged. Network control denied (fixed inert 200 server, no files served).
+  Profile sha256 A `67f247263802…`, B `b9e77b2fa04d…` (full values in the receipts).
+- `git status` shows `?? skills`. That is the launch overlay link, not target source.
+- Native baseline v2: Node v22.23.5, npm 10.9.9, `npm ci` in trusted setup.
+  Both arms `npm test` exit 0 twice, `npm run lint` exit 0 twice. Pinned
+  source bytes unchanged.
+- Legacy helper port: `c3_driver.build_launch` and `worker_profile_for` still
+  grant `common.HELPER_PORT` by default (H02 fixture, history unchanged). New
+  `helper_port=False` drops the allowance and the `HELPER_PORT` env var for the
+  adopter launch (3 tests, red first). The qualification and baseline profiles
+  never had it: `network_rules` in each v2 qualification receipt is `[]`,
+  meaning no network allowance of any kind. A later candidate launch must add
+  only its provider bridge port.
+- Tests: `discover -p 'test_adopter_launch*.py'` 20 OK (with `V3POC_A_SNAPSHOT`).
+  documented `test_q5_driver.py` run: 196 tests, 36 errors, same with and without my diff. Cause seen: the H02
+  cached input `.cache/frescopa26-…` is missing in this worktree (`fetch_inputs.py` not run). Unrelated to the adopter launch.
+- UNKNOWN: hook and agent dispatch, helper use by a candidate, credential
+  absence beyond supplied env keys, hosted preparation usage (null).
+- Not claimed: R3, R4, any 125-03 box, `H04_APPROVAL_REF` stays None.
 
 **Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
 delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`

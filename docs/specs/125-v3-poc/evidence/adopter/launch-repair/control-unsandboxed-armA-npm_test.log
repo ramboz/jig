@@ -1,0 +1,83 @@
+
+> airlockjs@0.8.0 test
+> vitest run
+
+
+ RUN  v4.1.11 /private<run>
+
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-ac2-remote-pEj10J/origin.git
+ * [new branch]      HEAD -> dist
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-rel-remote-F0gdUC/origin.git
+ * [new branch]      HEAD -> dist
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-rel-remote-F0gdUC/origin.git
+ * [new tag]         dist-v9.9.9 -> dist-v9.9.9
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-immut-remote-5s4NfT/origin.git
+ * [new branch]      HEAD -> dist
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-immut-remote-5s4NfT/origin.git
+ * [new tag]         dist-v9.9.9 -> dist-v9.9.9
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-immut-remote-5s4NfT/origin.git
+ + b4fa372...86cd80a HEAD -> dist (forced update)
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-immut-remote-5s4NfT/origin.git
+ ! [rejected]        dist-v9.9.9 -> dist-v9.9.9 (already exists)
+error: failed to push some refs to '/var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-immut-remote-5s4NfT/origin.git'
+hint: Updates were rejected because the tag already exists in the remote.
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-recut-remote-3yeEEI/origin.git
+ * [new branch]      HEAD -> dist
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-recut-remote-3yeEEI/origin.git
+ * [new tag]         dist-v9.9.9 -> dist-v9.9.9
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-recut-remote-3yeEEI/origin.git
+ + ceb4e50...06b6b50 HEAD -> dist (forced update)
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-recut-remote-3yeEEI/origin.git
+ + ceb4e50...06b6b50 dist-v9.9.9 -> dist-v9.9.9 (forced update)
+fatal: not a git repository (or any of the parent directories): .git
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-pkgver-remote-w0rBhU/origin.git
+ * [new branch]      HEAD -> dist
+To /var/folders/l6/j_gn614s5t7615hkpq674ys00000gq/T/airlock-0302-pkgver-remote-w0rBhU/origin.git
+ * [new tag]         dist-v0.8.0 -> dist-v0.8.0
+ ❯ test/dist-build-publish.test.js (41 tests | 2 failed) 10805ms
+     × stamps a VERSION marker from package.json version + the airlock HEAD short-sha 87ms
+     × resolves the remote NAME `origin` to its URL (not the literal string `origin`) 29ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/dist-build-publish.test.js > 031-01 AC2 — publish the servable tree to a DIST-ROOTED ref > stamps a VERSION marker from package.json version + the airlock HEAD short-sha
+Error: Command failed: git rev-parse --short HEAD
+fatal: not a git repository (or any of the parent directories): .git
+
+ ❯ git test/dist-build-publish.test.js:43:28
+     41|   return d;
+     42| };
+     43| const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+       |                            ^
+     44|
+     45| describe("031-01 AC1 — a first-class distributable build target (decou…
+ ❯ test/dist-build-publish.test.js:249:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/dist-build-publish.test.js > 031-01 AC2 (craft-review fix) — a remote NAME target resolves to a URL the staging repo can push to > resolves the remote NAME `origin` to its URL (not the literal string `origin`)
+AssertionError: expected 'origin' not to be 'origin' // Object.is equality
+ ❯ test/dist-build-publish.test.js:288:26
+    286|     // repository`. The airlock repo has an `origin` remote, so resolu…
+    287|     const resolved = resolveTarget("origin");
+    288|     expect(resolved).not.toBe("origin");
+       |                          ^
+    289|     expect(resolved).toMatch(/[:/]/); // a real remote URL/path, not a…
+    290|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 138 passed (139)
+      Tests  2 failed | 2559 passed | 5 skipped (2566)
+   Start at  08:26:56
+   Duration  13.78s (transform 11.45s, setup 0ms, import 21.20s, tests 39.34s, environment 7ms)
+

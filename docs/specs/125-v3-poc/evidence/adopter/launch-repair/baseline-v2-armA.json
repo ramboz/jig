@@ -1,0 +1,98 @@
+{
+ "label": "adopter R2 native baseline (Node 22, npm ci in trusted setup, sandboxed no-network npm test and npm run lint)",
+ "arm": "armA",
+ "export_digest": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "source_before_setup": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "git_metadata_digest_before": "e21feccab7fcebf8983bdefcf5777cf872a77792930183f700541f670e74847d",
+ "versions": {
+  "node": "v22.23.5",
+  "npm": "10.9.9"
+ },
+ "setup_npm_ci": {
+  "argv": [
+   "npm",
+   "ci"
+  ],
+  "env_keys": [
+   "HOME",
+   "PATH",
+   "TMPDIR",
+   "npm_config_cache"
+  ],
+  "network": "allowed (public registry, trusted setup)",
+  "exit": 0,
+  "stdout_tail": "\nadded 231 packages, and audited 232 packages in 5s\n\n53 packages are looking for funding\n  run `npm fund` for details\n\n14 vulnerabilities (5 moderate, 8 high, 1 critical)\n\nTo address all issues, run:\n  npm audit fix\n\nRun `npm audit` for details.\n",
+  "stderr_tail": "npm notice\nnpm notice New major version of npm available! 10.9.9 -> 12.2.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n"
+ },
+ "source_after_setup_excluding_node_modules": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "run_env_keys": [
+  "CI",
+  "COPILOT_HOME",
+  "GIT_CONFIG_GLOBAL",
+  "GIT_CONFIG_NOSYSTEM",
+  "GIT_EXEC_PATH",
+  "HOME",
+  "LANG",
+  "PATH",
+  "TMPDIR",
+  "npm_config_cache",
+  "npm_config_offline"
+ ],
+ "runs": {
+  "npm_test_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 0,
+   "stdout_tail": "(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 17\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/generic-capture.test.js \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/opt-out-consent-registration.test.js \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 18\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/eds-boot-alloy-storage-default.test.js \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 18\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m rig/chamber-comparison.test.mjs \u001b[2m(\u001b[22m\u001b[2m96 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 4085\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/dist-build-publish.test.js \u001b[2m(\u001b[22m\u001b[2m41 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 4742\u001b[2mms\u001b[22m\u001b[39m\n       \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m re-publishing an un-bumped version with DIFFERENT bytes FAILS LOUDLY \u2014 the pin is not silently relocated \u001b[33m 1350\u001b[2mms\u001b[22m\u001b[39m\n       \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m `forceTag: true` opts into a deliberate re-cut (force-moves the existing tag to the new bytes) \u001b[33m 943\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m release mode defaults the version to package.json (the production path \u2014 tag == the package version) \u001b[33m 415\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m rig/native-tag-comparison.test.mjs \u001b[2m(\u001b[22m\u001b[2m267 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 5243\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m139 passed\u001b[39m\u001b[22m\u001b[90m (139)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m2561 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m5 skipped\u001b[39m\u001b[90m (2566)\u001b[39m\n\u001b[2m   Start at \u001b[22m 16:40:22\n\u001b[2m   Duration \u001b[22m 5.75s\u001b[2m (transform 6.43s, setup 0ms, import 12.72s, tests 19.80s, environment 8ms)\u001b[22m\n\n",
+   "stderr_tail": " not found in /Library/Developer/CommandLineTools/usr/share/git-core/templates\nwarning: templates not found in /Library/Developer/CommandLineTools/usr/share/git-core/templates\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nTo <run>/tmp/airlock-0302-pkgver-remote-P2p2wz/origin.git\n * [new branch]      HEAD -> dist\nTo <run>/tmp/airlock-0302-pkgver-remote-P2p2wz/origin.git\n * [new tag]         dist-v0.8.0 -> dist-v0.8.0\n"
+  },
+  "npm_test_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 0,
+   "stdout_tail": "nt-recognizability.test.js \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/alloy-gated-mint-stub.test.js \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 5\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/ga4-map.test.js \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/alloy-live-fanout.test.js \u001b[2m(\u001b[22m\u001b[2m4 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 2\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m rig/chamber-comparison.test.mjs \u001b[2m(\u001b[22m\u001b[2m96 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 4172\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m test/dist-build-publish.test.js \u001b[2m(\u001b[22m\u001b[2m41 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 4789\u001b[2mms\u001b[22m\u001b[39m\n       \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m re-publishing an un-bumped version with DIFFERENT bytes FAILS LOUDLY \u2014 the pin is not silently relocated \u001b[33m 1422\u001b[2mms\u001b[22m\u001b[39m\n       \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m `forceTag: true` opts into a deliberate re-cut (force-moves the existing tag to the new bytes) \u001b[33m 929\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m release mode defaults the version to package.json (the production path \u2014 tag == the package version) \u001b[33m 440\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m rig/native-tag-comparison.test.mjs \u001b[2m(\u001b[22m\u001b[2m267 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 5257\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m139 passed\u001b[39m\u001b[22m\u001b[90m (139)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m2561 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m5 skipped\u001b[39m\u001b[90m (2566)\u001b[39m\n\u001b[2m   Start at \u001b[22m 16:40:28\n\u001b[2m   Duration \u001b[22m 5.67s\u001b[2m (transform 4.96s, setup 0ms, import 11.56s, tests 19.54s, environment 7ms)\u001b[22m\n\n",
+   "stderr_tail": " not found in /Library/Developer/CommandLineTools/usr/share/git-core/templates\nwarning: templates not found in /Library/Developer/CommandLineTools/usr/share/git-core/templates\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nwarning: unable to access '/Library/Developer/CommandLineTools/usr/share/git-core/gitattributes': Operation not permitted\nTo <run>/tmp/airlock-0302-pkgver-remote-mvb6LU/origin.git\n * [new branch]      HEAD -> dist\nTo <run>/tmp/airlock-0302-pkgver-remote-mvb6LU/origin.git\n * [new tag]         dist-v0.8.0 -> dist-v0.8.0\n"
+  },
+  "npm_run_lint_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 0,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": ""
+  },
+  "npm_run_lint_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 0,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": ""
+  }
+ },
+ "source_after_runs_excluding_node_modules": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "git_head_after": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+ "git_tracked_diff_after": "",
+ "pinned_source_unchanged": true,
+ "baseline_green": true
+}

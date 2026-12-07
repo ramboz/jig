@@ -1,0 +1,2199 @@
+
+> airlockjs@0.8.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m<run>/repo[39m
+
+ [32m✓[39m rig/chamber-capture.test.mjs [2m([22m[2m23 tests[22m[2m | [22m[33m5 skipped[39m[2m)[22m[32m 231[2mms[22m[39m
+ [32m✓[39m test/parity-meta.test.js [2m([22m[2m17 tests[22m[2m)[22m[32m 191[2mms[22m[39m
+ [32m✓[39m test/parity-floodlight-activity.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 223[2mms[22m[39m
+ [32m✓[39m test/parity-floodlight-ccm.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 248[2mms[22m[39m
+ [32m✓[39m test/ga4-gtag-chamber-worker.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+ [32m✓[39m test/parity-google-ads.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+ [32m✓[39m test/measurement-purpose-guard.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m test/google-ads-chamber-worker.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m test/floodlight-chamber-worker.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 70[2mms[22m[39m
+ [32m✓[39m test/pixel-advanced-matching-chamber.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 100[2mms[22m[39m
+ [31m❯[39m test/dist-build-publish.test.js [2m([22m[2m41 tests[22m[2m | [22m[31m4 failed[39m[2m | [22m[33m10 skipped[39m[2m)[22m[33m 778[2mms[22m[39m
+     [32m✓[39m emits the adapter entry eds.js into the distributable dir[32m 1[2mms[22m[39m
+     [32m✓[39m emits EVERY sibling chamber worker into the distributable dir[32m 0[2mms[22m[39m
+     [32m✓[39m is decoupled from probes/eds-testbed/ — the target is a caller-chosen dir, not the testbed[32m 0[2mms[22m[39m
+     [32m✓[39m the emitted eds.js references each worker only by its same-origin SIBLING specifier[32m 1[2mms[22m[39m
+     [32m✓[39m emits the classic alloy chamber worker as a same-origin sibling (a second format:iife build call)[32m 0[2mms[22m[39m
+     [32m✓[39m bootAlloy references it by its same-origin SIBLING specifier ./alloy-chamber.worker.js in eds.js[32m 1[2mms[22m[39m
+     [32m✓[39m the emitted alloy worker chunk holds no blob:/data: URL (004-01 envelope) and no ajv[32m 0[2mms[22m[39m
+     [32m✓[39m CLASSIC_WORKER_ENTRIES declares the alloy worker (the second-build source list)[32m 0[2mms[22m[39m
+     [32m✓[39m emits reserve-personalization.js as a served sibling (a 2nd non-worker ESM entry)[32m 1[2mms[22m[39m
+     [32m✓[39m is LIGHTWEIGHT — the eager chunk pulls NO createAirlock (never the full runtime on the pre-paint path)[32m 0[2mms[22m[39m
+     [32m✓[39m carries no ajv and constructs no Worker (so the blob/data worker-URL invariant does not apply to it)[32m 0[2mms[22m[39m
+     [32m✓[39m DIST_ARTIFACTS names the eager reserve module (the served tree the ref root must carry)[32m 0[2mms[22m[39m
+     [32m✓[39m FAILS the build if a Worker enters the eager reserve graph — the worker-URL invariant is self-defended at BUILD time (not just test-asserted)[32m 73[2mms[22m[39m
+     [32m✓[39m emits tag-suppressor.js as a served sibling (a 3rd non-worker ESM entry)[32m 0[2mms[22m[39m
+     [32m✓[39m exposes installTagSuppressor (the adopter-facing entry point) and carries no ajv[32m 0[2mms[22m[39m
+     [32m✓[39m DIST_ARTIFACTS names the suppressor module (the served tree the ref root must carry)[32m 0[2mms[22m[39m
+     [32m✓[39m FAILS the build if a Worker enters the suppressor graph — the worker-URL invariant is self-defended at BUILD time (not just a comment) — NIT fix[32m 51[2mms[22m[39m
+     [32m✓[39m throws when a worker entry is DROPPED (eds.js still references the missing sibling)[32m 27[2mms[22m[39m
+     [32m✓[39m throws when a worker entry is RENAMED (a hashed rename breaks sibling resolution)[32m 58[2mms[22m[39m
+     [2m[90m↓[39m[22m the dist ref ROOT is EXACTLY the servable artifacts + a VERSION marker
+     [2m[90m↓[39m[22m airlock's SOURCE project (build.mjs / core / adapters / test) is ABSENT from the ref root
+     [2m[90m↓[39m[22m stamps a VERSION marker from package.json version + the airlock HEAD short-sha
+     [2m[90m↓[39m[22m DIST_ARTIFACTS names exactly the servable tree the ref root must carry
+     [2m[90m↓[39m[22m reports the ref and a version string back to the caller
+     [32m✓[39m passes a local bare-repo PATH through unchanged (why the rig always worked)[32m 2[2mms[22m[39m
+     [32m✓[39m passes a remote URL through unchanged[32m 0[2mms[22m[39m
+[31m     [31m×[31m resolves the remote NAME `origin` to its URL (not the literal string `origin`)[39m[32m 11[2mms[22m[39m
+     [32m✓[39m computeVersion RELEASE variant emits `airlockjs vX.Y.Z` with NO +sha (the pinned marker)[32m 0[2mms[22m[39m
+     [32m✓[39m computeVersion NON-release variant still carries the +sha floating-latest marker (031-01 unchanged)[32m 0[2mms[22m[39m
+     [32m✓[39m releaseTag derives the dist-rooted tag name from the version (tag == marker version, by construction)[32m 0[2mms[22m[39m
+       [2m[90m↓[39m[22m creates a `dist-vX.Y.Z` tag and reports it back to the caller
+       [2m[90m↓[39m[22m `git show dist-vX.Y.Z:VERSION` equals the tag's marker — `airlockjs vX.Y.Z`, NO +sha
+       [2m[90m↓[39m[22m the TAGGED ref's ROOT is EXACTLY the servable artifacts + VERSION (a DIST-rooted tag, not a source tag on main)
+       [2m[90m↓[39m[22m airlock's SOURCE project is ABSENT from the tagged ref root (never a whole-project source tag)
+       [2m[90m↓[39m[22m the tag and the marker derive from the SAME version, so they cannot drift
+[31m       [31m×[31m re-publishing an un-bumped version with DIFFERENT bytes FAILS LOUDLY — the pin is not silently relocated[39m[32m 36[2mms[22m[39m
+[31m       [31m×[31m `forceTag: true` opts into a deliberate re-cut (force-moves the existing tag to the new bytes)[39m[32m 46[2mms[22m[39m
+[31m     [31m×[31m release mode defaults the version to package.json (the production path — tag == the package version)[39m[32m 43[2mms[22m[39m
+     [32m✓[39m documents the exact `git subtree pull ... dist-vX.Y.Z --squash` update command (a TAGGED dist ref)[32m 0[2mms[22m[39m
+     [32m✓[39m shifts the `git subtree add` example onto a `dist-vX.Y.Z` TAG (not the floating `dist` branch)[32m 0[2mms[22m[39m
+     [32m✓[39m states the generated-release / overwritten-wholesale / never-hand-edit posture[32m 0[2mms[22m[39m
+ [32m✓[39m test/parity-ga4.test.js [2m([22m[2m18 tests[22m[2m)[22m[32m 136[2mms[22m[39m
+ [32m✓[39m test/core-boundary.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/alloy-chamber-csp.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m rig/fixture-checks.test.mjs [2m([22m[2m68 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m test/parity-transport.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m test/eds-boot-alloy.test.js [2m([22m[2m60 tests[22m[2m)[22m[33m 347[2mms[22m[39m
+ [32m✓[39m test/pixel-advanced-matching.test.js [2m([22m[2m21 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/seam-input-governance.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m test/dom-apply-coordinator.test.js [2m([22m[2m27 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m test/pixel-advanced-matching-e2e.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m test/instrumentation-config-contract.test.js [2m([22m[2m47 tests[22m[2m)[22m[32m 123[2mms[22m[39m
+ [32m✓[39m test/smoke-core.test.js [2m([22m[2m31 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m test/dom-chamber-host-prism.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m test/lh-server.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m test/stock-context.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m test/eds-boot-config.test.js [2m([22m[2m30 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m test/wrapped-sdk-host.test.js [2m([22m[2m118 tests[22m[2m)[22m[33m 1096[2mms[22m[39m
+ [32m✓[39m test/eds-boot-alloy-storage.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m test/worker-dom-vendor-boundary.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m test/ga4-gtag.test.js [2m([22m[2m48 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m test/ga4-coalesce.test.js [2m([22m[2m19 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m test/limits-stock-default.test.js [2m([22m[2m12 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m test/worker-dom-mirror.test.js [2m([22m[2m55 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/scheduler.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m test/helix-rum-connector.test.js [2m([22m[2m39 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/eds-boot-alloy-storage-default.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m test/opt-out-consent-registration.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m test/egress-confinement.test.js [2m([22m[2m19 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m test/pixel-seam.test.js [2m([22m[2m23 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m test/consent-seal.test.js [2m([22m[2m30 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m test/eds-boot-config-onetrust.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m test/eds-ga4-gtag.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m test/pixel-config-contract.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/alloy-consent-hold.test.js [2m([22m[2m11 tests[22m[2m)[22m[33m 1331[2mms[22m[39m
+     [33m[2m✓[22m[39m is never capped while granted [33m 601[2mms[22m[39m
+ [32m✓[39m test/floodlight-seal.test.js [2m([22m[2m13 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m test/inspector-collector.test.js [2m([22m[2m17 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/eds-helix-rum.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/eds-boot-onetrust.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m test/consent-hold-default.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m test/onetrust-consent-driver.test.js [2m([22m[2m43 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m test/eds-boot-google-ads.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/parity-meta-advanced-matching.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/eds-tag-suppressor.test.js [2m([22m[2m39 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/dom-chamber-host.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/payload-governance-seam.test.js [2m([22m[2m19 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/alloy-gated-mint-stub.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/decisions-exposure.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/ga4-gtag-seam.test.js [2m([22m[2m13 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/eds-boot-floodlight.test.js [2m([22m[2m12 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/floodlight.test.js [2m([22m[2m25 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/egress-coalescing.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m test/consent.test.js [2m([22m[2m27 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/helix-rum-seam.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/parity-meta-fbp.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/rum-unload-dispatcher.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/eds-boot.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/push-contract.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/lh-core.test.js [2m([22m[2m31 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/eds-bing-pixel.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m test/helix-rum-cwv.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/eds-boot-inspector.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m test/pixel-advanced-matching-seam.test.js [2m([22m[2m12 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/eds-linkedin-pixel.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/worker-dom-apply-policy.test.js [2m([22m[2m28 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m test/cwv-scoreboard.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m test/wrapped-sdk-host-storage.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/google-ads.test.js [2m([22m[2m22 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/contract-stability.test.js [2m([22m[2m36 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/sanitize-html.test.js [2m([22m[2m26 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/eds-interactions.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/alloy-sync-cookie-cache.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m test/eds-dom-reserve.test.js [2m([22m[2m21 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/google-ads-seal.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m test/coherency-model.test.js [2m([22m[2m34 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/eds-meta-pixel.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m test/endpoint-ceiling-stock-default.test.js [2m([22m[2m13 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/endpoint-ceiling-seam.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/google-ads-seam.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m test/eds-boot-config-equivalence.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m test/eds-blocks.test.js [2m([22m[2m19 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/alloy-connector.test.js [2m([22m[2m22 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/alloy-egress-confinement.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/scheduled-dom-capability.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/alloy-decisions.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/cookie-scope.test.js [2m([22m[2m47 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/payload-governance.test.js [2m([22m[2m24 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/reserve-personalization.test.js [2m([22m[2m18 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/floodlight-seam.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m test/alloy-coalescing-broker.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/eds-exposure.test.js [2m([22m[2m20 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/egress-fastpath.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/alloy-config-integrity.test.js [2m([22m[2m17 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/ga4-cookies.test.js [2m([22m[2m30 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m test/alloy-decisions-stub.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m test/airlock-dispose.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/alloy-consent.test.js [2m([22m[2m16 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/ga4-connector.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/chamber-observability.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/endpoint-ceiling.test.js [2m([22m[2m17 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/coalescing-broker-core.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/pixel-connector.test.js [2m([22m[2m13 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/inspector-panel.test.js [2m([22m[2m12 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/storage-scope.test.js [2m([22m[2m13 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/connector-manifest-vocab-sot.test.js [2m([22m[2m17 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/alloy-manifest-declaration.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/connector-host.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/parity-oracle.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/pixel-vendors.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/worker-dom-protocol.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/alloy-xdm-mint.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/uc1-conformance.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m test/ga4-consent.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/ga4-gtag-connector.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/dom-connector-seam.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/eds-cookies.test.js [2m([22m[2m11 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/alloy-mint-stub.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/ga4-purchase.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/alloy-live-fanout.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m test/alloy-stock-shim.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/cookie-parse.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/chamber-isolation.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m test/generic-capture.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/uc2-conformance.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/alloy-live-mint-recognizability.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m test/uc3-conformance.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m test/ga4-map.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [31m❯[39m rig/chamber-comparison.test.mjs [2m([22m[2m96 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 4997[2mms[22m[39m
+     [32m✓[39m AC6 correction: ordinary small tree remains valid and rechecks stably[32m 72[2mms[22m[39m
+     [32m✓[39m AC6 correction: width stops consuming wide names incrementally and closes all handles[32m 193[2mms[22m[39m
+     [32m✓[39m AC6 correction: deadline stops consuming wide names incrementally and closes all handles[32m 131[2mms[22m[39m
+     [32m✓[39m AC4/7: nonempty exact control has zero differences, with companion order retained[32m 1[2mms[22m[39m
+     [32m✓[39m AC4: detects literal url differences without normalization[32m 1[2mms[22m[39m
+     [32m✓[39m AC4: detects literal url differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal url differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal query differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal query differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal query differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal method differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal resource_type differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal body differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal body differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: detects literal kind differences without normalization[32m 0[2mms[22m[39m
+     [32m✓[39m AC4: dropped/extra requests and reordered companions remain visible[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects empty rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects redaction rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects encoded-redaction rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects body-redaction rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects unknown rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects redundancy rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects invalid-body rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC4/6: rejects limit rather than silently equalizing[32m 0[2mms[22m[39m
+     [32m✓[39m AC6: refuses a 129th difference rather than publishing a truncated diagnostic[32m 2[2mms[22m[39m
+     [32m✓[39m AC1/3/4/5: meta-pageview uses BOTH readers and publishes an honest private diagnostic[32m 157[2mms[22m[39m
+     [32m✓[39m AC1/3/4/5: google-ads-conversion uses BOTH readers and publishes an honest private diagnostic[32m 103[2mms[22m[39m
+     [32m✓[39m AC5: zero request differences still cannot establish equivalence or acceptance[32m 118[2mms[22m[39m
+     [32m✓[39m AC4: known non-worker control snapshots may have null worker_options[32m 81[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on native[32m 22[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on chamber[32m 45[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on nonconclusive[32m 48[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on digest[32m 34[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on unknown-native-category[32m 38[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on unknown-chamber-field[32m 50[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on empty-native[32m 125[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on empty-chamber[32m 66[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on duplicate-positive[32m 52[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on redaction[32m 92[2mms[22m[39m
+     [32m✓[39m AC2/3/4: fails closed on observations[32m 56[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape body-state instead of excluding it[32m 55[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape worker instead of excluding it[32m 38[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape target instead of excluding it[32m 48[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape traffic instead of excluding it[32m 81[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape observation instead of excluding it[32m 113[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape response instead of excluding it[32m 75[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape source instead of excluding it[32m 236[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape native-case instead of excluding it[32m 123[2mms[22m[39m
+     [32m✓[39m AC1/4: rejects unsupported source shape native-profile instead of excluding it[32m 88[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command missing[32m 91[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command exit[32m 99[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command signal[32m 179[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command timeout[32m 134[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command duration[32m 105[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command chronology[32m 94[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command inner-close[32m 68[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command source[32m 104[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command files[32m 172[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command output[32m 84[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command schema[32m 109[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command unknown[32m 88[2mms[22m[39m
+     [32m✓[39m AC3: rejects outer command pin[32m 60[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest profile[32m 45[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest case[32m 99[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest schema[32m 65[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest pins[32m 95[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest unknown[32m 60[2mms[22m[39m
+     [32m✓[39m AC1: rejects manifest driver[32m 135[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses relative[32m 26[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses noncanonical[32m 14[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses symlink[32m 37[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses ancestor-symlink[32m 12[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses permissions[32m 12[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses directory[32m 12[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses manifest-limit[32m 13[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses resource-limit[32m 28[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses duplicate[32m 9[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses escaped-duplicate[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses malformed[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses depth[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses collision[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses tree[32m 23[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses hardlink[32m 8[2mms[22m[39m
+[31m     [31m×[31m AC6: bounded private IO refuses fifo[39m[32m 12[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses parent-permissions[32m 9[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses chamber-aggregate[32m 31[2mms[22m[39m
+     [32m✓[39m AC6: bounded private IO refuses command-duplicate[32m 26[2mms[22m[39m
+     [32m✓[39m AC3/6: rechecks input through publication[32m 24[2mms[22m[39m
+     [32m✓[39m AC3/6: rechecks tree through publication[32m 29[2mms[22m[39m
+     [32m✓[39m AC3/6: rechecks deadline through publication[32m 12[2mms[22m[39m
+     [32m✓[39m AC6: refusing an output inside the supplied chamber does not mutate that input tree[32m 8[2mms[22m[39m
+     [32m✓[39m AC3/6: post-publication original mutation leaves no successful completion[32m 49[2mms[22m[39m
+     [32m✓[39m AC3/6: post-publication output mutation leaves no successful completion[32m 49[2mms[22m[39m
+     [32m✓[39m AC3/6: post-publication qualification mutation leaves no successful completion[32m 44[2mms[22m[39m
+     [32m✓[39m AC6: CLI startup keeps deadline failure distinct from invalid options[32m 186[2mms[22m[39m
+     [32m✓[39m AC1/8: CLI is closed, offline and never has a qualification exit0[32m 61[2mms[22m[39m
+ [31m❯[39m rig/native-tag-comparison.test.mjs [2m([22m[2m267 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 6450[2mms[22m[39m
+     [32m✓[39m AC2: validates meta-pageview without comparing or writing[32m 59[2mms[22m[39m
+     [32m✓[39m AC2: validates google-ads-conversion without comparing or writing[32m 21[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation deleted, not stale handles[32m 38[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation fixture-deleted, not stale handles[32m 33[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation duplicate, not stale handles[32m 64[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation category, not stale handles[32m 73[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation case, not stale handles[32m 64[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation aborted, not stale handles[32m 33[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation fulfilled, not stale handles[32m 17[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation fixture-aborted, not stale handles[32m 72[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation fixture-unfulfilled, not stale handles[32m 54[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation local-response, not stale handles[32m 31[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation method, not stale handles[32m 20[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation resource-type, not stale handles[32m 67[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation target-path, not stale handles[32m 13[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation target-origin, not stale handles[32m 28[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation document-path, not stale handles[32m 34[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation fixture-url, not stale handles[32m 35[2mms[22m[39m
+     [32m✓[39m AC2 correction: meta-pageview rejects reconciled guard observation receiver-arrival, not stale handles[32m 31[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation deleted, not stale handles[32m 13[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation fixture-deleted, not stale handles[32m 22[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation duplicate, not stale handles[32m 26[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation category, not stale handles[32m 10[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation case, not stale handles[32m 10[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation aborted, not stale handles[32m 21[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation fulfilled, not stale handles[32m 23[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation fixture-aborted, not stale handles[32m 25[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation fixture-unfulfilled, not stale handles[32m 22[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation local-response, not stale handles[32m 24[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation method, not stale handles[32m 16[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation resource-type, not stale handles[32m 15[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation target-path, not stale handles[32m 17[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation target-origin, not stale handles[32m 22[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation document-path, not stale handles[32m 32[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation fixture-url, not stale handles[32m 73[2mms[22m[39m
+     [32m✓[39m AC2 correction: google-ads-conversion rejects reconciled guard observation receiver-arrival, not stale handles[32m 40[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure local is not bypassed by the reader[32m 23[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure stock is not bypassed by the reader[32m 21[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure empty is not bypassed by the reader[32m 38[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure unknown is not bypassed by the reader[32m 26[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure guard-category is not bypassed by the reader[32m 22[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure guard-case is not bypassed by the reader[32m 34[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure pin is not bypassed by the reader[32m 32[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure completion is not bypassed by the reader[32m 44[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure control is not bypassed by the reader[32m 24[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure redacted is not bypassed by the reader[32m 28[2mms[22m[39m
+     [32m✓[39m AC2/7: strict source failure observation is not bypassed by the reader[32m 16[2mms[22m[39m
+     [32m✓[39m AC2/6: rejects raw ambiguous native JSON "run_id":"ignored",[32m 19[2mms[22m[39m
+     [32m✓[39m AC2/6: rejects raw ambiguous native JSON "run_\u0069d":"ignored",[32m 26[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit owned_processes_exited proof (missing)[32m 50[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit owned_processes_exited proof (only-one-present)[32m 62[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit owned_processes_exited proof (false)[32m 88[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit owned_processes_exited proof (string)[32m 88[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit owned_processes_exited proof (null)[32m 187[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit servers_closed proof (missing)[32m 145[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit servers_closed proof (only-one-present)[32m 79[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit servers_closed proof (false)[32m 80[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit servers_closed proof (string)[32m 105[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit servers_closed proof (null)[32m 77[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit contexts_closed proof (missing)[32m 138[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit contexts_closed proof (only-one-present)[32m 152[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit contexts_closed proof (false)[32m 73[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit contexts_closed proof (string)[32m 70[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit contexts_closed proof (null)[32m 60[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit signal_listeners_detached proof (missing)[32m 72[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit signal_listeners_detached proof (only-one-present)[32m 66[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit signal_listeners_detached proof (false)[32m 124[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit signal_listeners_detached proof (string)[32m 151[2mms[22m[39m
+     [32m✓[39m AC1: meta-pageview cleanup requires explicit signal_listeners_detached proof (null)[32m 89[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit owned_processes_exited proof (missing)[32m 73[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit owned_processes_exited proof (only-one-present)[32m 62[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit owned_processes_exited proof (false)[32m 66[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit owned_processes_exited proof (string)[32m 53[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit owned_processes_exited proof (null)[32m 119[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit servers_closed proof (missing)[32m 75[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit servers_closed proof (only-one-present)[32m 120[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit servers_closed proof (false)[32m 113[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit servers_closed proof (string)[32m 65[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit servers_closed proof (null)[32m 20[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit contexts_closed proof (missing)[32m 39[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit contexts_closed proof (only-one-present)[32m 21[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit contexts_closed proof (false)[32m 17[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit contexts_closed proof (string)[32m 13[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit contexts_closed proof (null)[32m 23[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit signal_listeners_detached proof (missing)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit signal_listeners_detached proof (only-one-present)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit signal_listeners_detached proof (false)[32m 13[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit signal_listeners_detached proof (string)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: google-ads-conversion cleanup requires explicit signal_listeners_detached proof (null)[32m 23[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (missing)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (false)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (string)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (null)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (native-shape)[32m 16[2mms[22m[39m
+     [32m✓[39m AC1: local cleanup requires its closed complete-true declaration (extra-key)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (missing)[32m 20[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (string)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (null)[32m 17[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (fractional)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (negative)[32m 18[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_arrivals refuses 1 (wrong-count)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (missing)[32m 12[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (string)[32m 16[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (null)[32m 24[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (fractional)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (negative)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.positive_status refuses 200 (wrong-count)[32m 29[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (missing)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (string)[32m 19[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (null)[32m 22[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (fractional)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (negative)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard process_control.confined_arrivals refuses 0 (wrong-count)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (missing)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (string)[32m 13[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (null)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (fractional)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (negative)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.positive_connections refuses 2 (wrong-count)[32m 13[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (missing)[32m 19[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (string)[32m 16[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (null)[32m 14[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (fractional)[32m 16[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (negative)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard resolver_control.confined_denials refuses 2 (wrong-count)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (missing)[32m 12[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (string)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (null)[32m 12[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (fractional)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (negative)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.attempts refuses 1 (wrong-count)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (missing)[32m 12[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (string)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (null)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (fractional)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (negative)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.aborted refuses 1 (wrong-count)[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (missing)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (string)[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (null)[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (fractional)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (negative)[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: pinned guard http_control.arrivals refuses 0 (wrong-count)[32m 10[2mms[22m[39m
+     [32m✓[39m AC1/5: meta-pageview native-shaped copy is an attempt control only; private case linkage is validated[32m 12[2mms[22m[39m
+     [32m✓[39m AC1/5: google-ads-conversion native-shaped copy is an attempt control only; private case linkage is validated[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: native url normalization laundering is explicitly unsupported[32m 10[2mms[22m[39m
+     [32m✓[39m AC3: native label normalization laundering is explicitly unsupported[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: native value normalization laundering is explicitly unsupported[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: native consent normalization laundering is explicitly unsupported[32m 6[2mms[22m[39m
+     [32m✓[39m AC1/5: meta-pageview identical native attempts cannot qualify whole wire[32m 12[2mms[22m[39m
+     [32m✓[39m AC1/5: google-ads-conversion identical native attempts cannot qualify whole wire[32m 7[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped drop controls use validated clones[32m 11[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped duplicate controls use validated clones[32m 10[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped route controls use validated clones[32m 9[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped value controls use validated clones[32m 13[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped consent controls use validated clones[32m 11[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped identity controls use validated clones[32m 12[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped empty-reference controls use validated clones[32m 9[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped equal-redaction controls use validated clones[32m 7[2mms[22m[39m
+     [32m✓[39m AC4: native-shaped stale-pin controls use validated clones[32m 12[2mms[22m[39m
+     [32m✓[39m AC1: native identity qualification evidence cannot be trusted blindly[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: native count qualification evidence cannot be trusted blindly[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: native case-link qualification evidence cannot be trusted blindly[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: native cleanup qualification evidence cannot be trusted blindly[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: native guard qualification evidence cannot be trusted blindly[32m 9[2mms[22m[39m
+     [32m✓[39m AC1: native unknown-nested qualification evidence cannot be trusted blindly[32m 11[2mms[22m[39m
+     [32m✓[39m AC1: native wrong-value qualification evidence cannot be trusted blindly[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: native empty-headers qualification evidence cannot be trusted blindly[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: native lost-window qualification evidence cannot be trusted blindly[32m 11[2mms[22m[39m
+     [32m✓[39m AC1/5: qualifies only the named local layer, freezes value-free output and writes private evidence[32m 8[2mms[22m[39m
+     [32m✓[39m AC2: detects method in the complete sequence[32m 7[2mms[22m[39m
+     [32m✓[39m AC2: detects route in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects value in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects consent in the complete sequence[32m 6[2mms[22m[39m
+     [32m✓[39m AC2: detects duplicate query order in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects encoding in the complete sequence[32m 6[2mms[22m[39m
+     [32m✓[39m AC2: detects headers in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects cookies in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects body in the complete sequence[32m 13[2mms[22m[39m
+     [32m✓[39m AC2: detects response bytes in the complete sequence[32m 14[2mms[22m[39m
+     [32m✓[39m AC2: detects response headers in the complete sequence[32m 11[2mms[22m[39m
+     [32m✓[39m AC2: detects response cookies in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects redirect in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects fanout in the complete sequence[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects resource type in the complete sequence[32m 8[2mms[22m[39m
+     [32m✓[39m AC2: detects category in the complete sequence[32m 10[2mms[22m[39m
+     [32m✓[39m AC2: detects sequence drop without parser-failure proof[32m 9[2mms[22m[39m
+     [32m✓[39m AC2: detects sequence duplicate without parser-failure proof[32m 6[2mms[22m[39m
+     [32m✓[39m AC2: detects sequence order without parser-failure proof[32m 10[2mms[22m[39m
+     [32m✓[39m AC1: unknown cannot manufacture equality[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: body unavailable cannot manufacture equality[32m 7[2mms[22m[39m
+     [32m✓[39m AC1: response unavailable cannot manufacture equality[32m 8[2mms[22m[39m
+     [32m✓[39m AC1: empty cannot manufacture equality[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: checks original identity reuse AND distinctness on both sides before symbols[32m 10[2mms[22m[39m
+     [32m✓[39m AC3: header selectors operate on original individual fields[32m 11[2mms[22m[39m
+     [32m✓[39m AC3: hash-shaped values of DIFFERENT normalized inputs cannot manufacture equality[32m 7[2mms[22m[39m
+     [32m✓[39m AC4: an invalid positive never qualifies a mutation, and missing response/edge evidence stays unsupported[32m 28[2mms[22m[39m
+     [32m✓[39m AC3: rejects collapsed identity relationships[32m 23[2mms[22m[39m
+     [32m✓[39m AC3: rejects unlinked identity relationships[32m 11[2mms[22m[39m
+     [32m✓[39m AC3: rejects sentinel identity relationships[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: rejects empty identity relationships[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: verifies original same-input hash VALUE: good[32m 9[2mms[22m[39m
+     [32m✓[39m AC3: verifies original same-input hash VALUE: wrong[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: verifies original same-input hash VALUE: sentinel[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: different-case originals qualify only with actual allowed hash input projection[32m 30[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque value[32m 6[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque consent[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque destination[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque label[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque currency[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque runtime_sha256[32m 16[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque Cookie[32m 10[2mms[22m[39m
+     [32m✓[39m AC3: local identity rules cannot launder protected/opaque body_utf8[32m 7[2mms[22m[39m
+     [32m✓[39m AC3: hash input selectors cannot target protected fields[32m 6[2mms[22m[39m
+     [32m✓[39m AC3: hash digest selectors cannot target protected fields[32m 6[2mms[22m[39m
+     [32m✓[39m AC4: drop reconciles incoming redirect links to the removed tail[32m 12[2mms[22m[39m
+     [32m✓[39m AC4: drop reconciles incoming fanout links to the removed tail[32m 7[2mms[22m[39m
+     [32m✓[39m AC4: drop reconciles incoming both links to the removed tail[32m 8[2mms[22m[39m
+     [32m✓[39m AC3: identity rules cannot erase query encoding changes[32m 9[2mms[22m[39m
+     [32m✓[39m AC1/3: identical redacted values without rules are not raw equality[32m 7[2mms[22m[39m
+     [32m✓[39m AC4: drop mutation is applied, linked to a passing positive and fails its intended category[32m 10[2mms[22m[39m
+     [32m✓[39m AC4: route mutation is applied, linked to a passing positive and fails its intended category[32m 8[2mms[22m[39m
+     [32m✓[39m AC4: value mutation is applied, linked to a passing positive and fails its intended category[32m 8[2mms[22m[39m
+     [32m✓[39m AC4: consent mutation is applied, linked to a passing positive and fails its intended category[32m 8[2mms[22m[39m
+     [32m✓[39m AC4: identity mutation is applied, linked to a passing positive and fails its intended category[32m 9[2mms[22m[39m
+     [32m✓[39m AC4: duplicate mutation is applied, linked to a passing positive and fails its intended category[32m 8[2mms[22m[39m
+     [32m✓[39m AC4: response-truncation mutation is applied, linked to a passing positive and fails its intended category[32m 8[2mms[22m[39m
+     [32m✓[39m AC4: edge-loss mutation is applied, linked to a passing positive and fails its intended category[32m 9[2mms[22m[39m
+     [32m✓[39m AC4: empty-reference mutation is applied, linked to a passing positive and fails its intended category[32m 9[2mms[22m[39m
+     [32m✓[39m AC4: equal-redaction mutation is applied, linked to a passing positive and fails its intended category[32m 10[2mms[22m[39m
+     [32m✓[39m AC4: stale-pin mutation is applied, linked to a passing positive and fails its intended category[32m 6[2mms[22m[39m
+     [32m✓[39m AC6: changed runtime_sha256 is stale, never recaptured[32m 5[2mms[22m[39m
+     [32m✓[39m AC6: changed configuration_sha256 is stale, never recaptured[32m 10[2mms[22m[39m
+     [32m✓[39m AC6: changed browser_version is stale, never recaptured[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: changed node_version is stale, never recaptured[32m 6[2mms[22m[39m
+     [32m✓[39m AC6: changed os_release is stale, never recaptured[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: changed macos_version is stale, never recaptured[32m 8[2mms[22m[39m
+     [32m✓[39m AC6: changed network_policy_sha256 is stale, never recaptured[32m 5[2mms[22m[39m
+     [32m✓[39m AC1: missing completed-command attestation blocks qualification[32m 6[2mms[22m[39m
+     [32m✓[39m AC1: failed completed-command attestation blocks qualification[32m 5[2mms[22m[39m
+     [32m✓[39m AC1: mismatched completed-command attestation blocks qualification[32m 7[2mms[22m[39m
+     [32m✓[39m rejects invalid query redundancy rather than comparing a lossy projection[32m 8[2mms[22m[39m
+     [32m✓[39m rejects invalid base64 rather than comparing a lossy projection[32m 5[2mms[22m[39m
+     [32m✓[39m AC1: unknown response extensions on BOTH sides remain inconclusive, never equal[32m 7[2mms[22m[39m
+     [32m✓[39m rejects unsupported ignore rules and symlink resources without following them[32m 11[2mms[22m[39m
+     [32m✓[39m existing output cannot yield success; CLI emits the same frozen public contract[32m 71[2mms[22m[39m
+     [32m✓[39m bounded depth exhaustion cannot fail open[32m 11[2mms[22m[39m
+     [32m✓[39m bounded records exhaustion cannot fail open[32m 12[2mms[22m[39m
+     [32m✓[39m bounded rules exhaustion cannot fail open[32m 7[2mms[22m[39m
+     [32m✓[39m bounded differences exhaustion cannot fail open[32m 24[2mms[22m[39m
+     [32m✓[39m bounded bytes exhaustion cannot fail open[32m 12[2mms[22m[39m
+     [32m✓[39m bounded clock exhaustion cannot fail open[32m 4[2mms[22m[39m
+[31m     [31m×[31m FIFO resources return promptly and never block or qualify[39m[32m 11[2mms[22m[39m
+     [32m✓[39m without a rule, differing generated values are a plain query difference[32m 18[2mms[22m[39m
+     [32m✓[39m generated: values of the declared format qualify and are counted as preserved relationships[32m 20[2mms[22m[39m
+     [32m✓[39m generated: a value outside the declared format fails the rule on either side[32m 20[2mms[22m[39m
+     [32m✓[39m generated relation=equal requires one value per capture; distinct requires different values[32m 39[2mms[22m[39m
+     [32m✓[39m volatile: presence and format only; a protected routing/value key is rejected[32m 28[2mms[22m[39m
+     [32m✓[39m input_derived: the value must equal the declared transform of its source on each side[32m 17[2mms[22m[39m
+     [32m✓[39m server_context: both sides must hold a value from the frozen allowed set[32m 60[2mms[22m[39m
+     [32m✓[39m an input_derived source cannot be targeted by another rule[32m 17[2mms[22m[39m
+     [32m✓[39m rejects a rule with no frozen-corpus digests as invalid manifest input[32m 8[2mms[22m[39m
+     [32m✓[39m rejects a rule with an unknown class (no generic ignore) as invalid manifest input[32m 6[2mms[22m[39m
+     [32m✓[39m rejects a rule with a regex or expression key as invalid manifest input[32m 6[2mms[22m[39m
+     [32m✓[39m rejects a rule with an unknown format kind as invalid manifest input[32m 8[2mms[22m[39m
+     [32m✓[39m rejects a rule with an overlapping selector as invalid manifest input[32m 7[2mms[22m[39m
+     [32m✓[39m field rules on a local layer are inconclusive, never silently ignored; identity/hash native rules stay unsupported[32m 18[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m136 passed[39m[22m[90m (139)[39m
+[2m      Tests [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m2545 passed[39m[22m[2m | [22m[33m15 skipped[39m[90m (2566)[39m
+[2m   Start at [22m 16:27:37
+[2m   Duration [22m 7.21s[2m (transform 8.61s, setup 0ms, import 16.73s, tests 18.31s, environment 9ms)[22m
+
+
+--- stderr ---
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mconstructs a CLASSIC alloy chamber Worker (NOT { type: 'module' }) at the sibling specifier
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mposts init with the ADOPTER-SUPPLIED bundleUrl + the alloy config (ADR-0016)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2m067-08: context defaults to the stock list and the stock-context channel reaches the chamber before init
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2m067-08: a narrowed context sends only those groups; [] sends no channel message; the denylist applies
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2m067-08: a narrowed context sends only those groups; [] sends no channel message; the denylist applies
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2m067-08: the channel is re-collected ahead of each event and re-posted only when it changed
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mreturns a composite-compatible handle (push / pushCritical / setConsent / getState / dispose)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mdispose() terminates the owned Worker (021-01 no-leak) and is idempotent
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mserializes push through the host's single-slot driveEvent — the second event waits for the first (no re-entry throw)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC2: bootAlloy owns a classic chamber Worker + a composite-compatible handle[2m > [22m[2mmaps a composite site event to the chamber descriptor { type, params } the alloy connector reads
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3: {type:'alloy'} dispatch, validation, consent + fan-out gate[2m > [22m[2mboots alloy and installs the composite on window.airlock
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3: {type:'alloy'} dispatch, validation, consent + fan-out gate[2m > [22m[2mthe composite fan-out gate delivers page_view to alloy but NOT an arbitrary site event
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3: {type:'alloy'} dispatch, validation, consent + fan-out gate[2m > [22m[2ma partial-boot: a malformed LATER alloy entry tears down an earlier connector (no orphan, no window install)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3/AC6: the strict consent seam gate holds a denied interact[2m > [22m[2mALL governing purposes granted lets the interact reach the seam (fetch called)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'cookie-consent'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'storage purpose denied — cookie write-back dropped at the seal'[39m,
+  name: [32m'AMCV_TEST%40AdobeOrg'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 045-02): host→chamber setConsent flips the seam gate + posts the flush message[2m > [22m[2mback-compat: a boot with NO consent wired never posts a setConsent message (the channel is opt-in via consentRef)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (security): the config-integrity + endpoint-ceiling seam gates are wired[2m > [22m[2ma RE-TENANT interact (attacker configId on the pinned host) is HELD by config-integrity — zero real egress
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (security): the config-integrity + endpoint-ceiling seam gates are wired[2m > [22m[2ma RE-TENANT interact (attacker configId on the pinned host) is HELD by config-integrity — zero real egress
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'config-integrity'[39m,
+  disposition: [32m'held'[39m,
+  reason: [32m'config-integrity: outbound configId != host-pinned tenant (same-host tenant re-route)'[39m,
+  beaconId: [32m'ak04qy#af-1'[39m,
+  destination: [32m'adobedc.demdex.net'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (security): the config-integrity + endpoint-ceiling seam gates are wired[2m > [22m[2man OFF-FLOOR destination (a foreign host/path) is HELD by the endpoint-ceiling — zero real egress
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (security): the config-integrity + endpoint-ceiling seam gates are wired[2m > [22m[2man OFF-FLOOR destination (a foreign host/path) is HELD by the endpoint-ceiling — zero real egress
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'endpoint-ceiling'[39m,
+  disposition: [32m'held'[39m,
+  destination: [32m'https://evil.example/collect'[39m,
+  reason: [32m'endpoint-ceiling: outbound https://evil.example/collect not in declared endpoints — held at the seal'[39m,
+  beaconId: [32m'e69p36#af-1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (security): the config-integrity + endpoint-ceiling seam gates are wired[2m > [22m[2mregression: the HONEST interact (grounded floor + pinned tenant) still dispatches with both caps wired
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC6: end-to-end boot → page_view → interact dispatched via the seam + ECID write-back, and a SECOND page_view too[2m > [22m[2mdrives page_view → the interact is dispatched via the seam, and the ECID write-back reconciles into the jar
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC6: end-to-end boot → page_view → interact dispatched via the seam + ECID write-back, and a SECOND page_view too[2m > [22m[2ma SECOND page_view ALSO reaches the seam — the AC2 host extension, no hang on event #2
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2mAC1: a jar of _ga/kndctr_org/sid/demdex seeds host.init with ONLY the granted names — _ga and sid are ABSENT
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2mAC5 no-regression: EVERY one of alloy's declared names (kndctr_/AMCV_/demdex/s_ecid/getTld) survives the filter, every foreign cookie is dropped
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2m067-05 narrowed opt-in: `cookieGrantNarrowing` shrinks the seed to the declared subset (stock default above is separate)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2m067-05 AC4: alloy write-back drops a stock cookie whose storage purpose is denied, keeps one whose purpose is granted
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'cookie-consent'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'storage purpose denied — cookie write-back dropped at the seal'[39m,
+  name: [32m'kndctr_org_identity'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2m067-05: a narrowing outside the stock set fails loud at boot
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2man empty document.cookie still boots (no throw) and seeds an empty scoped jar
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to alloy's declared cookie names[2m > [22m[2mno `document` global at all (node/SSR boot) still boots — the pre-existing guard, unaffected by scoping
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 034-02): N placements of arbitrary scopes accepted; duplicate scopes rejected[2m > [22m[2maccepts a single __view__ placement
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 034-02): N placements of arbitrary scopes accepted; duplicate scopes rejected[2m > [22m[2mACCEPTS a non-__view__ placement scope now (multi-scope is wired, 034-02 — decisionScopes carries it)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 034-02): N placements of arbitrary scopes accepted; duplicate scopes rejected[2m > [22m[2mACCEPTS N placements of arbitrary scopes (__view__ + a named scope)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 034-02): N placements of arbitrary scopes accepted; duplicate scopes rejected[2m > [22m[2mderives decisionScopes from placements[].scope and passes them to the chamber connector config
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3 (spec 034-02): N placements of arbitrary scopes accepted; duplicate scopes rejected[2m > [22m[2man analytics-only alloy (NO placements) passes NO decisionScopes — the __view__ default stays byte-unchanged (033-02)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3: bootAlloy fills the eagerly-reserved box + reports the exposure[2m > [22m[2mfills the HANDED-OFF reserved box via reserveSpace's handle.fill(html) — never a raw write, worker touches no DOM
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC3: bootAlloy fills the eagerly-reserved box + reports the exposure[2m > [22m[2mreports a proposition_display exposure (scope + proposition_id + activity/experience) through the wired composite-emit ref
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC4: exposure routes to the analytics sink, NOT alloy (no loop)[2m > [22m[2mno proposition loop: alloy's manifest vocabulary admits page_view but NOT proposition_display (vocabulary-gated fan-out, no count return)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC4: exposure routes to the analytics sink, NOT alloy (no loop)[2m > [22m[2mre-boot no-misroute: an exposure routes to the composite alloy booted under (the wired ref), NOT a re-booted window.airlock
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC7: end-to-end two-phase (eager reserve -> lazy fill -> exposure captured by a GA4-vocab sink)[2m > [22m[2mreservePersonalization (eager) sizes the box before 'appear', then bootAlloy fills it + a GA4-vocab sink captures proposition_display (alloy ignores it)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC5 (spec 034-02): 2 placements → both scopes fetched → both boxes filled by scope → both exposures reported[2m > [22m[2mfills EACH box by scope via its own reserved handle, and reports one proposition_display exposure per scope
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy.test.js[2m > [22m[2mboot(config) — AC5 (spec 034-02): 2 placements → both scopes fetched → both boxes filled by scope → both exposures reported[2m > [22m[2mend-to-end through reservePersonalization: eager reserves BOTH boxes pre-appear, lazy fills each by scope
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2mcreateDomApplyCoordinator — applies each op kind to the real DOM (AC4)[2m > [22m[2man appendChild referencing an unknown parent OR child id is safely skipped
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-unknown-id'[39m,
+  op: [32m'appendChild'[39m,
+  parentId: [32m'ghost'[39m,
+  childId: [32m'n1'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2mcreateDomApplyCoordinator — applies each op kind to the real DOM (AC4)[2m > [22m[2man unknown op name is refused, never throws
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: unknown op "eval" (outside the wire contract)'[39m,
+  op: [32m'eval'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msafety allowlist integration — hostile vs benign op streams (AC6)[2m > [22m[2mREFUSES setAttribute('onclick', ...) on an otherwise-valid element — the attribute is never set
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: attribute "onclick" is not in the safety allowlist'[39m,
+  op: [32m'setAttribute'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msafety allowlist integration — hostile vs benign op streams (AC6)[2m > [22m[2mREFUSES createElement('style')
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: tag "style" is not in the safety allowlist'[39m,
+  op: [32m'createElement'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msafety allowlist integration — hostile vs benign op streams (AC6)[2m > [22m[2mREFUSES a style value carrying url(...) — via BOTH setStyle and setAttribute(name:'style')
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: style value carries a hostile token (url(/expression(//*)'[39m,
+  op: [32m'setStyle'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msafety allowlist integration — hostile vs benign op streams (AC6)[2m > [22m[2mREFUSES a style value carrying url(...) — via BOTH setStyle and setAttribute(name:'style')
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: style value carries a hostile token (url(/expression(//*)'[39m,
+  op: [32m'setAttribute'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msafety allowlist integration — hostile vs benign op streams (AC6)[2m > [22m[2ma MIXED stream applies the benign ops and refuses only the hostile ones (per-op, not all-or-nothing)
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-refused'[39m,
+  reason: [32m'apply-policy: tag "script" is not in the safety allowlist'[39m,
+  op: [32m'createElement'[39m
+}
+
+[90mstderr[2m | test/dom-apply-coordinator.test.js[2m > [22m[2msetInnerHTML — SANITIZED apply (spec 025-03 AC1/AC3, the innerHTML security write-path)[2m > [22m[2man op referencing an UNKNOWN id is safely skipped, never throws
+[22m[39mdom-apply: {
+  level: [32m'warn'[39m,
+  kind: [32m'dom-apply-unknown-id'[39m,
+  op: [32m'setInnerHTML'[39m,
+  id: [32m'ghost'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy-storage.test.js[2m > [22m[2mbootAlloy storage grant with a test vendor stock set[2m > [22m[2mstock default: a stock write-back reaches the page storage, an out-of-set one does not
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'storage-scope'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'un-granted or malformed storage key — write-back dropped at the seal'[39m,
+  area: [32m'localStorage'[39m,
+  name: [32m'secret'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy-storage.test.js[2m > [22m[2mbootAlloy storage grant with a test vendor stock set[2m > [22m[2mnarrowed opt-in: the seed and write-back shrink to the subset
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'storage-scope'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'un-granted or malformed storage key — write-back dropped at the seal'[39m,
+  area: [32m'localStorage'[39m,
+  name: [32m'vendor_new'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy-storage.test.js[2m > [22m[2mbootAlloy storage grant with a test vendor stock set[2m > [22m[2ma denied storage purpose blocks a granted write-back
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'storage-consent'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'storage purpose denied — storage write-back dropped at the seal'[39m,
+  area: [32m'localStorage'[39m,
+  name: [32m'vendor_new'[39m
+}
+
+[90mstderr[2m | test/eds-boot-alloy-storage-default.test.js[2m > [22m[2mbootAlloy with no storage grant declared[2m > [22m[2ma storage write-back never reaches page storage when no grant is declared
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'storage-scope'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'un-granted or malformed storage key — write-back dropped at the seal'[39m,
+  area: [32m'localStorage'[39m,
+  name: [32m'k'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC1/AC6 — pending purpose HOLDS a ready beacon at the async seal[2m > [22m[2man explicit `{ analytics_storage: 'pending' }` vector holds identically to an absent vector
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'0nbwz3#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC2 — 017-03's own main-thread setConsent flushes held beacons on pending→granted[2m > [22m[2ma grant for an UNRELATED purpose does not flush a still-pending analytics_storage hold
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'no consent input wired — events are held until consent is granted; pass `consent` or call setConsent (consentHold: false turns the hold off)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'i6ge4u#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/opt-out-consent-registration.test.js[2m > [22m[2m068-03 AC4 — bootAlloy registers the vector-shaped consent[2m > [22m[2mregisters nothing with no consent vector and consentHold:false
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/pixel-seam.test.js[2m > [22m[2mAC4 — method-aware dispatch (three sites: :176 held record, :201 steady, :363 flush)[2m > [22m[2ma HELD GET (:176 captures `method`) flushes as a GET, not a POST, once consent grants (:363)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'no consent input wired — events are held until consent is granted; pass `consent` or call setConsent (consentHold: false turns the hold off)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'icfik4#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=000000000000000&ev=Lead&cd%5Bvalue%5D=9&cd%5Bcurrency%5D=USD'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'icfik4#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=000000000000000&ev=Lead&cd%5Bvalue%5D=9&cd%5Bcurrency%5D=USD'[39m
+}
+
+[90mstderr[2m | test/pixel-seam.test.js[2m > [22m[2mAC4 — method-aware dispatch (three sites: :176 held record, :201 steady, :363 flush)[2m > [22m[2mREGRESSION — a held GA4 POST still flushes as POST with its body intact (:363)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'no consent input wired — events are held until consent is granted; pass `consent` or call setConsent (consentHold: false turns the hold off)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'yx9trb#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'yx9trb#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/pixel-seam.test.js[2m > [22m[2mAC6 — the seal binds: consent-gated, and the flush is a GET (exercises airlock.js:163)[2m > [22m[2mgranted -> the fetch spy sees the FLUSHED beacon dispatched as a GET to facebook.com/tr (the exact :176->:363 path)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'no consent input wired — events are held until consent is granted; pass `consent` or call setConsent (consentHold: false turns the hold off)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'g416km#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=000000000000000&ev=PageView'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'g416km#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=000000000000000&ev=PageView'[39m
+}
+
+[90mstderr[2m | test/pixel-seam.test.js[2m > [22m[2mAC8 — no PII in the query string (a REAL strip, not `email` never having entered params)[2m > [22m[2m`email`, explicitly wired into the Meta instance's payloadDenylist, is present on the input event yet PROVABLY ABSENT from the dispatched URL
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC3/AC6 — strict regime DROPS an un-granted beacon (no hold, no buffer)[2m > [22m[2mstrict + DENIED also drops (fail-closed: any non-granted, not just pending)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'strict regime — un-granted purpose dropped'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC4 — the sync/unload fast path (pushCritical) can only DROP, never hold[2m > [22m[2mstrict + denied on the sync path also drops (both-sites parity)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC5 — the purpose->beacon binding is whatever `egressPurposes` the caller declares (vendor-neutral, not hardcoded)[2m > [22m[2ma beacon governed by MULTIPLE declared purposes is held if ANY is un-granted (fail-closed)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage,ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'4ulb7m#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC2/AC3 — holdOnDenied HOLDS a denied beacon, then RE-MAPS it on grant[2m > [22m[2ma grant for an UNRELATED purpose leaves ad_storage held (still denied) — no re-map, no fetch
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m't2m0t7#1'[39m,
+  destination: [32m'https://ads.example/g/collect?ev=conversion&gcs=G100'[39m
+}
+
+[90mstderr[2m | test/consent-seal.test.js[2m > [22m[2mAC2/AC3 — holdOnDenied HOLDS a denied beacon, then RE-MAPS it on grant[2m > [22m[2mholdOnDenied WITHOUT a remap falls back to the 017-03 verbatim re-send (graceful — no crash)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; NO re-map wired (source event or remap fn missing) — flush will RE-SEND the under-consent payload verbatim'[39m,
+  beaconId: [32m'chzk0z#1'[39m,
+  destination: [32m'https://ads.example/g/collect?ev=conversion&gcs=G100'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed VERBATIM (no re-map wired — a consent-dependent payload may be stale/non-parity)'[39m,
+  beaconId: [32m'chzk0z#1'[39m,
+  destination: [32m'https://ads.example/g/collect?ev=conversion&gcs=G100'[39m
+}
+
+[90mstderr[2m | test/eds-ga4-gtag.test.js[2m > [22m[2mbootGa4Gtag (spec 041-01 AC4 — the boot-happy-path skeleton)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-config-onetrust.test.js[2m > [22m[2mboot(config) — AC1 (048-03): `onetrust` is a top-level governance field[2m > [22m[2mabsent config.onetrust leaves governance byte-unchanged (an explicit top-level consent still gates normally)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'19gfmm#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&npa=1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-config-onetrust.test.js[2m > [22m[2mboot(config) — AC2 (048-03): the composite is the SOLE OneTrust subscriber, TRUE BY CONSTRUCTION[2m > [22m[2ma mixed config (config.onetrust + a per-connector onetrust on a ga4 entry) still flushes the ad beacon on accept — the strip prevents stranding
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'idw79f#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'idw79f#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+
+[90mstderr[2m | test/eds-boot-config-onetrust.test.js[2m > [22m[2mboot(config) — AC3 (048-03 capstone): a OneTrust accept flushes BOTH Google Ads AND Floodlight through the REAL composite[2m > [22m[2mdenied at boot HOLDS a beacon from each; accept flushes BOTH; a later revoke holds a NEW beacon but never un-sends
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'mv4fgl#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'exn3bs#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'mv4fgl#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'exn3bs#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'mv4fgl#2'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F2&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'exn3bs#2'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F2&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+
+[90mstderr[2m | test/eds-ga4-gtag.test.js[2m > [22m[2mbootGa4Gtag (spec 041-01 AC4 — the boot-happy-path skeleton)[2m > [22m[2mhandle.setConsent grants analytics_storage mid-session and flushes the held GET beacon
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'uk3j5w#1'[39m,
+  destination: [32m'https://www.google-analytics.com/g/collect?tid=G-XXXX'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'uk3j5w#1'[39m,
+  destination: [32m'https://www.google-analytics.com/g/collect?tid=G-XXXX'[39m
+}
+
+[90mstderr[2m | test/eds-ga4-gtag.test.js[2m > [22m[2mbootGa4Gtag (spec 041-01 AC4 — the boot-happy-path skeleton)[2m > [22m[2ma wired `payloadDenylist` strips the denied field before a pushed event crosses to the worker
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/eds-boot-config-onetrust.test.js[2m > [22m[2mboot(config) — AC4 (048-03): both-fire (OnConsentChanged + OptanonWrapper) is benign at composite scale[2m > [22m[2mone real change fires BOTH grounded surfaces -> composite.setConsent runs twice, but each connector flushes EXACTLY once
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'lj9lal#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'ig9yef#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'lj9lal#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'ig9yef#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+
+[90mstderr[2m | test/eds-boot-config-onetrust.test.js[2m > [22m[2mboot(config) — ADR-0028: a re-boot's LIVE composite still flushes held beacons on a OneTrust accept[2m > [22m[2mre-boot disposes the prior subscription without stranding the new — the second composite's held beacon flushes on accept
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'ezfaxe#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'ezfaxe#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&gcs=G111&gcd=13r3r3r3r5l1&npa=0'[39m
+}
+
+[90mstderr[2m | test/floodlight-seal.test.js[2m > [22m[2mAC3 — no cookieless DC fallback (parity, R-009 §(b): the container HELD, it did not cookieless-send ads)[2m > [22m[2munder denial, no beacon of ANY shape egresses — not a cookieless ccm/collect, not a cookieless activity ping
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'akwo5q#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2Fpricing&gcs=G100&gcd=13q3q3q3q5l1&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'akwo5q#2'[39m,
+  destination: [32m'https://ad.doubleclick.net/activity;src=1234567;type=grptag00;cat=acttag00;npa=1;gcs=G100;gcd=13q3q3q3q5l1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2mAC4 — an absent/unresolved OneTrust boot HOLDS at the seal (fail-to-pending, never fail-to-send)[2m > [22m[2mabsent surface (activeGroups null) -> consent wired empty -> analytics_storage pending -> beacon HELD (no egress)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'bkq8nn#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/eds-helix-rum.test.js[2m > [22m[2mbootHelixRum — the production RUM authority (030-02)[2m > [22m[2mAC2/AC4 — confinement: a steady-state beacon re-pointed OFF the ceiling is HELD, even though the worker asked to send it
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'endpoint-ceiling'[39m,
+  disposition: [32m'held'[39m,
+  destination: [32m'https://evil.example/.rum/100'[39m,
+  reason: [32m'endpoint-ceiling: outbound https://evil.example/.rum/100 not in declared endpoints — held at the seal'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2mAC4 — an absent/unresolved OneTrust boot HOLDS at the seal (fail-to-pending, never fail-to-send)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-helix-rum.test.js[2m > [22m[2mbootHelixRum — the production RUM authority (030-02)[2m > [22m[2m067-11 AC2/AC5 explicit-deny: a consent input denying `measurement` holds the beacon (nothing sent)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'measurement'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'measurement'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+
+[90mstderr[2m | test/eds-helix-rum.test.js[2m > [22m[2mbootHelixRum — the production RUM authority (030-02)[2m > [22m[2m067-11 AC2 — boot-time consent input `{measurement:'denied'}` holds the beacon (steady-state seal path and unload)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'measurement'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; NO re-map wired (source event or remap fn missing) — flush will RE-SEND the under-consent payload verbatim'[39m,
+  beaconId: [32m'f7acm8#1'[39m,
+  destination: [32m'https://ot.aem.live/.rum/100'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'measurement'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'measurement'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2m047-02 AC3/AC4 — the accept-flow: a held ad beacon flushes when OneTrust GRANTS via the subscribed change signal[2m > [22m[2ma fixture OneTrust GRANT re-maps + setConsent -> the held ad beacon flushes via the REAL seal
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'zf1r1b#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'zf1r1b#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2m047-02 AC3/AC4 — the accept-flow: a held ad beacon flushes when OneTrust GRANTS via the subscribed change signal[2m > [22m[2mrevoke stops FUTURE egress but never un-sends: a later DENY holds a NEW beacon while the already-flushed one stays sent
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'xaw8t3#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'xaw8t3#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'xaw8t3#2'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion2&granted=0'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2m047-02 AC3/AC4 — the accept-flow: a held ad beacon flushes when OneTrust GRANTS via the subscribed change signal[2m > [22m[2mboth grounded surfaces firing for ONE change is benign: setConsent runs twice, the held ad beacon flushes exactly ONCE
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'p94vbu#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=0'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'p94vbu#1'[39m,
+  destination: [32m'https://ads.example/collect?ev=conversion&granted=1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-onetrust.test.js[2m > [22m[2m047-02 — the OneTrust consent-change subscription is wired into the EDS boot alongside the initial read[2m > [22m[2ma fixture-invoked OneTrust change flushes a beacon this SAME boot held (unresolved-at-boot -> resolved via the subscribed change)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'9su8mb#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'9su8mb#1'[39m,
+  destination: [32m'https://t0.example/collect'[39m
+}
+
+[90mstderr[2m | test/consent-hold-default.test.js[2m > [22m[2m067-02 AC5 — consentHold:false is a per-connector, strict-boolean opt-out[2m > [22m[2mboot(config): a per-entry consentHold:false reaches the connector; a sibling entry stays held
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/consent-hold-default.test.js[2m > [22m[2m067-02 AC5 — consentHold:false is a per-connector, strict-boolean opt-out[2m > [22m[2mboot(config): a per-entry consentHold:false reaches the connector; a sibling entry stays held
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'no consent input wired — events are held until consent is granted; pass `consent` or call setConsent (consentHold: false turns the hold off)'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'hfrnfu#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=1'[39m
+}
+
+[90mstderr[2m | test/eds-boot-google-ads.test.js[2m > [22m[2mbootGoogleAds (spec 048-01 AC2 — the boot-happy-path skeleton)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-google-ads.test.js[2m > [22m[2mbootGoogleAds (spec 048-01 AC4 — consent enforced END-TO-END through the boot, against the REAL seal)[2m > [22m[2mgcd PARITY: a held->granted-flushed beacon encodes the SAME gcd as a steady-state granted beacon, given the SAME declared consentDefault
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'whdsqm#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G100&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'whdsqm#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=AW-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G111&npa=0'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC2/AC6 — Point (A): drain()'s sendBatch chokepoint[2m > [22m[2ma denied field is absent from the batch drain() posts; a benign field passes through
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC2/AC6 — Point (A): drain()'s sendBatch chokepoint[2m > [22m[2mAC4 — getState() still shows the raw field (the local log/projection is unaffected)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC2/AC6 — Point (A): drain()'s sendBatch chokepoint[2m > [22m[2mthe log's descriptor object is untouched — the crossing uses a governed COPY, not the log's own object
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC2/AC6 — Point (A): drain()'s sendBatch chokepoint[2m > [22m[2ma nested dotted-path denial is copy-on-write: crossing lacks it, log keeps it, sibling subtree stays shared
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'user.email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC2/AC6 — Point (A): flushNow() shares the identical sendBatch chokepoint[2m > [22m[2mflushNow() governs the not-yet-drained ring the same way drain() does
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC6 — always-on default: a clean payload is byte-unchanged, but a DEFAULT-denied field strips even unconfigured[2m > [22m[2ma DEFAULT-denied field (password) IS stripped even with NO host payloadDenylist wired (the always-on point)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC3 — Point (B): the sync/critical dispatcher governs before mapToMp (pushCritical)[2m > [22m[2ma denied field is absent from the synchronously-mapped GA4 beacon body; a benign field is present
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mAC3 — Point (B): the unloadFlush ring-tail shares the SAME criticalDispatchGated governance[2m > [22m[2ma pushed-but-undrained event is governed when the pagehide ring-tail flush fires at teardown
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mdefault denylist merges with a host-configured payloadDenylist (defense-in-depth)[2m > [22m[2ma DEFAULT_DENYLIST field (password) is stripped even when the host only configured a different field
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2mdefault denylist merges with a host-configured payloadDenylist (defense-in-depth)[2m > [22m[2mthe built-in default is ALWAYS-ON — a password is stripped even with no host payloadDenylist (maintainer decision 2026-08-31), while a clean payload stays byte-identical
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2m067-09 — default-on, extension-never-disables, explicit override[2m > [22m[2mon by default: every built-in field is stripped on the batch path and the critical path
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'passwd'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'pwd'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvv'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvv2'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvc'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'ssn'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'social_security_number'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'card_number'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cardnumber'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'credit_card'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'creditcard'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cc_number'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'passwd'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'pwd'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvv'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvv2'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvc'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'ssn'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'social_security_number'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'card_number'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cardnumber'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'credit_card'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'creditcard'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cc_number'[39m
+}
+
+[90mstderr[2m | test/payload-governance-seam.test.js[2m > [22m[2m067-09 — default-on, extension-never-disables, explicit override[2m > [22m[2ma host payloadDenylist extension never removes the built-in list
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'cvv'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/ga4-gtag-seam.test.js[2m > [22m[2mAC10/042-01 — a ga4-gtag instance flushes at unload via its OWN GET requestMapper (was: dropped, to avoid a GA4 mis-map)[2m > [22m[2mAC6 — governParams still strips a denylisted field (e.g. `password`) before the gtag GET mapper ever sees it
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+
+[90mstderr[2m | test/eds-boot-floodlight.test.js[2m > [22m[2mbootFloodlight (spec 048-02 AC2 — the boot-happy-path skeleton)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot-floodlight.test.js[2m > [22m[2mbootFloodlight (spec 048-02 AC4 — consent enforced END-TO-END through the boot, against the REAL seal, for BOTH DC forms)[2m > [22m[2mgcd PARITY: a held->granted-flushed beacon (either form) encodes the SAME gcd as a steady-state granted beacon, given the SAME declared consentDefault (mirrors 048-01's fix-round regression)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose denied under holdOnDenied — held at the seal; re-maps on grant'[39m,
+  beaconId: [32m'soevq8#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G100&npa=1'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon re-mapped + flushed'[39m,
+  beaconId: [32m'soevq8#1'[39m,
+  destination: [32m'https://www.google.com/ccm/collect?tid=DC-1234567890&en=page_view&dl=https%3A%2F%2Fspike.example%2F&gcs=G111&npa=0'[39m
+}
+
+[90mstderr[2m | test/eds-boot.test.js[2m > [22m[2mbootEdsAnalytics consent wiring (spec 017-03 — the seal's egressPurposes gate)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-boot.test.js[2m > [22m[2mbootEdsAnalytics consent wiring (spec 017-03 — the seal's egressPurposes gate)[2m > [22m[2mhandle.setConsent grants analytics_storage mid-session and flushes the held beacon
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'lpvikw#1'[39m,
+  destination: [32m'https://www.google-analytics.com/mp/collect'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'analytics_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'lpvikw#1'[39m,
+  destination: [32m'https://www.google-analytics.com/mp/collect'[39m
+}
+
+[90mstderr[2m | test/eds-boot.test.js[2m > [22m[2mbootEdsAnalytics payload-denylist wiring (spec 019-01 — ADR-0012)[2m > [22m[2m067-09: `payloadDenylistOverride: false` is threaded to the airlock (built-in list off); default keeps it on
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'password'[39m
+}
+
+[90mstderr[2m | test/eds-boot.test.js[2m > [22m[2mbootEdsAnalytics payload-denylist wiring (spec 019-01 — ADR-0012)[2m > [22m[2ma wired `payloadDenylist` strips the denied field before it crosses to the worker (AC5 async leg)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/eds-boot.test.js[2m > [22m[2mbootEdsAnalytics payload-denylist wiring (spec 019-01 — ADR-0012)[2m > [22m[2ma wired `payloadDenylist` strips the denied field from the sync pushCritical GA4 beacon body (AC5 sync leg)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/eds-bing-pixel.test.js[2m > [22m[2mbootBingUet (spec 026-02 AC2 — the adapter's Bing UET wiring)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-bing-pixel.test.js[2m > [22m[2mbootBingUet (spec 026-02 AC2 — the adapter's Bing UET wiring)[2m > [22m[2mhandle.setConsent grants ad_storage mid-session and flushes the held GET beacon
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'881jbe#1'[39m,
+  destination: [32m'https://bat.bing.com/action/0?ti=x&evt=custom&gv=25'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'881jbe#1'[39m,
+  destination: [32m'https://bat.bing.com/action/0?ti=x&evt=custom&gv=25'[39m
+}
+
+[90mstderr[2m | test/eds-bing-pixel.test.js[2m > [22m[2mbootBingUet (spec 026-02 AC2 — the adapter's Bing UET wiring)[2m > [22m[2ma wired `payloadDenylist` strips the denied field before a pushed event crosses to the worker — input-side PII strip
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/pixel-advanced-matching-seam.test.js[2m > [22m[2mAC2 — setIdentity feeds raw PII to the worker on the DEDICATED channel (bypasses input governance)[2m > [22m[2mthe raw identity is intact on the identity channel EVEN WITH a payloadDenylist covering em/ph — while a push() of the same field IS stripped
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'em'[39m
+}
+
+[90mstderr[2m | test/pixel-advanced-matching-seam.test.js[2m > [22m[2mAC6 — ud[...] rides the existing ad_storage seal (denied drops the WHOLE beacon, identity included)[2m > [22m[2munload: a warm-cache pagehide is DROPPED when ad_storage is denied+strict (no ud[...] leaks past the seal)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'dropped'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'sync/unload path — un-granted purpose dropped (no hold at teardown)'[39m
+}
+
+[90mstderr[2m | test/eds-linkedin-pixel.test.js[2m > [22m[2mbootLinkedInInsight (spec 026-02 AC1 — the adapter's LinkedIn wiring)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-linkedin-pixel.test.js[2m > [22m[2mbootLinkedInInsight (spec 026-02 AC1 — the adapter's LinkedIn wiring)[2m > [22m[2mhandle.setConsent grants ad_storage mid-session and flushes the held GET beacon
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'iap46s#1'[39m,
+  destination: [32m'https://px.ads.linkedin.com/collect?pid=x&fmt=gif&conversionId=y'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'iap46s#1'[39m,
+  destination: [32m'https://px.ads.linkedin.com/collect?pid=x&fmt=gif&conversionId=y'[39m
+}
+
+[90mstderr[2m | test/eds-linkedin-pixel.test.js[2m > [22m[2mbootLinkedInInsight (spec 026-02 AC1 — the adapter's LinkedIn wiring)[2m > [22m[2ma wired `payloadDenylist` strips the denied field before a pushed event crosses to the worker — input-side PII strip
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+[90mstderr[2m | test/wrapped-sdk-host-storage.test.js[2m > [22m[2m067-12 migration: a caller that declares nothing keeps today's behavior (spec 067 check 8)[2m > [22m[2mno caps.storage sink at all: a write-back is a silent no-op, as before
+[22m[39mairlock: {
+  level: [32m'error'[39m,
+  kind: [32m'storage-scope'[39m,
+  disposition: [32m'dropped'[39m,
+  reason: [32m'un-granted or malformed storage key — write-back dropped at the seal'[39m,
+  area: [32m'localStorage'[39m,
+  name: [32m'k'[39m
+}
+
+[90mstderr[2m | test/eds-meta-pixel.test.js[2m > [22m[2mbootMetaPixel (spec 026-01 AC6 — the adapter's Meta wiring)[2m > [22m[2mconsentHold:false restores the legacy no-consent send (a ready beacon dispatches without a consent vector)
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'hold-off'[39m,
+  reason: [32m'consentHold: false — the consent hold is off for this connector; it sends without waiting for consent'[39m
+}
+
+[90mstderr[2m | test/eds-meta-pixel.test.js[2m > [22m[2mbootMetaPixel (spec 026-01 AC6 — the adapter's Meta wiring)[2m > [22m[2mhandle.setConsent grants ad_storage mid-session and flushes the held GET beacon
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'held'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose pending — held at the seal'[39m,
+  beaconId: [32m'y3vagm#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=x&ev=Lead'[39m
+}
+airlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'consent'[39m,
+  disposition: [32m'flushed'[39m,
+  purpose: [32m'ad_storage'[39m,
+  reason: [32m'purpose granted — held beacon flushed'[39m,
+  beaconId: [32m'y3vagm#1'[39m,
+  destination: [32m'https://www.facebook.com/tr?id=x&ev=Lead'[39m
+}
+
+[90mstderr[2m | test/eds-meta-pixel.test.js[2m > [22m[2mbootMetaPixel (spec 026-01 AC6 — the adapter's Meta wiring)[2m > [22m[2ma wired `payloadDenylist` strips the denied field before a pushed event crosses to the worker
+[22m[39mairlock: {
+  level: [32m'warn'[39m,
+  kind: [32m'payload-governance'[39m,
+  disposition: [32m'stripped'[39m,
+  field: [32m'email'[39m
+}
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-01 AC2 — publish the servable tree to a DIST-ROOTED ref
+[31m[1mError[22m: spawnSync git EPERM[39m
+[36m [2m❯[22m git test/dist-build-publish.test.js:[2m43:28[22m[39m
+    [90m 41|[39m   [35mreturn[39m d[33m;[39m
+    [90m 42|[39m }[33m;[39m
+    [90m 43|[39m const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+    [90m   |[39m                            [31m^[39m
+    [90m 44|[39m
+    [90m 45|[39m describe("031-01 AC1 — a first-class distributable build target (decou…
+[90m [2m❯[22m test/dist-build-publish.test.js:[2m225:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-02 AC1 — the release-tag pin (semver substitute) + the marker reconciled to the tag[2m > [22mpublishDist({ release: true }) — tags the dist-rooted ref + reconciles VERSION to the tag
+[31m[1mError[22m: spawnSync git EPERM[39m
+[36m [2m❯[22m git test/dist-build-publish.test.js:[2m43:28[22m[39m
+    [90m 41|[39m   [35mreturn[39m d[33m;[39m
+    [90m 42|[39m }[33m;[39m
+    [90m 43|[39m const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+    [90m   |[39m                            [31m^[39m
+    [90m 44|[39m
+    [90m 45|[39m describe("031-01 AC1 — a first-class distributable build target (decou…
+[90m [2m❯[22m test/dist-build-publish.test.js:[2m322:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 6 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-01 AC2 (craft-review fix) — a remote NAME target resolves to a URL the staging repo can push to[2m > [22mresolves the remote NAME `origin` to its URL (not the literal string `origin`)
+[31m[1mAssertionError[22m: expected 'origin' not to be 'origin' // Object.is equality[39m
+[36m [2m❯[22m test/dist-build-publish.test.js:[2m288:26[22m[39m
+    [90m286|[39m     // repository`. The airlock repo has an `origin` remote, so resolu…
+    [90m287|[39m     [35mconst[39m resolved [33m=[39m [34mresolveTarget[39m([32m"origin"[39m)[33m;[39m
+    [90m288|[39m     [34mexpect[39m(resolved)[33m.[39mnot[33m.[39m[34mtoBe[39m([32m"origin"[39m)[33m;[39m
+    [90m   |[39m                          [31m^[39m
+    [90m289|[39m     expect(resolved).toMatch(/[:/]/); // a real remote URL/path, not a…
+    [90m290|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-02 AC1 — the release-tag pin (semver substitute) + the marker reconciled to the tag[2m > [22m031-02 AC1 — the release tag is IMMUTABLE by default (craft-review blocker fix)[2m > [22mre-publishing an un-bumped version with DIFFERENT bytes FAILS LOUDLY — the pin is not silently relocated
+[31m[1mError[22m: spawnSync git EPERM[39m
+[36m [2m❯[22m git test/dist-build-publish.test.js:[2m43:28[22m[39m
+    [90m 41|[39m   [35mreturn[39m d[33m;[39m
+    [90m 42|[39m }[33m;[39m
+    [90m 43|[39m const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+    [90m   |[39m                            [31m^[39m
+    [90m 44|[39m
+    [90m 45|[39m describe("031-01 AC1 — a first-class distributable build target (decou…
+[90m [2m❯[22m setup test/dist-build-publish.test.js:[2m366:7[22m[39m
+[90m [2m❯[22m test/dist-build-publish.test.js:[2m371:33[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-02 AC1 — the release-tag pin (semver substitute) + the marker reconciled to the tag[2m > [22m031-02 AC1 — the release tag is IMMUTABLE by default (craft-review blocker fix)[2m > [22m`forceTag: true` opts into a deliberate re-cut (force-moves the existing tag to the new bytes)
+[31m[1mError[22m: spawnSync git EPERM[39m
+[36m [2m❯[22m git test/dist-build-publish.test.js:[2m43:28[22m[39m
+    [90m 41|[39m   [35mreturn[39m d[33m;[39m
+    [90m 42|[39m }[33m;[39m
+    [90m 43|[39m const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+    [90m   |[39m                            [31m^[39m
+    [90m 44|[39m
+    [90m 45|[39m describe("031-01 AC1 — a first-class distributable build target (decou…
+[90m [2m❯[22m setup test/dist-build-publish.test.js:[2m366:7[22m[39m
+[90m [2m❯[22m test/dist-build-publish.test.js:[2m389:33[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m test/dist-build-publish.test.js[2m > [22m031-02 AC1 — the release-tag pin (semver substitute) + the marker reconciled to the tag[2m > [22mrelease mode defaults the version to package.json (the production path — tag == the package version)
+[31m[1mError[22m: spawnSync git EPERM[39m
+[36m [2m❯[22m git test/dist-build-publish.test.js:[2m43:28[22m[39m
+    [90m 41|[39m   [35mreturn[39m d[33m;[39m
+    [90m 42|[39m }[33m;[39m
+    [90m 43|[39m const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: …
+    [90m   |[39m                            [31m^[39m
+    [90m 44|[39m
+    [90m 45|[39m describe("031-01 AC1 — a first-class distributable build target (decou…
+[90m [2m❯[22m test/dist-build-publish.test.js:[2m402:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m rig/chamber-comparison.test.mjs[2m > [22m059-17 closed offline consumer (mocked source seams, not qualification)[2m > [22mAC6: bounded private IO refuses fifo
+[31m[1mError[22m: spawn EPERM[39m
+[36m [2m❯[22m rig/chamber-comparison.test.mjs:[2m349:56[22m[39m
+    [90m347|[39m       if (kind === "tree") await symlink(f.inputs, join(f.manifest.cha…
+    [90m348|[39m       if (kind === "hardlink") await link(f.inputs, join(f.parent, "ot…
+    [90m349|[39m       if (kind === "fifo") { await rm(f.inputs); await execute("/usr/b…
+    [90m   |[39m                                                        [31m^[39m
+    [90m350|[39m       [35mif[39m (kind [33m===[39m [32m"parent-permissions"[39m) [35mawait[39m [34mchmod[39m(f[33m.[39mparent[33m,[39m [34m0o755[39m)[33m;[39m
+    [90m351|[39m       if (kind === "chamber-aggregate") await f.put(join(f.manifest.ch…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m rig/native-tag-comparison.test.mjs[2m > [22m058-03 complete value-preserving offline comparisons[2m > [22mFIFO resources return promptly and never block or qualify
+[31m[1mError[22m: spawn EPERM[39m
+[36m [2m❯[22m rig/native-tag-comparison.test.mjs:[2m799:11[22m[39m
+    [90m797|[39m     [35mawait[39m f[33m.[39m[34msave[39m()[33m;[39m
+    [90m798|[39m     [35mconst[39m path [33m=[39m [34mjoin[39m(f[33m.[39mparent[33m,[39m [32m"capture.fifo"[39m)[33m;[39m
+    [90m799|[39m     [35mawait[39m [34mexecute[39m([32m"mkfifo"[39m[33m,[39m [path])[33m;[39m
+    [90m   |[39m           [31m^[39m
+    [90m800|[39m     f[33m.[39mmanifest[33m.[39mreference[33m.[39mcapture[33m.[39mpath [33m=[39m path[33m;[39m
+    [90m801|[39m     [35mawait[39m [34mwriteFile[39m(f[33m.[39minputs[33m,[39m [33mJSON[39m[33m.[39m[34mstringify[39m(f[33m.[39mmanifest))[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
+
