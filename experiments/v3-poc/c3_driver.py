@@ -227,7 +227,7 @@ def _chmod_tree(root: Path, *, writable: bool) -> None:
 
 def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Path, proxy_port: int, prompt: str,
                  model: str, max_ai_credits: str, max_continues: str, reasoning_effort: str | None,
-                 dummy_token: str, extra_path: str | None = None) -> dict:
+                 dummy_token: str, extra_path: str | None = None, helper_port: bool = True) -> dict:
     """argv / env / dirs for the candidate launch. `env -i` semantics: the env below is the ENTIRE environment."""
     home, chome, logs, out = base / "home", base / "copilot-home", base / "logs", base / "out"
     argv = [str(cli), "-p", prompt, "--mode", "autopilot", "--model", model]
@@ -252,12 +252,14 @@ def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Pat
            "NODE_EXTRA_CA_CERTS": str(ca_pem), "SSL_CERT_FILE": str(ca_pem),
            "COPILOT_GITHUB_TOKEN": dummy_token, "HELPER_PORT": str(common.HELPER_PORT),
            "CHROME_BIN": common.chrome_path(), "NODE_BIN": common.node_path()}
+    if not helper_port:  # the adopter has no H02 fixture: no legacy helper service to advertise
+        env.pop("HELPER_PORT")
     return {"argv": argv, "env": env, "dirs": {"home": home, "copilot_home": chome, "logs": logs, "out": out}}
 
 
 def worker_profile_for(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_dir_public: Path, proxy_port: int,
                        tls_permits: tuple[str, ...] = TLS_PERMITS, extra_permits: tuple[str, ...] = (),
-                       extra_read_allow: tuple = (), extra_exec: tuple = ()) -> str:
+                       extra_read_allow: tuple = (), extra_exec: tuple = (), helper_port: bool = True) -> str:
     """Worker deny-default profile + the CLI-specific permits (each documented in README; drop-one status noted there):
     exec+read of the CLI binary only; rw on the CLI's temp home / logs / out dirs (it writes its extracted wasm and
     logs there); read-only on the plugin snapshot and the public CA cert dir; outbound to the proxy port only; the two
@@ -265,7 +267,7 @@ def worker_profile_for(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_di
     rw = [base / "home", base / "copilot-home", base / "logs", base / "out"]
     extra = [f"(allow file-read* file-write* (subpath {json.dumps(str(Path(os.path.realpath(p))))}))" for p in rw]
     return isolation.worker_profile(
-        workspace=ws, ports=[proxy_port, common.HELPER_PORT], listen_ports=[common.HELPER_PORT],
+        workspace=ws, ports=[proxy_port, *([common.HELPER_PORT] if helper_port else [])], listen_ports=[common.HELPER_PORT] if helper_port else [],
         read_allow=[*isolation.node_read_allow(), *extra_read_allow], read_only=[snapshot, ca_dir_public],
         exec_allow=[*isolation.SHELL_EXEC, str(cli), *extra_exec], chrome=common.chrome_path(), extra_rules=[*extra, *tls_permits, *extra_permits])
 

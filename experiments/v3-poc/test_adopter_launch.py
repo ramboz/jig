@@ -94,6 +94,36 @@ class TestDriverExtensions(unittest.TestCase):
         self.assertEqual(extra, "/py/bin:" + plain)
 
 
+class TestNoLegacyHelperPort(unittest.TestCase):
+    """The adopter has no H02 fixture, so its launch must not grant or advertise the legacy helper port. Historical defaults stay."""
+
+    def kw(self, t):
+        return dict(cli=Path("/x/copilot"), base=t, ws=t / "ws", snapshot=Path("/snap"), ca_dir_public=t, proxy_port=4321)
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp(prefix="v3p-al-", dir="/tmp")).resolve()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        for n in ("home", "copilot-home", "logs", "out", "ws"):
+            (self.t / n).mkdir()
+
+    def test_default_profile_still_grants_the_helper_port(self):
+        prof = d.worker_profile_for(**self.kw(self.t))
+        self.assertIn(f'localhost:{d.common.HELPER_PORT}"', prof)
+
+    def test_adopter_profile_grants_only_the_proxy_port(self):
+        prof = d.worker_profile_for(**self.kw(self.t), helper_port=False)
+        self.assertNotIn(f'localhost:{d.common.HELPER_PORT}"', prof)
+        self.assertIn('(allow network-outbound (remote ip "localhost:4321"))', prof)
+        self.assertEqual(prof.count("network-outbound (remote ip"), 1)
+        self.assertNotIn("(local ip", prof)
+
+    def test_adopter_env_omits_helper_port(self):
+        kw = dict(cli=Path("/x/copilot"), base=self.t, ws=self.t / "ws", snapshot=Path("/snap"), ca_pem=Path("/ca.pem"), proxy_port=1,
+                  prompt="p", model="m", max_ai_credits="1", max_continues="1", reasoning_effort=None, dummy_token="x")
+        self.assertIn("HELPER_PORT", d.build_launch(**kw)["env"])
+        self.assertNotIn("HELPER_PORT", d.build_launch(**kw, helper_port=False)["env"])
+
+
 @unittest.skipUnless(SANDBOX.exists(), "needs macOS sandbox-exec")
 class TestSandboxedBoundary(Layout):
     """Real Seatbelt: the overlay works for the candidate, the candidate cannot move it, and target edits stay possible."""
@@ -162,6 +192,57 @@ class TestSandboxedBoundary(Layout):
         secret = Path.home() / ".copilot"
         r = self.sh(f"import os;os.listdir('{secret}')")
         self.assertNotEqual(r.returncode, 0)
+
+
+class TestNativeTools(Layout):
+    """Only git and mkfifo are added for the adopter's native tests, inside the existing workspace authority."""
+
+    def setUp(self):
+        super().setUp()
+        al.apply_overlay(self.plan())
+        self.ws = self.repo.parent
+        entries = [{"path": self.chome / "installed-plugins" / "_direct" / "jig", "target": self.snap},
+                   {"path": self.repo / "skills", "target": self.snap / ".github" / "skills"}]
+        self.profile = self.t / "p.sb"
+        self.profile.write_text(al.test_profile(workspace=self.ws, snapshot=self.snap, copilot_home=self.chome, repo=self.repo,
+                                                plan=entries, native_tools=True))
+
+    def run_sb(self, argv, cwd=None, extra_env=None):
+        env = {"PATH": f"{al.native_tool_path()}:{al.python_bin_dir()}:/usr/bin:/bin", "HOME": str(self.t / "nohome"),
+               **al.native_tool_env(), **(extra_env or {})}
+        return subprocess.run([str(SANDBOX), "-f", str(self.profile), *argv], cwd=str(cwd or self.repo), env=env,
+                              capture_output=True, text=True, timeout=60)
+
+    def test_selected_git_is_a_real_binary_not_a_shim(self):
+        g = al.selected_git()
+        self.assertTrue(g.is_file())
+        self.assertFalse(str(g).startswith("/usr/bin"))
+        self.assertNotEqual(g.read_bytes()[:2], b"#!")
+
+    def test_git_can_init_commit_and_push_to_a_local_bare_remote_in_the_workspace(self):
+        r = self.run_sb(["sh", "-c", "git init -q -b main . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x "
+                         "&& git init -q --bare ../remote.git && git push -q ../remote.git HEAD:refs/heads/dist && git rev-parse HEAD"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.ws / "remote.git").is_dir())
+
+    def test_mkfifo_works_in_the_workspace(self):
+        r = self.run_sb(["/usr/bin/mkfifo", str(self.repo / "f.fifo")])
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_git_does_not_widen_authority(self):
+        secret = Path.home() / ".copilot"
+        for name, argv in {"read operator home": ["git", "ls-files", "--others", "--directory", str(secret)],
+                           "write outside": ["sh", "-c", "git init -q /tmp/v3p-al-gitout"],
+                           "http remote": ["git", "ls-remote", "https://github.com/ramboz/airlockjs.git"]}.items():
+            with self.subTest(name):
+                r = self.run_sb(argv)
+                self.assertNotEqual(r.returncode, 0, name)
+        self.assertFalse(Path("/tmp/v3p-al-gitout").exists())
+
+    def test_git_still_cannot_move_the_overlay(self):
+        r = self.run_sb(["sh", "-c", f"rm {self.repo / 'skills'}"])
+        self.assertNotEqual(r.returncode, 0)
+        self.assertTrue((self.repo / "skills").is_symlink())
 
 
 if __name__ == "__main__":

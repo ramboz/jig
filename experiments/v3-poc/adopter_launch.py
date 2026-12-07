@@ -33,6 +33,43 @@ def selected_python() -> Path:
     raise OverlayRefusal("no real python3 binary found (shims cannot run in the sandbox)")
 
 
+def selected_git() -> Path:
+    """A real git binary that needs only system libraries (the Command Line Tools one). /usr/bin/git is an xcode-select shim that cannot run in the sandbox; a homebrew git needs its own dylibs."""
+    for raw in (os.environ.get("V3POC_GIT", ""), "/Library/Developer/CommandLineTools/usr/bin/git"):
+        if not raw:
+            continue
+        c = Path(os.path.realpath(raw))
+        if c.is_file() and not str(c).startswith("/usr/bin") and c.read_bytes()[:2] != b"#!":
+            return c
+    raise OverlayRefusal("no real git binary found (the /usr/bin shim cannot run in the sandbox)")
+
+
+def git_exec_dir() -> Path:
+    """The helper directory git re-executes for push/receive-pack (read + exec only)."""
+    import subprocess
+    out = subprocess.run([str(selected_git()), "--exec-path"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}).stdout.strip()
+    if not out:
+        raise OverlayRefusal("git reported no exec path")
+    return Path(os.path.realpath(out))
+
+
+def native_tool_path() -> str:
+    return str(selected_git().parent)
+
+
+def native_tool_read_allow() -> list[Path]:
+    """Only git's own helper dir (receive-pack, upload-pack). The git binary itself is a literal exec allow. No home, no credentials, no network."""
+    return [git_exec_dir()]
+
+
+def native_tool_env() -> dict:
+    """git cannot find its own prefix inside the sandbox, so name its helper dir; ignore any system or global config."""
+    return {"GIT_EXEC_PATH": str(git_exec_dir()), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+
+
+NATIVE_TOOL_EXEC = ["/usr/bin/mkfifo"]
+
+
 def python_bin_dir() -> str:
     return str(selected_python().parent)
 
@@ -84,10 +121,11 @@ def launch_extras(plan: list[dict], *, repo: Path, copilot_home: Path) -> dict:
             "extra_permits": tuple(overlay_rules(plan, repo=repo, copilot_home=copilot_home))}
 
 
-def test_profile(*, workspace: Path, snapshot: Path, copilot_home: Path, repo: Path, plan: list[dict]) -> str:
+def test_profile(*, workspace: Path, snapshot: Path, copilot_home: Path, repo: Path, plan: list[dict], native_tools: bool = False) -> str:
     """Minimal deny-default profile for the boundary tests: the real isolation backend plus the overlay extras."""
     x = launch_extras(plan, repo=repo, copilot_home=copilot_home)
     rw = f"(allow file-read* file-write* (subpath {seatbelt.q(os.path.realpath(copilot_home))}))"
-    return isolation.worker_profile(workspace=workspace, ports=[], read_allow=[*isolation.node_read_allow(), *x["extra_read_allow"]],
-                                    read_only=[snapshot], exec_allow=[*isolation.SHELL_EXEC, *x["extra_exec"]],
+    nt_read, nt_exec = (native_tool_read_allow(), [str(selected_git()), *NATIVE_TOOL_EXEC]) if native_tools else ([], [])
+    return isolation.worker_profile(workspace=workspace, ports=[], read_allow=[*isolation.node_read_allow(), *x["extra_read_allow"], *nt_read],
+                                    read_only=[snapshot], exec_allow=[*isolation.SHELL_EXEC, *x["extra_exec"], *nt_exec],
                                     extra_rules=[rw, *x["extra_permits"]])
