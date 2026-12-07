@@ -1,0 +1,92 @@
+{
+ "label": "adopter R2 native baseline (Node 22, npm ci in trusted setup, sandboxed no-network npm test and npm run lint)",
+ "arm": "armA",
+ "export_digest": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "source_before_setup": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "versions": {
+  "node": "v22.23.5",
+  "npm": "10.9.9"
+ },
+ "setup_npm_ci": {
+  "argv": [
+   "npm",
+   "ci"
+  ],
+  "env_keys": [
+   "HOME",
+   "PATH",
+   "TMPDIR",
+   "npm_config_cache"
+  ],
+  "network": "allowed (public registry, trusted setup)",
+  "exit": 0,
+  "stdout_tail": "\nadded 231 packages, and audited 232 packages in 8s\n\n53 packages are looking for funding\n  run `npm fund` for details\n\n14 vulnerabilities (5 moderate, 8 high, 1 critical)\n\nTo address all issues, run:\n  npm audit fix\n\nRun `npm audit` for details.\n",
+  "stderr_tail": "npm notice\nnpm notice New major version of npm available! 10.9.9 -> 12.2.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n"
+ },
+ "source_after_setup_excluding_node_modules": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "run_env_keys": [
+  "CI",
+  "COPILOT_HOME",
+  "HOME",
+  "LANG",
+  "PATH",
+  "TMPDIR",
+  "npm_config_cache",
+  "npm_config_offline"
+ ],
+ "runs": {
+  "npm_test_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 126,
+   "stdout_tail": "\n> airlockjs@0.8.0 test\n> vitest run\n\n",
+   "stderr_tail": "sh: <run>/repo/node_modules/.bin/vitest: /usr/bin/env: bad interpreter: Operation not permitted\n"
+  },
+  "npm_test_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 126,
+   "stdout_tail": "\n> airlockjs@0.8.0 test\n> vitest run\n\n",
+   "stderr_tail": "sh: <run>/repo/node_modules/.bin/vitest: /usr/bin/env: bad interpreter: Operation not permitted\n"
+  },
+  "npm_run_lint_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 126,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": "sh: <run>/repo/node_modules/.bin/eslint: /usr/bin/env: bad interpreter: Operation not permitted\n"
+  },
+  "npm_run_lint_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 126,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": "sh: <run>/repo/node_modules/.bin/eslint: /usr/bin/env: bad interpreter: Operation not permitted\n"
+  }
+ },
+ "source_after_runs_excluding_node_modules": "f0a0c1408f93eb33ebffb6d211a3938ae4ea0da4558e92ac9a77bcab2b800cfe",
+ "pinned_source_unchanged": false,
+ "baseline_green": false
+}
