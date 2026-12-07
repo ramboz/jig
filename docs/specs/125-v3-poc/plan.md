@@ -8,8 +8,8 @@ The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
 **Execution status (December 7, 2026).** The approved launch repair and
 green pinned native baseline are recorded in [tasks.md](tasks.md). Fresh
-prospective compliance, craft and architecture reviews passed for that
-offline increment. The comparison is BLOCKED before paid execution:
+prospective compliance, craft, architecture and reconciliation reviews
+passed for that offline increment. The comparison is BLOCKED before paid execution:
 strict 150-native-credit enforcement, including outstanding responses,
 is unproved. No candidate or judge ran. The original proposal below is
 retained as written; its preparation and review statements describe the

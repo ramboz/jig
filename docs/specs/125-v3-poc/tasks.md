@@ -52,7 +52,7 @@ unknown (`null`).
 | R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); fresh compliance/craft/arch passed for the offline increment | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
 | R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
 | R3 | Rotated Sol/default coordinator owns stopping-control proof; the existing Sonnet preparer handles bounded offline test corrections | BLOCKED: strict native-credit ceiling UNKNOWN; exact 100/101 proxy component control passed | [Current qualification](evidence/adopter/launch-repair/r3-control-qualification.json), [100/101 control](evidence/adopter/launch-repair/r3-request-100-101.json) and [four existing proxy checks](evidence/adopter/launch-repair/r3-existing-proxy-tests.json). The paid adopter bridge and its 1800-second stop have not run. The earlier read-only audit is not reused as enforcement evidence. No quantified overshoot exception exists. |
-| R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | compliance, craft and arch passed; reconciliation pending | [Compliance](reviews/adopter-launch-repair-compliance-r1.md), [craft](reviews/adopter-launch-repair-craft-r1.md), [architecture](reviews/adopter-launch-repair-arch-r1.md). Each is a fresh Sol/default read-only pass at `b4fff498`, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review limits and non-blocking nits are retained below. |
+| R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | all four prospective passes passed | [Compliance](reviews/adopter-launch-repair-compliance-r1.md), [craft](reviews/adopter-launch-repair-craft-r1.md), [architecture](reviews/adopter-launch-repair-arch-r1.md) at `b4fff498`; [reconciliation](reviews/adopter-launch-repair-reconciliation-r1.md) at `ab6f9e6c`. Each is a fresh Sol/default read-only pass, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review limits and non-blocking nits are retained below. |
 | R5 | Rotated Sol/default coordinator: run the one pair and fresh grading only when all applicable gates clear; otherwise persist the evidenced blocker and reconcile the executable increment | BLOCKED at R3, before preregistration, candidates or judging | Preserve the identical task, same fresh Sonnet 5.5 candidate model/settings, randomized recorded order, no-repeat rules and exact limits. Before final handoff run `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. No PR, main merge or publication over a moved `v3-poc` tip. |
 
 #### Rotated continuation work (December 7, 2026)
@@ -197,6 +197,28 @@ exception is recorded or inferred. A credit decision does not itself
 qualify the paid bridge, request/1800-second wiring, credential/hook/agent
 unknowns or judge authority. The approved launch repair needs no new
 approval cycle.
+
+### Blocked comparison outcome (December 7, 2026)
+
+The offline increment is reviewed and reconciled; the A/B comparison is
+not complete. R3 blocks R5 before paid execution because the approved
+150-native-credit limit per arm, including outstanding responses, is not
+demonstrably enforced. No quantified exception has been supplied. The
+exact request-counter control does not close that gap or qualify the
+paid bridge and 1800-second stop.
+
+No candidate or judge ran, and no native correctness or workflow exposure
+was observed. Both arms stay not run, with no result category. Candidate,
+judge and hosted preparation/reviewer usage remains unknown (`null`), not
+an invented zero. H04 remains STOPPED, `H04_APPROVAL_REF` is unchanged,
+and every historical 125-03 box remains untouched.
+
+The scoped handoff is branch `adopter-comparison-continuation`, with the
+full final commit supplied in the coordinator report. The recipient must
+recheck `v3-poc` before any publication. No PR, push, force update, main
+merge or adopter-main integration is part of this handoff. Resuming paid
+work requires resolving the credit-bound decision above and all remaining
+applicable controls, not another launch-repair approval.
 
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
 
