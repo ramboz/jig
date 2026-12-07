@@ -6,15 +6,24 @@ The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
 ## Adopter-repository experiment (PROPOSED, December 7, 2026)
 
-**Execution status (December 7, 2026).** The approved launch repair and
-green pinned native baseline are recorded in [tasks.md](tasks.md). Fresh
-prospective compliance, craft, architecture and reconciliation reviews
-passed for that offline increment. The comparison is BLOCKED before paid execution:
-strict 150-native-credit enforcement, including outstanding responses,
-is unproved. No candidate or judge ran. The original proposal below is
-retained as written; its preparation and review statements describe the
-proposal's drafting point, not the current outcome. The task, four ACs,
-source pin and frozen profiles are unchanged.
+**Execution status (December 7, 2026, 11:22 PT).** The owner has accepted a
+soft spending stop for this one comparison and authorized its one independent
+judge. The recorded targets are 150 native credits per arm, 20 for the judge
+and 320 combined. Outstanding requests can overshoot by an unknown amount;
+there is no guaranteed maximum credit cost. Stop issuing new work when an
+applicable soft target is observed. The per-arm 100-forwarded-request and
+1800-second stops still require qualification on the actual adopter path.
+This changes the earlier strict-credit requirement, not the frozen task,
+profiles, source pin, isolation requirements or no-repeat rule.
+
+The launch repair, green native baseline and four prospective offline reviews
+are published at `7cc97e7b2487256e305f134ef5b662345ff6cc41`. No candidate
+or judge has run. The new authority, remaining work and check commands are in
+[tasks.md](tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt).
+The original proposal below is retained as history. Its strict-credit gate
+and drafting-time preparation statements are superseded by this current
+authority where stated; they are not another approval cycle. Other missing
+or failed qualifications remain visible.
 
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 

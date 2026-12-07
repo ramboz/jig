@@ -14,6 +14,73 @@ The adopter comparison is now an execution assignment. The new delegation
 supersedes the proposal-only next action below. It does not reopen H04, reuse
 an H02 approval, clear an owner-only gate or complete any part of 125-03.
 
+### Current work: owner-approved soft-stop execution (December 7, 2026, 11:22 PT)
+
+The owner has explicitly accepted the soft spending stop and directed
+end-to-end execution of the single adopter comparison. Parent session
+`158205fc-c75f-44f8-8b1a-aaf15d75c8ab` relayed direct App input
+`4dbf5334-249e-4472-995b-de6888d7b840`, revision 1, at
+`2026-12-07T11:22:36.168-08:00`. This is a paraphrased relay, not a verbatim
+owner quote. It answers the parent's explicit credit-policy choice and
+includes authorization for one independent judge.
+
+**Current spending policy.** The targets are 150 native credits for each
+arm, 20 for the one judge and 320 combined. They are soft targets.
+The owner accepts unknown overshoot from requests already in flight and
+no guaranteed maximum credit cost for this comparison. The former demand
+for strict 150-credit enforcement or a quantified outstanding-response
+ceiling is superseded for this attempt. Earlier failures and the strict-cap
+STOP remain history, not a current instruction to stop on that same issue.
+This does not authorize repeated trials, a larger matrix or deliberately
+unmetered execution.
+
+Use native, trusted or host-observable usage where available. Record its
+source and observation timing, stop issuing new work when the applicable
+soft target is observed, and retain actual final usage and any overrun.
+Do not invent prices or a billing framework. Local termination does not
+bound charges already incurred at the provider. Hosted preparation and
+review usage stays unknown (`null`) unless measured; it is not zero or
+part of the experimental native counters.
+
+**Still required.** Qualify the actual adopter bridge, the hard limit of
+100 forwarded requests and the 1800-second stop per arm, plus the relevant
+credential, runtime and dispatch boundaries. The previous component
+100/101 result and offline native baseline remain useful evidence, not
+proof that a paid adopter entry is wired correctly. Keep all remaining
+UNKNOWNs honest. Do not replace the resolved strict-credit question with
+the same requirement under another name.
+
+**Frozen scope.** One fresh Sonnet 5.5 A and one fresh Sonnet 5.5 B,
+identical model/settings and task input except the frozen treatment, then
+one fresh independent judge. Preserve `ramboz/airlockjs` at
+`d2fc4b74adc7807ec2b49128fd010dabd63a2649`, its tracked instructions and
+config, profile A `d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd`
+and profile B `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`.
+No smoke, paid retry, forced skill use, hidden H04 reading, PR, main merge
+or adopter-main integration. Do not advance historical 125-03 gates.
+
+**Restart point.** This worktree and live `v3-poc` both matched the published
+`7cc97e7b2487256e305f134ef5b662345ff6cc41` before this update, with a clean
+worktree. Continue on `adopter-comparison-execution`; do not merge main.
+The following S0-S5 work list is current. The older R0-R5 table and blocked
+outcome below describe the preceding checkpoint and retain its evidence.
+
+| ID | Owner and bounded work | State | Check / continuation |
+|---|---|---|---|
+| S0 | Sol/default coordinator: record the new policy and restart point before dispatch | recorded here before further child work | `git status --short`; `git rev-parse HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. |
+| S1 | Fresh Sol/default execution coordinator, Adopter trial execution, assigns a Sonnet 5.5/default implementer: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | next; no candidate or judge started | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. |
+| S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | follows S1 | Record exact real-entry qualification commands and receipts before paid execution. Cover native meter/soft-stop semantics, the actual 100/101 admission and 1800-second wiring/termination, both-arm isolation and preserved frozen inputs. Old subset passes do not clear a new executable increment. |
+| S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | gated by S1-S2 | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
+| S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
+| S5 | Same execution coordinator: reconcile, persist actual results and hand off a scoped commit for guarded publication | follows executed work or a genuine new blocker | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD .`; narrow real execution tests, full frozen-digest and prior-evidence preservation checks. Recheck live `v3-poc` before publication; do not overwrite a moved tip. |
+
+This is execution authority, not a proposal-only cycle. Continue ordinary
+implementation, qualification, review and correction without asking again
+about the accepted soft stop. Preserve failed attempts. Escalate only a
+genuine new scope/authority blocker or three consecutive failures of the
+same issue. A bridge checkpoint alone is not completion while authorized
+execution remains.
+
 ### Current work: approved launch repair (December 7, 2026, 08:04 PT)
 
 The owner has now approved the bounded helper/launch-contract repair and
