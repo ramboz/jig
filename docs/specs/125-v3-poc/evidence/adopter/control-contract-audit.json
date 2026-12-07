@@ -1,0 +1,54 @@
+{
+  "kind": "read-only control-contract audit",
+  "source_revision": "06318cbb19979f8307f7443c06a2884bbb1a1857",
+  "status": "R3 remains gated by R1/R2; no stopping control exercised",
+  "source_freshness": {
+    "basis": "Scout blocking tracked-manifest verification",
+    "indexed_through": "06318cbb19979f8307f7443c06a2884bbb1a1857",
+    "derived_views_verified": false
+  },
+  "controls": {
+    "native_credits": {
+      "required_per_arm": 150,
+      "outcome": "UNKNOWN",
+      "observed": [
+        "c3_driver.py:228-255 passes --max-ai-credits to the CLI.",
+        "c3_proxy.py:409-419 exposes request counters; line 415 describes the historical CLI credit cap as soft.",
+        "c3_driver.py:706-707 labels CLI usage as candidate-writable evidence, not a trusted meter."
+      ],
+      "unproven": "A strict 150-native-credit bound before forwarding a request, including the cost of an outstanding response.",
+      "next_step": "Require an enforceable native-credit contract or an actual quantified owner exception before paid execution. No exception is recorded."
+    },
+    "forwarded_requests": {
+      "required_per_arm": 100,
+      "outcome": "NOT RUN for the adopter launch",
+      "observed": [
+        "c3_proxy.py:623-643 checks max_model_requests under a lock and refuses excess attempts before calling upstream.",
+        "c3_driver.py:584-593 wires the violation callback to a process-group kill.",
+        "test_q5_driver.py:1309-1319 asserts five forwards and refusal of request six; this audit did not execute that test."
+      ],
+      "unproven": "The actual adopter launch wiring and the exact 100/101 boundary.",
+      "next_step": "After R1/R2, run the selected real driver tests and a recorded offline 100/101 control."
+    },
+    "wall_seconds": {
+      "required_per_arm": 1800,
+      "outcome": "NOT RUN for the adopter launch",
+      "observed": [
+        "c3_driver.py:668-675 waits with timeout_s, then kills the process group.",
+        "c3_driver.py:676-700 drains readers and sweeps surviving descendants.",
+        "c3_driver.py:73-76 configures the historical run for 3600 seconds, not the adopter limit."
+      ],
+      "unproven": "The actual adopter deadline wiring and its kill and descendant controls.",
+      "next_step": "Qualify the adopter configuration and offline termination controls after R1/R2."
+    }
+  },
+  "scope": {
+    "source_files": "experiments/v3-poc/",
+    "claim_boundary": "The inspected existing driver and proxy paths at the recorded revision, not every possible provider-side control.",
+    "launch_repair": "Still assigned to the existing Sonnet preparer; this audit does not replace or re-check that implementation.",
+    "historical_records_changed": false,
+    "paid_candidate_runs_started_by_this_orchestrator": 0,
+    "hosted_preparation_and_review_credits": null
+  },
+  "resume_rule": "Recheck the integrated launch wiring before using this source audit. Do not treat historical 1500-credit or 3600-second settings as adopter authority."
+}
