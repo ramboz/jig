@@ -1,0 +1,26 @@
+{
+  "archive": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/whitespace-raw-logs.tar",
+  "archive_bytes": 307200,
+  "archive_sha256": "9afc04866dba93330d99c9afca21069aecf48a7754974db5a38eb59ed507510a",
+  "format": "uncompressed ustar, mtime 0, members stored byte-for-byte",
+  "members": [
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/baseline-armA-npm_test_1.log",
+      "member": "baseline-armA-npm_test_1.log",
+      "bytes": 146954,
+      "sha256": "96bb69b63641ba42fa27393870da2ad7d9a0e124bed005801c289fff3b705a91"
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/baseline-armA-npm_test_2.log",
+      "member": "baseline-armA-npm_test_2.log",
+      "bytes": 147462,
+      "sha256": "095b235eccd58fce5d98646f8173409d51be599f247830be3d00210d6c055af2"
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/launch-repair/control-unsandboxed-armA-npm_test.log",
+      "member": "control-unsandboxed-armA-npm_test.log",
+      "bytes": 4725,
+      "sha256": "25f07dcded8b6a3bae57217d48f9bfb40c5f655551c546e35c475f84c5528564"
+    }
+  ]
+}
