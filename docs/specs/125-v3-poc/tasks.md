@@ -51,8 +51,8 @@ unknown (`null`).
 | R0 | Sol/default: record this authority, pin and restart work list before dispatch | done | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`; `git ls-remote --heads origin v3-poc` |
 | R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); R4 pending | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
 | R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
-| R3 | Sol/default coordinates stopping-control proof after R1/R2; Sonnet implements a bounded correction only if justified | gated by R1/R2 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. The [read-only control audit](evidence/adopter/control-contract-audit.json) records the current gap, not an executed control or a pass. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
-| R4 | Fresh Sol/default or Opus 5.5/default independent review of substantive launch/runtime changes and their actual receipts | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
+| R3 | Continuing Sol/default coordinator owns stopping-control proof; Sonnet implements a bounded correction only if justified | ready for qualification; native-credit ceiling still UNKNOWN | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. The [read-only control audit](evidence/adopter/control-contract-audit.json) records the current gap, not an executed control or a pass. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
+| R4 | Continuing Sol/default coordinator assigns fresh read-only compliance and craft review, plus architecture review when applicable | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
 | R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
 
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
@@ -194,6 +194,44 @@ credentials):
 - UNKNOWN: hook and agent dispatch, helper use by a candidate, credential
   absence beyond supplied env keys, hosted preparation usage (null).
 - Not claimed: R3, R4, any 125-03 box, `H04_APPROVAL_REF` stays None.
+
+#### Coordinator checkpoint after R1/R2
+
+The continuation starts from `60d4be4ae46129e2fa75a89bba6aa5ce8a831ad2`,
+integrated by fast-forward on `adopter-comparison-execution`. The existing
+Sonnet preparer remains available at session
+`01ea9e50-be5c-4ae4-b639-fca54b7ac689` for same-task corrections. A fresh
+Sol/default coordinator, **Adopter comparison continuation**, takes the
+remaining execution work from this file, not the prior conversation.
+
+The launch and native-baseline milestone is recorded above. It is not a
+completed comparison. No paid candidate or judge has been launched by this
+orchestrator. Native-credit enforcement remains unproven; the read-only
+audit is against an earlier revision and must not be used as a current
+enforcement receipt. A bounded public-reference lookup and a read-only
+literal scan of the pinned CLI were inconclusive, not positive controls.
+
+First resolve these concrete validation limits without weakening checks:
+
+- The exact `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`
+  command reports terminal blank lines in the two original RED
+  `baseline-armA-npm_test_*.log` files and
+  `control-unsandboxed-armA-npm_test.log`. Preserve their bytes. Lossless,
+  hash-checked archives with an explicit original-path map are preferable
+  to normalizing evidence or disabling whitespace checks.
+- The full existing backend test command has the missing-H02-cache errors
+  recorded above. Do not call it green. Use focused real checks for the
+  changed launch paths and restore only a documented public test fixture
+  if needed; no historical paid run or hidden H04 material.
+- Required fresh reviews have not run. Review the prospective launch
+  increment and preserve its verdicts separately from historical
+  `slice-03-*` records. Do not clear any whole-slice gate with a subset pass.
+
+Then continue R3-R5 under the existing limits. If the strict native-credit
+control cannot be demonstrated, that is a genuine paid-execution blocker,
+not permission for an unbounded call or another approval cycle for the
+already-approved launch repair. Persist the actual outcome and coordinate
+the safe `v3-poc` handoff. No PR or main integration is requested.
 
 **Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
 delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`
