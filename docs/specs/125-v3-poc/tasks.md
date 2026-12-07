@@ -102,7 +102,7 @@ never in a main checkout or the configured airlock project checkout.
 7. A2 only if A1 fully passes: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`
    and offline cap/request/kill controls (exact commands added before they run).
 
-Result and receipts: see the next-state paragraph below once written.
+Result: A1 FAIL (December 7, 2026). Digests, trees, listing and network denial pass. Helper resolution fails in both arms: airlockjs has no `skills/`, and `jig_root.py` finds no runtime under the `--plugin-dir` launch. Dispatch is UNKNOWN. Baseline (`npm ci`, test, lint) and A2 controls are unrun. Receipts: `evidence/adopter/MANIFEST.md`, `probe-armA.json`, `probe-armB.json`. Next state: owner decision on how helpers should resolve for this adopter. No profile, launch or gate was changed..
 
 ## Adopter-repository proposal (December 7, 2026, PROPOSED)
 
