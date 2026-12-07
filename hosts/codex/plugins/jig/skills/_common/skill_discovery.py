@@ -47,6 +47,8 @@ _JIG_PREFIX = "jig-"
 # The plugin directory name on both hosts (hosts/codex/plugins/jig,
 # Claude plugin.json name "jig").
 _JIG_PLUGIN_SEGMENT = "jig"
+# Where Claude Code parks uninstalled/replaced plugins, under `plugins/`.
+_TRASH_SEGMENT = ".trash"
 
 
 def scope_roots(host: str, project_dir: Path, home: "Path | None" = None,
@@ -76,7 +78,11 @@ def _default_claude_admin_roots(home: Path) -> "list[Path]":
     """Best-effort installed-plugin skill roots for Claude: each plugin's
     `skills/` dir under `~/.claude/plugins`. jig's own cache layout nests a few
     levels (`plugins/cache/<mkt>/<plugin>/<ver>/skills`), so glob a couple of
-    depths. Conservative: any glob error yields no admin roots."""
+    depths. Conservative: any glob error yields no admin roots.
+
+    Claude Code parks uninstalled or replaced plugins under `plugins/.trash/`
+    (bug 045). A trashed plugin is not installed, so its skills are never
+    offered: any root with a `.trash` segment below `plugins/` is skipped."""
     base = home / ".claude" / "plugins"
     roots: list[Path] = []
     try:
@@ -84,10 +90,21 @@ def _default_claude_admin_roots(home: Path) -> "list[Path]":
             return roots
         for pattern in ("*/skills", "*/*/skills", "*/*/*/skills",
                         "*/*/*/*/skills"):
-            roots.extend(sorted(p for p in base.glob(pattern) if p.is_dir()))
-    except OSError:
+            roots.extend(sorted(
+                p for p in base.glob(pattern)
+                if p.is_dir() and _TRASH_SEGMENT not in p.relative_to(base).parts
+            ))
+    except (OSError, ValueError):
         return []
     return roots
+
+
+def _is_jig_plugin_segment(segment: str) -> bool:
+    """True for jig's plugin directory name: `jig`, or Claude Code's suffixed
+    variants of it (`jig~g2`, `jig~g4`: copies it keeps beside or in place of
+    the plain name, bug 045)."""
+    return (segment == _JIG_PLUGIN_SEGMENT
+            or segment.startswith(_JIG_PLUGIN_SEGMENT + "~"))
 
 
 def is_jig_baseline_path(skill_md: Path) -> bool:
@@ -98,7 +115,8 @@ def is_jig_baseline_path(skill_md: Path) -> bool:
         scaffold copy — `.claude/skills/jig-pr-review/SKILL.md`), OR
       - a `jig` plugin directory appears **under a `plugins/` ancestor** on its
         path (admin/plugin scope — `.../plugins/**/jig/**/skills/<skill>/SKILL.md`;
-        the jig plugin is named `jig` on both hosts).
+        the jig plugin is named `jig` on both hosts, and Claude Code may suffix
+        that directory as `jig~g2` / `jig~g4`, which counts too — bug 045).
 
     The admin test is **anchored to a `plugins/` ancestor** — NOT a bare `jig`
     segment anywhere — so a genuine richer skill at project scope inside a
@@ -124,7 +142,8 @@ def is_jig_baseline_path(skill_md: Path) -> bool:
         parts = skill_dir.parent.parts
         if "plugins" in parts:
             plugins_idx = parts.index("plugins")
-            if _JIG_PLUGIN_SEGMENT in parts[plugins_idx:]:
+            if any(_is_jig_plugin_segment(seg)
+                   for seg in parts[plugins_idx:]):
                 return True
         return False
     except (OSError, ValueError):
@@ -196,11 +215,14 @@ _CATEGORY_TRIGGERS = {
     "pr_review": (
         "pr review", "pull request review", "code review", "diff review",
         "merge request review", "review this pr", "review the pr",
-        "review changes", "review the diff", "reviewing pull requests",
+        "review changes", "review changeset", "review the diff",
+        "reviewing pull requests",
     ),
     "arch_review": (
         "architecture review", "arch review", "design review", "rfc review",
-        "technical design", "system design", "design doc", "adr review",
+        "technical design", "system design", "design doc", "design document",
+        "design documentation",
+        "adr review",
         "review this design", "architecture proposal",
     ),
     "code_health": (
@@ -212,7 +234,9 @@ _CATEGORY_TRIGGERS = {
 
 # Incidental markers: a description that carries a category trigger but is
 # primarily a BRIEFING / DIGEST / NOTIFICATION tool (it *mentions* reviews
-# rather than *performing* them) is demoted to `speculative`. These are
+# rather than *performing* them) is demoted to `speculative`. A marker in the
+# headline demotes the skill; elsewhere it voids only its own sentence (bug
+# 045 — see `_classify_for_category`). These are
 # domain-general signals, not corpus-specific names (the 096-02 spike's
 # `morning-github` false positive said it "stages draft PR reviews" — a
 # briefing that stages drafts, not a reviewer). Kept off the pick path so a
@@ -224,17 +248,143 @@ _INCIDENTAL_MARKERS = (
 )
 
 
+# Negation cues (bug 045). A sentence that names a review category only to
+# say the skill does NOT do it ("Do not use for ad-hoc code review", "not a
+# PR reviewer") put three unrelated skills in the high-confidence tier. Two
+# kinds of cue, both narrow on purpose, since a too-broad cue demotes real
+# reviewers ("Deep PR review so you don't merge regressions"):
+#   - a FORWARD cue negates the rest of its sentence, from the cue on. Text
+#     before it still counts, so "Code review for diffs, not for docs" keeps
+#     its trigger. Only a negated *use* verb counts ("do not use", "don't
+#     fire", "never invoke"), plus "not (meant) for" and "is not a".
+#   - a WHOLE-clause cue negates its `;`-clause wherever it sits:
+#     `"code review" — out of scope`, "that's a separate workflow". The
+#     other clauses of the sentence still count ("Code review for PRs;
+#     style nits are out of scope").
+# A negated sentence ending in `:` ("Do NOT fire on:", "Out of scope:") also
+# negates the bullets that follow it.
+_NEGATION_FORWARD_RE = re.compile(
+    r"\b(?:(?:do|does|should|must) not|don't|doesn't|shouldn't|never)"
+    r"(?:\s+\w+){0,2}?\s+"
+    r"(?:use[sd]?|using|fire[sd]?|firing|trigger(?:s|ed|ing)?|invoke[sd]?"
+    r"|invoking|appl(?:y|ies|ied|ying)|handle[sd]?|handling"
+    r"|cover(?:s|ed|ing)?|run(?:s|ning)?|perform(?:s|ed|ing)?)\b"
+    r"|\bnot (?:used |meant |intended |designed )?for\b"
+    r"|\b(?:is not|isn't) an?\b")
+_NEGATION_WHOLE_RE = re.compile(
+    r"\b(?:out of scope|not in scope|separate workflow)\b")
+# Sentence boundary: `.`, `!` or `?` then whitespace, except after a common
+# abbreviation ("e.g. code review" is one sentence). `;` is not a boundary:
+# "Do not use for: a; b; c" is one negated list.
+_SENTENCE_SPLIT_RE = re.compile(
+    r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!\bvs\.)\s+")
+_BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+# A trigger matches on word boundaries, allowing common suffixes, so
+# "review this pr" no longer matches "review this prompt" (bug 045) while
+# "PR reviews" / "code reviewer" still count.
+_TRIGGER_SUFFIX = r"(?:s|es|er|ers|ed|ing)?\b"
+_TRIGGER_RES = {
+    category: tuple(re.compile(r"\b" + re.escape(t) + _TRIGGER_SUFFIX)
+                    for t in triggers)
+    for category, triggers in _CATEGORY_TRIGGERS.items()
+}
+
+
+def _segments(desc: str) -> "list[tuple[str, bool]]":
+    """Split a lowercased description into `(sentence, is_bullet)` pairs.
+
+    Lines are first joined into logical lines, so a hard-wrapped `|` literal
+    description reads as prose: a new logical line starts only at a bullet or
+    after a blank line. (A line after a `…:` header joins it, so an
+    un-bulleted item under "Do NOT fire on:" stays negated.) A bullet's marker
+    (`-`, `*`, `•`, `1.`, `1)`) is stripped before the sentence split, so a
+    numbered bullet is not cut at its own `1.`."""
+    logical: list[tuple[str, bool]] = []
+    cur: list[str] = []
+    cur_bullet = False
+
+    def flush():
+        if cur:
+            logical.append((" ".join(cur), cur_bullet))
+            cur.clear()
+
+    for line in desc.split("\n"):
+        text = line.strip()
+        if not text:
+            flush()
+            continue
+        bullet = _BULLET_RE.match(line)
+        if bullet or not cur:
+            flush()
+            cur_bullet = bool(bullet)
+            if bullet:
+                text = line[bullet.end():].strip()
+        cur.append(text)
+    flush()
+    return [(s, is_bullet) for text, is_bullet in logical
+            for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
+
+
+def _affirmative_segments(segments: "list[tuple[str, bool]]") -> "list[str]":
+    """The affirmative part of each sentence: a `;`-clause with a whole-clause
+    cue is dropped, a forward cue cuts the sentence at the cue, and the
+    bullets under a negated `...:` header are dropped (see
+    `_NEGATION_FORWARD_RE`)."""
+    kept: list[str] = []
+    in_negated_list = False
+    for seg, is_bullet in segments:
+        if in_negated_list and is_bullet:
+            continue
+        header = seg.rstrip().endswith(":")
+        negated = False
+        if _NEGATION_WHOLE_RE.search(seg):
+            negated = True
+            seg = ";".join(c for c in seg.split(";")
+                           if not _NEGATION_WHOLE_RE.search(c))
+        cue = _NEGATION_FORWARD_RE.search(seg)
+        if cue:
+            negated = True
+            seg = seg[:cue.start()]
+        in_negated_list = negated and header
+        if seg.strip():
+            kept.append(seg)
+    return kept
+
+
 def _classify_for_category(description: str, category: str) -> bool:
-    """True iff `description` is HIGH-CONFIDENCE for `category`: it carries a
-    category trigger AND is not primarily an incidental briefing/digest mention.
+    """True iff `description` is HIGH-CONFIDENCE for `category`.
+
+    The description is read sentence by sentence (bug 045):
+      - the part of a sentence that says the skill does NOT do something is
+        ignored (`_affirmative_segments`);
+      - a trigger must match on word boundaries (`_TRIGGER_RES`);
+      - an incidental marker in the headline (the first sentence) demotes
+        the skill: it is primarily a briefing or digest. A marker elsewhere
+        disqualifies its own sentence, and demotes the skill only when the
+        headline names no trigger. So a reviewer whose description also
+        mentions a review "inbox" stays high-confidence, and "Your GitHub
+        day at a glance. … daily digest. Flags PRs awaiting code review."
+        does not.
+
     Precision governs *tiering*, never the pick (ADR-0040 D3)."""
-    desc = (description or "").lower()
-    triggers = _CATEGORY_TRIGGERS.get(category, ())
-    if not any(t in desc for t in triggers):
+    desc = (description or "").lower().replace("’", "'")
+    patterns = _TRIGGER_RES.get(category, ())
+    segments = _segments(desc)
+    if not segments:
         return False
-    if any(m in desc for m in _INCIDENTAL_MARKERS):
+    headline = segments[0][0]
+    if any(m in headline for m in _INCIDENTAL_MARKERS):
         return False
-    return True
+    affirmative = _affirmative_segments(segments)
+    if not any(any(p.search(seg) for p in patterns)
+               and not any(m in seg for m in _INCIDENTAL_MARKERS)
+               for seg in affirmative):
+        return False
+    headline_names_category = any(
+        p.search(seg) for seg in _affirmative_segments(segments[:1])
+        for p in patterns)
+    return headline_names_category or not any(
+        m in seg for seg in affirmative for m in _INCIDENTAL_MARKERS)
 
 
 def enumerate_candidates(category: str, *, project_dir: Path,
@@ -329,8 +479,12 @@ def parse_skill_frontmatter(text: str) -> "dict | None":
                              not lines[j].strip()):
                 block.append(lines[j].strip())
                 j += 1
-            joiner = "\n" if rest.startswith("|") else " "
-            out[key] = joiner.join(b for b in block if b).strip()
+            if rest.startswith("|"):
+                # Literal: keep blank lines, which separate paragraphs and
+                # end a bullet list (bug 045 tiering reads them).
+                out[key] = "\n".join(block).strip()
+            else:
+                out[key] = " ".join(b for b in block if b).strip()
             i = j
             continue
         # Plain scalar, optionally quoted.

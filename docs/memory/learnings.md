@@ -1541,3 +1541,41 @@ record go stale the moment a later slice adds a gate upstream of them
 backs the `frame-review-needed` CLI, nothing derives it at `transition`, so
 an unflagged slice with real `## Assumptions` is ungated everywhere
 (open follow-up, needs an ADR-0020 trigger-model decision).
+
+## Bugs 045 and 046: a record that hides an observation becomes the template for the next mistake
+
+The craft pass in a downstream project silently used jig's baseline instead of
+the user's richer `pr-review` skill (bug 045). The orchestrator did skip
+`candidates` and reached for `--non-interactive`, but it copied that flag from
+an earlier verdict record that read `substrate: non-interactive`. That record
+was wrong: `candidates` had run and the richer skill had been applied, but
+`record-review --non-interactive` let the caller's declaration overwrite the
+sidecar it could see. **A derived field must prefer what it can observe over
+what it is told**, or the record misleads the next reader, and an agent
+reading old records treats them as a recipe. Three smaller lessons from the
+same chain:
+- **A pick that cannot apply must say so.** A named `--richer-skill` that fell
+  back to the baseline printed nothing, and the record named it as applied.
+  A warning on stderr, a refusal when a pick can never validate, and a
+  `rejected_pick:` line in the record are ADR-0040's "recording the
+  rejection".
+- **A lexical tier needs sentence scope and negation.** Skill descriptions
+  routinely name what they do *not* do ("Do not use for ad-hoc code review",
+  `"code review" — out of scope`). Whole-description substring tests counted
+  those as triggers, and let one incidental word ("inbox") demote a reviewer
+  whose first sentence says it reviews code. Keep the negation cues narrow,
+  though: a bare "don't" or "not a" also demotes real reviewers ("so you
+  don't merge regressions"). Only a negated *use* verb counts, and only from
+  the cue on. Word boundaries matter too: "review this pr" is a prefix of
+  "review this prompt".
+- **Print for the reader who truncates.** 126 lines with the answer near line
+  90 got `| head -30`. A count line first, one line per entry, and the long
+  tail on one line keep the whole recall set (ADR-0040 D3) within any head.
+
+Bug 046 is the privacy side of the same field: `shown_candidates` serialized
+the whole sidecar (every installed skill on the machine) into a committed,
+possibly public record, though its only reader keeps the high-confidence tier.
+Record what the consumer needs (the high-confidence entries plus a count), and
+leave the raw inventory in the sidecar it came from. Then check that the
+sidecar is really private on every path: scaffolded projects lacked the ignore
+rule, and the `config` branch never consumed it.

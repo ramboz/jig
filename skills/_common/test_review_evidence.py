@@ -976,6 +976,18 @@ class SubstrateAnomalyTest(unittest.TestCase):
             {"substrate": "shown", "applied_skill": "none",
              "shown_candidates": "solo:high-confidence"}), ["solo"])
 
+    def test_namespaced_plugin_name_keeps_its_colon(self):
+        # Plugin skills are named `plugin:skill`; the tier is the last
+        # colon-separated segment, not the second.
+        self.assertEqual(ev.substrate_anomaly(
+            {"substrate": "shown", "applied_skill": "none",
+             "shown_candidates": ["servo:judge:high-confidence",
+                                  "acme:x:speculative"]}),
+            ["servo:judge"])
+        self.assertEqual(ev.substrate_anomaly(
+            {"substrate": "shown", "applied_skill": "servo:judge",
+             "shown_candidates": ["servo:judge:high-confidence"]}), [])
+
 
 class StaleAfterReopenTests(unittest.TestCase):
     """Bug 039: verdict freshness against a review back-edge stamp."""

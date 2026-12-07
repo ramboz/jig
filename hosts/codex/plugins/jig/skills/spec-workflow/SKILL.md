@@ -550,23 +550,33 @@ The orchestrator runs the passes in this order:
    **Select the richer skill first (spec 096-03 / ADR-0040 D3).**
    `--richer-skill` is a **required** argument on `pr-review` (and `arch-review`
    / `code-health`). Before building the craft prompt:
-   - **Run the candidate step:** `review.py candidates pr_review
-     "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" --pass craft`. It
-     prints a **tiered** list — `[high-confidence]` (with descriptions) and
-     `[speculative]` (names only) — and writes the shown set to a sidecar.
-   - **Pick the single best HIGH-CONFIDENCE candidate** for the category and
-     pass it as `--richer-skill <name>`. If several are genuine, **pick one —
-     do not refuse**; the alternatives are recorded as the shown-and-declined
-     set. If none fits, pass `--richer-skill none` for jig's baseline.
+   - **Run the candidate step** for every pass, every slice:
+     `review.py candidates pr_review "docs/specs/NNN-<slug>/spec.md"
+     "<slice-fragment>" --pass craft`. It prints a summary line with both tier
+     counts, then a **tiered** list — `[high-confidence]` (with descriptions)
+     and `[speculative]` (names only) — and writes the shown set to a sidecar.
+     **Read all of it; do not truncate it** (`| head`): the right skill may be
+     in `[speculative]`.
+   - **Pick the single best candidate** for the category and pass it as
+     `--richer-skill <name>` — normally a high-confidence one, but a
+     speculative one when it is clearly the best (a skill installed for
+     exactly this kind of review). If several are genuine, **pick one — do
+     not refuse**; the alternatives are recorded as the shown-and-declined
+     set. If none fits, pass `--richer-skill none` for jig's baseline. A pick
+     that cannot be applied prints a `warning:` on stderr; act on it.
    - **The pick is a heuristic, not a guarantee** — an explicit
      `review.<category>_skill` in `scaffold.json` (096-01) **overrides** it, and
      `candidates` never picks for you (a `[speculative]` false positive like a
      briefing skill must not be selected on lexical grounds alone).
-   - **CI / no orchestrator:** pass `--richer-skill none --non-interactive`;
-     config remains the reproducible path. Omitting `--richer-skill` entirely,
-     or invoking a pass with no sidecar + no config + no `--non-interactive`,
-     **fails fast** (naming the missing `candidates` step) rather than silently
-     using the baseline.
+   - **CI / no orchestrator only:** pass `--richer-skill none
+     --non-interactive`; config remains the reproducible path. Never use
+     `--non-interactive` in an orchestrated session, and never copy flags from
+     an earlier verdict record's `prompt_source:` or `substrate:` — run
+     `candidates` again (bug 045). Omitting `--richer-skill` entirely, invoking
+     a pass with no sidecar + no config + no `--non-interactive`, or passing a
+     named `--richer-skill` with `--non-interactive`, no sidecar and no config,
+     **fails fast** (naming the missing `candidates` step) rather than silently using
+     the baseline.
 
 3. **Arch pass — `arch-review`** (on-demand). Before running this pass,
    query the slice's `arch_review:` frontmatter flag via
@@ -810,8 +820,9 @@ SUBAGENT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
 python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   candidates pr_review "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" \
   --pass craft
-# 2. Read the [high-confidence] tier, pick the single best (or `none`), then
-#    build the prompt with the REQUIRED --richer-skill (config overrides it):
+# 2. Read the WHOLE output (both tiers; never `| head`), pick the single best
+#    (or `none`), then build the prompt with the REQUIRED --richer-skill
+#    (config overrides it; a `warning:` on stderr means the pick was not applied):
 PROMPT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   pr-review "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" \
   "<deliverable-path-1>" ... --richer-skill "<name-or-none>")
@@ -819,7 +830,7 @@ SUBAGENT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   subagent-type pr-review)
 # … feed "[jig:phase=craft] [jig:spec=NNN] [jig:slice=NNN-NN]\n\n$PROMPT"
 # … to Task with subagent_type: $SUBAGENT, wait for pass …
-# (CI / no orchestrator: --richer-skill none --non-interactive.)
+# (CI / no orchestrator ONLY: --richer-skill none --non-interactive.)
 
 # Arch pass (only when slice frontmatter has `arch_review: true`)
 # IMPORTANT: capture the helper exit code — a non-zero exit means the

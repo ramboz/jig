@@ -764,39 +764,52 @@ For each acceptance criterion in slice {slice_label}, verify:
 # erroring the pass (a bad pick must not block review, ADR-0040 D3 / AC4).
 
 
-def _validate_pick_against_sidecar(spec_path: Path, slice_label: str,
-                                   pass_name: str, pick: str,
-                                   project_root: "Path | None") -> "str | None":
-    """Resolve + validate the orchestrator's `--richer-skill <name>` PICK
-    (spec 096-03 AC4). Returns the SKILL.md path iff the pick is a candidate that
-    was actually SHOWN (present in the sidecar's printed tiers) AND its recorded
-    path still exists and is non-baseline. Otherwise `None` (→ baseline): an
-    off-list name (not in either printed tier), a vanished path, or a
-    baseline-marked path all fall back without erroring the pass.
+def _check_pick(spec_path: Path, slice_label: str, pass_name: str,
+                pick: str) -> "tuple[str | None, str | None]":
+    """Validate the orchestrator's `--richer-skill <name>` PICK against the
+    shown list (spec 096-03 AC4). Returns `(path, None)` when the pick applies,
+    else `(None, reason)`. The single source for both the resolver and the
+    stderr warning that keeps a dropped pick from passing silently (bug 045;
+    ADR-0040 D3 "recording the rejection").
 
-    The resolved path is taken from the SHOWN candidate's stored `path` — NOT
-    re-resolved by name — so a skill whose frontmatter `name` diverges from its
-    directory name (the name is what enumeration recorded + the orchestrator
-    picked) does not silently miss and fall to baseline. Conservative on every
-    error. (`project_root` is unused now that the path comes from the sidecar;
-    kept for signature stability with the resolver.)"""
-    del project_root  # path comes from the sidecar, not a name re-resolution
+    A pick applies iff it is a candidate that was actually SHOWN (present in
+    the sidecar's printed tiers) AND its recorded path still exists and is
+    non-baseline. The path is taken from the SHOWN candidate's stored `path`,
+    NOT re-resolved by name, so a skill whose frontmatter `name` diverges from
+    its directory name does not silently miss. Conservative on every error."""
     try:
         sidecar = _candidate_sidecar.read_sidecar(
             spec_path, slice_label, pass_name)
-        candidates = (sidecar or {}).get("candidates", [])
-        match = next((c for c in candidates if c.get("name") == pick), None)
-        if match is None:
-            return None  # off-list — the declared substrate must not be fiction
-        path = match.get("path")
-        if not path:
-            return None
-        p = Path(path)
-        if not p.is_file() or _skill_discovery.is_jig_baseline_path(p):
-            return None
-        return str(p)
     except (OSError, ValueError):
-        return None
+        sidecar = None
+    if sidecar is None:
+        return None, "no `candidates` list was shown for this slice and pass"
+    match = next((c for c in sidecar.get("candidates") or []
+                  if c.get("name") == pick), None)
+    if match is None:
+        return None, ("it is not in the `candidates` list shown for this "
+                      "slice and pass")
+    path = match.get("path")
+    try:
+        p = Path(path) if path else None
+        if p is None or not p.is_file():
+            return None, "its SKILL.md is no longer on disk"
+        if _skill_discovery.is_jig_baseline_path(p):
+            return None, "it is one of jig's own baseline skills"
+    except (OSError, ValueError):
+        return None, "its SKILL.md is no longer on disk"
+    return str(p), None
+
+
+def _validate_pick_against_sidecar(spec_path: Path, slice_label: str,
+                                   pass_name: str, pick: str,
+                                   project_root: "Path | None") -> "str | None":
+    """The SKILL.md path the pick resolves to, or `None` (→ baseline): an
+    off-list name, a vanished path or a baseline path all fall back without
+    erroring the pass. See `_check_pick`. (`project_root` is unused now that
+    the path comes from the sidecar; kept for signature stability.)"""
+    del project_root
+    return _check_pick(spec_path, slice_label, pass_name, pick)[0]
 
 
 def _resolve_richer_for_pass(spec_path: Path, slice_label: str, category: str,
@@ -838,12 +851,23 @@ def _substrate_lines(spec_path: Path, slice_label: str, pass_name: str,
     -typed (the one exception is `non-interactive`, a caller declaration):
       - `config`  — `review.<category>_skill` present + resolvable. `applied_skill`
         is the PORTABLE configured identifier (never a `$HOME`-bearing path).
-      - `non-interactive` — the caller declared no orchestrator (CI).
-      - `shown`   — a `candidates` sidecar exists; records the shown set +
-        `applied_skill` (the recorded pick, `none`, or `unknown` when no pick was
-        recorded — the cheapest-defection state, anomaly-eligible). The sidecar
+      - `shown`   — a `candidates` sidecar exists; records `applied_skill` (the
+        recorded pick, `none`, or `unknown` when no pick was recorded — the
+        cheapest-defection state, anomaly-eligible). A named pick that did
+        not validate is recorded as `applied_skill: none` plus
+        `rejected_pick: <name>` (bug 045). Also records the shown set's
+        HIGH-CONFIDENCE tier as `shown_candidates`, with only a COUNT of the
+        speculative tier (`shown_speculative_count`). The speculative tier is
+        the machine's whole skill inventory; the anomaly never reads it, and a
+        committed record must not carry it (bug 046). The sidecar
         is CONSUMED here (read + delete) so it never survives the cycle (AC9 /
         096-03), making a subsequent absence unambiguously `not-shown`.
+        A sidecar wins over a `--non-interactive` declaration: it is evidence
+        that candidates WERE shown, and a declaration must not overwrite it
+        (bug 045 — that override recorded real selections as
+        `non-interactive` and left their sidecars behind).
+      - `non-interactive` — the caller declared no orchestrator (CI) and no
+        sidecar exists.
       - `not-shown` — no config, no `--non-interactive`, no sidecar: the
         selection step did not run this cycle (the defect signal).
 
@@ -859,23 +883,38 @@ def _substrate_lines(spec_path: Path, slice_label: str, pass_name: str,
             if _review_config.configured_skill(project_root, category) is not None:
                 identifier = _review_config.configured_value(
                     project_root, category)
+                # `candidates` writes a sidecar even when config wins. Consume
+                # it here too, so it never survives the cycle (AC9): a leftover
+                # holds the machine's whole skill inventory (bug 046).
+                _candidate_sidecar.consume(spec_path, slice_label, pass_name)
                 return f"substrate: config\napplied_skill: {identifier}\n"
         except _review_config.ReviewConfigError:
             pass  # malformed config already surfaced at prompt-build time
-    # 2. non-interactive (caller-declared; anomaly-ineligible).
-    if non_interactive:
-        return "substrate: non-interactive\n"
-    # 3. shown — a candidates sidecar exists; consume it into the record.
+    # 2. shown — a candidates sidecar exists; consume it into the record. This
+    #    observable evidence outranks a --non-interactive declaration (bug 045).
     sidecar = _candidate_sidecar.consume(spec_path, slice_label, pass_name)
     if sidecar is not None:
-        cands = sidecar.get("candidates") or []
-        shown = [f"{c.get('name')}:{c.get('tier')}" for c in cands
-                 if c.get("name")]
+        cands = [c for c in sidecar.get("candidates") or [] if c.get("name")]
+        # Only the anomaly's reference class (high-confidence) is named; the
+        # speculative tier is counted, never listed (bug 046).
+        high = [f"{c['name']}:{c.get('tier')}" for c in cands
+                if c.get("tier") == "high-confidence"]
+        speculative = len(cands) - len(high)
         pick = sidecar.get("pick")
         applied = pick if pick else "unknown"  # no pick recorded → cheapest defection
-        shown_line = ("shown_candidates: [" + ", ".join(shown) + "]\n"
-                      if shown else "shown_candidates: []\n")
-        return f"substrate: shown\napplied_skill: {applied}\n{shown_line}"
+        rejected = ""
+        if (pick and pick.lower() not in ("none", "config")
+                and not sidecar.get("applied_path")):
+            # The pass fell back to the baseline (bug 045): the record says
+            # so, and names the pick it rejected (ADR-0040 D3, "recording
+            # the rejection"), rather than claiming the pick was applied.
+            applied, rejected = "none", f"rejected_pick: {pick}\n"
+        return (f"substrate: shown\napplied_skill: {applied}\n{rejected}"
+                f"shown_candidates: [{', '.join(high)}]\n"
+                f"shown_speculative_count: {speculative}\n")
+    # 3. non-interactive (caller-declared, nothing shown; anomaly-ineligible).
+    if non_interactive:
+        return "substrate: non-interactive\n"
     # 4. not-shown — the defect signal.
     return "substrate: not-shown\napplied_skill: none\n"
 
@@ -2403,34 +2442,50 @@ def _add_richer_skill_args(subparser) -> None:
              "`candidates` tiers), or the literal `none`. Required.")
     subparser.add_argument(
         "--non-interactive", dest="non_interactive", action="store_true",
-        help="declare no orchestrator (CI / reproducible run) — suppresses the "
-             "missing-sidecar fail-fast; config remains the reproducible path.")
+        help="declare no orchestrator (CI / reproducible run); suppresses "
+             "the missing-sidecar fail-fast. Pair it with `--richer-skill "
+             "none`: with no `candidates` list shown and no "
+             "`review.<category>_skill` config, a named pick cannot be "
+             "validated and is refused. In an orchestrated session run "
+             "`candidates` instead; config remains the reproducible path.")
 
 
 def _format_candidates(category: str, candidates: list) -> str:
     """Render the tiered candidate list (096-03 AC1): high-confidence with
-    name + description; speculative as names only (bounds context cost)."""
+    name + description; speculative as names only (bounds context cost).
+
+    The whole recall set is printed (ADR-0040 D3), in a layout that survives
+    truncation (bug 045: a `| head -30` showed four multi-line high-confidence
+    entries and none of the 122 speculative names below them). A summary line
+    with both counts comes first; each high-confidence description is collapsed
+    onto its entry line; the speculative names share one line."""
     high = [c for c in candidates if c.get("tier") == "high-confidence"]
     spec_tier = [c for c in candidates if c.get("tier") != "high-confidence"]
-    lines = [f"CANDIDATES for category '{category}':", "", "[high-confidence]"]
+    lines = [
+        f"CANDIDATES for category '{category}':",
+        f"{len(high)} high-confidence, {len(spec_tier)} speculative. Read the "
+        f"whole list; do not truncate it.",
+        "",
+        "[high-confidence]",
+    ]
     if high:
         for c in high:
-            lines.append(f"- {c['name']} :: {c.get('description', '')}")
+            desc = " ".join((c.get("description") or "").split())
+            lines.append(f"- {c['name']} :: {desc}")
     else:
         lines.append("(none)")
     lines.append("")
-    lines.append("[speculative]")
-    if spec_tier:
-        lines.extend(f"- {c['name']}" for c in spec_tier)
-    else:
-        lines.append("(none)")
+    lines.append("[speculative] (names only)")
+    lines.append(", ".join(c["name"] for c in spec_tier) if spec_tier
+                 else "(none)")
     lines.append("")
     lines.append(
-        "Pick the single best HIGH-CONFIDENCE candidate for this category and "
-        "pass it as `--richer-skill <name>` (you MAY pick a speculative one if "
-        "it is clearly the best; pass `--richer-skill none` for the baseline). "
-        "The pick is a heuristic — an explicit `review.<category>_skill` in "
-        "scaffold.json overrides it.")
+        "Pick the single best candidate for this category and pass it as "
+        "`--richer-skill <name>`: normally a HIGH-CONFIDENCE one, but pick a "
+        "speculative one when it is clearly the best (for example a skill "
+        "installed for exactly this kind of review). Pass `--richer-skill "
+        "none` for the baseline. The pick is a heuristic — an explicit "
+        "`review.<category>_skill` in scaffold.json overrides it.")
     return "\n".join(lines) + "\n"
 
 
@@ -2482,7 +2537,8 @@ def _run_pass_with_selection(ns, command: str) -> int:
 
     # Config wins and needs no sidecar. Otherwise the orchestrated path REQUIRES
     # a sidecar (candidates ran) unless the caller declared --non-interactive
-    # (the documented CI / no-orchestrator escape) — AC6 fail-fast.
+    # (the documented CI / no-orchestrator escape) — AC6 fail-fast. Even then a
+    # named pick is refused: with nothing shown it can never validate (bug 045).
     try:
         configured = (_review_config.configured_skill(project_root, category)
                       if project_root is not None else None)
@@ -2490,13 +2546,30 @@ def _run_pass_with_selection(ns, command: str) -> int:
         sys.stderr.write(f"{exc}\n")
         return 2
     has_sidecar = _candidate_sidecar.has_shown(spec, slice_label, pass_name)
-    if (configured is None and not ns.non_interactive and not has_sidecar):
-        sys.stderr.write(
-            f"no candidate sidecar for ({slice_label}, {pass_name}) and no "
-            f"`review.{category}_skill` config — run `review.py candidates "
-            f"{category} <spec> <slice> --pass {pass_name}` first, or pass "
-            f"--non-interactive for a CI/no-orchestrator run.\n")
-        return 2
+    pick_name = (ns.richer_skill or "").strip()
+    named_pick = pick_name.lower() not in ("", "none")
+    candidates_cmd = (f"review.py candidates {category} <spec> <slice> "
+                      f"--pass {pass_name}")
+    if configured is None and not has_sidecar:
+        if ns.non_interactive and named_pick:
+            # Bug 045: a named pick is validated against the shown list, so
+            # with no sidecar it can never apply. Refuse rather than drop it.
+            sys.stderr.write(
+                f"--richer-skill '{pick_name}' cannot be applied: a named pick "
+                f"is checked against the list `candidates` shows, and none was "
+                f"shown for ({slice_label}, {pass_name}). Run `{candidates_cmd}` "
+                f"first, or set `review.{category}_skill` in scaffold.json. "
+                f"Without a shown list, --non-interactive (CI, no "
+                f"orchestrator) takes `--richer-skill none`.\n")
+            return 2
+        if not ns.non_interactive:
+            sys.stderr.write(
+                f"no candidate sidecar for ({slice_label}, {pass_name}) and no "
+                f"`review.{category}_skill` config — run `{candidates_cmd}` "
+                f"first, or set that config key. A CI run with no orchestrator "
+                f"may pass --non-interactive with `--richer-skill none` "
+                f"instead.\n")
+            return 2
 
     # Build the prompt (the builder resolves config → validated-pick → baseline).
     try:
@@ -2520,14 +2593,22 @@ def _run_pass_with_selection(ns, command: str) -> int:
         sys.stderr.write(f"{exc}\n")
         return 2
 
+    applied = _resolve_richer_for_pass(
+        spec, slice_label, category, pass_name,
+        ns.richer_skill, ns.non_interactive)
+    if configured is None and named_pick and applied is None:
+        # Bug 045: never drop a named pick silently (ADR-0040 D3, "recording
+        # the rejection"). The prompt stays valid — it uses the baseline.
+        reason = _check_pick(spec, slice_label, pass_name, pick_name)[1]
+        sys.stderr.write(
+            f"warning: --richer-skill '{pick_name}' was not applied ({reason}); "
+            f"the prompt uses jig's baseline rubric instead.\n")
+
     # Record the orchestrator's pick into the sidecar (if one exists) so 096-05
     # can derive `substrate:` from the shown-and-declined set. Config wins, so a
     # config-selected run records `config` as the pick sentinel.
     if has_sidecar:
-        applied = _resolve_richer_for_pass(
-            spec, slice_label, category, pass_name,
-            ns.richer_skill, ns.non_interactive)
-        pick = "config" if configured is not None else ns.richer_skill.strip()
+        pick = "config" if configured is not None else pick_name
         try:
             _candidate_sidecar.record_pick(
                 spec, slice_label, pass_name, pick, applied)
@@ -2731,8 +2812,12 @@ def _build_parser() -> argparse.ArgumentParser:
     prec.add_argument(
         "--non-interactive", dest="non_interactive", action="store_true",
         help="declare no orchestrator (CI) — records substrate: non-interactive "
-             "for a slice-keyed extensible pass (spec 096-05), so a legitimate "
-             "no-selection run is not counted as the not-shown defect signal.",
+             "for a slice-keyed extensible pass (spec 096-05) when no "
+             "`candidates` list was shown, so a legitimate no-selection run is "
+             "not counted as the not-shown defect signal. If a list was shown "
+             "and no config applies, the record says `shown` (bug 045). Never "
+             "pass it in "
+             "an orchestrated session.",
     )
 
     # Spec 124-01 / ADR-0069: the owner-review ask (a person answers).

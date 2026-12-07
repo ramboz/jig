@@ -346,6 +346,156 @@ class EnumerateCandidatesTest(unittest.TestCase):
         self.assertTrue(hi["description"])
 
 
+class Bug045TieringTest(unittest.TestCase):
+    """Bug 045: sentence-scoped, negation-aware, word-bounded tiering."""
+
+    def _hc(self, desc, category="pr_review"):
+        return sd._classify_for_category(desc, category)
+
+    def test_marker_outside_the_trigger_sentence_does_not_demote(self):
+        self.assertTrue(self._hc(
+            "Multi-perspective code review for GitHub pull requests. Also "
+            "answers questions about the PR review inbox."))
+
+    def test_marker_in_the_headline_still_demotes(self):
+        self.assertFalse(self._hc(
+            "Morning GitHub briefing. Performs code review triage of new PRs."))
+
+    def test_marker_in_the_trigger_sentence_demotes(self):
+        self.assertFalse(self._hc(
+            "GitHub helper. Stages draft PR reviews for the daily digest."))
+
+    def test_negated_sentences_are_not_triggers(self):
+        for desc in (
+            "Build a prompt. Do not use for ad-hoc code review.",
+            "Run a loop. \"code review\" — out of scope.",
+            "Score code. \"code review\" — that's a separate workflow.",
+            "Run a loop. The judge is not a PR reviewer.",
+            "Lint things. Don't use it for diff review.",
+        ):
+            with self.subTest(desc=desc):
+                self.assertFalse(self._hc(desc))
+
+    def test_bullets_under_a_negated_header_are_negated(self):
+        for bullet in ("-", "*", "•", "1.", "2)"):
+            with self.subTest(bullet=bullet):
+                desc = (f"Score a target.\nDo NOT fire on:\n{bullet} \"run my "
+                        f"tests\"\n{bullet} \"code review\"\nUse it for oracle "
+                        f"scores.")
+                self.assertFalse(self._hc(desc))
+
+    def test_contrast_and_unrelated_negations_keep_the_trigger(self):
+        # A forward cue negates only what follows it, and only a negated
+        # *use* verb is a cue (review findings on bug 045).
+        for desc in (
+            "Deep PR review so you don't merge regressions.",
+            "Code review for diffs, not for docs.",
+            "Use for code review of PRs, not for architecture docs.",
+            "Code review that does not modify files.",
+            "Checks whether or not a PR is ready, then runs a code review.",
+        ):
+            with self.subTest(desc=desc):
+                self.assertTrue(self._hc(desc))
+
+    def test_more_negation_forms(self):
+        for desc in (
+            "Lint things. Never use it for code review.",
+            "Lint things. Doesn’t handle code review.",
+            "Lint things. Not meant for code review.",
+            "Lint things. Do not use for: PR review; code review; diffs.",
+            "Lint things. Do not use for other reviews, e.g. code review.",
+            "Lint things. Do not use this for ad-hoc\ncode review.",
+        ):
+            with self.subTest(desc=desc):
+                self.assertFalse(self._hc(desc))
+
+    def test_whole_clause_cue_header_negates_its_bullets(self):
+        for header in ("Out of scope:", "Not in scope:"):
+            with self.subTest(header=header):
+                self.assertFalse(self._hc(
+                    f"Score a target.\n{header}\n- \"code review\"\n"))
+
+    def test_whole_clause_cue_keeps_the_other_clauses(self):
+        self.assertTrue(self._hc(
+            "Code review for PRs; style nits are out of scope."))
+
+    def test_unbulleted_item_under_a_negated_header_stays_negated(self):
+        self.assertFalse(self._hc(
+            "Score a target.\nDo NOT fire on:\n\"review my PR\" / "
+            "\"code review\"\n"))
+
+    def test_use_verb_cue_needs_the_whole_verb(self):
+        # "user", "coverage", "runtime" are not negated use verbs.
+        for desc in ("Does not need user setup; code review for PRs.",
+                     "Does not track coverage; code review for PRs.",
+                     "Does not change runtime; code review for PRs."):
+            with self.subTest(desc=desc):
+                self.assertTrue(self._hc(desc))
+
+    def test_prose_after_a_blank_line_does_not_join_the_last_bullet(self):
+        md = ("---\nname: gate\ndescription: |\n  Score a target.\n"
+              "  Do NOT fire on:\n  - lint this\n\n"
+              "  Use it for code review too.\n---\n")
+        desc = sd.parse_skill_frontmatter(md)["description"]
+        self.assertIn("\n\n", desc)
+        self.assertTrue(self._hc(desc))
+
+    def test_marker_elsewhere_demotes_when_the_headline_names_no_trigger(self):
+        self.assertFalse(self._hc(
+            "Your GitHub day at a glance. Collects open PRs into a daily "
+            "digest. Flags PRs awaiting your code review."))
+
+    def test_longer_trigger_forms_match(self):
+        self.assertTrue(self._hc(
+            "Reviews design documents before build.", "arch_review"))
+        self.assertTrue(self._hc(
+            "Reviews design documentation for gaps.", "arch_review"))
+        self.assertTrue(self._hc("Review changesets for regressions."))
+
+    def test_bullets_under_an_affirmative_header_count(self):
+        desc = "Reviews changes.\nFire this skill on:\n- \"code review\"\n"
+        self.assertTrue(self._hc(desc))
+
+    def test_word_boundary_and_suffixes(self):
+        self.assertFalse(self._hc("Check: review this prompt before a run."))
+        self.assertTrue(self._hc("Review this PR and flag blockers."))
+        self.assertTrue(self._hc("Writes PR reviews with inline comments."))
+        self.assertTrue(self._hc("A careful code reviewer for Python."))
+
+    def test_affirmative_mention_beside_a_negated_one_still_counts(self):
+        self.assertTrue(self._hc(
+            "Deep code review of a diff. Do not use for architecture docs."))
+
+
+class Bug045PluginExclusionTest(unittest.TestCase):
+    """Bug 045: jig copies under suffixed plugin dirs and anything under
+    `plugins/.trash/` are never offered as candidates."""
+
+    def test_suffixed_jig_plugin_dir_is_baseline(self):
+        for seg in ("jig~g2", "jig~g4"):
+            with self.subTest(seg=seg):
+                self.assertTrue(sd.is_jig_baseline_path(
+                    Path("/h/.claude/plugins/synced/s1") / seg / "skills"
+                    / "pr-review" / "SKILL.md"))
+
+    def test_jig_prefixed_non_jig_plugin_is_not_baseline(self):
+        # `jigsaw` is someone else's plugin, not a jig copy.
+        self.assertFalse(sd.is_jig_baseline_path(
+            Path("/h/.claude/plugins/cache/m/jigsaw/1.0/skills/pr-review/SKILL.md")))
+
+    def test_trash_roots_skipped(self):
+        with TemporaryDirectory() as td:
+            home = Path(td) / "home"
+            base = home / ".claude" / "plugins"
+            live = base / "cache" / "m" / "tool" / "1.0" / "skills"
+            trashed = base / ".trash" / "123-abc" / "tool" / "skills"
+            live.mkdir(parents=True)
+            trashed.mkdir(parents=True)
+            roots = sd._default_claude_admin_roots(home)
+            self.assertIn(live, roots)
+            self.assertNotIn(trashed, roots)
+
+
 class ScaffoldExclusionInvariantTest(unittest.TestCase):
     """AC3's load-bearing invariant, tested against the REAL scaffold writer:
     every project-scope skill dir a jig scaffold writes that carries a
