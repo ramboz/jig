@@ -67,8 +67,8 @@ outcome below describe the preceding checkpoint and retain its evidence.
 
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
-| S0 | Sol/default coordinator: record the new policy and restart point before dispatch | recorded here before further child work | `git status --short`; `git rev-parse HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. |
-| S1 | Fresh Sol/default execution coordinator, Adopter trial execution, assigns a Sonnet 5.5/default implementer: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | next; no candidate or judge started | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. |
+| S0 | Sol/default coordinator, session `6000dffc-06ed-4080-a88f-d1b66b9b834a`, branch `adopter-trial-execution`: verify the recorded policy and restart point before dispatch | complete before implementation dispatch | Clean worktree at `defe86e5fd486ed9f5786ff546e3efe1e72d4a94`; both required commits are ancestors. Local and live `v3-poc` equal `7cc97e7b2487256e305f134ef5b662345ff6cc41`, observed December 7, 2026. Commands: `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor <required-commit> HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. No main merge. |
+| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | assigned before launch; no candidate or judge started | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. |
 | S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | follows S1 | Record exact real-entry qualification commands and receipts before paid execution. Cover native meter/soft-stop semantics, the actual 100/101 admission and 1800-second wiring/termination, both-arm isolation and preserved frozen inputs. Old subset passes do not clear a new executable increment. |
 | S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | gated by S1-S2 | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
 | S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
@@ -80,6 +80,21 @@ about the accepted soft stop. Preserve failed attempts. Escalate only a
 genuine new scope/authority blocker or three consecutive failures of the
 same issue. A bridge checkpoint alone is not completion while authorized
 execution remains.
+
+**Recovered input locations (read-only handoff, December 7, 2026).** The
+same-task preparer `01ea9e50-be5c-4ae4-b639-fca54b7ac689` supplied
+`/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input`.
+It reports that this canonical input and its `armA-git` / `armB-git` copies
+were never baseline-mutated. Fresh candidates must verify the recorded
+`0b051e22...efef0a` digest including Git before copying, then compare their
+complete starting bytes. The old `armA` / `armB` exports lack Git and are
+not inputs for this attempt. Dependencies are materialized in trusted
+setup, outside candidate authority; the task bytes and tracked config
+remain unchanged. This handoff names locations, not a new qualification.
+The native CLI is
+`/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot`;
+Node is `/Users/ramboz/.nvm/versions/node/v22.23.5/bin`.
+The implementer must record actual identities before invocation.
 
 ### Current work: approved launch repair (December 7, 2026, 08:04 PT)
 
