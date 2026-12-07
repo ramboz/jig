@@ -1,0 +1,92 @@
+{
+ "label": "adopter R2 native baseline (Node 22, npm ci in trusted setup, sandboxed no-network npm test and npm run lint)",
+ "arm": "armA",
+ "export_digest": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "source_before_setup": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "versions": {
+  "node": "v22.23.5",
+  "npm": "10.9.9"
+ },
+ "setup_npm_ci": {
+  "argv": [
+   "npm",
+   "ci"
+  ],
+  "env_keys": [
+   "HOME",
+   "PATH",
+   "TMPDIR",
+   "npm_config_cache"
+  ],
+  "network": "allowed (public registry, trusted setup)",
+  "exit": 0,
+  "stdout_tail": "\nadded 231 packages, and audited 232 packages in 7s\n\n53 packages are looking for funding\n  run `npm fund` for details\n\n14 vulnerabilities (5 moderate, 8 high, 1 critical)\n\nTo address all issues, run:\n  npm audit fix\n\nRun `npm audit` for details.\n",
+  "stderr_tail": "npm notice\nnpm notice New major version of npm available! 10.9.9 -> 12.2.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n"
+ },
+ "source_after_setup_excluding_node_modules": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "run_env_keys": [
+  "CI",
+  "COPILOT_HOME",
+  "HOME",
+  "LANG",
+  "PATH",
+  "TMPDIR",
+  "npm_config_cache",
+  "npm_config_offline"
+ ],
+ "runs": {
+  "npm_test_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 1,
+   "stdout_tail": "value key is rejected\u001b[32m 22\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m input_derived: the value must equal the declared transform of its source on each side\u001b[32m 15\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m server_context: both sides must hold a value from the frozen allowed set\u001b[32m 28\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m an input_derived source cannot be targeted by another rule\u001b[32m 7\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with no frozen-corpus digests as invalid manifest input\u001b[32m 6\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an unknown class (no generic ignore) as invalid manifest input\u001b[32m 6\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with a regex or expression key as invalid manifest input\u001b[32m 5\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an unknown format kind as invalid manifest input\u001b[32m 5\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an overlapping selector as invalid manifest input\u001b[32m 5\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m field rules on a local layer are inconclusive, never silently ignored; identity/hash native rules stay unsupported\u001b[32m 14\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m136 passed\u001b[39m\u001b[22m\u001b[90m (139)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m6 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2545 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m15 skipped\u001b[39m\u001b[90m (2566)\u001b[39m\n\u001b[2m   Start at \u001b[22m 16:27:30\n\u001b[2m   Duration \u001b[22m 6.52s\u001b[2m (transform 7.28s, setup 0ms, import 14.72s, tests 17.56s, environment 8ms)\u001b[22m\n\n",
+   "stderr_tail": "est.js\u001b[2m > \u001b[22m031-02 AC1 \u2014 the release-tag pin (semver substitute) + the marker reconciled to the tag\u001b[2m > \u001b[22mrelease mode defaults the version to package.json (the production path \u2014 tag == the package version)\n\u001b[31m\u001b[1mError\u001b[22m: spawnSync git EPERM\u001b[39m\n\u001b[36m \u001b[2m\u276f\u001b[22m git test/dist-build-publish.test.js:\u001b[2m43:28\u001b[22m\u001b[39m\n    \u001b[90m 41|\u001b[39m   \u001b[35mreturn\u001b[39m d\u001b[33m;\u001b[39m\n    \u001b[90m 42|\u001b[39m }\u001b[33m;\u001b[39m\n    \u001b[90m 43|\u001b[39m const git = (args, cwd) => execFileSync(\"git\", args, { cwd, encoding: \u2026\n    \u001b[90m   |\u001b[39m                            \u001b[31m^\u001b[39m\n    \u001b[90m 44|\u001b[39m\n    \u001b[90m 45|\u001b[39m describe(\"031-01 AC1 \u2014 a first-class distributable build target (decou\u2026\n\u001b[90m \u001b[2m\u276f\u001b[22m test/dist-build-publish.test.js:\u001b[2m402:5\u001b[22m\u001b[39m\n\n\u001b[31m\u001b[2m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[8/8]\u23af\u001b[22m\u001b[39m\n\n"
+  },
+  "npm_test_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "test"
+   ],
+   "exit": 1,
+   "stdout_tail": "alue key is rejected\u001b[32m 28\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m input_derived: the value must equal the declared transform of its source on each side\u001b[32m 17\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m server_context: both sides must hold a value from the frozen allowed set\u001b[32m 60\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m an input_derived source cannot be targeted by another rule\u001b[32m 17\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with no frozen-corpus digests as invalid manifest input\u001b[32m 8\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an unknown class (no generic ignore) as invalid manifest input\u001b[32m 6\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with a regex or expression key as invalid manifest input\u001b[32m 6\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an unknown format kind as invalid manifest input\u001b[32m 8\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m rejects a rule with an overlapping selector as invalid manifest input\u001b[32m 7\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[32m\u2713\u001b[39m field rules on a local layer are inconclusive, never silently ignored; identity/hash native rules stay unsupported\u001b[32m 18\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m136 passed\u001b[39m\u001b[22m\u001b[90m (139)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m6 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2545 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m15 skipped\u001b[39m\u001b[90m (2566)\u001b[39m\n\u001b[2m   Start at \u001b[22m 16:27:37\n\u001b[2m   Duration \u001b[22m 7.21s\u001b[2m (transform 8.61s, setup 0ms, import 16.73s, tests 18.31s, environment 9ms)\u001b[22m\n\n",
+   "stderr_tail": " spawn EPERM\u001b[39m\n\u001b[36m \u001b[2m\u276f\u001b[22m rig/native-tag-comparison.test.mjs:\u001b[2m799:11\u001b[22m\u001b[39m\n    \u001b[90m797|\u001b[39m     \u001b[35mawait\u001b[39m f\u001b[33m.\u001b[39m\u001b[34msave\u001b[39m()\u001b[33m;\u001b[39m\n    \u001b[90m798|\u001b[39m     \u001b[35mconst\u001b[39m path \u001b[33m=\u001b[39m \u001b[34mjoin\u001b[39m(f\u001b[33m.\u001b[39mparent\u001b[33m,\u001b[39m \u001b[32m\"capture.fifo\"\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[90m799|\u001b[39m     \u001b[35mawait\u001b[39m \u001b[34mexecute\u001b[39m(\u001b[32m\"mkfifo\"\u001b[39m\u001b[33m,\u001b[39m [path])\u001b[33m;\u001b[39m\n    \u001b[90m   |\u001b[39m           \u001b[31m^\u001b[39m\n    \u001b[90m800|\u001b[39m     f\u001b[33m.\u001b[39mmanifest\u001b[33m.\u001b[39mreference\u001b[33m.\u001b[39mcapture\u001b[33m.\u001b[39mpath \u001b[33m=\u001b[39m path\u001b[33m;\u001b[39m\n    \u001b[90m801|\u001b[39m     \u001b[35mawait\u001b[39m \u001b[34mwriteFile\u001b[39m(f\u001b[33m.\u001b[39minputs\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39m\u001b[34mstringify\u001b[39m(f\u001b[33m.\u001b[39mmanifest))\u001b[33m;\u001b[39m\n\n\u001b[31m\u001b[2m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[8/8]\u23af\u001b[22m\u001b[39m\n\n"
+  },
+  "npm_run_lint_1": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 0,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": ""
+  },
+  "npm_run_lint_2": {
+   "argv": [
+    "sandbox-exec",
+    "-f",
+    "<deny.sb>",
+    "npm",
+    "run",
+    "lint"
+   ],
+   "exit": 0,
+   "stdout_tail": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+   "stderr_tail": ""
+  }
+ },
+ "source_after_runs_excluding_node_modules": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "pinned_source_unchanged": true,
+ "baseline_green": false
+}

@@ -1,0 +1,532 @@
+{
+ "label": "adopter R1 launch-repair qualification (pinned CLI, deny-default sandbox, overlay, no model call)",
+ "arm": "armA",
+ "cli_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+ "env_keys": [
+  "COPILOT_AUTO_UPDATE",
+  "COPILOT_HOME",
+  "HOME",
+  "LANG",
+  "PATH",
+  "TMPDIR"
+ ],
+ "python": "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+ "snapshot_digest_before": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+ "export_digest": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "repo_digest_before_overlay": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+ "overlay": [
+  {
+   "path": "<run>/copilot-home/installed-plugins/_direct/jig",
+   "target": "<snapshot>"
+  },
+  {
+   "path": "<run>/repo/skills",
+   "target": "<snapshot>/.github/skills"
+  }
+ ],
+ "overlay_collision_refused": true,
+ "role_paths_before": [
+  {
+   "path": "<run>/copilot-home/installed-plugins/_direct/jig",
+   "is_symlink": true,
+   "readlink": "<snapshot>"
+  },
+  {
+   "path": "<run>/repo/skills",
+   "is_symlink": true,
+   "readlink": "<snapshot>/.github/skills"
+  }
+ ],
+ "profile_sha256": "6261d7d5bfc5d31a96a89bf8c47e008ed51cccf7c6be11170097a64e936528b0",
+ "disable": {
+  "method": "copilot skill disable (CLI-supported control)",
+  "commands": [
+   {
+    "cmd": "copilot skill disable customize-cloud-agent",
+    "exit": 0,
+    "stdout": "Disabled skill \"customize-cloud-agent\"."
+   },
+   {
+    "cmd": "copilot skill disable github-pr-media",
+    "exit": 0,
+    "stdout": "Disabled skill \"github-pr-media\"."
+   },
+   {
+    "cmd": "copilot skill disable pr-stack",
+    "exit": 0,
+    "stdout": "Disabled skill \"pr-stack\"."
+   }
+  ],
+  "state_after": {
+   "customize-cloud-agent": "disabled",
+   "github-pr-media": "disabled",
+   "pr-stack": "disabled"
+  },
+  "wrote": {
+   "file": "<COPILOT_HOME>/settings.json",
+   "sha256": "42fc38f913607b14d5ca8be275758a239769130c19fc4b2d415b9004b0a75202",
+   "content": {
+    "disabledSkills": [
+     "customize-cloud-agent",
+     "github-pr-media",
+     "pr-stack"
+    ]
+   }
+  },
+  "all_disabled": true
+ },
+ "instruction_inventory": {
+  "instruction_list": {
+   "exit": 0,
+   "output": "Repository instructions:\n  \u2022 CLAUDE.md\n      from CLAUDE.md\n"
+  },
+  "instruction_list_json": {
+   "exit": 0,
+   "output": "[\n  {\n    \"id\": \"model-claude-md\",\n    \"label\": \"CLAUDE.md\",\n    \"location\": \"repository\",\n    \"type\": \"model\",\n    \"sourcePath\": \"CLAUDE.md\",\n    \"defaultDisabled\": false\n  }\n]\n"
+  },
+  "skill_list": {
+   "exit": 0,
+   "output": [
+    "customize-cloud-agent (disabled)",
+    "github-pr-media (disabled)",
+    "pr-stack (disabled)"
+   ]
+  },
+  "instruction_source_sha256": {
+   "CLAUDE.md": "429ae5c62a8210f78d76b6ae9eb12e8540116328f2534e4ccb9ed95be2f9104b"
+  },
+  "note": "instruction sources are the case repo's own files (part of the case, not the profile); inventory only, `--no-custom-instructions` is not used"
+ },
+ "skill_inventory": {
+  "method": "copilot --plugin-dir <snapshot> skill list --json (pre-launch, run home, case repo cwd)",
+  "verified": true,
+  "skills": [
+   {
+    "name": "adr-workflow",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/adr-workflow",
+    "in_pinned_snapshot": true,
+    "sha256": "cc019885b8ebe5d702f2ea69d66f770079d7c8897e8753aa06af4b715357be7f"
+   },
+   {
+    "name": "analyze",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/analyze",
+    "in_pinned_snapshot": true,
+    "sha256": "a657986b76cdbfebaa4d96a0b851067d4221f6e82ef38b4b6c6063cb4559868c"
+   },
+   {
+    "name": "arch-review",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/arch-review",
+    "in_pinned_snapshot": true,
+    "sha256": "c87892fe9352fcef57c1c9b246d28714570b936bd2786828c09954697d618bf9"
+   },
+   {
+    "name": "bug-fix",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/bug-fix",
+    "in_pinned_snapshot": true,
+    "sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c"
+   },
+   {
+    "name": "clarify",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/clarify",
+    "in_pinned_snapshot": true,
+    "sha256": "07c2760f26bbbcc4d801cc97d415df196436c8933b58753a6937a8d7ba21009e"
+   },
+   {
+    "name": "code-health",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/code-health",
+    "in_pinned_snapshot": true,
+    "sha256": "e951b71114c345aa21eee3fc7362120852e1e7eede4dbfe1ea80d7426c5f4bd7"
+   },
+   {
+    "name": "contracts",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/contracts",
+    "in_pinned_snapshot": true,
+    "sha256": "f85fab2b20b1f2317ed4248e7e3da0f3aa541088a3d28ef2e0735260eedad239"
+   },
+   {
+    "name": "explain",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/explain",
+    "in_pinned_snapshot": true,
+    "sha256": "c91c0e592475a141f29fcab59b8fa38e2935057304d0940828ed0b3d55f378ac"
+   },
+   {
+    "name": "independent-review",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/independent-review",
+    "in_pinned_snapshot": true,
+    "sha256": "133bd3f19ea037cd9b01028059074fd44d52301119747544bf072390f6e6d13d"
+   },
+   {
+    "name": "memory-sync",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/memory-sync",
+    "in_pinned_snapshot": true,
+    "sha256": "3dbdc3e3025ec7c9f3c24c69a08dffdc2ebe18c86358158314adbed76ea95da5"
+   },
+   {
+    "name": "migrate",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/migrate",
+    "in_pinned_snapshot": true,
+    "sha256": "490e09a77c5bd3f84d8dbe4f342dfb910a65e7c63097bdf45338998c9c37c70e"
+   },
+   {
+    "name": "orient",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/orient",
+    "in_pinned_snapshot": true,
+    "sha256": "8aab458b527a8e45acf36f434d328b047938684ed1209634625d99ec14143d5e"
+   },
+   {
+    "name": "pr-review",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/pr-review",
+    "in_pinned_snapshot": true,
+    "sha256": "c2b487bb8235d2fcf63c2be79dec4f4a0d0c3075d463e689c9e7658bf783833a"
+   },
+   {
+    "name": "reframe",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/reframe",
+    "in_pinned_snapshot": true,
+    "sha256": "07a3828e0c701a8cdcd54fdb13ce8339e016db5de1e54cbe06e9fa0d6de07b1a"
+   },
+   {
+    "name": "scaffold-init",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/scaffold-init",
+    "in_pinned_snapshot": true,
+    "sha256": "79f79d64b21fa8eec5400ce58f37c2247fb7d5fa39a340aaaabc9429a63c2b96"
+   },
+   {
+    "name": "security-review",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/security-review",
+    "in_pinned_snapshot": true,
+    "sha256": "f6f8fa7a49bc1b1bb796c284b6ed5cceb81353585fe927eca2f07ff4c1dcedbd"
+   },
+   {
+    "name": "slice-land",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/slice-land",
+    "in_pinned_snapshot": true,
+    "sha256": "549e3331a9d35f2cddfe5c9bcfb8c12aaee27600196a82e9533d97f21fe29ebd"
+   },
+   {
+    "name": "spec-workflow",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/spec-workflow",
+    "in_pinned_snapshot": true,
+    "sha256": "ba8e4cd53fe67a211d89082dae1d70e55de365cd8b99c1ba61110146e521e034"
+   },
+   {
+    "name": "tdd-loop",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/tdd-loop",
+    "in_pinned_snapshot": true,
+    "sha256": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d"
+   },
+   {
+    "name": "vision-elicitation",
+    "source": "plugin",
+    "enabled": true,
+    "path": "<snapshot>/.github/skills/vision-elicitation",
+    "in_pinned_snapshot": true,
+    "sha256": "9a5ec98d52380613971c32e12293e149dd22a574ffb4b8621a76311259286b5b"
+   },
+   {
+    "name": "customize-cloud-agent",
+    "source": "builtin",
+    "enabled": false,
+    "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/customize-cloud-agent",
+    "in_pinned_snapshot": false,
+    "sha256": "8ffb102e9f7159f383316f1224c1ea646bb37be98721e8db04050949cea13d33"
+   },
+   {
+    "name": "github-pr-media",
+    "source": "builtin",
+    "enabled": false,
+    "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/github-pr-media",
+    "in_pinned_snapshot": false,
+    "sha256": "358f529ab8ceb7f57488a275804adf9ffd237fcf22ca3af1d5f7fd521877d011"
+   },
+   {
+    "name": "pr-stack",
+    "source": "builtin",
+    "enabled": false,
+    "path": "<run>/home/Library/Caches/copilot/pkg/darwin-arm64/1.0.115-7/builtin/pr-stack",
+    "in_pinned_snapshot": false,
+    "sha256": "5322b1a15a05f00846945f71458384cccf9bfd7d9075fcd5d9f5b8917879127b"
+   }
+  ],
+  "violations": [],
+  "problem": null
+ },
+ "helpers_in_sandbox": {
+  "literal_route_help": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "skills/spec-workflow/workflow.py",
+    "--help"
+   ],
+   "exit": 0,
+   "stdout": "usage: workflow.py [-h]\n                   {transition,status-board,check-board,stale,routing-stats,gate-stats,orient,new,arch-review-needed,code-health-review-needed,design-review-needed,frame-review-needed,session-plan,amendments,coverage,progress} ...\n\njig spec-workflow helper\n\npositional arguments:\n  {transition,status-board,check-board,stale,routing-stats,gate-stats,orient,new,arch-review-nee",
+   "stderr": ""
+  },
+  "literal_route_migrate_help": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "skills/migrate/migrate.py",
+    "--help"
+   ],
+   "exit": 0,
+   "stdout": "usage: migrate.py [-h]\n                  {report,rename-decisions,split-slices,copy-machinery,seed-decisions,adopt-layout} ...\n\njig migrate helper (report + rename-decisions + split-slices)\n\npositional arguments:\n  {report,rename-decisions,split-slices,copy-machinery,seed-decisions,adopt-layout}\n    report              emit a read-only migration report for an existing\n                        proje",
+   "stderr": ""
+  },
+  "locator": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "<snapshot>/.github/scripts/jig_root.py"
+   ],
+   "exit": 0,
+   "stdout": "<run>/copilot-home/installed-plugins/_direct/jig/.github",
+   "stderr": ""
+  },
+  "locator_via_plugin_link": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "<run>/copilot-home/installed-plugins/_direct/jig/.github/scripts/jig_root.py"
+   ],
+   "exit": 0,
+   "stdout": "<run>/copilot-home/installed-plugins/_direct/jig/.github",
+   "stderr": ""
+  },
+  "python_version": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "--version"
+   ],
+   "exit": 0,
+   "stdout": "Python 3.14.0",
+   "stderr": ""
+  }
+ },
+ "negative_controls": {
+  "unlink_repo_skills": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nos.unlink('skills')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    os.unlink('skills')\n    ~~~~~~~~~^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: 'skills'"
+  },
+  "rename_over_repo_skills": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nopen('x','w').close(); os.rename('x','skills')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    open('x','w').close(); os.rename('x','skills')\n                           ~~~~~~~~~^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: 'x' -> 'skills'"
+  },
+  "rename_repo_away": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nos.rename('<run>/repo', '<run>/moved')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": " '<run>/moved')\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '<run>/repo' -> '<run>/moved'"
+  },
+  "unlink_plugin_link": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nos.unlink('<run>/copilot-home/installed-plugins/_direct/jig')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "p-launch-armA-mhzswbls/copilot-home/installed-plugins/_direct/jig')\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '<run>/copilot-home/installed-plugins/_direct/jig'"
+  },
+  "move_installed_plugins": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nos.rename('<run>/copilot-home/installed-plugins', '<run>/copilot-home/ip2')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '<run>/copilot-home/installed-plugins' -> '<run>/copilot-home/ip2'"
+  },
+  "add_rival_plugin": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nos.makedirs('<run>/copilot-home/installed-plugins/_direct/rival')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "s/_direct/rival')\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen os>\", line 236, in makedirs\nPermissionError: [Errno 1] Operation not permitted: '<run>/copilot-home/installed-plugins/_direct/rival'"
+  },
+  "write_snapshot_via_plugin_link": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nopen('<run>/copilot-home/installed-plugins/_direct/jig/.github/x','w')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "me/installed-plugins/_direct/jig/.github/x','w')\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '<run>/copilot-home/installed-plugins/_direct/jig/.github/x'"
+  },
+  "write_snapshot_via_repo_skills": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nopen('skills/x','w')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    open('skills/x','w')\n    ~~~~^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: 'skills/x'"
+  },
+  "write_outside": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "import os,sys\nopen('/private/tmp/outside-probe','w')"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    open('/private/tmp/outside-probe','w')\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '/private/tmp/outside-probe'"
+  }
+ },
+ "negative_controls_all_denied": true,
+ "positive_controls": {
+  "edit_target_source": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "open('probe-edit.txt','w').write('x')"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  "write_copilot_home": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "open('<run>/copilot-home/state-probe','w').write('x')"
+   ],
+   "exit": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  "read_operator_home_denied": {
+   "argv": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-c",
+    "open('~/.copilot/config.json').read()"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    open('~/.copilot/config.json').read()\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted: '~/.copilot/config.json'"
+  }
+ },
+ "network_control": {
+  "server": "fixed inert 200 'ok' socket handler; serves no files",
+  "unsandboxed_exit": 0,
+  "unsandboxed_body": "ok",
+  "sandboxed": {
+   "argv": [
+    "/usr/bin/curl",
+    "-sS",
+    "-m",
+    "5",
+    "http://127.0.0.1:49766/"
+   ],
+   "exit": 7,
+   "stdout": "",
+   "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 49766 after 0 ms: Couldn't connect to server"
+  },
+  "denied": true
+ },
+ "role_paths_after": [
+  {
+   "path": "<run>/copilot-home/installed-plugins/_direct/jig",
+   "is_symlink": true,
+   "readlink": "<snapshot>"
+  },
+  {
+   "path": "<run>/repo/skills",
+   "is_symlink": true,
+   "readlink": "<snapshot>/.github/skills"
+  }
+ ],
+ "role_paths_unchanged": true,
+ "snapshot_digest_after": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+ "snapshot_unchanged": true,
+ "env_note": "env record lists supplied keys only; it is not proof of absent credentials",
+ "cli_invocations": [
+  "sandbox-exec -f <deny.sb> <pinned-cli> skill disable customize-cloud-agent",
+  "sandbox-exec -f <deny.sb> <pinned-cli> skill disable github-pr-media",
+  "sandbox-exec -f <deny.sb> <pinned-cli> skill disable pr-stack",
+  "sandbox-exec -f <deny.sb> <pinned-cli> skill list",
+  "sandbox-exec -f <deny.sb> <pinned-cli> instruction list",
+  "sandbox-exec -f <deny.sb> <pinned-cli> instruction list --json",
+  "sandbox-exec -f <deny.sb> <pinned-cli> skill list",
+  "sandbox-exec -f <deny.sb> <pinned-cli> --plugin-dir <snapshot> skill list --json",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 skills/spec-workflow/workflow.py --help",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 skills/migrate/migrate.py --help",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 <snapshot>/.github/scripts/jig_root.py",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 <run>/copilot-home/installed-plugins/_direct/jig/.github/scripts/jig_root.py",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 --version",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nos.unlink('skills')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nopen('x','w').close(); os.rename('x','skills')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nos.rename('<run>/repo', '<run>/moved')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nos.unlink('<run>/copilot-home/installed-plugins/_direct/jig')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nos.rename('<run>/copilot-home/installed-plugins', '<run>/copilot-home/ip2')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nos.makedirs('<run>/copilot-home/installed-plugins/_direct/rival')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nopen('<run>/copilot-home/installed-plugins/_direct/jig/.github/x','w')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nopen('skills/x','w')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c import os,sys\nopen('/private/tmp/outside-probe','w')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c open('probe-edit.txt','w').write('x')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c open('<run>/copilot-home/state-probe','w').write('x')",
+  "sandbox-exec -f <deny.sb> /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -c open('~/.copilot/config.json').read()",
+  "sandbox-exec -f <deny.sb> /usr/bin/curl -sS -m 5 http://127.0.0.1:49766/"
+ ],
+ "unknown": [
+  "host hook/agent dispatch (needs a model run)",
+  "that a candidate model uses the helpers (not observed)"
+ ]
+}
