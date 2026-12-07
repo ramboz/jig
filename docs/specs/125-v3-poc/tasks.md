@@ -55,6 +55,34 @@ unknown (`null`).
 | R4 | Fresh Sol/default or Opus 5.5/default independent review of substantive launch/runtime changes and their actual receipts | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
 | R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
 
+### R1/R2 preparer record (December 7, 2026, before the repair work)
+
+Preparer: child session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`, branch
+`adopter-offline-preflight`, model Sonnet 5.5, default context. The coordinator
+merge of `06318cbb` is commit `953ee00d`. Authority is the new owner-directed
+launch repair above, relayed as a paraphrase. It is not a snapshot thaw, a
+safety waiver or a budget exception. Hosted preparation usage is unknown (`null`).
+
+Observed before the repair: inside Seatbelt, `/usr/bin/python3` is an
+`xcode-select` shim and does not run. A homebrew python with its real bin dir on
+`PATH` runs `skills/spec-workflow/workflow.py` when `skills/` exists in the cwd.
+`jig_root.py` needs a `$COPILOT_HOME/installed-plugins/*/jig/.plugin/plugin.json`
+plus `.github/` and has none.
+
+Intended launch-only repair (same in both arms): (1) a read-only runtime
+permit and `PATH` entry for the selected python; (2) a launch-owned symlink
+`installed-plugins/_direct/jig` in the run's `COPILOT_HOME`, pointing at the
+frozen snapshot; (3) a launch-owned symlink `skills` in the run's repo cwd,
+pointing at the snapshot `.github/skills`; (4) Seatbelt deny rules so the
+candidate cannot unlink, rename or repoint either symlink. Collisions are
+refused. Pinned adopter bytes and snapshots are not edited.
+
+Intended commands, in order:
+1. Red then green: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'`.
+2. Existing backend tests for touched functions: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`.
+3. Offline qualification: `python3 -B experiments/v3-poc/adopter_launch_qualify.py` (inert fixed-response server for the network control, no credential, no model call).
+4. R2, only if 3 passes: `npm ci` (Node 22.23.5) in trusted setup, then the sandboxed no-network `npm test` and `npm run lint`.
+
 Ordinary local corrections and sequencing remain delegated. Preserve failed
 attempts and retry justified offline corrections without weakening checks.
 Escalate only a genuine scope/authority blocker or three consecutive failures
