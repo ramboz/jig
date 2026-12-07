@@ -256,6 +256,29 @@ not permission for an unbounded call or another approval cycle for the
 already-approved launch repair. Persist the actual outcome and coordinate
 the safe `v3-poc` handoff. No PR or main integration is requested.
 
+#### Rotated follow-up record (Sonnet 5.5/default preparer, branch `adopter-offline-preflight`)
+
+Fast-forwarded to coordinator `c952ba59`. No executable code changed, so I did
+not rerun the native baselines or the live qualification. Hosted preparation
+usage is unknown (`null`).
+
+**Lossless archive.** The three raw logs that failed `git diff --check` now live
+in `evidence/adopter/launch-repair/whitespace-raw-logs.tar` (uncompressed ustar,
+mtime 0, members stored byte-for-byte). `whitespace-raw-logs.map.json` maps each
+original repo-relative path to its member, raw byte count and SHA-256, plus the
+archive's size and SHA-256 (`9afc0486…507510a`, 307200 bytes). I extracted every
+member and compared the bytes and hashes to the originals before removing the
+three text copies with `git rm`. No normalization, no attributes, no relaxed
+diff flags. Every JSON and script receipt is unchanged.
+
+**Tests (real inputs, `V3POC_A_SNAPSHOT` set to the frozen A snapshot).**
+
+- `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'`: 20 OK.
+- `PYTHONPATH=experiments/v3-poc` and from `experiments/v3-poc`: `test_q5_driver.Launch` 3 OK. The classes Launch, Snapshot, Identity, EndpointScope, Parsing and Proxy together: 22 OK.
+- `test_h04_inventory` 58 OK, `test_h04_request` 11 OK, `test_p3_isolation` 19 OK.
+- `test_h04_golden` 3 failures of 25 and `test_h04_launch` 5 failures of 42. Both show the same counts with `c3_driver.py` restored to `06318cbb` (before my change), so my diff did not cause them. They are B-arm and skill-disable-list comparisons against stored goldens. I did not investigate why.
+- Not green and not claimed: the 36 `test_q5_driver` errors (ProfilePin, Trial, SpendCeiling and others) need the H02 cached input `frescopa26-d87cb280`. `fetch_inputs.py` exports it from an operator clone I must not touch, and no public copy is cached locally, so I did not restore it. The full 196-test run stays a failed historical run.
+
 **Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
 delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`
 at 2026-12-07 07:37 PT. The parent identifies direct App input

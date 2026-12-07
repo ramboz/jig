@@ -31,3 +31,6 @@ These are diagnostic receipts. Independent review of the code is R4, not claimed
 - Network: `network_rules` is empty in both qualification receipts, so the sandbox has no port allowance at all. The legacy helper port is not granted. `c3_driver` gained `helper_port=False` for adopter launches; defaults are unchanged.
 - Git is the Command Line Tools binary, exec-allowed with its git-core dir. `mkfifo` is exec-allowed. Nothing else was widened.
 - UNKNOWN: hook and agent dispatch, helper use by a candidate, credential absence beyond supplied env keys, hosted preparation usage. The 36 `test_q5_driver` errors (missing cached H02 input in this worktree) are identical with and without this change. R4 review is not claimed.
+
+## Lossless archive of three raw logs
+`baseline-armA-npm_test_1.log`, `baseline-armA-npm_test_2.log` and `control-unsandboxed-armA-npm_test.log` have trailing blank lines, which `git diff --check` rejects. They are stored byte-for-byte in `whitespace-raw-logs.tar`. `whitespace-raw-logs.map.json` has each original path, member, byte count and SHA-256, and the archive hash. Extracted bytes matched the originals before the text copies were removed. The v2 logs and every JSON receipt are unchanged.
