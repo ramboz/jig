@@ -55,15 +55,16 @@ inputs, strip target config or weaken a check to continue.
 | ID | Work and owner | State | Check / stop condition |
 |---|---|---|---|
 | A0 | Launch pin, authority and this restart record. Sol, default context. | done before dispatch | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`. All verified at the launch pin above. |
-| A1 | Minimal offline isolation and native baseline. One Sonnet 5.5/default preparation child, `adopter-offline-preflight`. | queued | Verify both frozen digests, byte-equal task trees, positive helper resolution and observed host discovery/dispatch, credentials/network isolation and immutable runtime roles. A's literal relative migrate routes are unresolved, not waived. Materialize lockfile dependencies with Node 22 and `npm ci` before the isolated no-network `npm test` and `npm run lint`. Record exact backend invocations before use. FAIL/UNKNOWN stops; a module test or tracked manifest is not host proof. |
-| A2 | Demonstrated credit/request/time controls. Same preparation child, only after A1 passes. | gated by A1 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`. Prove the 150-credit ceiling before forwarding, the 100-request bound and 1,800-second kill with offline controls. This regression command alone cannot prove those properties. Unknown metering/control stops execution; no paid probe is permitted. |
-| A3 | Preregister and execute exactly one pair. Sol coordinates fresh, same-model candidates only after prerequisites and applicable spend authority clear. | gated by A1/A2 and authority | Record randomized order, task-byte hash, candidate model/settings, exact bounded launch command and receipts before the first arm. One pair is not counterbalanced. Retain capped/invalid results; do not rerun. |
-| A4 | Fresh independent grading. Opus 5.5/default grader, separate from candidates and only with applicable 20-credit authorization. | gated by A3 and owner authority | Four public ACs, native exits, scope/preserved behavior and actual workflow exposure; exact bounded grader command must be recorded before use. No solution or evaluator material enters candidates. |
+| A1 | Minimal offline isolation and native baseline. One Sonnet 5.5/default preparation child, `adopter-offline-preflight`. | failed (December 7, 2026): helper resolution FAIL, dispatch and runtime roles UNKNOWN; see the preparer record | Verify both frozen digests, byte-equal task trees, positive helper resolution and observed host discovery/dispatch, credentials/network isolation and immutable runtime roles. A's literal relative migrate routes are unresolved, not waived. Materialize lockfile dependencies with Node 22 and `npm ci` before the isolated no-network `npm test` and `npm run lint`. Record exact backend invocations before use. FAIL/UNKNOWN stops; a module test or tracked manifest is not host proof. |
+| A2 | Demonstrated credit/request/time controls. Same preparation child, only after A1 passes. | not run, blocked by the A1 failure | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`. Prove the 150-credit ceiling before forwarding, the 100-request bound and 1,800-second kill with offline controls. This regression command alone cannot prove those properties. Unknown metering/control stops execution; no paid probe is permitted. |
+| A3 | Preregister and execute exactly one pair. Sol coordinates fresh, same-model candidates only after prerequisites and applicable spend authority clear. | not run, blocked by the A1 failure | Record randomized order, task-byte hash, candidate model/settings, exact bounded launch command and receipts before the first arm. One pair is not counterbalanced. Retain capped/invalid results; do not rerun. |
+| A4 | Fresh independent grading. Opus 5.5/default grader, separate from candidates and only with applicable 20-credit authorization. | not run, blocked by the A1 failure | Four public ACs, native exits, scope/preserved behavior and actual workflow exposure; exact bounded grader command must be recorded before use. No solution or evaluator material enters candidates. |
 | A5 | Truthful reconciliation, committed evidence and parent handoff. Sol, default context; meaningful executable changes get their required independent passes. | queued after the observed outcome, including a prerequisite stop | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 496765a8027418fc11ec7de2317f55c31f8bc8fc HEAD .`. No historical box/status/claim changes, unrequested PR, main merge, force push or adopter-main integration. |
 
-No child has been dispatched and no adopter dependency install, baseline,
-runtime probe or candidate run has occurred at this checkpoint. The preparer
-adds its session identity, actual commands, receipts and next state here.
+Initial checkpoint: when this section was first written, no child had been
+dispatched and no adopter dependency install, baseline, runtime probe or
+candidate run had occurred. The preparer record below adds its session identity,
+actual commands, receipts and next state.
 
 ### A1/A2 preparer record (December 7, 2026, before any work)
 
@@ -102,7 +103,9 @@ never in a main checkout or the configured airlock project checkout.
 7. A2 only if A1 fully passes: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`
    and offline cap/request/kill controls (exact commands added before they run).
 
-Result: A1 FAIL (December 7, 2026). Digests, trees, listing and network denial pass. Helper resolution fails in both arms: airlockjs has no `skills/`, and `jig_root.py` finds no runtime under the `--plugin-dir` launch. Dispatch is UNKNOWN. Baseline (`npm ci`, test, lint) and A2 controls are unrun. Receipts: `evidence/adopter/MANIFEST.md`, `probe-armA.json`, `probe-armB.json`. Next state: owner decision on how helpers should resolve for this adopter. No profile, launch or gate was changed..
+Result: A1 FAIL (December 7, 2026). Digests, trees, the skill listing and one loopback socket denial were observed. A's literal helper path is missing in the pinned export, and the tested launch does not give the locator a discoverable runtime. Dispatch and immutable runtime roles are UNKNOWN. Baseline (`npm ci`, test, lint) and A2 controls are unrun. Receipts: `evidence/adopter/MANIFEST.md`, `probe-armA.json`, `probe-armB.json`, kept as diagnostic evidence. No profile, launch or gate was changed.
+
+The current comparison stops under the published small-check gate. A future contract change needs its own owner direction. A3 and A4 stay blocked. A5 stays with the coordinator for final checks and handoff.
 
 ## Adopter-repository proposal (December 7, 2026, PROPOSED)
 
