@@ -5,7 +5,65 @@ is complete. 125-01's offline checkpoint (C1/C2) is built, and the single
 approved C3 trial ran on December 3, 2026 (valid, trusted grade PASS).** The
 B approval (one smoke, then one trial, then one blind Opus comparison) ran once
 and is consumed. See the [B approval record](#b-approval-record-for-125-02). No
-further live run or matrix is authorized.
+further H02 run or historical-case matrix is authorized. The prospective adopter
+assignment below has its own prerequisites and authority record.
+
+## Adopter execution (December 7, 2026)
+
+The adopter comparison is now an execution assignment. The new delegation
+supersedes the proposal-only next action below. It does not reopen H04, reuse
+an H02 approval, clear an owner-only gate or complete any part of 125-03.
+
+**Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
+delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`
+at 2026-12-07 07:37 PT. The parent identifies direct App input
+`82a39627-cb0c-4410-a1c8-a07a87faf726`, revision 1, at
+2026-12-07T07:34:13.192-08:00 as the source. This session received the parent's
+paraphrase, not that direct input. Ordinary preparation, sequencing, local
+corrections and follow-through are delegated. Explicit owner gates remain.
+The isolated branch is `adopter-comparison-execution`, launched clean at
+`496765a8027418fc11ec7de2317f55c31f8bc8fc`, the verified local `v3-poc`
+tip. Do not merge `origin/main` into this recorded experiment.
+
+**Success.** One durably recorded A/B pair on
+`ramboz/airlockjs@d2fc4b74adc7807ec2b49128fd010dabd63a2649`, using the
+identical request and four ACs in the
+[adopter proposal](plan.md#adopter-repository-experiment-proposed-december-7-2026).
+Record native correctness, actual skill use, measured native cost/time and
+fresh independent grading. Report neither / A only / B only / both for skill
+use. Correct small-task results are not penalized for skipping the lifecycle.
+One pair is a discovery/usability check, not causal, adoption or v3 evidence.
+
+**Frozen inputs and limits.** A stays
+`d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd`;
+B stays `d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`.
+Keep target instructions/config and enabled/disabled lists unchanged. Keep
+runtime roles immutable and outside editable target source. Both future arms
+use Sonnet 5.5 with identical settings except treatment, to be recorded before
+execution. Proposed ceilings remain 150 native credits, 100 forwarded
+requests and 1,800 seconds per arm, plus 20 judge credits only with applicable
+owner authorization, 320 total. No smoke, repeat, fallback trial or larger
+experiment. Post-response credit metering is not a hard cap. No quantified
+overshoot exception or separate judge authorization has been supplied here.
+Hosted preparation/reviewer usage is unknown (`null`), not zero or part of
+the native counters.
+
+The order below is binding. A failed or unknown prerequisite stops later work.
+Preserve failed attempts. Do not build a replacement framework, change frozen
+inputs, strip target config or weaken a check to continue.
+
+| ID | Work and owner | State | Check / stop condition |
+|---|---|---|---|
+| A0 | Launch pin, authority and this restart record. Sol, default context. | done before dispatch | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`. All verified at the launch pin above. |
+| A1 | Minimal offline isolation and native baseline. One Sonnet 5.5/default preparation child, `adopter-offline-preflight`. | queued | Verify both frozen digests, byte-equal task trees, positive helper resolution and observed host discovery/dispatch, credentials/network isolation and immutable runtime roles. A's literal relative migrate routes are unresolved, not waived. Materialize lockfile dependencies with Node 22 and `npm ci` before the isolated no-network `npm test` and `npm run lint`. Record exact backend invocations before use. FAIL/UNKNOWN stops; a module test or tracked manifest is not host proof. |
+| A2 | Demonstrated credit/request/time controls. Same preparation child, only after A1 passes. | gated by A1 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`. Prove the 150-credit ceiling before forwarding, the 100-request bound and 1,800-second kill with offline controls. This regression command alone cannot prove those properties. Unknown metering/control stops execution; no paid probe is permitted. |
+| A3 | Preregister and execute exactly one pair. Sol coordinates fresh, same-model candidates only after prerequisites and applicable spend authority clear. | gated by A1/A2 and authority | Record randomized order, task-byte hash, candidate model/settings, exact bounded launch command and receipts before the first arm. One pair is not counterbalanced. Retain capped/invalid results; do not rerun. |
+| A4 | Fresh independent grading. Opus 5.5/default grader, separate from candidates and only with applicable 20-credit authorization. | gated by A3 and owner authority | Four public ACs, native exits, scope/preserved behavior and actual workflow exposure; exact bounded grader command must be recorded before use. No solution or evaluator material enters candidates. |
+| A5 | Truthful reconciliation, committed evidence and parent handoff. Sol, default context; meaningful executable changes get their required independent passes. | queued after the observed outcome, including a prerequisite stop | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 496765a8027418fc11ec7de2317f55c31f8bc8fc HEAD .`. No historical box/status/claim changes, unrequested PR, main merge, force push or adopter-main integration. |
+
+No child has been dispatched and no adopter dependency install, baseline,
+runtime probe or candidate run has occurred at this checkpoint. The preparer
+adds its session identity, actual commands, receipts and next state here.
 
 ## Adopter-repository proposal (December 7, 2026, PROPOSED)
 
