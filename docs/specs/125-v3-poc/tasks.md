@@ -14,6 +14,53 @@ The adopter comparison is now an execution assignment. The new delegation
 supersedes the proposal-only next action below. It does not reopen H04, reuse
 an H02 approval, clear an owner-only gate or complete any part of 125-03.
 
+### Current work: approved launch repair (December 7, 2026, 08:04 PT)
+
+The owner has now approved the bounded helper/launch-contract repair and
+continuation of the original comparison. This supersedes the instruction to
+stop at the first launch failure. The earlier failed receipts and A5 STOP
+below remain history; they are not a prohibition on this newly approved work.
+
+Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab` relayed the new authority,
+identifying direct App input `685dad98-0c2c-4da2-b07e-70a170840770`, revision 1,
+at `2026-12-07T08:04:40.593-08:00`. The relay is a paraphrase, not a quoted
+direct-source grant. A targeted local history read also found the owner's
+new "ok, do it" reply. The parent published the stopped checkpoint to `v3-poc`.
+Before this resume, local HEAD, local `v3-poc` and `git ls-remote --heads origin
+v3-poc` all matched `1429a786b9e743d24ca52916f9033c05cf6bcf9c`.
+
+**Authorized change.** Revise the external launch assumptions responsible for
+the failed helper paths. Choose the smallest working launch-only arrangement.
+It must provide real runtime registration and positive execution of A's
+literal helper routes and the locator inside the intended isolated candidate
+context. Equivalent semantics apply to both arms. Listing alone, an
+unsandboxed locator, fake inventory or a mutable runtime role cannot pass.
+
+**Still fixed.** Both full profile digests, the pinned adopter source bytes,
+target instructions/config, treatment and enable/disable sets stay unchanged.
+No editable target source enters runtime roles. Keep the original STOP
+script/JSON bytes, H04 and all closed records untouched. No smoke, repeat,
+forced skill use, replacement framework or cap-overshoot exception is
+authorized. The existing per-arm 150-credit / 100-request / 1,800-second
+limits and separately authorized 20-credit judge remain conditions, not
+permission to weaken stopping controls. Hosted preparation/review usage is
+unknown (`null`).
+
+| ID | Owner and bounded work | State | Check / continuation |
+|---|---|---|---|
+| R0 | Sol/default: record this authority, pin and restart work list before dispatch | done | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`; `git ls-remote --heads origin v3-poc` |
+| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | queued | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
+| R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | gated by R1 | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
+| R3 | Sol/default coordinates stopping-control proof after R1/R2; Sonnet implements a bounded correction only if justified | gated by R1/R2 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
+| R4 | Fresh Sol/default or Opus 5.5/default independent review of substantive launch/runtime changes and their actual receipts | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
+| R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
+
+Ordinary local corrections and sequencing remain delegated. Preserve failed
+attempts and retry justified offline corrections without weakening checks.
+Escalate only a genuine scope/authority blocker or three consecutive failures
+of the same issue. The preparer adds actual commands and results here; this is
+the restart point, not a new planning-only approval cycle.
+
 **Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
 delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`
 at 2026-12-07 07:37 PT. The parent identifies direct App input
