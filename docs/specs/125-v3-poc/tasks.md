@@ -48,12 +48,35 @@ unknown (`null`).
 
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
-| R0 | Sol/default: record this authority, pin and restart work list before dispatch | done | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`; `git ls-remote --heads origin v3-poc` |
+| R0 | Rotated Sol/default coordinator, session `b380a118-fb9c-47a6-bef6-835208ee61e1`, branch `adopter-comparison-continuation`: retain the recorded authority and update this work list before dispatch | inherited `ea4fa8b8b0e8207b31a570abd89f303b2104df42`, clean; no main merge | `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor ea4fa8b8b0e8207b31a570abd89f303b2104df42 HEAD`. The three incoming `origin/main` commits were inspected, not integrated. |
 | R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | requalified in v2 (git/mkfifo access, no network allowances); R4 pending | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
 | R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | native baseline GREEN in both arms (v2): `npm test` 2561 passed, 5 skipped, `npm run lint` 0, run twice each; v1 RED preserved; R3/R4 still gate paid execution | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
-| R3 | Continuing Sol/default coordinator owns stopping-control proof; Sonnet implements a bounded correction only if justified | ready for qualification; native-credit ceiling still UNKNOWN | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. The [read-only control audit](evidence/adopter/control-contract-audit.json) records the current gap, not an executed control or a pass. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
-| R4 | Continuing Sol/default coordinator assigns fresh read-only compliance and craft review, plus architecture review when applicable | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
-| R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
+| R3 | Rotated Sol/default coordinator owns stopping-control proof; the existing Sonnet preparer handles bounded offline test corrections | qualifying the current backend; native-credit ceiling still UNKNOWN | First run `PYTHONPATH=experiments/v3-poc python3 -B -m unittest test_q5_driver.Launch` and the real adopter launch tests with `V3POC_A_SNAPSHOT` resolved. Record exact additional 100/101-request and deadline selectors/probes before execution. Restore only the documented public H02 fixture if an actual test needs it. The earlier [read-only control audit](evidence/adopter/control-contract-audit.json) is not a current enforcement receipt. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
+| R4 | Rotated coordinator assigns fresh Sol/default read-only compliance, then craft, plus architecture and reconciliation review of the prospective launch increment | required, not yet run | Read the authorized increment and actual receipts. Persist new envelopes under `reviews/adopter-launch-repair-<pass>-rN.md`, separate from every historical `slice-03-*` record. No whole-slice gate or box advances. Review the executable increment even if R3 blocks candidates. |
+| R5 | Rotated Sol/default coordinator: run the one pair and fresh grading only when all applicable gates clear; otherwise persist the evidenced blocker and reconcile the executable increment | gated by R1-R4 and applicable authority | Preserve the identical task, same fresh Sonnet 5.5 candidate model/settings, randomized recorded order, no-repeat rules and exact limits. Before final handoff run `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. No PR, main merge or publication over a moved `v3-poc` tip. |
+
+#### Rotated continuation work (December 7, 2026)
+
+The existing Sonnet preparer owns the remaining same-task R1/R2 validation
+corrections. Before further review, preserve the three whitespace-failing
+raw logs in a minimal lossless archive. Record each original repo-relative
+path, raw byte count and SHA-256, archive member and archive SHA-256. Verify
+the extracted bytes against the original bytes before removing the three
+plain-text copies. Keep every JSON receipt and executed script unchanged.
+Do not normalize evidence, add ignore attributes or relax `diff --check`.
+
+The preparer also resolves the real test inputs, runs the focused launch
+checks above and records their exact selectors, counts and outcomes. The
+196-test command's 36 missing-input errors remain a failed historical run.
+Any public fixture restoration is trusted test preparation only. It grants
+no historical candidate run, hidden H04 access or paid call.
+
+The rotated coordinator qualifies R3 against the inherited revision and
+the current executable paths. No candidate or judge starts while the
+strict 150-native-credit bound, including an outstanding response, is
+unproved. If the existing backend cannot supply that contract through a
+bounded adaptation, record the missing contract and review the deliverable
+as blocked. Hosted preparation and reviewer usage remain unknown (`null`).
 
 ### R1/R2 preparer record (December 7, 2026, before the repair work)
 
