@@ -3834,9 +3834,10 @@ class CandidateChannelTests(unittest.TestCase):
     def test_speculative_printed_as_names_only(self):
         self._mk_user_skill("morning-github", "Briefing that stages draft PR reviews")
         out = self._candidates().stdout
-        # speculative line is the bare name, no `::` description
+        # speculative entries are bare names, no `::` description (bug 045
+        # moved them onto one comma-separated line, so no `- ` bullet)
         spec_block = out.split("[speculative]")[1]
-        self.assertIn("- morning-github", spec_block)
+        self.assertIn("morning-github", spec_block)
         self.assertNotIn("morning-github ::", spec_block)
 
     # -- AC3: --richer-skill required -----------------------------------
@@ -4662,6 +4663,342 @@ class OneBlockingRuleTests(unittest.TestCase):
         ):
             with self.subTest(clause=clause):
                 self.assertIn(clause, text)
+
+
+class _HermeticCandidateFixture(unittest.TestCase):
+    """Shared fake-HOME project for bugs 045/046. Nothing reads the real
+    `~/.claude`: HOME is overridden for every subprocess. Enumeration also
+    scans the Codex admin default `/etc/codex/skills`, which no CLI flag
+    overrides, so a test that asserts exact counts or lists calls
+    `_require_no_codex_admin` first."""
+
+    def _require_no_codex_admin(self):
+        codex_admin = Path("/etc/codex/skills")
+        try:
+            present = codex_admin.is_dir() and any(codex_admin.iterdir())
+        except OSError:
+            present = True  # unreadable: assume it could add candidates
+        if present:
+            self.skipTest("Codex admin skills under /etc/codex/skills would "
+                          "join the enumerated set")
+
+    def setUp(self):
+        sys.path.insert(0, str(REPO_ROOT / "skills"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="jig-bug045-"))
+        self.home = self.tmp / "home"
+        self.user = self.home / ".claude" / "skills"
+        self.user.mkdir(parents=True)
+        self.plugins = self.home / ".claude" / "plugins"
+        self.proj = self.tmp / "proj"
+        self.specdir = self.proj / "docs" / "specs" / "099-x"
+        self.spec = _make_spec_with_slice(self.specdir, "03", "enum")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _skill(self, root, dirname, desc, *, name=None, literal=False):
+        d = root / dirname
+        d.mkdir(parents=True, exist_ok=True)
+        if literal:
+            body = "description: |\n" + "".join(
+                f"  {line}\n" for line in desc.splitlines())
+        else:
+            body = f"description: {desc}\n"
+        (d / "SKILL.md").write_text(
+            f"---\nname: {name or dirname}\n{body}---\n# x\n")
+
+    def _run(self, *args, stdin=None):
+        env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(REPO_ROOT),
+               "HOME": str(self.home)}
+        return subprocess.run([sys.executable, str(REVIEW), *args],
+                              input=stdin, capture_output=True, text=True,
+                              env=env)
+
+    def _candidates(self, category="pr_review", pass_name="craft"):
+        return self._run("candidates", category, str(self.spec), "0XX-03",
+                         "--pass", pass_name)
+
+    def _pass(self, pick, *extra):
+        return self._run("pr-review", str(self.spec), "0XX-03", "a.py",
+                         "--richer-skill", pick, *extra)
+
+    def _record(self, *extra):
+        return self._run("record-review", str(self.spec), "0XX-03",
+                         "--pass", "craft", "--verdict", "pass",
+                         "--reviewer", "x", "--prompt-source", "y",
+                         "--summary-file", "-", *extra, stdin="VERDICT: pass\n")
+
+    def _sidecar(self):
+        return self.specdir / "reviews" / ".candidates" / "slice-03-craft.json"
+
+    def _tiers(self):
+        return {c["name"]: c["tier"]
+                for c in json.loads(self._sidecar().read_text())["candidates"]}
+
+    def _fields(self):
+        from _common.parsing import parse_frontmatter
+        ev = self.specdir / "reviews" / "slice-03-craft.md"
+        return parse_frontmatter(ev.read_text())[0]
+
+
+class Bug045CraftPassRicherSkillTests(_HermeticCandidateFixture):
+    """Bug 045: the craft pass silently dropped a user's richer `pr-review`
+    skill — a named pick lost without notice, a declared `--non-interactive`
+    overriding an observable selection, and candidate tiering that ranked
+    negated/substring mentions above the real reviewer."""
+
+    _USER_PR_REVIEW = (
+        "Multi-perspective code review for GitHub pull requests. Also use it "
+        "when the user asks about their PR review inbox (\"what is in my PR "
+        "review inbox?\").")
+
+    # -- silent pick drop ------------------------------------------------
+    def test_named_pick_with_non_interactive_and_no_sidecar_is_refused(self):
+        self._skill(self.user, "pr-review", self._USER_PR_REVIEW)
+        r = self._pass("pr-review", "--non-interactive")
+        self.assertEqual(r.returncode, 2, r.stdout[:200])
+        self.assertIn("candidates", r.stderr)
+        self.assertIn("--richer-skill none", r.stderr)
+
+    def test_unvalidated_named_pick_warns_on_stderr(self):
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        r = self._pass("not-a-candidate")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("bundled `pr-review`", r.stdout)
+        self.assertIn("warning: --richer-skill 'not-a-candidate' was not "
+                      "applied (it is not in the `candidates` list", r.stderr)
+
+    def test_vanished_pick_warns_with_its_reason(self):
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        (self.user / "review-pr-deep" / "SKILL.md").unlink()
+        r = self._pass("review-pr-deep")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("(its SKILL.md is no longer on disk)", r.stderr)
+
+    def test_baseline_pick_warns_with_its_reason(self):
+        # A shown entry whose path is a jig baseline (`jig-` prefixed) never
+        # applies. Enumeration never shows one, so point a shown entry at it.
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        base = self.proj / ".claude" / "skills"
+        self._skill(base, "jig-pr-review", "Team baseline for PR review")
+        self._candidates()
+        data = json.loads(self._sidecar().read_text())
+        entry = next(c for c in data["candidates"]
+                     if c["name"] == "review-pr-deep")
+        entry["path"] = str(base / "jig-pr-review" / "SKILL.md")
+        self._sidecar().write_text(json.dumps(data))
+        r = self._pass("review-pr-deep")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("(it is one of jig's own baseline skills)", r.stderr)
+
+    def test_named_pick_with_non_interactive_and_a_sidecar_is_validated(self):
+        # A sidecar means candidates were shown, so the pick is checked and
+        # applied; the declaration does not refuse it.
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        r = self._pass("review-pr-deep", "--non-interactive")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("review-pr-deep/SKILL.md", r.stdout)
+        self.assertNotIn("warning", r.stderr)
+
+    def test_named_pick_with_non_interactive_and_config_is_not_refused(self):
+        # Config wins, so no shown list is needed and the pick is ignored.
+        self._skill(self.user, "team-pr", "Team PR review standard")
+        (self.proj / "scaffold.json").write_text(
+            json.dumps({"review": {"pr_review_skill": "team-pr"}}))
+        r = self._pass("review-pr-deep", "--non-interactive")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("team-pr/SKILL.md", r.stdout)
+        self.assertNotIn("cannot be applied", r.stderr)
+
+    def test_ci_path_runs_clean(self):
+        r = self._pass("none", "--non-interactive")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("warning", r.stderr)
+
+    def test_fail_fast_names_candidates_first_and_non_interactive_as_ci_only(self):
+        r = self._pass("none")
+        self.assertEqual(r.returncode, 2)
+        self.assertLess(r.stderr.index("candidates"),
+                        r.stderr.index("--non-interactive"))
+        self.assertIn("--non-interactive with `--richer-skill none`",
+                      r.stderr)
+
+    # -- the record must not claim a rejected pick was applied -------------
+    def test_rejected_pick_is_recorded_as_rejected(self):
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        self.assertEqual(self._pass("not-a-candidate").returncode, 0)
+        r = self._record()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = self._fields()
+        self.assertEqual(f["substrate"], "shown")
+        self.assertEqual(f["applied_skill"], "none")
+        self.assertEqual(f["rejected_pick"], "not-a-candidate")
+
+    def test_applied_pick_has_no_rejected_line(self):
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        self.assertEqual(self._pass("review-pr-deep").returncode, 0)
+        self._record()
+        f = self._fields()
+        self.assertEqual(f["applied_skill"], "review-pr-deep")
+        self.assertNotIn("rejected_pick", f)
+
+    # -- declaration must not override an observable selection -----------
+    def test_non_interactive_record_with_picked_sidecar_records_shown(self):
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._candidates()
+        self.assertEqual(self._pass("review-pr-deep").returncode, 0)
+        r = self._record("--non-interactive")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = self._fields()
+        self.assertEqual(f["substrate"], "shown")
+        self.assertEqual(f["applied_skill"], "review-pr-deep")
+        self.assertFalse(self._sidecar().exists())  # consumed, never stale
+
+    # -- tiering -----------------------------------------------------------
+    def test_user_reviewer_with_incidental_word_elsewhere_is_high_confidence(self):
+        self._skill(self.user, "pr-review", self._USER_PR_REVIEW)
+        self._candidates()
+        self.assertEqual(self._tiers()["pr-review"], "high-confidence")
+
+    def test_negated_and_substring_mentions_are_not_high_confidence(self):
+        cache = self.plugins / "cache" / "mkt" / "servo" / "0.12.0" / "skills"
+        self._skill(cache, "agent-loop",
+                    "Run a headless agent loop. Do NOT fire on: \"review my "
+                    "PR\" / \"code review\" — out of scope. The judge is "
+                    "not a PR reviewer.", name="servo:agent-loop")
+        self._skill(cache, "autonomy-readiness",
+                    "Decide whether a goal is ready, e.g. \"review this "
+                    "prompt before I let it run\".",
+                    name="servo:autonomy-readiness")
+        self._skill(cache, "quality-gate",
+                    "Score a target with the composite oracle.\n"
+                    "Do NOT fire on:\n"
+                    "- \"lint this\" / \"run my tests\"\n"
+                    "- \"review my code\" / \"code review\"\n",
+                    name="servo:quality-gate", literal=True)
+        self._skill(self.user, "spec-review",
+                    "Build a spec reviewer prompt. Do not use for ad-hoc code "
+                    "review unrelated to a spec.")
+        self._candidates()
+        tiers = self._tiers()
+        for name in ("servo:agent-loop", "servo:autonomy-readiness",
+                     "servo:quality-gate", "spec-review"):
+            with self.subTest(name=name):
+                self.assertEqual(tiers[name], "speculative")
+
+    def test_jig_copies_under_suffixed_or_trashed_plugin_dirs_excluded(self):
+        self._skill(self.plugins / ".trash" / "123-abc" / "jig~g4" / "skills",
+                    "independent-review", "Do code review of a slice")
+        self._skill(self.plugins / "synced" / "s1" / "jig~g2" / "skills",
+                    "pr-review", "Team baseline for PR and code review")
+        self._skill(self.plugins / ".trash" / "456-def" / "other" / "skills",
+                    "old-reviewer", "Deleted plugin's code review skill")
+        self._candidates()
+        names = set(self._tiers())
+        self.assertNotIn("independent-review", names)
+        self.assertNotIn("pr-review", names)
+        self.assertNotIn("old-reviewer", names)
+
+    # -- output shape ------------------------------------------------------
+    def test_candidates_output_is_compact_and_leads_with_a_summary(self):
+        self._require_no_codex_admin()
+        self._skill(self.user, "pr-review", self._USER_PR_REVIEW)
+        cache = self.plugins / "cache" / "mkt" / "tools" / "1.0" / "skills"
+        self._skill(cache, "deep-review",
+                    "Deep code review.\nChecks security.\nChecks tests.\n",
+                    literal=True)
+        for i in range(40):
+            self._skill(cache, f"tool-{i:02d}", f"Unrelated tool {i}.")
+        r = self._candidates()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.splitlines()
+        # A summary with both tier counts comes before any entry ...
+        self.assertRegex(lines[1], r"^2 high-confidence, 40 speculative\.")
+        # ... every candidate fits on few lines, however many there are ...
+        self.assertLess(len(lines), 16, r.stdout)
+        # ... a high-confidence description is collapsed onto its entry line ...
+        self.assertIn("- deep-review :: Deep code review. Checks security. "
+                      "Checks tests.", r.stdout)
+        # ... and every speculative name survives a `head -n 12`.
+        head = "\n".join(lines[:12])
+        for i in range(40):
+            self.assertIn(f"tool-{i:02d}", head)
+
+
+class Bug046ReviewRecordSkillInventoryTests(_HermeticCandidateFixture):
+    """Bug 046: a committed review record must not carry the machine's whole
+    skill inventory — only the anomaly's reference class (high-confidence) and
+    the applied skill."""
+
+    def setUp(self):
+        super().setUp()
+        self._require_no_codex_admin()  # every test here asserts exact lists
+        self._skill(self.user, "review-pr-deep", "Deep PR review")
+        self._skill(self.user, "weather", "Tells you the weather")
+        self._skill(self.user, "acme-internal-deploy", "Ship to staging")
+
+    def test_shown_record_names_only_high_confidence_candidates(self):
+        self._candidates()
+        self.assertEqual(self._pass("review-pr-deep").returncode, 0)
+        r = self._record()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = self._fields()
+        self.assertEqual(f["shown_candidates"],
+                         ["review-pr-deep:high-confidence"])
+        self.assertEqual(f["shown_speculative_count"], "2")
+        text = (self.specdir / "reviews" / "slice-03-craft.md").read_text()
+        self.assertNotIn("weather", text)
+        self.assertNotIn("acme-internal-deploy", text)
+
+    def test_speculative_pick_is_named_once_as_the_applied_skill(self):
+        self._candidates()
+        self.assertEqual(self._pass("weather").returncode, 0)
+        self._record()
+        f = self._fields()
+        self.assertEqual(f["applied_skill"], "weather")
+        self.assertNotIn("weather:speculative", f["shown_candidates"])
+        text = (self.specdir / "reviews" / "slice-03-craft.md").read_text()
+        self.assertEqual(text.count("weather"), 1)
+        self.assertNotIn("acme-internal-deploy", text)
+
+    def test_no_high_confidence_records_an_empty_list_and_a_count(self):
+        import shutil
+        shutil.rmtree(self.user / "review-pr-deep")
+        self._candidates()
+        self.assertEqual(self._pass("none").returncode, 0)
+        self._record()
+        f = self._fields()
+        self.assertEqual(f["shown_candidates"], [])
+        self.assertEqual(f["shown_speculative_count"], "2")
+        text = (self.specdir / "reviews" / "slice-03-craft.md").read_text()
+        self.assertNotIn("weather", text)
+
+    def test_config_branch_consumes_the_sidecar(self):
+        # `candidates` writes a sidecar even when config wins; the record
+        # must not leave it (and the inventory it holds) behind.
+        (self.proj / "scaffold.json").write_text(
+            json.dumps({"review": {"pr_review_skill": "review-pr-deep"}}))
+        self._candidates()
+        self.assertTrue(self._sidecar().exists())
+        self.assertEqual(self._pass("none").returncode, 0)
+        r = self._record()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self._fields()["substrate"], "config")
+        self.assertFalse(self._sidecar().exists())
+
+    def test_anomaly_still_sees_declined_high_confidence(self):
+        self._candidates()
+        self.assertEqual(self._pass("weather").returncode, 0)
+        self._record()
+        from _common import review_evidence as ev
+        self.assertEqual(ev.substrate_anomaly(self._fields()),
+                         ["review-pr-deep"])
 
 
 if __name__ == "__main__":

@@ -385,7 +385,9 @@ def substrate_anomaly(fields: dict) -> list:
             shown = [shown] if shown else []
         high = []
         for entry in shown:
-            name, _, tier = str(entry).partition(":")
+            # rpartition: plugin skill names carry their own colon
+            # (`plugin:skill`), so the tier is the last segment.
+            name, _, tier = str(entry).rpartition(":")
             if tier == "high-confidence" and name:
                 high.append(name)
         applied = fields.get("applied_skill")

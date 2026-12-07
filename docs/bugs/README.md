@@ -48,6 +48,8 @@
 | 042 | frame-critique-gate-skipped-past-ready-for-review | high | standard | DONE | yes | skills/spec-workflow/test_workflow.py::Bug042FrameGateSkipTests | claude/agitated-mayer-b120c5 |  |  |
 | 043 | builtin-runners-read-load-failure-as-red | medium |  | REPORTED | no |  |  |  |  |
 | 044 | reviewed-gate-env-error-reopens-bug | medium |  | REPORTED | no |  |  |  |  |
+| 045 | craft-pass-drops-richer-skill | medium | standard | DONE | yes | skills/independent-review/test_review.py::Bug045CraftPassRicherSkillTests | claude/craft-richer-skill-fixes |  |  |
+| 046 | review-record-leaks-skill-inventory | medium | standard | DONE | yes | skills/independent-review/test_review.py::Bug046ReviewRecordSkillInventoryTests | claude/craft-richer-skill-fixes |  |  |
 
 ## Terminal — closed (not fixed as bugs)
 

@@ -405,26 +405,26 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
 - **25** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
-  - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
+  - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:quality-gate
   - `113-copilot-third-host/slice-02-arch.md` — applied `none`; declined: arch-review
-  - `113-copilot-third-host/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `113-copilot-third-host/slice-03-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
+  - `113-copilot-third-host/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-03-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `113-copilot-third-host/slice-04-arch.md` — applied `none`; declined: arch-review
-  - `113-copilot-third-host/slice-04-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `113-copilot-third-host/slice-07-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
-  - `113-copilot-third-host/slice-08-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
+  - `113-copilot-third-host/slice-04-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-07-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-08-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `113-copilot-third-host/slice-09-arch.md` — applied `unknown`; declined: arch-review
-  - `113-copilot-third-host/slice-09-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `116-use-case-progress-report/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `116-use-case-progress-report/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `118-behavioral-verification-pilot/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
+  - `113-copilot-third-host/slice-09-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `116-use-case-progress-report/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `116-use-case-progress-report/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `118-behavioral-verification-pilot/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `120-generic-design-attestation/slice-01-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
   - `121-genesis-spec-zero/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
   - `121-genesis-spec-zero/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-02-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-03-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `123-custom-test-command-contract/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `123-custom-test-command-contract/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `124-owner-acceptance-review/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `124-owner-acceptance-review/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
+  - `122-arch-pass-escalation-and-rounds/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `122-arch-pass-escalation-and-rounds/slice-02-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `122-arch-pass-escalation-and-rounds/slice-03-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `123-custom-test-command-contract/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `123-custom-test-command-contract/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `124-owner-acceptance-review/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `124-owner-acceptance-review/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
