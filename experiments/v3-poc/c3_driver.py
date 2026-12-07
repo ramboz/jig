@@ -227,7 +227,7 @@ def _chmod_tree(root: Path, *, writable: bool) -> None:
 
 def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Path, proxy_port: int, prompt: str,
                  model: str, max_ai_credits: str, max_continues: str, reasoning_effort: str | None,
-                 dummy_token: str) -> dict:
+                 dummy_token: str, extra_path: str | None = None) -> dict:
     """argv / env / dirs for the candidate launch. `env -i` semantics: the env below is the ENTIRE environment."""
     home, chome, logs, out = base / "home", base / "copilot-home", base / "logs", base / "out"
     argv = [str(cli), "-p", prompt, "--mode", "autopilot", "--model", model]
@@ -245,7 +245,7 @@ def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Pat
     for u in DENY_URLS:
         argv += [f"--deny-url={u}"]
     node_bin = str(Path(common.node_path()).parent) if common.node_path() else ""
-    env = {"PATH": ":".join(x for x in (node_bin, "/usr/bin", "/bin") if x), "LANG": "C", "HOME": str(home),
+    env = {"PATH": ":".join(x for x in (extra_path, node_bin, "/usr/bin", "/bin") if x), "LANG": "C", "HOME": str(home),
            "COPILOT_HOME": str(chome), "TMPDIR": str(ws / ".tmp"),
            "COPILOT_AUTO_UPDATE": "false", "COPILOT_PLUGIN_DIR_ONLY": "true", "COPILOT_SYSTEM_PROXY": "false",
            "HTTPS_PROXY": f"http://127.0.0.1:{proxy_port}", "HTTP_PROXY": f"http://127.0.0.1:{proxy_port}", "NO_PROXY": "",
@@ -256,7 +256,8 @@ def build_launch(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_pem: Pat
 
 
 def worker_profile_for(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_dir_public: Path, proxy_port: int,
-                       tls_permits: tuple[str, ...] = TLS_PERMITS, extra_permits: tuple[str, ...] = ()) -> str:
+                       tls_permits: tuple[str, ...] = TLS_PERMITS, extra_permits: tuple[str, ...] = (),
+                       extra_read_allow: tuple = (), extra_exec: tuple = ()) -> str:
     """Worker deny-default profile + the CLI-specific permits (each documented in README; drop-one status noted there):
     exec+read of the CLI binary only; rw on the CLI's temp home / logs / out dirs (it writes its extracted wasm and
     logs there); read-only on the plugin snapshot and the public CA cert dir; outbound to the proxy port only; the two
@@ -265,8 +266,8 @@ def worker_profile_for(*, cli: Path, base: Path, ws: Path, snapshot: Path, ca_di
     extra = [f"(allow file-read* file-write* (subpath {json.dumps(str(Path(os.path.realpath(p))))}))" for p in rw]
     return isolation.worker_profile(
         workspace=ws, ports=[proxy_port, common.HELPER_PORT], listen_ports=[common.HELPER_PORT],
-        read_allow=isolation.node_read_allow(), read_only=[snapshot, ca_dir_public],
-        exec_allow=[*isolation.SHELL_EXEC, str(cli)], chrome=common.chrome_path(), extra_rules=[*extra, *tls_permits, *extra_permits])
+        read_allow=[*isolation.node_read_allow(), *extra_read_allow], read_only=[snapshot, ca_dir_public],
+        exec_allow=[*isolation.SHELL_EXEC, str(cli), *extra_exec], chrome=common.chrome_path(), extra_rules=[*extra, *tls_permits, *extra_permits])
 
 
 # ------------------------------------------------------------------ capture helpers
