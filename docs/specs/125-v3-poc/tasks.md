@@ -49,9 +49,9 @@ unknown (`null`).
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | R0 | Sol/default: record this authority, pin and restart work list before dispatch | done | `git status --short`; `git rev-parse HEAD`; `git rev-parse v3-poc`; `git ls-remote --heads origin v3-poc` |
-| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | queued | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
-| R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | run, baseline RED (stop with receipts; see the R1/R2 results below) | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
-| R3 | Sol/default coordinates stopping-control proof after R1/R2; Sonnet implements a bounded correction only if justified | gated by R1/R2 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
+| R1 | Existing Sonnet 5.5/default preparer, session `01ea9e50-be5c-4ae4-b639-fca54b7ac689`: implement the minimal launch repair with witnessed tests and real isolated registration/helper controls | observed working; R4 pending; requalify after the R2 follow-up | New targeted checks: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_launch*.py'` (must discover real tests, not an empty pass). Reuse existing backend tests where touched. Record exact probe invocations before use; preserve each failure and truthful UNKNOWN. A new attempt must exercise the approved repair, not repeat the old symptom unchanged. |
+| R2 | Same preparer: materialize lockfile dependencies and run the pinned native baseline after launch validation | baseline RED preserved; bounded workspace follow-up assigned below | Node 22, dependency check then `npm ci` during trusted preparation; isolated no-network `npm test` and `npm run lint`. No candidate solution or test is written. Verify pinned source bytes and frozen profile digests before/after, accounting explicitly for any launch-owned compatibility paths. |
+| R3 | Sol/default coordinates stopping-control proof after R1/R2; Sonnet implements a bounded correction only if justified | gated by R1/R2 | Existing driver checks: `python3 -B -m unittest experiments/v3-poc/test_q5_driver.py`, plus exact offline credit/request/kill controls recorded before execution. The [read-only control audit](evidence/adopter/control-contract-audit.json) records the current gap, not an executed control or a pass. A post-response soft flag is not a hard credit ceiling. Unknown metering/control or an unapproved overshoot still blocks paid execution. |
 | R4 | Fresh Sol/default or Opus 5.5/default independent review of substantive launch/runtime changes and their actual receipts | required before candidates | Review the authorized prospective increment, not historical case-family completion. Required independent passes must cover executable changes; no old subset verdict advances 125-03. |
 | R5 | Sol/default: continue the preregistered one-pair execution, fresh grading and truthful reconciliation when all applicable gates clear | gated by R1-R4 and applicable authority | Preserve the original identical task, model/settings parity, randomized recorded order, no-repeat rules and exact limits. Do not stop at repaired launch or baseline while authorized work remains. Final checks: `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 1429a786b9e743d24ca52916f9033c05cf6bcf9c HEAD .`. |
 
@@ -102,6 +102,43 @@ R1 observed result (not an independent review): in both arms, inside the sandbox
 R2 observed result: `npm ci` succeeded (Node v22.23.5, npm 10.9.9). `npm run lint` exits 0 twice. `npm test` exits 1 twice, with the same 6 failed tests of 2566. the log shows `spawnSync git EPERM` and `spawn EPERM`. The failures are in `test/dist-build-publish.test.js` (needs `git`) and two FIFO tests under `rig/`. The sandbox does not allow `git` or FIFO creation. An unsandboxed control run of the same export fails 2 tests, because `git archive` exports have no `.git` (`fatal: not a git repository`). So the pinned export is red natively before any sandbox effect. Pinned source bytes are unchanged after the runs.
 
 State: R2 is a genuine red baseline. I stopped there. I did not add a `.git` directory or change adopter tests. A `.git` in the workspace would change the frozen workspace digest and could carry history, so that is an owner or coordinator contract decision, not mine. R3 control proof has not started.
+
+#### R2 bounded workspace follow-up (coordinator decision)
+
+The coordinator is continuing this offline preparation under the existing
+owner-directed launch repair and end-to-end delegation. This is not a new
+owner grant or a change to the task. The source pin freezes the adopter's
+tracked bytes, not the incomplete `git archive` export as a substitute for
+the native checkout. Keep that failed export and its digest as history.
+
+The same Sonnet 5.5/default preparer owns this bounded follow-up:
+
+1. Prepare clean, local Git metadata for the exact adopter pin, without
+   copying an operator checkout, personal config, credentials, hooks or
+   external worktree pointers. Do not fabricate a new commit or tag. Record
+   metadata separately from the unchanged pinned source manifest. Prepare
+   one common input and verify byte-equal A/B task inputs, including the
+   new metadata, before any candidate. No editable source enters a runtime
+   role.
+2. Provide only the Git/FIFO executable access the native tests need, within
+   the existing writable workspace and temporary paths. Do not widen
+   operator-home, credential, service or network authority. Requalify the
+   runtime roles and denial controls after changing the launch. A required
+   boundary that no longer holds is a failure, not a bypass opportunity.
+3. Keep all RED receipts. Preserve the actual logs named in the repair
+   manifest as tracked evidence, or correct any unavailable-log claim.
+   Record resolved commands before using the existing
+   `launch-repair/adopter_launch_qualify.py` and `adopter_baseline.py`.
+   Re-run `python3 -B -m unittest discover -s experiments/v3-poc -p
+   'test_adopter_launch*.py'`, the affected existing backend tests, both-arm
+   launch qualification, and the unchanged Node 22 `npm test` / `npm run lint`.
+   No candidate solution, paid probe or stopping-control execution is added.
+
+Success here means a real green native baseline with the frozen source and
+profiles preserved. R3/R4 and all paid-execution gates still follow. Ordinary
+corrections remain delegated; report a genuine scope boundary or three
+consecutive failures of the same root cause rather than another routine
+preparation decision.
 
 **Authority and restart point.** Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
 delegated end-to-end execution to `fb4961aa-59aa-47b1-b4ed-11649fbece9e`
