@@ -7,6 +7,12 @@ B approval (one smoke, then one trial, then one blind Opus comparison) ran once
 and is consumed. See the [B approval record](#b-approval-record-for-125-02). No
 further live run or matrix is authorized.
 
+## Adopter-repository proposal (December 7, 2026, PROPOSED)
+
+The owner's scoped direction (December 7): park H04 and plan one realistic task in a separate adopter repository. Keep the frozen A/B profiles. Specify an offline isolation check and fixed cost and stop limits before any paid run. This is documentation only. It grants no paid run, evaluator freeze, probe or new candidate session, and it does not complete or tick 125-03.
+
+Proposed task: a floodlight config warning in [ramboz/airlockjs](https://github.com/ramboz/airlockjs) at `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Native command: `npm test` (`vitest run`, with `npm run lint`; the repo's CI runs `npm ci`, `npm run lint`, `npm test`). Full proposal, limits and gates: [plan.md](plan.md#adopter-repository-experiment-proposed-december-7-2026). Next safe action is an owner decision on that section. Nothing else is queued.
+
 ## Implementation assignment (December 1, 2026)
 
 Owner request, verbatim: "push th branch, then start executing on the plan.

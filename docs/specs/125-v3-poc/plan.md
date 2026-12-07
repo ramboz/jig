@@ -4,6 +4,39 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+## Adopter-repository experiment (PROPOSED, December 7, 2026)
+
+**Why.** H02 fixed the task in both arms, but neither arm used jig skills, so the treatment was not exercised and nothing causal follows. H04 is stopped: its target tree shadows both runtimes, and no accepted launch change exists. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and shows a real product task, but it cannot support a causal or adoption claim. H04 stays stopped. This is not another H04 receipt and does not tick 125-03. Its case-family criteria stay open and unchanged. If this conflicts with them, treat it as a prospective follow-on, not an edit to them.
+
+**Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Facts below were read through public `gh` metadata (UNINDEXED). `validateConnectorEntry`'s floodlight case is in `adapters/eds/index.js`. Its existing test is `test/eds-boot-floodlight.test.js`. The repo's own `docs/refinement-todo.md` logs the gap ("Floodlight validator footgun") as small and non-blocking. Before any run, the owner confirms at the pin that it is still open.
+
+**Request, identical in A and B.** "In `airlockjs`, a floodlight connector entry that sets `activityType` or `cat` without `src` is accepted and silently sends no activity beacon. Make boot report that loudly, without rejecting the entry. Add a test."
+
+**Measurable ACs.**
+1. An entry with `activityType` or `cat` and no `src` produces a visible warning that names the three fields.
+2. That entry still boots, and the `ccm/collect` beacon is unchanged.
+3. Entries with `src`, or with none of the three fields, produce no new warning.
+4. A new test covers 1 to 3, and `npm test` and `npm run lint` exit 0.
+
+**Native validation.** `npm test` (`vitest run`, `package.json`), plus `npm run lint`. CI runs `npm ci` first (Node 22).
+
+**Why this is a fair test.** It is a documented residual in a real adopter, not a defect invented for the experiment. It is small and additive, with native tests next to it. Whether a thinner jig gets used on such work is the open question.
+
+**Preflight (all offline, none run yet).**
+1. Keep the immutable per-arm runtime apart from an editable copy of the repo. Check the A and B digests (`d80803ea…822fd`, `d0a21391…43dc`) and that both task trees are byte-equal. Reuse the isolation backend and driver as they fit. Adapting them is proposed.
+2. Check that no target path can shadow a runtime skill, hook or agent. At the pin the tree lists none (UNINDEXED), but it does carry `CLAUDE.md`, `.jig/` and `.servo/`. Both arms see those equally. Record them. Do not strip them.
+3. Show, for each arm, that a helper resolves positively. Runtime A's literal relative migrate commands do not resolve in this repo by default, so choosing it proves nothing. Observe actual load and dispatch where the host exposes it. FAIL and UNKNOWN stay as they are. A missing tool-time observation is never PASS, and H8 is not weakened. An H8-style audit adapted to this repo is proposed, not built.
+4. Confirm no credentials, a closed network, no target source in runtime roles, and that dependencies are materialized from the lockfile in advance. Nothing is installed now.
+5. Run the native baseline offline at the pin. A red or flaky baseline stops the plan.
+
+**Gate.** If a small offline check cannot establish items 1 to 5, stop and report. Do not build more infrastructure for it.
+
+**Proposed limits (a future approval, not spend authority).** One A and one B, in counterbalanced order. Per arm: 150 native credits, at most 100 forwarded requests, a 30-minute kill. Judge: 20 credits, only if separately approved. Total 320, counting every model call. No smoke, repeat or expanded pilot. H02 used 78 (A) and 104 (B) credits on a smaller repo, hence 150. Native counters are not dollars or tokens. Hosted author and reviewer usage is unknown, not zero. Only the request count and the kill are enforced in flight today. The credit cap is a soft flag that one response can overshoot. Observable metering is a pre-run requirement. If it is missing, do not start. When a cap is hit, stop, keep the partial tree and score it as capped. An invalid pair is reported, not rerun. An unknown gate stops the plan before any spend.
+
+**Interpretation, fixed in advance.** Quality: the four ACs plus native exit codes. Fidelity: whether the diff stays small and leaves existing behavior unchanged. Workflow use: at least one observed jig skill call per arm. If neither arm uses a skill, the result is TREATMENT NOT EXERCISED. Do not reword the prompt, retry or force skill use. Cost: native counters, descriptive only. One pair supports no causal, v3 or adoption claim.
+
+**Exposure.** The author, the parent and the reviewers have read the task text, the source gap and the existing tests. Operators are not blinded. A future candidate and grader must be fresh. This plan does not design a hidden evaluator and adds no solution or test.
+
 ## Approach
 
 Build the smallest replay path that takes one prepared H02 input, runs current
