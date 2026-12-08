@@ -804,6 +804,15 @@ class TouchAudit:
             )
 
 
+def copystat_on_the_copied_link(hit, name: str) -> bool:
+    """`shutil.copytree(symlinks=True)` stamps a copied link with utime and chmod, both with
+    follow_symlinks=False, so they act on the link itself. The audit event carries no such flag,
+    so it resolves the link and reports the pair as a hit on whatever the link names. The canary
+    snapshot (content, mode, mtime and inode of every entry and of the root) is what proves the
+    stamping did not follow."""
+    return hit[0] in ("os.utime", "os.chmod") and hit[1][0].endswith(name)
+
+
 # The fixtures below run INSIDE the sandbox, as the candidate would. `%(tag)s` and `%(seconds)d`
 # are filled in by Confined.start. The tag is the control's own token for finding and cleaning up
 # what it started; it is not the run marker the entry's sweep looks for (the base directory name).
@@ -1789,6 +1798,27 @@ class GateTests(Base):
     def test_prelaunch_pin_failure_is_refused_before_claim_and_credentials(self):
         e = self.refuse("profile-pin", {"rogue_skill": "rogue-personal-skill"})
         self.assertIn("rogue-personal-skill", str(e))
+
+    def test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_credentials_and_claim(
+        self,
+    ):
+        canary = Canary(self)
+        os.symlink(canary.root, self.rig.input / "node_modules")
+        # A link at node_modules is recorded in the input digest (only a real directory is
+        # skipped), so pin the digest the input now has: the identity gates pass and the profile
+        # edge is what refuses.
+        pinned = common.digest_of_digest(
+            common.tree_digest(self.rig.input, skip_dirs=("node_modules",))
+        )
+        with TouchAudit(canary.root) as audit:
+            e = self.refuse("dependency-root", expected_input_digest=pinned)
+        self.assertIn("not inside", e.detail)
+        self.assertEqual(
+            [h for h in audit.hits if not copystat_on_the_copied_link(h, "/ws/repo/node_modules")],
+            [],
+            "nothing under the canary was read, listed or changed",
+        )
+        canary.assert_untouched(self)
 
     def test_real_mode_refuses_every_changed_constant(self):
         fake = self.rig.write_fake({})
@@ -3118,6 +3148,88 @@ class NativeProfileTests(Base):
             ["/usr/bin/mkfifo"],
             "the backend list is unchanged; the entry adds env on its own",
         )
+
+
+# ------------------------------ correction r3: the dependency root is candidate-controlled
+class DependencyRootTests(Base):
+    """Craft r1, HIGH. The candidate profile grants `process-exec*` on the real path of the
+    working copy's `node_modules`. In a retained tree that link is candidate output, so
+    `node_modules -> /` would hand a check exec authority over the whole host. The grant must not
+    exist unless the dependency root resolves strictly inside the working copy, and no host side
+    code may read or change what an escaping link names."""
+
+    def setUp(self):
+        super().setUp()
+        self.rig = Rig(self)
+        self.lay = ae.make_layout("candidate")
+        self.addCleanup(self.lay.remove)
+        self.addCleanup(self.drop_link)  # runs first: the link is gone before the tree is removed
+        self.spec = self.rig.spec(self.rig.write_fake({}))
+        self.lay.repo.mkdir(parents=True)
+        self.tree = os.path.realpath(self.lay.repo)
+        self.node_modules = self.lay.repo / "node_modules"
+
+    def drop_link(self) -> None:
+        if self.node_modules.is_symlink():
+            self.node_modules.unlink()
+
+    def exec_grants(self) -> list[str]:
+        profile = ae.build_profile(self.spec, self.lay, None, None)
+        return [ln for ln in profile.splitlines() if ln.startswith("(allow process-exec* (subpath")]
+
+    def test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_any_grant_exists(
+        self,
+    ):
+        canary = Canary(self)
+        os.symlink(canary.root, self.lay.repo / "hop")  # an in-tree link that leaves the tree
+        cases = {
+            "the whole host": "/",
+            "an external directory": canary.root,
+            "a directory inside it": canary.root / "hooks",
+            "a system directory": "/usr/bin",
+            "a relative escape": "../../../..",
+            "an external path that does not exist": "/nonexistent-v3p-r3/never-created",
+            "a chain through an in-tree link": "hop",
+            "the working copy itself": ".",
+            "the directory above it": "..",
+        }
+        with TouchAudit(canary.root) as audit:
+            for label, target in cases.items():
+                with self.subTest(label):
+                    self.drop_link()
+                    os.symlink(target, self.node_modules)
+                    try:
+                        grants = self.exec_grants()
+                    except ae.EntryRefusal as e:
+                        self.assertEqual(e.gate, "dependency-root", str(e))
+                        self.assertIn("not inside", e.detail)
+                    else:
+                        self.fail(f"a profile was built with the exec grant(s) {grants}")
+        self.assertEqual(audit.hits, [], "nothing under the canary was read, listed or changed")
+        canary.assert_untouched(self)
+
+    def test_an_ordinary_dependency_root_keeps_its_exact_grant(self):
+        want = [f'(allow process-exec* (subpath "{self.tree}/node_modules"))']
+        with self.subTest("no node_modules yet"):
+            self.assertEqual(self.exec_grants(), want)
+        with self.subTest("a real directory with in-tree links and an external link inside it"):
+            nm = self.node_modules
+            (nm / ".bin").mkdir(parents=True)
+            (nm / "tool").mkdir()
+            (nm / "tool" / "cli.js").write_text("#!/usr/bin/env node\n")
+            os.symlink("../tool/cli.js", nm / ".bin" / "tool")
+            (self.lay.repo / "packages" / "pkg").mkdir(parents=True)
+            (nm / "@scope").mkdir()
+            os.symlink("../../packages/pkg", nm / "@scope" / "pkg")
+            os.symlink("/usr/bin/true", nm / "ext")
+            self.assertEqual(self.exec_grants(), want, "links inside are never resolved")
+        with self.subTest("a link to a directory inside the working copy"):
+            shutil.rmtree(self.node_modules)
+            (self.lay.repo / "deps").mkdir()
+            os.symlink("deps", self.node_modules)
+            self.assertEqual(
+                self.exec_grants(), [f'(allow process-exec* (subpath "{self.tree}/deps"))']
+            )
 
 
 # ------------------------------ correction r1: judge qualification

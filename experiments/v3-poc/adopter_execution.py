@@ -475,6 +475,24 @@ def _protect_roots(lay: Layout) -> list[str]:
     ]
 
 
+def _dependency_root(lay: Layout) -> str:
+    """The real path the candidate profile grants `process-exec*` on: the working copy's
+    `node_modules`, resolved the way the kernel resolves it. In a retained tree that entry is
+    candidate output, so a link at it to `/` would turn the grant into exec authority over the
+    whole host. It must resolve strictly inside the working copy, else the request is refused
+    before any grant text exists. Links inside the dependency tree are not resolved here: the
+    grant is a subpath, and the kernel matches it against the resolved path of whatever runs."""
+    tree = os.path.realpath(lay.repo)
+    root = os.path.realpath(lay.repo / "node_modules")
+    if not root.startswith(tree + os.sep):
+        raise EntryRefusal(
+            "dependency-root",
+            f"node_modules in the working copy resolves to {root!r}, which is not inside "
+            f"{tree!r}: no execute grant was built and nothing was started",
+        )
+    return root
+
+
 def build_profile(
     spec: RoleSpec,
     lay: Layout,
@@ -484,7 +502,8 @@ def build_profile(
 ) -> str:
     """The deny-default Seatbelt profile for one role. `proxy_port=None` builds the no-network
     profile (discovery and pin). With `identity` the profile also carries that run's one
-    mach-lookup grant: the label every process started under it inherits."""
+    mach-lookup grant: the label every process started under it inherits. A candidate profile is
+    refused (`dependency-root`) when the working copy's node_modules does not resolve inside it."""
     q = seatbelt.q
     rw = [
         f"(allow file-read* file-write* (subpath {q(os.path.realpath(p))}))"
@@ -504,9 +523,7 @@ def build_profile(
             chrome=None,
             extra_rules=[*rw, *d.TLS_PERMITS, *tail],
         )
-    exec_node_modules = (
-        f"(allow process-exec* (subpath {q(os.path.realpath(lay.repo / 'node_modules'))}))"
-    )
+    exec_node_modules = f"(allow process-exec* (subpath {q(_dependency_root(lay))}))"
     overlay = (
         al.overlay_rules(plan, repo=lay.repo, copilot_home=lay.chome) if plan else []
     )  # before the protections: the last matching rule wins
@@ -3195,7 +3212,9 @@ def native_checks(
     sandbox. The kernel-held containment must qualify on this host first (a check runs
     candidate-written scripts, so a host that cannot end every descendant runs nothing). Raw
     output and exit codes are recorded as npm returned them; a failing check is a result, not an
-    error. A refusal raises EntryRefusal before anything is started. Never calls a credential
+    error. A refusal raises EntryRefusal before anything is started; so does a retained
+    `node_modules` that resolves outside the scratch copy (`dependency-root`), since the profile
+    would otherwise grant exec on wherever the candidate pointed it. Never calls a credential
     lookup, a provider or the network."""
     repo, out, npm = _check_retained(
         repo, out, Path(npm) if npm else Path(common.node_path()).parent / "npm"

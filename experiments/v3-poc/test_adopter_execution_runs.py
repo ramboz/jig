@@ -1698,6 +1698,14 @@ class NativeChecksRunTests(RunBase):
         "console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
     )
     LINT_JS = "console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n"
+    # A check that tries to run a system binary the native allowlist leaves out. `uname` is
+    # readable and mappable under the profile's base rules, so only the exec rules decide.
+    EXEC_PROBE_JS = (
+        "const r = require('child_process').spawnSync('/usr/bin/uname', ['-s'], "
+        "{ encoding: 'utf8' });\n"
+        "console.log('PROBE-EXEC ' + "
+        "(r.error ? r.error.code : 'ran:' + String(r.stdout).trim()));\n"
+    )
     # A rapid double fork that leaves a markerless grandchild: its own session, an empty
     # environment, an argv that names nothing of the run.
     DOUBLE_FORK_JS = r"""
@@ -2172,6 +2180,143 @@ m.on('close', () => process.exit(0));
             (rec["copy"]["digest"], rec["copy"]["matches_retained"]),
             (common.digest_of_digest(before), True),
         )
+
+    # --- correction r3: the dependency root is candidate output (craft r1, HIGH)
+    def test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits(self):
+        rec = self.checks(self.retained(test_js=self.EXEC_PROBE_JS))
+        self.assertRegex(
+            self.stdout(rec),
+            r"PROBE-EXEC (EPERM|EACCES)",
+            "control for the escaping-link test: with no widened grant the probe is denied",
+        )
+
+    def refused_dependency_root(self, repo) -> tuple[list, list]:
+        """Run native-checks on `repo`, which must be refused with the dependency-root gate.
+        Returns every argv the operator started and every layout the entry made."""
+        layouts, real = [], ae.make_layout
+
+        def recording(role):
+            lay = real(role)
+            layouts.append(lay)
+            return lay
+
+        with mock.patch.object(ae, "make_layout", recording), self.spawned() as seen:
+            try:
+                rec = self.checks(repo)
+            except ae.EntryRefusal as e:
+                self.assertEqual(e.gate, "dependency-root", str(e))
+                self.assertIn("not inside", e.detail)
+                return seen, layouts
+        self.fail(f"the checks ran and gained the exec grant: {self.stdout(rec)!r}")
+
+    def test_a_node_modules_link_out_of_the_retained_tree_is_refused_before_any_check_gains_exec(
+        self,
+    ):
+        canary = T.Canary(self)
+        for name, target in (("host", "/"), ("canary", canary.root)):
+            with self.subTest(name):
+                self.out = self.rig.tmp / f"native-checks-{name}.json"  # one record per case
+                repo = self.retained(test_js=self.EXEC_PROBE_JS, name=f"retained-{name}")
+                os.symlink(target, repo / "node_modules")
+                before = ae._tree(repo)
+                with T.TouchAudit(canary.root) as audit:
+                    seen, layouts = self.refused_dependency_root(repo)
+                self.assertFalse(any(str(self.NPM) in argv for argv in seen), "npm never started")
+                self.assertEqual(len(layouts), 1, "one scratch layout was made")
+                for gone in (layouts[0].base, layouts[0].op):
+                    self.assertFalse(os.path.lexists(gone), f"{gone} was left behind")
+                self.assertFalse(self.out.exists(), "no record was written")
+                self.assertEqual(ae._tree(repo), before, "the retained tree is unchanged")
+                self.assertEqual(
+                    [
+                        h
+                        for h in audit.hits
+                        if not T.copystat_on_the_copied_link(h, "/ws/repo/node_modules")
+                    ],
+                    [],
+                    "nothing under the canary was read, listed or changed",
+                )
+        canary.assert_untouched(self)
+
+    def test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it(self):
+        canary = T.Canary(self)
+        work = self.rig.tmp / "candidate-ws" / "repo"
+        work.mkdir(parents=True)
+        (work / "package.json").write_text(
+            json.dumps({"name": "tiny", "version": "1.0.0", "scripts": {"test": "node test.js"}})
+        )
+        (work / "test.js").write_text(self.EXEC_PROBE_JS)
+        os.symlink(canary.root, work / "node_modules")  # what a candidate can leave behind
+        (self.rig.tmp / "candidate-ws" / "out").mkdir()
+        dest = self.rig.tmp / "retained-run"
+        with T.TouchAudit(canary.root) as audit:
+            T.d.retain_artifacts(
+                dest,
+                None,
+                repo=work,
+                export_tree=work,
+                out_dir=self.rig.tmp / "candidate-ws" / "out",
+                stderr="",
+                proxy_log=[],
+                head="deadbeef",
+                secrets_=[],
+            )
+            kept = dest / "repo" / "node_modules"
+            self.assertTrue(kept.is_symlink(), "retention keeps the link as a link")
+            self.assertEqual(os.readlink(kept), str(canary.root))
+            seen, layouts = self.refused_dependency_root(dest / "repo")
+        self.assertFalse(any(str(self.NPM) in argv for argv in seen), "npm never started")
+        self.assertFalse(any(os.path.lexists(lay.base) for lay in layouts), "scratch removed")
+        self.assertFalse(self.out.exists(), "no record was written")
+        self.assertEqual(
+            [h for h in audit.hits if not T.copystat_on_the_copied_link(h, "/node_modules")],
+            [],
+            "nothing under the canary was read, listed or changed",
+        )
+        canary.assert_untouched(self)
+
+    def test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant(self):
+        repo = self.retained(scripts={"test": "tool", "lint": "node lint.js"})
+        nm = repo / "node_modules"
+        (nm / ".bin").mkdir(parents=True)
+        (nm / "tool").mkdir()
+        cli = nm / "tool" / "cli.js"
+        cli.write_text(
+            "#!/usr/bin/env node\n"
+            "const r = require('child_process').spawnSync("
+            "__dirname + '/../ext/uname', ['-s'], { encoding: 'utf8' });\n"
+            "console.log('TOOL-OK ' + process.env.npm_lifecycle_event);\n"
+            "console.log('NESTED-EXEC ' + "
+            "(r.error ? r.error.code : 'ran:' + String(r.stdout).trim()));\n"
+        )
+        cli.chmod(0o755)
+        os.symlink("../tool/cli.js", nm / ".bin" / "tool")  # an ordinary in-tree bin link
+        os.symlink("/usr/bin", nm / "ext")  # a link inside the tree that names a system directory
+        before = ae._tree(repo)
+        rec = self.checks(repo)
+        t = rec["checks"][0]
+        self.assertEqual((t["exit"], t["timed_out"]), (0, False), self.stdout(rec))
+        self.assertIn("TOOL-OK test", self.stdout(rec), "the bin link ran under the exec grant")
+        self.assertRegex(
+            self.stdout(rec),
+            r"NESTED-EXEC (EPERM|EACCES)",
+            "a link inside node_modules grants nothing: the grant follows the resolved path",
+        )
+        self.assertEqual(ae._tree(repo), before)
+        self.assertEqual(
+            (rec["copy"]["matches_retained"], rec["retained"]["unchanged"]), (True, True)
+        )
+
+    def test_main_reports_an_escaping_dependency_root_as_json_with_exit_code_2(self):
+        canary = T.Canary(self)
+        repo = self.retained()
+        os.symlink(canary.root, repo / "node_modules")
+        rc, out = self.call_main(["native-checks", "--repo", str(repo), "--out", str(self.out)])
+        self.assertEqual(rc, 2, out)
+        refusal = json.loads(out)
+        self.assertEqual((refusal["status"], refusal["gate"]), ("refused", "dependency-root"))
+        self.assertFalse(self.out.exists())
+        canary.assert_untouched(self)
 
     def test_a_fifo_in_the_retained_tree_is_refused_and_never_opened(self):
         repo = self.retained()
