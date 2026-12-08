@@ -10,6 +10,77 @@ assignment below has its own prerequisites and authority record.
 
 ## Adopter execution (December 7, 2026)
 
+### Current work: guided usability pilot approved (December 8, 2026, 12:03 PT)
+
+The owner approved a guided usability pilot through direct App input
+`f9edc75c-a701-4920-9b71-7a11b16aab5f`, revision 2, accepting the parent's
+explicit proposal. Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab`
+relayed that authority at 12:05 PT. This is a source-attributed paraphrase,
+not a quotation.
+
+**Run the pilot, not another frozen-plugin trial.** Use two fresh normal app
+sessions, sequentially, on the pinned Floodlight task. Both candidates use
+Sonnet 5.5, high reasoning, default context and autopilot. Give one the
+available full jig workflow and the other the shorter `start` workflow with
+its deterministic helpers and safeguards retained. Require actual use of
+the assigned workflow. Shared installed tools, repository instructions and
+host context are disclosed confounds. Do not change global plugins or
+account settings to simulate isolation.
+
+**The previous control decision is resolved for this pilot.** There is no
+hard 100-forwarded-request requirement. Thirty minutes per arm is best
+effort, not a guaranteed deadline. Spending may be unobservable and may
+exceed the existing 150/150/20 native-credit soft targets, with no guaranteed
+maximum. Record what can be observed and leave other values unknown. Frozen
+per-session plugin isolation is not a prerequisite. Do not re-ask these
+questions or the owner-deferred credential follow-up. These changes apply
+prospectively to this pilot; they do not repair earlier invalid attempts.
+
+**One run per workflow and one review.** No replacement runs, inference
+smokes, custom-CLI repeats, account/provider/policy workarounds, new runners,
+proxies or timing frameworks. The current coordinator remains the single
+execution owner. Keep older runners dormant. Each candidate implements
+directly without spawning further workers or reviews. If a workflow requires
+later review evidence, retain its honest pending state rather than bypassing
+the gate or inventing a verdict. One fresh Opus 5.5, high-reasoning,
+default-context reviewer will see only the task/ACs and anonymized application
+patches and native evidence. Process friction and workflow exposure are
+assessed separately from that blinded quality review.
+
+**Task and safeguards.** Keep `ramboz/airlockjs` at
+`d2fc4b74adc7807ec2b49128fd010dabd63a2649`, the existing request and all four
+ACs. Do not weaken tests, validation, consent behavior, hooks or lifecycle
+gates. Full reference A remains
+`d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd`;
+short reference B remains
+`d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc`.
+Those identify the available instruction material, not isolated app runtimes.
+Preserve all old failures and H04/125-03 states. No PR, main merge, force push
+or adopter-main integration.
+
+**Prevention in every new context.** No environment/value dumps, `env` or
+`printenv`, credential-bearing process/keychain/header/cookie output, or raw
+transcript copies. Inspect allowlisted harmless fields and presence booleans.
+Never echo, copy, fingerprint, commit, upload or send credential values to a
+scanner. Do not reopen affected `events.jsonl`. Suppress unexpected values
+and report metadata only. Revocation is deferred, not verified contained.
+Never retry the refused nested control through another identifier.
+
+| ID | Owner and bounded work | State | Check / continuation |
+|---|---|---|---|
+| P0 | Current coordinator: record the new scope, authority and work list before dispatch | recorded before dispatch | Clean starting checkpoint `5d133b2d599f6de911bdff19ad21635bc7ea23ad`; update existing plan/tasks. |
+| P1 | Same coordinator: identify explicit full/short material and stage fresh pinned worktrees | material and order recorded; worktrees follow | One random draw selected short then full. [Preregistration](evidence/adopter/guided-pilot-2026-12-08/preregistration.json) records identical settings and material hashes. All 50 hook files and the six sampled common guides/helpers are byte-equal between supplied references. Payload retention is not proof of host hook dispatch. |
+| P2 | Fresh Sonnet 5.5/default candidate for the first assigned workflow | pending | Confirm `git rev-parse HEAD` equals the pin before edits; use assigned workflow; retain patch, actual helper/check outcomes and start/end times. Run `npm test` and `npm run lint`. Report missing tooling before ordinary dependency repair. |
+| P3 | Fresh Sonnet 5.5/default candidate for the other workflow, after P2 stops | pending | Same pin, task, settings, checks and output format. No sibling solution, older transcript or prior candidate patch. Retain failures; no replacement candidate. |
+| P4 | Current coordinator: make a neutral application-quality packet | follows P2/P3 | Retain complete outputs separately. Give the reviewer only task/ACs, neutral patch labels and native evidence; withhold workflow labels and process histories. |
+| P5 | One fresh Opus 5.5/default blinded reviewer | follows P4 | One read-only review of correctness against the four ACs and regressions. No grading retry, extra worker or candidate correction round. |
+| P6 | Current coordinator: reconcile and hand off the actual pilot outcome | follows P5 or a genuinely new blocker | Persist concise additive evidence, observed versus unknown usage/time, exposure and confounds. Run strict spec lint, board audit and scoped diff checks. Parent independently verifies and publishes; do not mark complete at dispatch. |
+
+Best-effort stopping uses supported interruption at an observed overrun and
+candidate checks of elapsed time at natural phase boundaries. It does not
+add a timer or promise a provider-charge ceiling. The old U/T/S/R records
+below retain their original scope and outcomes.
+
 ### Current work: supported-app qualification (December 8, 2026)
 
 **The supported-app comparison is blocked before a new candidate start.**

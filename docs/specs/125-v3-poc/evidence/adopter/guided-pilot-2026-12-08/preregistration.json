@@ -1,0 +1,102 @@
+{
+  "record_type": "guided-usability-pilot-preregistration",
+  "date": "2026-12-08",
+  "source_head": "5d133b2d599f6de911bdff19ad21635bc7ea23ad",
+  "authority": {
+    "direct_app_input": "f9edc75c-a701-4920-9b71-7a11b16aab5f",
+    "revision": 2,
+    "time_pt": "12:03",
+    "parent_session": "158205fc-c75f-44f8-8b1a-aaf15d75c8ab",
+    "provenance": "Parent's source-attributed paraphrase of the accepted explicit proposal, not a quotation.",
+    "scope": "One fresh normal-app run per explicitly assigned workflow, sequentially, then one fresh blinded review. No replacement runs or grading retries."
+  },
+  "interpretation": "Guided usability evidence. Not a controlled frozen-plugin comparison, not causal evidence and not a historical H04 or 125-03 gate.",
+  "repository": "ramboz/airlockjs",
+  "pin": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+  "task_file": "task.md",
+  "request_utf8_bytes": 330,
+  "request_sha256": "f57230c90289f3173b2a707ebac873e99e32b3d057f55023821f7db601610e11",
+  "execution_order_drawn_once": ["short", "full"],
+  "order_note": "One random draw before candidate creation. One run per workflow is not counterbalanced.",
+  "candidate_settings": {
+    "model": "claude-sonnet-5.5",
+    "reasoning_effort": "high",
+    "context_tier": "default",
+    "mode": "autopilot",
+    "agent": "default",
+    "continuation_limit": "App-managed; the same requested settings are used for both candidates.",
+    "extra_workers_or_reviews": false
+  },
+  "review_settings": {
+    "model": "claude-opus-5.5",
+    "reasoning_effort": "high",
+    "context_tier": "default",
+    "mode": "autopilot",
+    "reviews": 1,
+    "source_access": "Read-only task/ACs, neutral application patches and native evidence only. No workflow labels, process histories, sibling solution before implementation or older transcripts.",
+    "grading_retries": false
+  },
+  "guidance": {
+    "full": {
+      "reference_profile_sha256": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "version": "2.16.2",
+      "material_root": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b/.github",
+      "entry": "Read and follow skills/bug-fix/SKILL.md for the reported defect; follow its proportionality and tdd-loop routing. Invoke the existing deterministic helper rather than substituting a prose-only claim.",
+      "guide_sha256": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c"
+    },
+    "short": {
+      "reference_profile_sha256": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "version": "2.16.2+thin-b.1",
+      "material_root": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934/.github",
+      "entry": "Read and follow skills/start/SKILL.md. Its short default path and six named workflow skills guide the run. Keep and invoke the retained deterministic helpers and checks; do not make a scripts-free treatment.",
+      "guide_sha256": "e557c124fda6ca99d76a634b73dcafdeeb1326573b8e5c403d8dd41a88944a0d",
+      "matches_canonical_source": "experiments/v3-poc/profiles/b/start/SKILL.md"
+    },
+    "shared_material_verified_byte_equal": {
+      "skills/bug-fix/SKILL.md": "9890e070f2b189e314fb3499da32cf50f84d651fd40df66baf2e50be9fedeb3c",
+      "skills/bug-fix/bug.py": "f4968ac40ac33ab0d3d954820c5e8c838180dd66d82bad8257b2b4c2e9c38cef",
+      "skills/tdd-loop/SKILL.md": "d61c080a7cc98f10f7f77e5149175174865835372c5fafcbc8aa54923a1f401d",
+      "skills/tdd-loop/tdd.py": "26f59013c0c11b4c7ffd8dc91bfd2fa545b7753210721da382e783f7fefd8590",
+      "skills/spec-workflow/workflow.py": "e8be31a9b9ce8d1c9da6c72074cf8348e36492cdec403dd7c99929e2939a5460",
+      "skills/independent-review/review.py": "f78ca1ea22a0ee4f15e41d9aa09e9462e51ea122580bb5dab845e7b39c363fdb"
+    },
+    "hook_payload": {
+      "files_compared": 50,
+      "filenames_and_bytes_equal": true,
+      "host_dispatch": "Not established by payload comparison. Record actual observed hooks/helpers; do not invent exposure."
+    },
+    "review_gates": "Keep required review gates intact. With only one external blinded review authorized, candidates leave any unmet lifecycle review state pending rather than fabricate passes or spawn extra reviewers."
+  },
+  "controls": {
+    "hard_forwarded_request_cap": null,
+    "hard_forwarded_request_requirement_dropped": true,
+    "seconds_per_arm_best_effort": 1800,
+    "guaranteed_deadline": false,
+    "stop_method": "Candidates check elapsed time at natural phase boundaries. Coordinator uses supported interruption if an overrun is observed. No new timer, proxy or framework.",
+    "native_credit_soft_targets": {"full": 150, "short": 150, "one_review": 20, "combined": 320},
+    "unobservable_spend_accepted": true,
+    "unknown_overshoot_accepted": true,
+    "guaranteed_maximum_cost": false,
+    "frozen_plugin_isolation_required": false,
+    "global_plugin_or_account_changes": false
+  },
+  "common_requirements": [
+    "Confirm the pinned HEAD before editing and honor repository instructions.",
+    "Explicitly use the assigned workflow and existing deterministic helpers. Never weaken tests, gates, hooks or validation to produce a pass.",
+    "Implement directly; no further workers, review sessions, candidate replacements, grading retries or custom runners.",
+    "Run native npm test and npm run lint; preserve failures, ordinary corrections and final exit codes/counts. Restore dependencies only after a missing-dependency failure.",
+    "Retain the actual complete patch and native output in the candidate's own session files; provide a concise safe summary with actual paths, times, workflow commands, friction and unknowns.",
+    "No sibling solution, older failed-run transcript, hidden H04 material, global settings edit, remote Git write, PR or adopter-main integration.",
+    "No environment/value dumps, env/printenv, credential-bearing process/keychain/header/cookie output or raw transcript copies.",
+    "Inspect allowlisted harmless fields and credential-presence booleans. Never echo, copy, fingerprint, commit, upload or send credential values to a scanner.",
+    "Do not reopen affected events.jsonl. Suppress unexpected credential values and report metadata only. Revocation is deferred, not verified contained.",
+    "Use only legitimate supported app access. Keep older runners dormant and never retry the refused nested control through another identifier."
+  ],
+  "measurement": {
+    "correctness": "Native test/lint outcomes and one blinded application-quality review against the four ACs.",
+    "process": "Assigned guide actually read, helper/skill commands exercised, ordinary failures/corrections and resulting lifecycle state, assessed separately from quality.",
+    "elapsed": "Observed coordinator start/finish times and candidate-reported phase times. Label queue/wait/overrun and measurement source.",
+    "usage": "Use observable trusted metadata when available. Report unavailable native credits as unknown. Do not equate historical API counts or billing multipliers with native credits.",
+    "confounds": "Shared installed tools/context, explicit treatment guidance, one pair, sequential order and imperfect usage/time observation."
+  }
+}

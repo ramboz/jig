@@ -4,6 +4,21 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+**Guided usability pilot approved (December 8, 2026, 12:03 PT).** The owner
+approved two fresh normal app sessions on the same pinned task and model:
+full jig versus the shorter workflow with deterministic safeguards retained.
+Each must use its assigned workflow and run the native tests/lint. One fresh
+blinded reviewer assesses anonymized application patches and native evidence.
+Compare process friction, elapsed time and observable usage separately.
+This is guided usability evidence with shared-tool/context confounds, not a
+controlled frozen-plugin A/B trial. The hard request cap is dropped,
+30 minutes per arm is best effort, and spending may be unobservable or exceed
+150/150/20 soft targets without a guaranteed maximum. These are explicit
+owner decisions for this pilot, not unresolved gates. No replacement runs or
+further runner development. Authority and the short work list are in
+[current tasks](tasks.md#current-work-guided-usability-pilot-approved-december-8-2026-1203-pt).
+Historical profiles, failures and H04/125-03 states remain unchanged.
+
 **Supported-app qualification (December 8, 2026).** The owner resumed safe
 work through the supported app. The bounded read-only check found no exposed
 way to select and verify a frozen per-session profile, enforce 100 forwarded
