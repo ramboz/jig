@@ -25,5 +25,28 @@
     "team_check_exit": 0,
     "team_check_result": "Existing opt-out marker; no nudge."
   },
-  "final_checks": null
+  "final_checks": [
+    {
+      "command": "python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md",
+      "exit_code": 0,
+      "stdout": "## Spec lint: docs/specs/125-v3-poc/spec.md\n\n### Slice 125-01 -- trusted-h02-replay\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-02 -- thin-h02-comparison\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-03 -- case-family-expansion\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-04 -- pilot-decision-report\n\n\u2713 No AC contradictions detected.\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 -B skills/spec-workflow/workflow.py check-board .",
+      "exit_code": 0,
+      "stdout": "spec board: clean\n",
+      "stderr": ""
+    },
+    {
+      "command": "git diff --check 2d2c60f7c57c494dedd010112e5d11a98113b29f HEAD .",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "validated_content_commit": "85aa7e68ac340624f6b70acceb562242aa49c09d",
+  "changed_path_scope": "Only prospective plan/tasks sections, the earlier supported-app receipt and guided-pilot evidence. No jig implementation, frozen profile, historical slice/ADR or adopter-main file changed.",
+  "scope_check_exit": 0,
+  "receipt_followup": "A receipt-only commit follows the checked content commit. Required commands will also be rerun on that final HEAD before handoff."
 }
