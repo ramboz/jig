@@ -1,0 +1,58 @@
+{
+  "base_sha": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+  "final_sha": "ecf473a50436f539431037b3232372fb67be42ee",
+  "branch": "floodlight-full-workflow",
+  "utc_start": "2026-12-08T20:25:46Z",
+  "utc_end": "2026-12-08T20:30:08Z",
+  "elapsed_minutes_observed": 4.4,
+  "node": "v22.23.5",
+  "npm": "10.9.9",
+  "changed_paths": [
+    "adapters/eds/index.js",
+    "test/eds-boot-floodlight.test.js",
+    "CHANGELOG.md",
+    "docs/bugs/005-floodlight-activity-identity-without-src.md",
+    "docs/bugs/README.md"
+  ],
+  "patch": "floodlight-full-workflow.patch",
+  "implementation": "bootFloodlight emits one warn diagnostic {kind:'config', disposition:'activity-identity-without-src'} naming src/activityType/cat when src is absent/null and activityType or cat is non-null; via onDiagnostic, else console.warn fallback (decisionDiagnostic). No rejection, no beacon change.",
+  "workflow": {
+    "guides_read": ["skills/bug-fix/SKILL.md", "skills/tdd-loop/SKILL.md"],
+    "helpers_run": [
+      "tdd.py detect . -> vitest (exit 0)",
+      "tdd.py run . --test-path test/eds-boot-floodlight.test.js -> exit 1 (red, 7 failed)",
+      "bug.py new/triage(standard, low)/pickup",
+      "bug.py transition 005 DIAGNOSING -> ok; ROOT_CAUSED -> ok",
+      "bug.py main-check --result reproduces --ref origin/main@d2fc4b74 (origin/main fetched read-only, equals pin)",
+      "bug.py transition 005 FIXING -> first attempt refused (bad selector matched 0 tests, 'passes without a fix'); corrected selector -> ok (red witnessed)",
+      "tdd.py run . --test <selector> -> exit 0 (green, 12 passed)",
+      "bug.py transition 005 REVIEWED -> refused: missing bug-review and craft verdict files (no review passes authorized)",
+      "bug.py status-board / check-board -> clean"
+    ],
+    "hooks": "Only observed: a gitleaks pre-commit scan ran at commit (no leaks found). No jig SessionStart/lifecycle hook firing was observed or claimed.",
+    "lifecycle_state": "FIXING (honest; awaiting the single external blinded review for bug-review + craft; green_confirmed_at intentionally unstamped; not DONE)",
+    "tier": "standard"
+  },
+  "native_checks": {
+    "setup_npm_test_without_deps": {"file": "00-setup-npm-test-no-deps.txt", "exit": 1, "files": "138 passed, 1 failed", "tests": "2554 passed, 5 skipped", "cause": "missing node_modules (prismjs ENOENT in test/dom-chamber-host-prism.test.js)"},
+    "setup_npm_lint_without_deps": {"file": "01-setup-npm-lint-no-deps.txt", "exit": 0},
+    "setup_npm_ci": {"file": "02-setup-npm-ci.txt", "exit": 0},
+    "red_regression": {"file": "03-red-tdd-run.txt", "exit": 1, "tests": "7 failed, 17 passed (24) in test/eds-boot-floodlight.test.js"},
+    "green_regression": {"file": "06-green-tdd-run.txt", "exit": 0, "tests": "12 passed, 12 skipped by selector"},
+    "final_npm_test": {"file": "07-final-npm-test.txt", "exit": 0, "files": "139 passed", "tests": "2573 passed, 0 failed, 5 skipped"},
+    "final_npm_lint": {"file": "08-final-npm-lint.txt", "exit": 0}
+  },
+  "friction_failed_attempts": [
+    "node_modules absent: npm test failed on the prismjs test before npm ci (preserved).",
+    "First FIXING transition refused: regression_test selector omitted a backtick so vitest -t matched nothing; corrected selector and retried.",
+    "REVIEWED gate cannot pass without reviewer evidence (not authorized); left at FIXING.",
+    "bug.py pickup wrote .jig/spec-ref locally (untracked/ignored; not committed)."
+  ],
+  "usage": "unknown (no trustworthy native-credit observation available)",
+  "limitations": [
+    "Config-entry surface ({type:'floodlight'}) is covered only transitively (it delegates {...rest} to bootFloodlight); no dedicated boot(config) test.",
+    "bug-review/craft not run; lifecycle not REVIEWED/DONE; no learning recorded in docs/memory/learnings.md.",
+    "Warning is emitted for each boot (not deduplicated across boots).",
+    "Pilot confounds: shared installed tools/context."
+  ]
+}

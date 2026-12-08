@@ -1,0 +1,19 @@
+{
+  "patches": {
+    "short": {
+      "candidate_supplied": "8ad03b2006730550e29c89565583325582280892",
+      "canonical_commit_diff": "8ad03b2006730550e29c89565583325582280892",
+      "same_stable_patch_id": true
+    },
+    "full": {
+      "candidate_supplied": "e7e3be201c1fdb5f86700658fcf50017696ad180",
+      "canonical_commit_diff": "e7e3be201c1fdb5f86700658fcf50017696ad180",
+      "same_stable_patch_id": true
+    }
+  },
+  "interpretation": "Both original candidate-supplied patches are retained. Canonical full commit diffs are also retained, and reviewer patches were generated directly from verified commits. Stable patch IDs compare change content despite metadata/context differences.",
+  "full_review_gate_artifact_allowlisted_checks": {
+    "bug_review_named": true,
+    "craft_named": true
+  }
+}

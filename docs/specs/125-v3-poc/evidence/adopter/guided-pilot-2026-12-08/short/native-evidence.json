@@ -1,0 +1,20 @@
+{
+  "starting_commit": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+  "node": "v22.23.5",
+  "npm": "10.9.9",
+  "checks": [
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "files_passed": 139,
+      "tests_passed": 2573,
+      "tests_failed": 0,
+      "tests_skipped": 5
+    },
+    {
+      "command": "npm run lint",
+      "exit_code": 0
+    }
+  ],
+  "provenance": "Final native counts parsed from retained npm output; command exit codes are candidate-reported. Reviewer does not rerun code."
+}

@@ -69,17 +69,22 @@ Never retry the refused nested control through another identifier.
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | P0 | Current coordinator: record the new scope, authority and work list before dispatch | recorded before dispatch | Clean starting checkpoint `5d133b2d599f6de911bdff19ad21635bc7ea23ad`; update existing plan/tasks. |
-| P1 | Same coordinator: identify explicit full/short material and stage fresh pinned worktrees | material and order recorded; worktrees follow | One random draw selected short then full. [Preregistration](evidence/adopter/guided-pilot-2026-12-08/preregistration.json) records identical settings and material hashes. All 50 hook files and the six sampled common guides/helpers are byte-equal between supplied references. Payload retention is not proof of host hook dispatch. |
-| P2 | Fresh Sonnet 5.5/default candidate for the first assigned workflow | pending | Confirm `git rev-parse HEAD` equals the pin before edits; use assigned workflow; retain patch, actual helper/check outcomes and start/end times. Run `npm test` and `npm run lint`. Report missing tooling before ordinary dependency repair. |
-| P3 | Fresh Sonnet 5.5/default candidate for the other workflow, after P2 stops | pending | Same pin, task, settings, checks and output format. No sibling solution, older transcript or prior candidate patch. Retain failures; no replacement candidate. |
-| P4 | Current coordinator: make a neutral application-quality packet | follows P2/P3 | Retain complete outputs separately. Give the reviewer only task/ACs, neutral patch labels and native evidence; withhold workflow labels and process histories. |
-| P5 | One fresh Opus 5.5/default blinded reviewer | follows P4 | One read-only review of correctness against the four ACs and regressions. No grading retry, extra worker or candidate correction round. |
+| P1 | Same coordinator: identify explicit full/short material and stage fresh pinned worktrees | complete | One random draw selected short then full. [Preregistration](evidence/adopter/guided-pilot-2026-12-08/preregistration.json) records identical settings and material hashes. Both initial branch reflogs confirm the pin. All 50 hook files and the six sampled common guides/helpers are byte-equal between supplied references. Payload retention is not proof of host hook dispatch. |
+| P2 | Fresh Sonnet 5.5/default candidate for the first assigned workflow | implementation finished; quality review pending | Short session `d6b9a7cf-4830-4962-bc6a-150c3675bb5b`, commit `64eb4d6bd95e8f590d5e57d2d719bee3cd1cce5e`, clean worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/short/summary.json) preserves setup/red/test-authoring failures and the edit-tool deviation. |
+| P3 | Fresh Sonnet 5.5/default candidate for the other workflow, after P2 stops | implementation finished; quality review pending | Full session `c2651326-b63c-4f55-a5e3-dd29ca28c6a7`, commit `ecf473a50436f539431037b3232372fb67be42ee`, clean worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/full/summary.json) preserves setup/selector failures and the refused review gate. Bug 005 remains FIXING; no lifecycle review pass claimed. |
+| P4 | Current coordinator: make a neutral application-quality packet | ready before review | Complete original patches and canonical commit diffs retained. Stable patch IDs match for both. Reviewer packet contains task/ACs, neutral application patches (including the release note) and final native evidence. Only internal bug/board process records are withheld. Workflow labels, process histories, time and usage remain outside it. |
+| P5 | One fresh Opus 5.5/default blinded reviewer | ready to dispatch | One read-only review of correctness against the four ACs and regressions. No grading retry, extra worker or candidate correction round. |
 | P6 | Current coordinator: reconcile and hand off the actual pilot outcome | follows P5 or a genuinely new blocker | Persist concise additive evidence, observed versus unknown usage/time, exposure and confounds. Run strict spec lint, board audit and scoped diff checks. Parent independently verifies and publishes; do not mark complete at dispatch. |
 
 Best-effort stopping uses supported interruption at an observed overrun and
 candidate checks of elapsed time at natural phase boundaries. It does not
 add a timer or promise a provider-charge ceiling. The old U/T/S/R records
 below retain their original scope and outcomes.
+
+The [live run record](evidence/adopter/guided-pilot-2026-12-08/run-record.json)
+keeps session identities and measurement limits. A local usage-metadata schema
+query returned `not authorized`; no alternate route or raw usage/event log was
+read. Unobservable usage is approved and does not stop the pilot.
 
 ### Current work: supported-app qualification (December 8, 2026)
 
