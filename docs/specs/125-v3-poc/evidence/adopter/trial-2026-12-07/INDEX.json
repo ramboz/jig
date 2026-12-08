@@ -1,12 +1,13 @@
 {
-  "observed_at": "2026-12-08T05:56:57.174363+00:00",
+  "observed_at": "2026-12-08T06:11:17.166118+00:00",
   "archive_verified": true,
   "archive_regular_files_verified": 1401,
+  "archive_source_verification": "fresh independent reconciliation-r1 on 5cce1738ce322f72332c49fc91eecc2f6ff38de8",
   "files": [
     {
       "file": "RESULTS.md",
-      "bytes": 6291,
-      "sha256": "035b3977a0f56bbd1a7932730b4238adb60caedf430e069a106877ce995fdc61"
+      "bytes": 6645,
+      "sha256": "b8f3fef692e986b220e2ba35fc5a1562d0f1194894072b0444e0f429ee83478f"
     },
     {
       "file": "STOP.json",
@@ -37,6 +38,11 @@
       "file": "candidate-A.stderr.txt",
       "bytes": 438,
       "sha256": "f70cb282e01dacf9a0ca7291dc496160d5a2de65103bc2a008f476ccdcae3956"
+    },
+    {
+      "file": "final-checks-post-review.json",
+      "bytes": 6623,
+      "sha256": "7550052c3955caaba44725aaea42ff533b1751d5306c9bb5ba377c39a3864e5f"
     },
     {
       "file": "final-checks-pre-review.json",

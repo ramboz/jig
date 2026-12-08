@@ -97,6 +97,12 @@ The fresh architecture review found the bounded controls justified and no
 materially simpler design preserving them. That review does not erase the later
 authorization failure or native-validation limitation.
 
+The fresh [reconciliation review](../actual-entry/reviews/reconciliation-r1.md)
+passed on `5cce1738ce322f72332c49fc91eecc2f6ff38de8` for this blocked record only.
+[Final repository checks](final-checks-post-review.json) pass; native validation
+still does not. S3/S4 remain blocked. This handoff does not renew the consumed
+one-shot execution authority.
+
 ## Preserved evidence
 
 `outcome.json` is the structured account; `STOP.json` is this new stop and

@@ -1,0 +1,157 @@
+{
+  "observed_at": "2026-12-08T06:11:17.155046+00:00",
+  "checked_revision": "5cce1738ce322f72332c49fc91eecc2f6ff38de8",
+  "status": "blocked-attempt reconciliation complete; this does not complete S3/S4",
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "scripts/spec_lint.py",
+        "--strict",
+        "docs/specs/125-v3-poc/spec.md"
+      ],
+      "started_at": "2026-12-08T06:11:15.869053+00:00",
+      "finished_at": "2026-12-08T06:11:16.154741+00:00",
+      "exit": 0,
+      "stdout": "## Spec lint: docs/specs/125-v3-poc/spec.md\n\n### Slice 125-01 -- trusted-h02-replay\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-02 -- thin-h02-comparison\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-03 -- case-family-expansion\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-04 -- pilot-decision-report\n\n\u2713 No AC contradictions detected.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "skills/spec-workflow/workflow.py",
+        "check-board",
+        "."
+      ],
+      "started_at": "2026-12-08T06:11:16.154766+00:00",
+      "finished_at": "2026-12-08T06:11:16.781327+00:00",
+      "exit": 0,
+      "stdout": "spec board: clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+        "HEAD",
+        "."
+      ],
+      "started_at": "2026-12-08T06:11:16.781339+00:00",
+      "finished_at": "2026-12-08T06:11:16.892873+00:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-08T06:11:16.892901+00:00",
+      "finished_at": "2026-12-08T06:11:16.922441+00:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "review": {
+    "file": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/reviews/reconciliation-r1.md",
+    "sha256": "debd8d79a3dee03e7a599e8ae50fab323282b0ea4fb29319de602883bf72d4ef",
+    "reviewed_revision": "5cce1738ce322f72332c49fc91eecc2f6ff38de8",
+    "verdict": "pass",
+    "scope": "record reconciliation only, not a native quality judge or historical acceptance",
+    "hosted_usage": null
+  },
+  "post_review_doc_changes": [
+    "record returned review verbatim",
+    "mark S5 blocked-handoff reconciliation complete",
+    "clarify S1/S2 states preceded native A",
+    "link final evidence and refresh generated index"
+  ],
+  "current_source_hashes_match_preregistered_source": {
+    "experiments/v3-poc/adopter_execution.py": true,
+    "experiments/v3-poc/adopter_launch.py": true,
+    "experiments/v3-poc/c3_driver.py": true,
+    "experiments/v3-poc/c3_proxy.py": true,
+    "experiments/v3-poc/c3_profile.py": true,
+    "experiments/v3-poc/isolation.py": true,
+    "experiments/v3-poc/seatbelt.py": true,
+    "experiments/v3-poc/common.py": true,
+    "experiments/v3-poc/test_adopter_execution.py": true,
+    "experiments/v3-poc/test_adopter_execution_runs.py": true
+  },
+  "current_source_tests": {
+    "file": "docs/specs/125-v3-poc/evidence/adopter/preparation-2026-12-07/adopter-final-270-tests.txt",
+    "sha256": "98995c3120a506cf2d8051fea8f7b7899fe5aedc2a019e6fdfb40609eb346d45",
+    "tests": 270,
+    "seconds": 398.917,
+    "summary": "OK, no skipped controls",
+    "rerun_after_docs_only_changes": false
+  },
+  "existing_trial_raw_files_unchanged_since_reconciliation_review": [
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/STOP.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/candidate-A-native-checks-command.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/candidate-A.native-checks.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/candidate-A.patch",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/candidate-A.receipt.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/candidate-A.stderr.txt",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/final-checks-pre-review.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/judge-prompt.txt",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/native-A-retained.tar.gz",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/outcome.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/post-A-identities.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/pre-start-identities.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+    "docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/randomization.json"
+  ],
+  "preregistration_and_randomization_unchanged": true,
+  "native_claims": [
+    "candidate-A.claim"
+  ],
+  "comparison_complete": false,
+  "native_judge_started": false,
+  "native_validation_cleared": false,
+  "archive": {
+    "file": "native-A-retained.tar.gz",
+    "sha256": "c013dd4c84bec6b1a3d31d3cae985e1f8b26cac032e6f75c1e24c60c3f980c8f",
+    "bytes": 7529884,
+    "regular_files": 1401,
+    "source_byte_comparison": "independently verified by reconciliation-r1; not rerun by coordinator",
+    "coordinator_check": "archive hash and member count only, without extraction or source execution"
+  },
+  "scope": {
+    "unexpected_paths": [],
+    "protected_paths_unchanged": [
+      "experiments/v3-poc/c3_driver.py",
+      "experiments/v3-poc/c3_proxy.py",
+      "experiments/v3-poc/adopter_launch.py",
+      "experiments/v3-poc/test_adopter_launch.py",
+      "experiments/v3-poc/test_q5_driver.py",
+      "docs/specs/125-v3-poc/spec.md",
+      "docs/specs/125-v3-poc/slice-03-case-family-expansion.md",
+      "docs/specs/125-v3-poc/reviews",
+      "docs/conventions.md",
+      "docs/research/R-001-v3-poc/hidden"
+    ],
+    "raw_history_unchanged": true
+  },
+  "live_v3_poc_observation": {
+    "source": "final-checks-pre-review.json",
+    "value": {
+      "sha": "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+      "published_checkpoint": "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+      "unchanged_since_restart": true,
+      "read_only": true,
+      "push_or_merge_performed": false
+    },
+    "observation_not_repeated": true,
+    "no_push_or_merge": true
+  },
+  "memory_sync": "pre-review summary/team-check completed; opt-out marker avoided team prompt; no durable memory entry warranted",
+  "limits": "Only one failed native A start. Original native validation failed and remains failed. The legacy 196-test suite with 36 missing-H02-cache errors was not rerun or represented as green. Hosted costs remain null."
+}
