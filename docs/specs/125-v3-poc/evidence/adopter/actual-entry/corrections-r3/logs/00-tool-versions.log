@@ -1,0 +1,10 @@
+$ python3 --version; node --version; npm --version; uvx ruff --version; git rev-parse HEAD
+Python 3.14.0
+v22.23.5
+10.9.9
+ruff 0.17.6
+58ce1906f3dad49a08c1c9f9dd610f5c525eac2a
+ M experiments/v3-poc/test_adopter_execution.py
+ M experiments/v3-poc/test_adopter_execution_runs.py
+?? docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r3/
+rc=0

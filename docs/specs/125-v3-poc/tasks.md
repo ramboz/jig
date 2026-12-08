@@ -68,8 +68,8 @@ outcome below describe the preceding checkpoint and retain its evidence.
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | S0 | Sol/default coordinator, session `6000dffc-06ed-4080-a88f-d1b66b9b834a`, branch `adopter-trial-execution`: verify the recorded policy and restart point before dispatch | complete before implementation dispatch | Clean worktree at `defe86e5fd486ed9f5786ff546e3efe1e72d4a94`; both required commits are ancestors. Local and live `v3-poc` equal `7cc97e7b2487256e305f134ef5b662345ff6cc41`, observed December 7, 2026. Commands: `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor <required-commit> HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. No main merge. |
-| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | implemented and tested offline; results are in the S1 execution record below; correction round 1 after compliance round 1 and lint correction round 2 after compliance round 2 are in the two S1/S2 correction records below; no candidate or judge started, the real CLI has not run a task, and fresh craft and architecture reviews of the corrected entry have not run | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. Actual: 119 tests, then 42, then 53 (see the record). Correction round 1: 220 tests OK, then 42 OK with none skipped (see the correction record). Lint round 2: the three files lint clean, and the combined 262-test selector passed once (see the round 2 record). |
-| S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | compliance round 1 needs changes on `571a555`; correction round 1 implemented and tested offline (S1/S2 correction record, round 1); compliance round 2 passed on `8afbe400`; lint correction round 2 done and tested offline (round 2 record); fresh craft review and architecture review have not run; no paid task has started | Fresh Sol/default verdict: `evidence/adopter/actual-entry/reviews/compliance-r1.md`. Correct candidate-created Git symlinks before trusted operations, actual npm authority, and detached-descendant termination; retain the failed evidence. Craft and architecture remain required after the corrected compliance pass. The review file lists a fourth blocker, a vacuous wall-clock gate test. Correction record: [corrections-r1/README.md](evidence/adopter/actual-entry/corrections-r1/README.md). Compliance round 2 passed on `8afbe400` ([compliance-r2.md](evidence/adopter/actual-entry/reviews/compliance-r2.md)). The repository lint then found 1331 diagnostics in the three entry files, and round 2 cleared them: [corrections-r2/README.md](evidence/adopter/actual-entry/corrections-r2/README.md). Craft and architecture reviews remain required on the corrected files before S3. No review box is ticked. |
+| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | implemented and tested offline; results are in the S1 execution record below; correction round 1 after compliance round 1, lint correction round 2 after compliance round 2 and dependency-root correction round 3 after craft round 1 are in the three S1/S2 correction records below; no candidate or judge started, the real CLI has not run a task, and fresh craft round 2 and architecture reviews of the corrected entry have not run | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. Actual: 119 tests, then 42, then 53 (see the record). Correction round 1: 220 tests OK, then 42 OK with none skipped (see the correction record). Lint round 2: the three files lint clean, and the combined 262-test selector passed once (see the round 2 record). Round 3: 8 new tests, red on the unfixed source and green on the fix; the 15 directly affected classes (129 tests) and the 3 changed classes on the final tree (40 tests) OK with none skipped; lint 0 and 3 files formatted (see the round 3 record). |
+| S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | compliance round 1 needs changes on `571a555`; correction round 1 implemented and tested offline (S1/S2 correction record, round 1); compliance round 2 passed on `8afbe400`; lint correction round 2 done and tested offline (round 2 record); craft round 1 needs changes on `910fbe74` with one HIGH blocker; dependency-root correction round 3 done and tested offline (round 3 record); fresh craft round 2 and architecture review have not run; no paid task has started | Fresh Sol/default verdict: `evidence/adopter/actual-entry/reviews/compliance-r1.md`. Correct candidate-created Git symlinks before trusted operations, actual npm authority, and detached-descendant termination; retain the failed evidence. Craft and architecture remain required after the corrected compliance pass. The review file lists a fourth blocker, a vacuous wall-clock gate test. Correction record: [corrections-r1/README.md](evidence/adopter/actual-entry/corrections-r1/README.md). Compliance round 2 passed on `8afbe400` ([compliance-r2.md](evidence/adopter/actual-entry/reviews/compliance-r2.md)). The repository lint then found 1331 diagnostics in the three entry files, and round 2 cleared them: [corrections-r2/README.md](evidence/adopter/actual-entry/corrections-r2/README.md). Craft round 1 returned needs-changes on `910fbe74` with one HIGH blocker, a candidate-controlled `node_modules` link that widened the native-check exec grant ([craft-r1.md](evidence/adopter/actual-entry/reviews/craft-r1.md), retained at `58ce1906` before any fix). Round 3 corrected it: [corrections-r3/README.md](evidence/adopter/actual-entry/corrections-r3/README.md). Fresh craft round 2 and architecture review remain required on the corrected files before S3. No review box is ticked. |
 | S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | gated by S1-S2 | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
 | S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
 | S5 | Same execution coordinator: reconcile, persist actual results and hand off a scoped commit for guarded publication | follows executed work or a genuine new blocker | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD .`; narrow real execution tests, full frozen-digest and prior-evidence preservation checks. Recheck live `v3-poc` before publication; do not overwrite a moved tip. |
@@ -398,6 +398,75 @@ changed. There is no `ruff.toml` change, no `--ignore` and no new `noqa`.
 - **State.** No candidate or judge has run, no provider call or credential
   lookup has happened, and hosted preparation and review cost stays `null`.
   Fresh craft review and architecture review of the corrected files have not
+  run, and no review box is ticked. S3 has not started. The end-to-end
+  comparison is not complete.
+
+#### S1/S2 correction record, round 3 (craft blocker, adopter-entry, December 7, 2026)
+
+Written after the work. The full account, the selectors recorded before the
+first command and every run log are in
+[corrections-r3/README.md](evidence/adopter/actual-entry/corrections-r3/README.md).
+Base: `adopter-trial-execution` at `58ce1906f3dad49a08c1c9f9dd610f5c525eac2a`.
+Fresh Sol/default craft round 1 returned needs-changes on
+`910fbe7451b67ac2e496cc92598085db8829caa1` with one HIGH blocker
+([craft-r1.md](evidence/adopter/actual-entry/reviews/craft-r1.md)). The
+native-check profile resolved the retained, candidate-controlled
+`node_modules`. A retained `node_modules -> /` produced
+`(allow process-exec* (subpath "/"))`, which widened the named-runtime exec
+boundary. The same background Sonnet context as rounds 1 and 2 fixed it
+test-first. The selectors were recorded before the first command
+([SELECTORS.md](evidence/adopter/actual-entry/corrections-r3/SELECTORS.md)).
+Only the three entry files changed in code (commit
+`47c3961684a06ad6d0352857b51d8c006b75f27d`, 281 lines added and 5 removed). No
+backend file, frozen profile, target input, historical 125-03 record,
+post-stop gate code, `docs/conventions.md` or `docs/memory/` changed. There is
+no `ruff.toml` change, no `--ignore` and no `noqa`.
+
+- **Fix.** `build_profile`, the one place the grant text is built, calls a new
+  helper `_dependency_root`. It requires the real path of
+  `<working copy>/node_modules` to be a proper descendant of the real path of
+  the working copy. Otherwise it raises `EntryRefusal` with gate
+  `dependency-root` before any grant text exists.
+- **Refusal semantics (new).** A root that resolves to `/`, to any external
+  path (existing or not), to the working copy itself or to anything above it
+  is refused. On the command line it has the existing refusal shape (exit code
+  2, JSON `status` `refused`). In `native_checks` it comes after qualification,
+  the copy and the digest, and before npm starts. The scratch layout is
+  removed, no record is written and the retained tree is unchanged. In the
+  pre-claim staging and the real run it comes before any credential lookup and
+  any claim. The host resolves the link's path only. It opens, lists, changes
+  and removes nothing that the link names, which an audit hook and a canary
+  snapshot show.
+- **Interface unchanged.** An absent `node_modules`, a real directory with
+  ordinary links inside it and a link to a directory inside the working copy
+  keep their grant, which is byte for byte the old text for ordinary trees. A
+  link inside the dependency tree grants nothing: the real npm control prints
+  `NESTED-EXEC EPERM`. Checks still run with no network and no credential. The
+  frozen inputs are untouched, and the frozen `common-input` has no
+  `node_modules`.
+- **Red, then green.** 8 new tests. On the unfixed source the first run had 13
+  failures in 4 tests. Two of those were test-side faults of mine, repaired
+  before the right-reason red run (3 failures in 2 tests). The retention
+  end-to-end test was red with the source fix stashed for one run. After the
+  fix: the 7 first-set tests OK, the 15 directly affected classes (129 tests)
+  OK, `RealInputTests` and `SandboxIdentityTests` (15 tests) OK, and the 3
+  changed classes on the final tree (40 tests) OK. None skipped, and no run was
+  repeated to see whether it passes. The loader counts 270 tests for the
+  combined selector (262 + 8). That selector was not rerun, and final-source
+  coverage runs before S3.
+- **Lint.** `uvx ruff check --no-cache` on the three files: 0 diagnostics (two
+  E501 in my new test strings were split by hand), and `ruff format --check` is
+  clean. The CI-pinned ruff 0.15.16 passes too.
+- **Disclosures.** Scout was unavailable to the implementer, so disclosed
+  unindexed read-only fallbacks were used. 82 lint diagnostics remain in the
+  round 1 probe scripts (retained evidence with pinned bytes, a coordinator
+  decision). `SELECTORS.md` was untracked until the evidence commit, and its
+  last edit time cannot show whether the retention row came before that test's
+  red run. The repository-wide lint outside the three files was not
+  re-measured.
+- **State.** No candidate or judge has run, no provider call or credential
+  lookup has happened, and hosted preparation and review cost stays `null`.
+  Fresh craft round 2 and architecture review of the corrected files have not
   run, and no review box is ticked. S3 has not started. The end-to-end
   comparison is not complete.
 

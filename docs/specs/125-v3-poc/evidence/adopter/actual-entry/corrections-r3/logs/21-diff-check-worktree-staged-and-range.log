@@ -1,0 +1,6 @@
+$ git diff --check in four forms (worktree, staged, the S5 range before the evidence commit, base commit to worktree and index)
+git diff --check (worktree): rc=0
+git diff --cached --check (staged evidence and records): rc=0
+git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD . (the S5 command, before the evidence commit): rc=0
+git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 -- . (base commit to worktree and index): rc=0
+rc=0

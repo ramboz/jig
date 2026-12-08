@@ -1,0 +1,25 @@
+$ uvx ruff check --no-cache <3 entry files>
+E501 Line too long (101 > 100)
+    --> experiments/v3-poc/test_adopter_execution_runs.py:1706:101
+     |
+1704 |         "const r = require('child_process').spawnSync('/usr/bin/uname', ['-s'], "
+1705 |         "{ encoding: 'utf8' });\n"
+1706 |         "console.log('PROBE-EXEC ' + (r.error ? r.error.code : 'ran:' + String(r.stdout).trim()));\n"
+     |                                                                                                     ^
+1707 |     )
+1708 |     # A rapid double fork that leaves a markerless grandchild: its own session, an empty
+     |
+
+E501 Line too long (106 > 100)
+    --> experiments/v3-poc/test_adopter_execution_runs.py:2251:101
+     |
+2249 |             "__dirname + '/../ext/uname', ['-s'], { encoding: 'utf8' });\n"
+2250 |             "console.log('TOOL-OK ' + process.env.npm_lifecycle_event);\n"
+2251 |             "console.log('NESTED-EXEC ' + (r.error ? r.error.code : 'ran:' + String(r.stdout).trim()));\n"
+     |                                                                                                     ^^^^^^
+2252 |         )
+2253 |         cli.chmod(0o755)
+     |
+
+Found 2 errors.
+rc=1

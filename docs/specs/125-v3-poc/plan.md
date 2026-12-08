@@ -68,6 +68,24 @@ and [corrections-r2/README.md](evidence/adopter/actual-entry/corrections-r2/READ
 No candidate or judge has run. Fresh craft review and architecture review have
 not run, and the end-to-end comparison is not complete.
 
+**Correction round 3 (December 7, 2026).** Fresh craft round 1 returned
+needs-changes on `910fbe74` with one HIGH blocker
+([craft-r1.md](evidence/adopter/actual-entry/reviews/craft-r1.md)). The
+native-check profile resolved the retained, candidate-controlled
+`node_modules`, so a retained `node_modules -> /` produced
+`(allow process-exec* (subpath "/"))`. The same context fixed it test-first in
+the same three files. `build_profile` now refuses a dependency root that does
+not resolve strictly inside the working copy (gate `dependency-root`), before
+any grant text exists, any credential lookup or any claim. Ordinary trees keep
+the same grant text, and checks still run with no network and no credential.
+The 8 new tests were red on the unfixed source and green on the fix, the 15
+directly affected classes (129 tests) and the 3 changed classes on the final
+tree (40 tests) pass, and lint is 0. The account is in the
+[S1/S2 correction record, round 3](tasks.md#s1s2-correction-record-round-3-craft-blocker-adopter-entry-december-7-2026)
+and [corrections-r3/README.md](evidence/adopter/actual-entry/corrections-r3/README.md).
+No candidate or judge has run. Fresh craft round 2 and architecture review have
+not run, and the end-to-end comparison is not complete.
+
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 
 **Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Static source (read-only `gh`, UNINDEXED) confirms the gap at the pin. Native reproduction and baseline were not run.

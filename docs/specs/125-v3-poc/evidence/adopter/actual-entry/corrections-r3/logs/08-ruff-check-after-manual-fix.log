@@ -1,0 +1,3 @@
+$ uvx ruff check --no-cache <3 entry files>
+All checks passed!
+rc=0

@@ -1,0 +1,10 @@
+$ python3 -B -c 'unittest loader countTestCases() per selector; no test is executed'
+test_adopter_execution 129
+test_adopter_execution_runs 99
+both adopter test files 228
+DependencyRootTests 2
+GateTests 12
+NativeChecksRunTests 26
+launch selector (42) 42
+combined selector 270
+rc=0

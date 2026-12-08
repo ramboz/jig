@@ -1,0 +1,31 @@
+$ final state: HEAD, commits since the base, entry-file hashes, and diff of every protected path against the base (working tree; empty output means 0 diff lines)
+HEAD 47c3961684a06ad6d0352857b51d8c006b75f27d
+--- commits since the base
+47c3961684a06ad6d0352857b51d8c006b75f27d fix(125): refuse a dependency root that resolves outside the working copy
+--- entry files: lines, sha256
+experiments/v3-poc/adopter_execution.py 4773 fbbd2d2be42b840694210aad21ebd399bf1289cd414c8be90c2d9ff4360a9851
+experiments/v3-poc/test_adopter_execution.py 3655 ab796b2d60e2fc5b31bd073b1b2c680cd1b890783b5f902abd0de146ae79ea82
+experiments/v3-poc/test_adopter_execution_runs.py 2479 1dbed6120309dac42dbd97cef93cab7cc6b85ecf61bd99a2f4c12e1702c32728
+--- git diff --numstat 58ce1906f3dad49a08c1c9f9dd610f5c525eac2a -- <protected paths>
+(end of numstat)
+--- git status --short -- <protected paths>
+(end of status)
+--- protected paths:
+experiments/v3-poc/adopter_launch.py
+experiments/v3-poc/c3_driver.py
+experiments/v3-poc/c3_profile.py
+experiments/v3-poc/c3_proxy.py
+experiments/v3-poc/common.py
+experiments/v3-poc/isolation.py
+experiments/v3-poc/lib/seatbelt_base.sb
+experiments/v3-poc/seatbelt.py
+experiments/v3-poc/test_adopter_launch.py
+experiments/v3-poc/test_q5_driver.py
+docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1
+docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2
+docs/specs/125-v3-poc/evidence/adopter/actual-entry/reviews
+docs/specs/125-v3-poc/slice-03-case-family-expansion.md
+docs/conventions.md
+docs/memory
+ruff.toml
+rc=0

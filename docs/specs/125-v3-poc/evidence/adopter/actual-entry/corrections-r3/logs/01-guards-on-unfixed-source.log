@@ -1,0 +1,10 @@
+$ guards on the unfixed source: python3 -B -m unittest -v <3 guard tests>
+test_an_ordinary_dependency_root_keeps_its_exact_grant (test_adopter_execution.DependencyRootTests.test_an_ordinary_dependency_root_keeps_its_exact_grant) ... ok
+test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits (test_adopter_execution_runs.NativeChecksRunTests.test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits) ... ok
+test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant (test_adopter_execution_runs.NativeChecksRunTests.test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 7.521s
+
+OK
+rc=0

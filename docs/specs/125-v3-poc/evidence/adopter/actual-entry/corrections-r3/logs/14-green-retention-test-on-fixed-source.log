@@ -1,0 +1,8 @@
+$ green on the fixed source: the retention end-to-end test
+test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it (test_adopter_execution_runs.NativeChecksRunTests.test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.023s
+
+OK
+rc=0

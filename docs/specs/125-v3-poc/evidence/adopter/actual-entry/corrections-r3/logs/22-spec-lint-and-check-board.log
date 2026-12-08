@@ -1,0 +1,22 @@
+$ python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md; python3 -B skills/spec-workflow/workflow.py check-board .
+## Spec lint: docs/specs/125-v3-poc/spec.md
+
+### Slice 125-01 -- trusted-h02-replay
+
+✓ No AC contradictions detected.
+
+### Slice 125-02 -- thin-h02-comparison
+
+✓ No AC contradictions detected.
+
+### Slice 125-03 -- case-family-expansion
+
+✓ No AC contradictions detected.
+
+### Slice 125-04 -- pilot-decision-report
+
+✓ No AC contradictions detected.
+spec_lint rc=0
+spec board: clean
+check-board rc=0
+rc=0

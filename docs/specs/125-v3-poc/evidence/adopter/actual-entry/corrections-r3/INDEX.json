@@ -1,0 +1,172 @@
+{
+ "schema": "adopter-corrections-index/1",
+ "about": "Bytes and sha256 of every retained file in corrections-r3 except this index. Raw logs are the tools' own output, unedited. The two raw logs inside logs/whitespace-raw-logs.tar are listed under archived_members with the sha256 of their original bytes. entry_files are the bytes the round's tests and lint ran on.",
+ "base_head": "58ce1906f3dad49a08c1c9f9dd610f5c525eac2a",
+ "code_commits": {
+  "fix": "47c3961684a06ad6d0352857b51d8c006b75f27d"
+ },
+ "head_when_generated": "47c3961684a06ad6d0352857b51d8c006b75f27d",
+ "generated_utc": "2026-12-08T05:06:26Z",
+ "counts": {
+  "(top)": 2,
+  "logs": 23
+ },
+ "archived_members": [
+  {
+   "path": "logs/02-red-on-unfixed-source.log",
+   "bytes": 18029,
+   "sha256": "fc62190e5167e1add89ee8a196f7d35a9a3054a6decb71d2bd2d65e0add4d1ee",
+   "stored_in": "logs/whitespace-raw-logs.tar"
+  },
+  {
+   "path": "logs/03-red-on-unfixed-source-after-test-repairs.log",
+   "bytes": 4551,
+   "sha256": "37194f6fae113f2aa298fd297c8e89ad6fbde1a8e1dee16251a3899b0c3ba34b",
+   "stored_in": "logs/whitespace-raw-logs.tar"
+  }
+ ],
+ "entry_files": [
+  {
+   "path": "experiments/v3-poc/adopter_execution.py",
+   "lines": 4773,
+   "sha256": "fbbd2d2be42b840694210aad21ebd399bf1289cd414c8be90c2d9ff4360a9851"
+  },
+  {
+   "path": "experiments/v3-poc/test_adopter_execution.py",
+   "lines": 3655,
+   "sha256": "ab796b2d60e2fc5b31bd073b1b2c680cd1b890783b5f902abd0de146ae79ea82"
+  },
+  {
+   "path": "experiments/v3-poc/test_adopter_execution_runs.py",
+   "lines": 2479,
+   "sha256": "1dbed6120309dac42dbd97cef93cab7cc6b85ecf61bd99a2f4c12e1702c32728"
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "bytes": 15881,
+   "sha256": "8b1e9b3ee678f43faa325c00e6547a6eb088ed8645cdc10c5649e16daa5638b7"
+  },
+  {
+   "path": "SELECTORS.md",
+   "bytes": 6491,
+   "sha256": "9929c4d5880590767c73b0c9f264796e7d5d1eee05f846eadd596599d271f4b6"
+  },
+  {
+   "path": "logs/00-tool-versions.log",
+   "bytes": 351,
+   "sha256": "078158c27fb25103050bc832dfe062e836be98111ef21690cc4745d64e4c6475"
+  },
+  {
+   "path": "logs/01-guards-on-unfixed-source.log",
+   "bytes": 761,
+   "sha256": "861e3061adc91a85f01b37bfee6450abcd8c4a2612579614ad41544a96e1e1f1"
+  },
+  {
+   "path": "logs/04-green-new-tests-on-fixed-source.log",
+   "bytes": 1649,
+   "sha256": "ecdbeefa79bb798ae6b39bb7a19274002d31c86f948d7ac2279fca8b94d5f330"
+  },
+  {
+   "path": "logs/05-green-directly-affected-classes.log",
+   "bytes": 24494,
+   "sha256": "f91a3a92141b1fc2c967ac46190d94877185ff4b049aba9605a3fc9c33dd3f93"
+  },
+  {
+   "path": "logs/06-ruff-check-before-format.log",
+   "bytes": 1191,
+   "sha256": "fa874dff47246aee4d688eada20ba0a2921c3ab5c287c0aecf8aa7a1d7c13266"
+  },
+  {
+   "path": "logs/07-ruff-format-check-before-format.log",
+   "bytes": 84,
+   "sha256": "d4c27da2c76cfe603d43988bb37064f2278f7cbb9564eed41152a78475933a66"
+  },
+  {
+   "path": "logs/08-ruff-check-after-manual-fix.log",
+   "bytes": 68,
+   "sha256": "d753fcb508881a9182a44f12cd0e6ce644a795a1d991d2fabc683a48d9405dae"
+  },
+  {
+   "path": "logs/09-ruff-format-check-after-manual-fix.log",
+   "bytes": 84,
+   "sha256": "d4c27da2c76cfe603d43988bb37064f2278f7cbb9564eed41152a78475933a66"
+  },
+  {
+   "path": "logs/10-ruff-ci-pin-0.15.16.log",
+   "bytes": 130,
+   "sha256": "9aa55a9932deb88dd7a21d17870f22d39055c0b32292cf2219cae360480b41d6"
+  },
+  {
+   "path": "logs/11-green-after-lint-splits.log",
+   "bytes": 846,
+   "sha256": "74010bf57f64f535fccf073f243a91176d1322e9816dd289c273f90401606b17"
+  },
+  {
+   "path": "logs/12-diff-check-worktree.log",
+   "bytes": 35,
+   "sha256": "152b8220b3ac0df9388b13d54bf96c26a1132d7607a541c4805dcabde5793c15"
+  },
+  {
+   "path": "logs/13-red-retention-test-on-unfixed-source.log",
+   "bytes": 1597,
+   "sha256": "ea865e144467151dd26c82d022e19325c8e5bbef68d1156b105a5fbec228a6ea"
+  },
+  {
+   "path": "logs/14-green-retention-test-on-fixed-source.log",
+   "bytes": 381,
+   "sha256": "0cfb2d40f46ac827d96d5e56186a98a8597eab54618be8f543b1d80fae016fb0"
+  },
+  {
+   "path": "logs/15-ruff-check-and-format-final.log",
+   "bytes": 130,
+   "sha256": "c3a73c0c438f6ab1981a4945c1b91a0ccafb894a48ee677060b19a52506b2075"
+  },
+  {
+   "path": "logs/16-frozen-input-node-modules-lstat.log",
+   "bytes": 129,
+   "sha256": "59e9f6b6a40f958f9c8560522695e82794d320194b29f34bd5d99160e08b332f"
+  },
+  {
+   "path": "logs/17-green-realinput-and-sandboxidentity.log",
+   "bytes": 3183,
+   "sha256": "871cf7e42a96f6bd576bb70d8bf40d97272667cb265297f29d502cd42ae21797"
+  },
+  {
+   "path": "logs/18-green-final-tree-changed-classes.log",
+   "bytes": 7934,
+   "sha256": "5478e24ae7d3a0f13ef4482df9e980f5439027b8d88c5540f3d11d31fcae34e3"
+  },
+  {
+   "path": "logs/19-test-counts-by-loader.log",
+   "bytes": 281,
+   "sha256": "d34e08d1589af6833fa371ba51a5b072ce008cb6f4443f7f37e4e9c563309341"
+  },
+  {
+   "path": "logs/20-final-state-and-zero-diff-checks.log",
+   "bytes": 1550,
+   "sha256": "cdae2bea5249ed1d8a615ee3170ccba1b726f57581f2f3d7eab3c5a9a48e1b2e"
+  },
+  {
+   "path": "logs/21-diff-check-worktree-staged-and-range.log",
+   "bytes": 450,
+   "sha256": "58599629b0f75e78f394b6d658ec31aa0e879a056e9dc0223086be2735e2012b"
+  },
+  {
+   "path": "logs/22-spec-lint-and-check-board.log",
+   "bytes": 542,
+   "sha256": "c51baa3c3ac2421ddb5ebc18b6413f92b916190c15914ad9cfcfd3ef36d30eba"
+  },
+  {
+   "path": "logs/whitespace-raw-logs.map.json",
+   "bytes": 1145,
+   "sha256": "9a70be4fb28e5bd62bb9b99973fffbd094cb2ce1cbe9300d389253de0685cde0"
+  },
+  {
+   "path": "logs/whitespace-raw-logs.tar",
+   "bytes": 30720,
+   "sha256": "6e3c145e0b6cd9cbd4860c3cd9f852eb64bdc7f993573d78101e45b438f08266"
+  }
+ ]
+}

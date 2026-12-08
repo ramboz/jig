@@ -1,0 +1,10 @@
+$ green after the two E501 string splits: the three tests that use the split strings
+test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits (test_adopter_execution_runs.NativeChecksRunTests.test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits) ... ok
+test_a_node_modules_link_out_of_the_retained_tree_is_refused_before_any_check_gains_exec (test_adopter_execution_runs.NativeChecksRunTests.test_a_node_modules_link_out_of_the_retained_tree_is_refused_before_any_check_gains_exec) ... ok
+test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant (test_adopter_execution_runs.NativeChecksRunTests.test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.146s
+
+OK
+rc=0

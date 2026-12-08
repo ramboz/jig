@@ -1,0 +1,14 @@
+$ green on the fixed source: python3 -B -m unittest -v <the 7 new tests>
+test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_any_grant_exists (test_adopter_execution.DependencyRootTests.test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_any_grant_exists) ... ok
+test_an_ordinary_dependency_root_keeps_its_exact_grant (test_adopter_execution.DependencyRootTests.test_an_ordinary_dependency_root_keeps_its_exact_grant) ... ok
+test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_credentials_and_claim (test_adopter_execution.GateTests.test_a_dependency_root_that_leaves_the_working_copy_is_refused_before_credentials_and_claim) ... ok
+test_a_node_modules_link_out_of_the_retained_tree_is_refused_before_any_check_gains_exec (test_adopter_execution_runs.NativeChecksRunTests.test_a_node_modules_link_out_of_the_retained_tree_is_refused_before_any_check_gains_exec) ... ok
+test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits (test_adopter_execution_runs.NativeChecksRunTests.test_a_clean_retained_tree_cannot_exec_a_system_binary_the_allowlist_omits) ... ok
+test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant (test_adopter_execution_runs.NativeChecksRunTests.test_an_ordinary_node_modules_with_a_bin_link_still_runs_under_the_exec_grant) ... ok
+test_main_reports_an_escaping_dependency_root_as_json_with_exit_code_2 (test_adopter_execution_runs.NativeChecksRunTests.test_main_reports_an_escaping_dependency_root_as_json_with_exit_code_2) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 11.229s
+
+OK
+rc=0

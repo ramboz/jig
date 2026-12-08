@@ -1,0 +1,20 @@
+$ red on the unfixed source (source fix stashed): the retention end-to-end test
+test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it (test_adopter_execution_runs.NativeChecksRunTests.test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it) ... FAIL
+
+======================================================================
+FAIL: test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it (test_adopter_execution_runs.NativeChecksRunTests.test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 2267, in test_retention_keeps_an_escaping_node_modules_link_and_the_check_then_refuses_it
+    seen, layouts = self.refused_dependency_root(dest / "repo")
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 2210, in refused_dependency_root
+    self.fail(f"the checks ran and gained the exec grant: {self.stdout(rec)!r}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: the checks ran and gained the exec grant: '\n> tiny@1.0.0 test\n> node test.js\n\nPROBE-EXEC EPERM\n'
+
+----------------------------------------------------------------------
+Ran 1 test in 3.779s
+
+FAILED (failures=1)
+rc=1

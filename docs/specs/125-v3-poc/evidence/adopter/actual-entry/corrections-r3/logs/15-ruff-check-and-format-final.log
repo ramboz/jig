@@ -1,0 +1,4 @@
+$ uvx ruff check --no-cache; uvx ruff format --check --no-cache (3 entry files)
+All checks passed!
+3 files already formatted
+rc=0

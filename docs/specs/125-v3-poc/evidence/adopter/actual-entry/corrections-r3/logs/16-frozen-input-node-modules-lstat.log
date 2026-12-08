@@ -1,0 +1,3 @@
+$ lstat of the frozen common-input/node_modules (no listing, no read)
+frozen common-input node_modules (lstat only): absent
+rc=0

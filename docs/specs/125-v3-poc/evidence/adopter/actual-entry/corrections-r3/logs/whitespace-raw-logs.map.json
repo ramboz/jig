@@ -1,0 +1,23 @@
+{
+  "archive": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r3/logs/whitespace-raw-logs.tar",
+  "archive_bytes": 30720,
+  "archive_sha256": "6e3c145e0b6cd9cbd4860c3cd9f852eb64bdc7f993573d78101e45b438f08266",
+  "format": "uncompressed ustar, mtime 0, members stored byte-for-byte",
+  "reason": "a few lines (the runner's -v line before a subtest's own output) end with a space, which git diff --check rejects",
+  "members": [
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r3/logs/02-red-on-unfixed-source.log",
+      "member": "02-red-on-unfixed-source.log",
+      "bytes": 18029,
+      "sha256": "fc62190e5167e1add89ee8a196f7d35a9a3054a6decb71d2bd2d65e0add4d1ee",
+      "lines_ending_in_a_space": 2
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r3/logs/03-red-on-unfixed-source-after-test-repairs.log",
+      "member": "03-red-on-unfixed-source-after-test-repairs.log",
+      "bytes": 4551,
+      "sha256": "37194f6fae113f2aa298fd297c8e89ad6fbde1a8e1dee16251a3899b0c3ba34b",
+      "lines_ending_in_a_space": 1
+    }
+  ]
+}

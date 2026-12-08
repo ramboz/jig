@@ -18,6 +18,13 @@ Fresh independent compliance round 2 on `8afbe400` passed ([`reviews/compliance-
 - Final tree: lint 0 with the coordinator's exact command, and the combined 262-test selector passed once (380.138 s, none skipped). 0 diff lines in the backend files. The module and both test files changed again, so the line counts and hashes under "What is here" describe an earlier tree. The current ones are in `corrections-r2/README.md`.
 - Still true: no candidate or judge has run, the real CLI has never run a task under the entry, nothing made a provider call or looked up a credential, and hosted preparation and review cost is `null`. Fresh craft review and architecture review have not run.
 
+## Correction round 3 (December 7, 2026, PT)
+
+Fresh independent craft round 1 on `910fbe74` returned needs-changes with one HIGH blocker ([`reviews/craft-r1.md`](reviews/craft-r1.md)): the native-check profile resolved the retained, candidate-controlled `node_modules`, so a retained `node_modules -> /` produced `(allow process-exec* (subpath "/"))`. A narrow round fixed it test-first: `build_profile` refuses a dependency root that does not resolve strictly inside the working copy (gate `dependency-root`), before any grant text exists. The record, the selectors, the raw logs and `INDEX.json` are in [`corrections-r3/README.md`](corrections-r3/README.md). Where this manifest and that README disagree, the README is current.
+
+- Final tree: 8 new tests, red on the unfixed source and green on the fix. The 15 directly affected classes (129 tests) and the 3 changed classes on the final tree (40 tests) pass with none skipped. Lint is 0 and 3 files are formatted. 0 diff lines in the backend files. The module and both test files changed again, so the line counts and hashes under "What is here" describe an earlier tree. The current ones are in `corrections-r3/README.md`. The combined selector now counts 270 tests and was not rerun.
+- Still true: no candidate or judge has run, the real CLI has never run a task under the entry, nothing made a provider call or looked up a credential, and hosted preparation and review cost is `null`. Fresh craft round 2 and architecture review have not run.
+
 ## What is here
 
 - `experiments/v3-poc/adopter_execution.py` (1960 lines, sha256 `3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b`): the entry. `test_adopter_execution.py` (1337 lines, 71 tests, sha256 `d39ff913...78d2b`) and `test_adopter_execution_runs.py` (715 lines, 48 tests, sha256 `d88ddfa5...0873f`) are its controls. [Correction round 1 changed all three files. The current line counts, test counts and hashes are in `corrections-r1/README.md`.]
@@ -28,6 +35,7 @@ Fresh independent compliance round 2 on `8afbe400` passed ([`reviews/compliance-
 - `cli-help.txt`: `--help` of `prepare`, `probe`, `candidate` and `judge`. [Correction round 1 adds `probe-judge` and `native-checks`.]
 - `corrections-r1/`: the correction round. `README.md` (record), `SELECTORS.md`, 31 raw logs (two stored byte for byte in `logs/whitespace-raw-logs.tar` because a line in each ends with a space), 6 real taskless receipts, the feasibility probes and `INDEX.json` (bytes and sha256 of every file).
 - `corrections-r2/`: the lint round. `README.md` (record), `SELECTORS.md`, the coordinator's two raw logs, 28 run logs, 5 probes and `INDEX.json` (bytes and sha256 of every file except itself).
+- `corrections-r3/`: the dependency-root round. `README.md` (record), `SELECTORS.md`, 23 run logs (two stored byte for byte in `logs/whitespace-raw-logs.tar` because lines in them end with a space) and `INDEX.json` (bytes and sha256 of every file except itself).
 
 ## Commands and results (final tree)
 
