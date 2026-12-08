@@ -4,6 +4,20 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+**Supported-app qualification (December 8, 2026).** The owner resumed safe
+work through the supported app. The bounded read-only check found no exposed
+way to select and verify a frozen per-session profile, enforce 100 forwarded
+requests and 1800 seconds per arm, or observe native-credit spending through
+the inspected session controls and official documentation. No candidate,
+judge or inference probe started in this continuation. No limit was waived.
+The remaining replacement comparison is blocked on those controls, with the
+320-native-credit combined soft target unchanged. This is a scoped capability
+finding, not a claim about every app version or UI. A paid usability pilot
+with weaker controls needs a separate decision. See the
+[current work and decision packet](tasks.md#current-work-supported-app-qualification-december-8-2026)
+and [capability receipt](evidence/adopter/supported-app-2026-12-08.json).
+Earlier attempt records remain unchanged.
+
 **Replacement execution (December 8, 2026).** After resuming, the owner explicitly
 approved repair and qualification followed by one replacement A/B pair and one
 judge, under the same soft credit targets and hard request/time controls. The

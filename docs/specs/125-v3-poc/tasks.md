@@ -10,6 +10,90 @@ assignment below has its own prerequisites and authority record.
 
 ## Adopter execution (December 7, 2026)
 
+### Current work: supported-app qualification (December 8, 2026)
+
+**The supported-app comparison is blocked before a new candidate start.**
+The available session controls do not expose a frozen per-session plugin
+snapshot, a hard forwarded-request budget, a hard execution deadline or a
+native-credit meter. The official app documentation does not supply a way to
+qualify those requirements. This finding is limited to the supported controls
+and documentation inspected here. It does not establish that every app version
+or UI lacks them.
+
+Parent session `158205fc-c75f-44f8-8b1a-aaf15d75c8ab` relayed the owner's
+continuation through App input `6e888eb8-5b72-4f82-af21-a1a7676af957`,
+revision 4. The owner deferred the separate credential follow-up and directed
+continued safe work. Revocation, expiry and containment remain unverified;
+that follow-up is not a gate to ask about again. The current coordinator is the
+single execution owner. Older runners stay dormant, and the refused nested
+coordination action must not be retried through another identifier or path.
+
+The parent also identified the supported-app recommendation following App
+input `3136d287-ea05-4769-9b79-55ade928adc0`, accepted through
+`3fd00513-d8a8-412c-8f94-bbaec392cea4`, revision 2. These are paraphrased
+provenance records, not verbatim owner quotes. The acceptance permits the
+supported-app direction and honest usability-pilot labeling if isolation is
+absent. It does not approve paid work with weaker controls or an undefined
+treatment. The parent confirmed that no request, time or usage requirement
+was waived.
+
+**Remaining scope.** The December 7 A start consumed its original authority.
+The later old-coordinator A start, reported in
+`22c8a7325a52732d6baebf6304c7c0c651614a64`, has separate provenance:
+App input `231d0e21-9990-439c-9882-058aa65460ec`, revision 1, at 07:01 PT.
+The parent timed that start at 09:28:32 PT. It must not be assigned to this
+coordinator's later `replacement_comparison` selection following
+`a52308c7-ef71-4cd2-b6d5-85e5be334e11`. That selection authorizes one
+replacement A/B pair and one judge, subject to qualification. Unused roles
+from different attempts do not create extra retries. No candidate or judge
+started during this supported-app check. A directory-entry-only check found
+no `candidate-A.claim`, `candidate-B.claim` or `judge-judge.claim` in the known
+replacement session's files. The other known alias had no files directory;
+missing or out-of-scope locations do not prove global absence.
+The first probe used `judge.claim`; the corrected check uses the helper's
+actual `judge-judge.claim` name. Both observations are retained in the receipt.
+
+**Unchanged limits.** Keep 100 forwarded requests and 1800 seconds per arm.
+The native-credit soft targets remain 150 per arm, 20 for one judge and
+320 combined, with accepted unknown in-flight overshoot and no guaranteed
+maximum. The strict-credit question is resolved. Native usage still needs an
+observable source so new work can stop when a soft target is observed.
+Historical token totals or model billing multipliers are not native-credit
+measurements. Hosted operator, preparation and review usage remains unknown
+unless measured.
+
+**Prevention.** Do not dump environments, credential-bearing process data,
+keychains, headers, cookies or raw transcripts. Inspect only allowlisted
+harmless metadata and credential-presence booleans. Never echo, copy,
+fingerprint, commit, upload or scan credential values. Do not reopen the
+affected `events.jsonl`. Suppress any new exposed values and report metadata
+only. This check read no affected logs and started no worker or inference probe.
+
+| ID | Owner and bounded work | State | Check / continuation |
+|---|---|---|---|
+| U0 | Current coordinator, default context: record the latest authority and prevention before any dispatch | complete | Started clean at `b8cc60dd5dede0d50a4b0d6fd906d6dcdda2a08f` on `adopter-comparison-execution`; no new coordinator or worker dispatched. |
+| U1 | Same coordinator: reconcile the distinct approvals using safe parent metadata and allowlisted claim presence | complete within the recorded scope | The extra old A belongs to its separate 07:01 request. No replacement claim found in the known files directory. No raw transcript or secret-bearing output opened. |
+| U2 | Same coordinator: inspect supported session creation, inspection and interruption controls, plus official configuration and plugin documentation | complete; requirements unqualified | [Capability receipt](evidence/adopter/supported-app-2026-12-08.json). No exposed per-session frozen profile, hard request/deadline setting or native-credit meter. Interrupting a turn after observation does not demonstrate a hard deadline. |
+| U3 | Same coordinator: admit the remaining one-shot pair and judge only after qualification | blocked before preregistration or start | No inference smoke, custom-CLI repeat, new adapter, account/provider workaround, runtime/config edit or pilot downgrade. Access and runtime isolation were not tested by starting a candidate. |
+| U4 | Same coordinator: verify and commit the bounded result, then send one decision packet to the parent | complete for blocked handoff only | Spec lint, board check, JSON syntax and scope/diff checks; exact checkpoint and observed results accompany the handoff. Parent owns any new scope/budget decision and guarded publication. No PR, main merge, force push or adopter-main integration. |
+
+**Useful unpaid work.** This check reconciles authority and identifies the
+missing supported controls without consuming a candidate start. An owner or
+app maintainer could still supply a documented, verifiable configuration for
+those controls, without an inference probe. No further local runner change
+identified here can supply missing app controls without returning to the
+bespoke adapter work the owner excluded.
+
+**Smallest qualified alternative.** Hold paid execution and preserve the
+remaining replacement scope. This starts no new candidate or judge; it does
+not claim hosted operator usage is zero. If the missing controls are supplied,
+the original comparison retains its 320-native-credit combined soft target,
+with no guaranteed maximum. There is no defensibly priced and qualified paid
+alternative through the inspected interface today. A usability pilot would
+need a new, explicit scope and budget decision covering its missing controls
+and measurement. It is not authorized by the existing acceptance. The parent
+will handle that decision once.
+
 ### Current work: replacement comparison approved (December 8, 2026)
 
 The owner resumed this work through direct App input

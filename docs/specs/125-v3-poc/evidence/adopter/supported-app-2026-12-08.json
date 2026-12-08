@@ -1,0 +1,160 @@
+{
+  "record_type": "supported-app-capability-qualification",
+  "date": "2026-12-08",
+  "worktree_identity_observed_at_utc": "2026-12-08T19:09:41Z",
+  "starting_head": "b8cc60dd5dede0d50a4b0d6fd906d6dcdda2a08f",
+  "branch": "adopter-comparison-execution",
+  "starting_worktree_clean": true,
+  "outcome": "BLOCKED_BEFORE_NEW_PREREGISTRATION_OR_START",
+  "scope": "Read-only qualification of the supported session controls available to this coordinator and the cited official documentation. This is not a universal absence claim about all app versions, hidden features or UI settings.",
+  "authority": {
+    "source": "Secret-free parent paraphrases; no raw owner or affected worker transcript was opened.",
+    "parent_session": "158205fc-c75f-44f8-8b1a-aaf15d75c8ab",
+    "supported_app_recommendation_after_input": "3136d287-ea05-4769-9b79-55ade928adc0",
+    "supported_app_acceptance_input": "3fd00513-d8a8-412c-8f94-bbaec392cea4",
+    "supported_app_acceptance_revision": 2,
+    "safe_continuation_input": "6e888eb8-5b72-4f82-af21-a1a7676af957",
+    "safe_continuation_revision": 4,
+    "separate_credential_follow_up": "Owner deferred it. Revocation, expiry and containment are unverified. Do not re-ask that gate.",
+    "request_time_usage_waivers": [],
+    "paid_weaker_control_pilot_approved": false,
+    "new_coordinator_or_adapter_approved": false
+  },
+  "distinct_attempts": [
+    {
+      "attempt": "December 7 original adopter start",
+      "record_commit": "2d2c60f7c57c494dedd010112e5d11a98113b29f",
+      "state": "Original A start consumed; authorization denial before model requests. B and judge unrun.",
+      "evidence_read_this_check": false
+    },
+    {
+      "attempt": "December 8 old-coordinator renewed A",
+      "record_commit": "22c8a7325a52732d6baebf6304c7c0c651614a64",
+      "approval_input": "231d0e21-9990-439c-9882-058aa65460ec",
+      "approval_revision": 1,
+      "approval_time_pt": "07:01",
+      "start_time_pt_from_parent": "09:28:32",
+      "state": "Parent reports authorization denial with zero model requests; B and judge unrun. This start is separate from the later replacement selection.",
+      "evidence_read_this_check": false
+    },
+    {
+      "attempt": "Later explicit replacement comparison",
+      "approval_input": "a52308c7-ef71-4cd2-b6d5-85e5be334e11",
+      "approval_revision": 1,
+      "explicit_selection": "replacement_comparison",
+      "scope": "One replacement A/B pair and one fresh judge, subject to qualification. No pooling of unused roles or repeat starts from earlier approvals.",
+      "current_admission": "BLOCKED_ON_SUPPORTED_CONTROLS",
+      "bounded_claim_observation": "No allowlisted claim was found in the existing known replacement files directory. Missing and out-of-scope directories do not prove global absence."
+    }
+  ],
+  "unchanged_experiment": {
+    "repository": "ramboz/airlockjs",
+    "pin": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+    "request_sha256": "f57230c90289f3173b2a707ebac873e99e32b3d057f55023821f7db601610e11",
+    "profile_A_sha256": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+    "profile_B_sha256": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+    "hard_forwarded_requests_per_arm": 100,
+    "hard_seconds_per_arm": 1800,
+    "native_credit_soft_target_per_arm": 150,
+    "native_credit_soft_target_one_judge": 20,
+    "native_credit_soft_target_combined": 320,
+    "in_flight_overshoot": "Unknown and explicitly accepted; no guaranteed maximum.",
+    "new_order_drawn": false,
+    "profiles_or_target_config_changed": false
+  },
+  "requirements": [
+    {
+      "requirement": "Frozen A/B treatment and actual discovery/dispatch isolation",
+      "qualification": "UNKNOWN",
+      "observation": "Session creation exposes model, agent, context, workspace and execution-location selection. It exposes no per-session frozen plugin snapshot selector or discovery-isolation qualification. Official docs describe automatic repository/CLI skill availability, installed-plugin toggles and repository defaults.",
+      "consequence": "Cannot admit controlled A/B evidence. Installing a plugin or selecting an agent does not establish the required frozen treatment."
+    },
+    {
+      "requirement": "Hard 100-forwarded-request stop per arm",
+      "qualification": "UNAVAILABLE_IN_INSPECTED_CONTROL_SURFACE",
+      "observation": "No supported per-session forwarded-request limit or live forwarded-request counter is exposed in the inspected creation, status or interruption controls.",
+      "consequence": "Historical API-call counts and continuation limits cannot be substituted for an enforced forwarded-request bound."
+    },
+    {
+      "requirement": "Hard 1800-second stop per arm",
+      "qualification": "UNQUALIFIED",
+      "observation": "An interrupt request can stop an owned running turn. No enforced per-session execution deadline is exposed. Session scheduling and later manual interruption do not demonstrate termination by a hard deadline.",
+      "consequence": "Do not replace the required control with polling or an inference probe."
+    },
+    {
+      "requirement": "Observable native-credit soft-stop measurement",
+      "qualification": "UNKNOWN",
+      "observation": "The inspected supported session controls expose no native-credit meter. Session history can report tokens, API calls and model billing multipliers, which do not establish native credits or a live stopping signal.",
+      "consequence": "Do not invent conversion prices, report hosted usage as zero or reuse the resolved strict-credit blocker."
+    },
+    {
+      "requirement": "Legitimate candidate access and credential-free, offline runtime",
+      "qualification": "NOT_TESTED_AFTER_CONTROL_BLOCKERS",
+      "observation": "No candidate access request or inference smoke was issued. A separate checkout or a local/cloud selector does not itself prove the required runtime authority boundary.",
+      "consequence": "No new custom-CLI HTTP403 reproduction, account/provider workaround or unsupported credential proxy."
+    }
+  ],
+  "official_documents": [
+    {
+      "url": "https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration",
+      "observation": "Documents repository instructions, lifecycle scripts, server/browser settings and automation. It does not supply the required per-session frozen-profile or request/deadline controls."
+    },
+    {
+      "url": "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app",
+      "observation": "Documents global/repository instructions, automatic skill availability, custom agents, plugin installation and installed-plugin toggles. These are not a per-session frozen-snapshot qualification."
+    },
+    {
+      "url": "https://docs.github.com/en/copilot/concepts/customizations/plugins",
+      "observation": "Documents surface-specific plugin support, repository defaults and managed settings. Availability, installation and enablement are distinct. Plugin support alone does not prove frozen per-arm isolation."
+    }
+  ],
+  "allowlisted_directory_entry_check": {
+    "method": "Read directory entries only under the files directories for the two already-known replacement aliases. Do not follow symlink directories; prune node_modules and .git. Count only the three actual literal role-claim basenames and the initial mistaken judge literal. Read no file contents.",
+    "probe_correction": "The first metadata probe checked judge.claim. The existing helper uses judge-judge.claim at experiments/v3-poc/adopter_execution.py:3581. A corrected directory-entry-only check included the actual three basenames and retained the initial literal. All counts were zero in both probes. No execution start was repeated.",
+    "results": [
+      {
+        "known_session_alias": "47470000-451c-4728-9dd4-2b6d8103118d",
+        "files_directory_exists": true,
+        "candidate-A.claim": 0,
+        "candidate-B.claim": 0,
+        "judge-judge.claim": 0,
+        "judge.claim": 0
+      },
+      {
+        "known_session_alias": "e6a6ed44-47c0-4a82-b362-1a0bf45cb50a",
+        "files_directory_exists": false,
+        "candidate-A.claim": 0,
+        "candidate-B.claim": 0,
+        "judge-judge.claim": 0,
+        "judge.claim": 0
+      }
+    ],
+    "limitation": "This is bounded presence metadata, not an audit of every possible claim location or provider activity."
+  },
+  "this_continuation": {
+    "new_workers": 0,
+    "candidate_A_starts": 0,
+    "candidate_B_starts": 0,
+    "judge_starts": 0,
+    "inference_smokes": 0,
+    "affected_logs_opened": false,
+    "credential_values_read_copied_fingerprinted_or_scanned": false,
+    "old_runners_woken": false,
+    "refused_nested_control_retried": false,
+    "native_credit_usage": null,
+    "hosted_operator_usage": null,
+    "usage_note": "No candidate or judge was started. Hosted operator usage is unknown and is not reported as zero or inside experimental native counters.",
+    "new_application_correctness_grade": null,
+    "new_workflow_exposure_classification": null
+  },
+  "decision_packet": {
+    "useful_unpaid_work_completed": "Reconcile distinct authority, inspect supported controls and official documentation, and record bounded claim-presence metadata without opening affected logs or making an inference probe.",
+    "useful_unpaid_work_remaining": "An owner or app maintainer could supply a documented, verifiable supported configuration for the missing controls. No further local runner change identified here can supply those app controls without returning to excluded adapter work.",
+    "smallest_qualified_alternative": "Hold paid execution and preserve the remaining replacement scope; start no new candidate or judge.",
+    "conditional_comparison_soft_target_native_credits": 320,
+    "pricing_qualification": "The existing 320 target is soft, not a quote or maximum. No defensibly priced and qualified paid alternative is available through the inspected interface. Hosted operator cost remains unknown.",
+    "pilot_decision_needed": "A paid usability pilot needs an explicit new scope and budget decision covering weaker controls and measurement. Existing acceptance does not supply it.",
+    "decision_owner": "Parent coordinator handles any actual owner decision once. No duplicate owner question was opened.",
+    "publication": "Local commit and handoff only. Parent handles guarded publication. No PR, main merge, force push or adopter-main integration."
+  }
+}
