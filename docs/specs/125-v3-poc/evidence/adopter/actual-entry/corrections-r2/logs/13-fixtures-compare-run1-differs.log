@@ -1,0 +1,10 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/fixtures_compare.py   (first run, comparer without the declarator normalization; re-captured, same output as the console run)
+DIFFERS   FAKE_JS (test_adopter_execution.py): tree differs at ast.body[24].body.body[0].argument.arguments[0].body.body: length 5 vs 6
+IDENTICAL DOUBLE_FORK_JS (test_adopter_execution_runs.py) (85 tree nodes)
+IDENTICAL _WRAPPER (adopter_execution.py) (348 dump lines)
+IDENTICAL _QUALIFY_FIXTURE (adopter_execution.py) (261 dump lines)
+IDENTICAL FIXTURE_DOUBLE_FORK (test_adopter_execution.py) (166 dump lines)
+IDENTICAL FIXTURE_FORK_STORM (test_adopter_execution.py) (227 dump lines)
+IDENTICAL FIXTURE_STACK_SANDBOX (test_adopter_execution.py) (112 dump lines)
+IDENTICAL fake CLI offline runs: 18 argument lists plus the settings file, byte for byte
+rc=1

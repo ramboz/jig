@@ -1,0 +1,12 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/noqa_count.py
+experiments/v3-poc/adopter_execution.py
+  base: ARG002 1, BLE001 13, E402 7
+  tree: ARG002 1, BLE001 13, E402 7
+experiments/v3-poc/test_adopter_execution.py
+  base: BLE001 1, E402 6, E731 2
+  tree: BLE001 1, E402 6, E731 1
+experiments/v3-poc/test_adopter_execution_runs.py
+  base: E402 1, E731 3
+  tree: E402 1
+markers: base 34, tree 30; any code with more markers: False
+rc=0

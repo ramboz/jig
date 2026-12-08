@@ -1,0 +1,8 @@
+$ uvx ruff check --no-cache --statistics experiments/v3-poc/adopter_execution.py experiments/v3-poc/test_adopter_execution.py experiments/v3-poc/test_adopter_execution_runs.py
+1319	E501	line-too-long
+   6	B023	function-uses-loop-variable
+   5	E741	ambiguous-variable-name
+   1	B007	unused-loop-control-variable
+Found 1331 errors.
+1 unsafe fix available with `--fix --unsafe-fixes`.
+rc=1

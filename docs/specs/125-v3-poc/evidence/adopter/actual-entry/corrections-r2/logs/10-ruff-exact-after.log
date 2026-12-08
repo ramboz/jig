@@ -1,0 +1,3 @@
+$ uvx ruff check --no-cache experiments/v3-poc/adopter_execution.py experiments/v3-poc/test_adopter_execution.py experiments/v3-poc/test_adopter_execution_runs.py   (the coordinator's exact lint command)
+All checks passed!
+rc=0

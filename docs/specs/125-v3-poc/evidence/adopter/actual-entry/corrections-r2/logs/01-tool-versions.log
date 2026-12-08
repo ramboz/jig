@@ -1,0 +1,8 @@
+$ uvx ruff --version
+ruff 0.17.6
+$ uv --version
+uv 0.12.18 (01cb90c1a 2026-09-22 aarch64-apple-darwin)
+$ python3 --version
+Python 3.14.0
+$ python3 -c "import sys; print(sys.executable)"
+/opt/homebrew/opt/python@3.14/bin/python3.14

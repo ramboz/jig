@@ -1,0 +1,12 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/ast_compare.py --self-test
+PASS a string split by implicit concatenation is identical
+PASS a re-wrapped docstring is identical
+PASS a changed string value differs
+PASS a changed docstring word differs
+rc=0
+
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/ast_compare.py   (working tree still equal to the base)
+IDENTICAL experiments/v3-poc/adopter_execution.py (3094 -> 3094 lines)
+IDENTICAL experiments/v3-poc/test_adopter_execution.py (2271 -> 2271 lines)
+IDENTICAL experiments/v3-poc/test_adopter_execution_runs.py (1503 -> 1503 lines)
+rc=0

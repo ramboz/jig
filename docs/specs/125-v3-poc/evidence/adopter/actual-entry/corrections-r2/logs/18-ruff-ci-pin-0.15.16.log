@@ -1,0 +1,6 @@
+$ uvx ruff@0.15.16 check --no-cache experiments/v3-poc/adopter_execution.py experiments/v3-poc/test_adopter_execution.py experiments/v3-poc/test_adopter_execution_runs.py   (the version pinned in .jig/lint-command)
+Downloading ruff (9.9MiB)
+ Downloaded ruff
+Installed 1 package in 3ms
+All checks passed!
+rc=0

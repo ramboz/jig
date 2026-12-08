@@ -1,0 +1,45 @@
+DIFFERS experiments/v3-poc/adopter_execution.py (3094 -> 4754 lines): 2 units
+  changed: <statement 120: Assign>
+  changed: <statement 131: Assign>
+  comments: identical word sequence (1022 words)
+DIFFERS experiments/v3-poc/test_adopter_execution.py (2271 -> 3543 lines): 19 units
+  changed: <statement 47: Assign>
+  changed: <statement 59: Assign>
+  changed: <statement 60: Assign>
+  changed: <statement 61: Assign>
+  changed: DispatchObserverTests.test_top_level_tools_skills_tasks_and_jig_literals
+  added: JudgeQualificationTests.test_a_relative_bundle_path_is_refused_because_the_cli_resolves_it_in_its_own_directory
+  removed: JudgeQualificationTests.test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory
+  added: JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_refused
+  removed: JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused
+  changed: MeteredUpstreamTests.test_forwards_up_to_the_cap_then_refuses_and_signals_once_per_refusal
+  changed: RealInputTests.test_actual_profile_runs_helper_locator_git_and_mkfifo_on_the_real_inputs
+  removed: SandboxIdentityTests.test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label
+  added: SandboxIdentityTests.test_a_markerless_rapid_double_fork_is_missed_by_the_marker_sweep_and_found_by_the_label
+  added: SandboxIdentityTests.test_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_one_running
+  added: SandboxIdentityTests.test_qualification_passes_here_and_fails_closed_when_the_mechanism_is_blind_or_wrong
+  removed: SandboxIdentityTests.test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong
+  removed: SandboxIdentityTests.test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running
+  added: SweepAndSpendTests.test_settle_cleanup_needs_quiet_passes_in_a_row_and_an_unreadable_table_is_never_quiet
+  removed: SweepAndSpendTests.test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet
+  comments: DIFFER (452 -> 474 words, 2 spans)
+    insert: - '' + "The four loop variables are bound as defaults so each call reads this iteration's values (ruff B023)"
+    delete: - 'noqa: E731' + ''
+DIFFERS experiments/v3-poc/test_adopter_execution_runs.py (1503 -> 2334 lines): 13 units
+  changed: ClosedRoleTests.test_filesystem_boundaries_hold
+  changed: DiscoveryDispatchTests.test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them
+  added: GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_live_and_the_roots_cannot_be_swapped
+  removed: GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped
+  changed: JudgeRoleTests.test_judge_is_read_only_over_the_bundle_with_its_own_soft_target
+  changed: NativeChecksRunTests.<statement 4: Assign>
+  changed: NativeChecksRunTests.test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out
+  changed: NativeChecksRunTests.test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs
+  changed: NativeChecksRunTests.test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it
+  changed: NativeChecksRunTests.test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory
+  changed: NativeChecksRunTests.test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone
+  added: PostStopAdmissionTests.test_model_requests_from_a_still_live_process_after_the_stop_are_refused_not_forwarded
+  removed: PostStopAdmissionTests.test_model_requests_made_by_a_still_live_process_after_the_stop_are_refused_and_never_forwarded
+  comments: DIFFER (428 -> 422 words, 3 spans)
+    delete: - 'noqa: E731' + ''
+    delete: - 'noqa: E731' + ''
+    delete: - 'noqa: E731' + ''

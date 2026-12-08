@@ -55,6 +55,19 @@ No candidate or judge has run. Fresh compliance round 2, craft review and
 architecture review have not run, and the end-to-end comparison is not
 complete.
 
+**Correction round 2 (December 7, 2026).** Fresh compliance round 2 passed on
+`8afbe400`. Before the craft and architecture reviews, the repository lint
+found 1331 diagnostics in the three entry files. The same context cleared them
+with `ruff format` and targeted edits: no config change, no `--ignore` and no
+new `noqa`. Behavior is unchanged. The code differs from `8afbe400` only in lint
+consequences, and the programs inside strings are identical. Lint is 0, and the
+combined 262-test selector passed once (380.138 s, none skipped). The account is
+in the
+[S1/S2 correction record, round 2](tasks.md#s1s2-correction-record-round-2-lint-adopter-entry-december-7-2026)
+and [corrections-r2/README.md](evidence/adopter/actual-entry/corrections-r2/README.md).
+No candidate or judge has run. Fresh craft review and architecture review have
+not run, and the end-to-end comparison is not complete.
+
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 
 **Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Static source (read-only `gh`, UNINDEXED) confirms the gap at the pin. Native reproduction and baseline were not run.

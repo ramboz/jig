@@ -1,0 +1,14 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/ast_compare.py --self-test   (final probe, six controls)
+PASS a string split by implicit concatenation is identical
+PASS a re-wrapped docstring is identical
+PASS a changed string value differs
+PASS a changed docstring word differs
+PASS the whitespace counter sees a re-wrapped docstring
+PASS the whitespace counter sees nothing in identical text
+rc=0
+
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/ast_compare.py   (final probe; tree = formatter output, no manual edit yet)
+IDENTICAL experiments/v3-poc/adopter_execution.py (3094 -> 4494 lines; 0 docstrings differ only in whitespace)
+IDENTICAL experiments/v3-poc/test_adopter_execution.py (2271 -> 3376 lines; 0 docstrings differ only in whitespace)
+IDENTICAL experiments/v3-poc/test_adopter_execution_runs.py (1503 -> 2290 lines; 0 docstrings differ only in whitespace)
+rc=0

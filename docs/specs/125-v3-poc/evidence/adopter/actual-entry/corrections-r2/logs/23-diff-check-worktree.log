@@ -1,0 +1,2 @@
+$ git diff --check   (tracked files modified in the working tree, before staging: tasks.md, plan.md, MANIFEST.md)
+rc=0

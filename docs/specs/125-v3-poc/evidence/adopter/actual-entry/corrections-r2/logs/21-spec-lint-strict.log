@@ -1,0 +1,19 @@
+$ python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md
+## Spec lint: docs/specs/125-v3-poc/spec.md
+
+### Slice 125-01 -- trusted-h02-replay
+
+✓ No AC contradictions detected.
+
+### Slice 125-02 -- thin-h02-comparison
+
+✓ No AC contradictions detected.
+
+### Slice 125-03 -- case-family-expansion
+
+✓ No AC contradictions detected.
+
+### Slice 125-04 -- pilot-decision-report
+
+✓ No AC contradictions detected.
+rc=0

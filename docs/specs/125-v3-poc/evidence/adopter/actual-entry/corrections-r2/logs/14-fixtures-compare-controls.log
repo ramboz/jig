@@ -1,0 +1,21 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/fixtures_compare.py --self-test   (final comparer, 18 controls)
+PASS a string split by + is identical
+PASS a split after a variable is identical
+PASS braces around one statement are identical
+PASS a trailing comma is identical
+PASS two declarators equal two declarations
+PASS a changed declarator differs after the split
+PASS a changed declaration kind differs
+PASS a loop header declaration is kept whole
+PASS a re-wrapped comment is identical
+PASS a changed string differs
+PASS an extra statement in a block differs
+PASS a number is not joined into a string
+PASS a changed operator differs
+PASS a changed comment word differs
+PASS a trailing comment moved above its line is identical
+PASS a changed literal differs
+PASS a changed comment word differs
+PASS a re-wrapped module docstring is identical
+all controls passed
+rc=0

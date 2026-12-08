@@ -1,0 +1,88 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/final_state.py   (after the source and doc edits, before the evidence commit)
+# state of the tree after correction round 2 (2026-12-08T04:06:15Z)
+HEAD 64789b9ae4669a6051e5bd95491df855c95610cc
+branch adopter-trial-execution
+
+## commits since the base 8afbe400e3c2f8fd642e9ab1287897ca16c03a2d
+64789b9ae4669a6051e5bd95491df855c95610cc docs(125): retain compliance round 2 pass
+9a647481bde878de7dada7a3f917b199128f54da fix(125): clear the remaining lint findings in the adopter entry files
+599b166f459a055923fd4146be9e9aff30e029ba style(125): format the adopter entry files with ruff format
+
+## backend and frozen files against the base 8afbe400 (each must be 0)
+experiments/v3-poc/c3_driver.py                     0
+experiments/v3-poc/c3_proxy.py                      0
+experiments/v3-poc/c3_profile.py                    0
+experiments/v3-poc/adopter_launch.py                0
+experiments/v3-poc/isolation.py                     0
+experiments/v3-poc/seatbelt.py                      0
+experiments/v3-poc/common.py                        0
+experiments/v3-poc/lib/seatbelt_base.sb             0
+experiments/v3-poc/test_q5_driver.py                0
+experiments/v3-poc/test_adopter_launch.py           0
+docs/conventions.md                                 0
+docs/memory                                         0
+ruff.toml                                           0
+.jig/lint-command                                   0
+
+## the same files against round 1's base 041d1e44 (each must be 0)
+experiments/v3-poc/c3_driver.py                     0
+experiments/v3-poc/c3_proxy.py                      0
+experiments/v3-poc/c3_profile.py                    0
+experiments/v3-poc/adopter_launch.py                0
+experiments/v3-poc/isolation.py                     0
+experiments/v3-poc/seatbelt.py                      0
+experiments/v3-poc/common.py                        0
+experiments/v3-poc/lib/seatbelt_base.sb             0
+experiments/v3-poc/test_q5_driver.py                0
+experiments/v3-poc/test_adopter_launch.py           0
+docs/conventions.md                                 0
+docs/memory                                         0
+ruff.toml                                           0
+.jig/lint-command                                   0
+
+## backend files against the code increment 571a555d (each must be 0)
+experiments/v3-poc/c3_driver.py                     0
+experiments/v3-poc/c3_proxy.py                      0
+experiments/v3-poc/c3_profile.py                    0
+experiments/v3-poc/adopter_launch.py                0
+experiments/v3-poc/isolation.py                     0
+experiments/v3-poc/seatbelt.py                      0
+experiments/v3-poc/common.py                        0
+experiments/v3-poc/lib/seatbelt_base.sb             0
+experiments/v3-poc/test_q5_driver.py                0
+experiments/v3-poc/test_adopter_launch.py           0
+
+## paths that differ from the base 8afbe400 (committed, staged or modified)
+changed tracked paths 7, untracked paths 9
+declared paths seen 16, unexpected paths 0
+declared prefixes: docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/
+declared files:
+  experiments/v3-poc/adopter_execution.py
+  experiments/v3-poc/test_adopter_execution.py
+  experiments/v3-poc/test_adopter_execution_runs.py
+  docs/specs/125-v3-poc/tasks.md
+  docs/specs/125-v3-poc/plan.md
+  docs/specs/125-v3-poc/evidence/adopter/actual-entry/MANIFEST.md
+  docs/specs/125-v3-poc/evidence/adopter/actual-entry/reviews/compliance-r2.md
+
+## the three entry files
+file                                                lines base -> now   sha256 now
+experiments/v3-poc/adopter_execution.py             3094 -> 4754        b9ed7f3b6a609903d84588f729cb2bfa7263587f48a93927d9dfa26ced051d15
+  base sha256 35d8db6ed85727c2dbb57f4a8fafe3b6bda011baf3cd4a7db2e42bfffafb3c06
+  same bytes as the combined selector ran on
+experiments/v3-poc/test_adopter_execution.py        2271 -> 3543        7944bcdfe0277599bec9c6753e4b9d322a5f0be08f1b1bdf5083941e32eb27fa
+  base sha256 69b0964713bfdbced76b03cd8c88daa42804f5594002847c7935a5a4c5537397
+  same bytes as the combined selector ran on
+experiments/v3-poc/test_adopter_execution_runs.py   1503 -> 2334        1ba7d70f5eb9eca7bfc8317de6be57efaa64dcde21c2a6a8467dc6c9d2a65c6e
+  base sha256 31dd0d8edb288d980495251eb9b03c20dd84aefbc32e89c90e61c7b5894af903
+  same bytes as the combined selector ran on
+
+## toolchain
+Python 3.14.0
+v22.23.5
+10.9.9
+ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5  /Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot
+pinned CLI hash matches
+
+all checks hold
+rc=0

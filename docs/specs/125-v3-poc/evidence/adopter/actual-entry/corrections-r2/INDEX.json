@@ -1,0 +1,221 @@
+{
+ "schema": "adopter-corrections-index/1",
+ "about": "Bytes and sha256 of every retained file in corrections-r2 except this index. Raw logs are the tools' own output, unedited, and coordinator/ holds the coordinator's two raw logs byte for byte. entry_files are the bytes the combined 262-test selector ran on.",
+ "base_head": "8afbe400e3c2f8fd642e9ab1287897ca16c03a2d",
+ "code_commits": {
+  "formatter": "599b166f459a055923fd4146be9e9aff30e029ba",
+  "lint_fix": "9a647481bde878de7dada7a3f917b199128f54da"
+ },
+ "head_when_generated": "64789b9ae4669a6051e5bd95491df855c95610cc",
+ "generated_utc": "2026-12-08T04:08:31Z",
+ "counts": {
+  "(top)": 2,
+  "coordinator": 2,
+  "logs": 28,
+  "probes": 5
+ },
+ "entry_files": [
+  {
+   "path": "experiments/v3-poc/adopter_execution.py",
+   "lines": 4754,
+   "sha256": "b9ed7f3b6a609903d84588f729cb2bfa7263587f48a93927d9dfa26ced051d15"
+  },
+  {
+   "path": "experiments/v3-poc/test_adopter_execution.py",
+   "lines": 3543,
+   "sha256": "7944bcdfe0277599bec9c6753e4b9d322a5f0be08f1b1bdf5083941e32eb27fa"
+  },
+  {
+   "path": "experiments/v3-poc/test_adopter_execution_runs.py",
+   "lines": 2334,
+   "sha256": "1ba7d70f5eb9eca7bfc8317de6be57efaa64dcde21c2a6a8467dc6c9d2a65c6e"
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "bytes": 21838,
+   "sha256": "76169425887adb218e3efc43436aa6de08d9e8afda04891463ec165a3d7ba620"
+  },
+  {
+   "path": "SELECTORS.md",
+   "bytes": 2594,
+   "sha256": "c61a299df6522f24cc61dc210a4a3b2d0c04d4d138b9a0d380de36df2eead368"
+  },
+  {
+   "path": "coordinator/adopter-r2-ruff.txt",
+   "bytes": 754900,
+   "sha256": "b5a9e31a550d2a279a67d9e6205b4464f4850638d6adb15e3c8e5b287faa7564"
+  },
+  {
+   "path": "coordinator/adopter-r2-validation.txt",
+   "bytes": 46226,
+   "sha256": "047a6084bc1876dc6e1a89466f11c163db2e10ef7284c2ed28f3c113df150762"
+  },
+  {
+   "path": "logs/01-tool-versions.log",
+   "bytes": 231,
+   "sha256": "c33dd4536f3f4df6e7718ce546c22ab27326c0ebf6618694a6a4a2e4ee1cd393"
+  },
+  {
+   "path": "logs/02-ast-probe-controls.log",
+   "bytes": 670,
+   "sha256": "f95498568270a3578d32021e05731990977bc8b0a3e68aa96f96ba312b16721f"
+  },
+  {
+   "path": "logs/03-ruff-before-statistics.log",
+   "bytes": 387,
+   "sha256": "57ab5243945eec0b3a359d2f26aeabf7dd2ec815c9d1611bdd5c4b6504f80ca6"
+  },
+  {
+   "path": "logs/04-format-preview.log",
+   "bytes": 500,
+   "sha256": "76d6915de7792427b9322add48a678072b2afe749d05165decc5cbbca3fb1ec5"
+  },
+  {
+   "path": "logs/05-format-applied.log",
+   "bytes": 189,
+   "sha256": "9cb3a5d372d9905a67d5ab020fc1facdc52429c924e2c54756be12622f715b85"
+  },
+  {
+   "path": "logs/06-ast-compare-after-format.log",
+   "bytes": 383,
+   "sha256": "d73a8959f554444b5fd12c6fed94e4f51d15ea6aa3816ab352eec1077f3142df"
+  },
+  {
+   "path": "logs/06b-ast-compare-after-format-final-probe.log",
+   "bytes": 955,
+   "sha256": "77239ed2727887485f37698c9d86a2f89037c6df402144aae071aff5e8fb0988"
+  },
+  {
+   "path": "logs/06c-ast-compare-after-format-final-probe.log",
+   "bytes": 1240,
+   "sha256": "092a34073d4aeceaa95f64181f27b76d19f9b0427aee34ff7603212660282493"
+  },
+  {
+   "path": "logs/07-ruff-after-format-statistics.log",
+   "bytes": 456,
+   "sha256": "35d228cd4d6fffe54d3b5fa52016b56d0c0cf76a5ea065c8df948ec08f6770ab"
+  },
+  {
+   "path": "logs/08-format-applied-after-manual.log",
+   "bytes": 244,
+   "sha256": "a6b27b271140adee4d8b646f88d195f3650f9afc2e58c83f781aaa4723e49721"
+  },
+  {
+   "path": "logs/09-format-check.log",
+   "bytes": 203,
+   "sha256": "3d6bcac74e3b5122041647f68b6b65f4322ad1efa9e0734a7bdb065836ab6508"
+  },
+  {
+   "path": "logs/10-ruff-exact-after.log",
+   "bytes": 228,
+   "sha256": "b608240cd314046b1579479f4f15e853eb77ad7687380d28cfcfa3fff29ae40a"
+  },
+  {
+   "path": "logs/11-ruff-statistics-after.log",
+   "bytes": 65,
+   "sha256": "17e73a31a6aaa3c8e9c4e44ddac754061b0ea6fce8f28eb45f0425d38dc4901c"
+  },
+  {
+   "path": "logs/12-ast-compare-final.log",
+   "bytes": 3968,
+   "sha256": "72651807138c3640eee315f9d157799a278d8cac46a3c365eb5529d196dd25e7"
+  },
+  {
+   "path": "logs/13-fixtures-compare-run1-differs.log",
+   "bytes": 869,
+   "sha256": "e877ddd354f8ebb23c77f840f7674c51962cb413731202502c1c7d82da4558d3"
+  },
+  {
+   "path": "logs/14-fixtures-compare-controls.log",
+   "bytes": 913,
+   "sha256": "36dde6b16031cba8eddb760481a4508d37a152dda6be78807cc7ba96eb54bf70"
+  },
+  {
+   "path": "logs/15-fixtures-compare-final.log",
+   "bytes": 741,
+   "sha256": "8dfc132135e731ad8c41685741e80d4ce22dfddd2b2cbdf2030ae9f4d9b2593e"
+  },
+  {
+   "path": "logs/16-noqa-counts.log",
+   "bytes": 478,
+   "sha256": "85eb9f32b862839da83a0dc6bad1a94ec837863808ad1ca08d91e15b50a4d41b"
+  },
+  {
+   "path": "logs/17-combined-selector.log",
+   "bytes": 46092,
+   "sha256": "370e68c5c5e68e198831d64818b7d85cc9029ac837059dff81b58e9b8c593421"
+  },
+  {
+   "path": "logs/18-ruff-ci-pin-0.15.16.log",
+   "bytes": 309,
+   "sha256": "271feba2fd77ff86059e3c0f7d8e4cfef3d4f9672f3e5babe33e8a25ec06390d"
+  },
+  {
+   "path": "logs/19-rename-bodies.log",
+   "bytes": 1101,
+   "sha256": "b60075e698f271450ece72daa048cf10ce8d26f241f52f54431f8891e2feeec1"
+  },
+  {
+   "path": "logs/19a-rename-bodies-controls.log",
+   "bytes": 240,
+   "sha256": "a047d02a484143184b774fb4b529bbd987e3327ca14f9b8e755c06e379689089"
+  },
+  {
+   "path": "logs/20-final-state.log",
+   "bytes": 4665,
+   "sha256": "f1bca193124e2fbe5965e96f1ef123427b389b810c7d474bd4086abb23f7e660"
+  },
+  {
+   "path": "logs/21-spec-lint-strict.log",
+   "bytes": 433,
+   "sha256": "38ec634ac3085ed9076a8a47ed73222d240f1f3d020d69dd16eeba568a629ee7"
+  },
+  {
+   "path": "logs/22-check-board.log",
+   "bytes": 83,
+   "sha256": "f558110d65375692af7a1dc059c34bc0dcc4ad2b070b9d0927b702805e5c436d"
+  },
+  {
+   "path": "logs/23-diff-check-worktree.log",
+   "bytes": 119,
+   "sha256": "c5ec78468189e479067d776ba49aef6e98c57fb2545c7883b5ecfee53ad37d0a"
+  },
+  {
+   "path": "logs/24-diff-check-cached.log",
+   "bytes": 104,
+   "sha256": "9a207a584051c37dec1fcd44b25a52b9f71a0ac023582b6a77319dbb99886314"
+  },
+  {
+   "path": "logs/25-diff-check-range.log",
+   "bytes": 140,
+   "sha256": "d10f117446ee666b986cf49d6ae3dc1b6a1892436cc4c2e9518bc0b37b39674d"
+  },
+  {
+   "path": "probes/ast_compare.py",
+   "bytes": 7293,
+   "sha256": "b6c73474c376fe6eb595be04e665ad2d7e0f68adccec9e0d375662488a0f48ac"
+  },
+  {
+   "path": "probes/final_state.py",
+   "bytes": 6045,
+   "sha256": "aef502780472bbd20fd7711883084d5b2e442b7eb6b55a98b8f3fc4459068b4b"
+  },
+  {
+   "path": "probes/fixtures_compare.py",
+   "bytes": 16506,
+   "sha256": "75e9e189c939205119602c50b7481ff7b6bf06744ce9ad43395f4bb771aac5bd"
+  },
+  {
+   "path": "probes/noqa_count.py",
+   "bytes": 1794,
+   "sha256": "09f106786e340729cebec05f0d7652ee281dd14ab7bd2e4d6904f7561449064c"
+  },
+  {
+   "path": "probes/rename_bodies.py",
+   "bytes": 6007,
+   "sha256": "e8471ee125ed53db1f01e412a9d0af36978b95368dd5707346313bae8711e19a"
+  }
+ ]
+}

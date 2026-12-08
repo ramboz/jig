@@ -1,0 +1,6 @@
+$ uvx ruff format --no-cache --check --output-format concise experiments/v3-poc/adopter_execution.py experiments/v3-poc/test_adopter_execution.py experiments/v3-poc/test_adopter_execution_runs.py
+experiments/v3-poc/adopter_execution.py:24:1: unformatted: File would be reformatted
+experiments/v3-poc/test_adopter_execution.py:10:1: unformatted: File would be reformatted
+experiments/v3-poc/test_adopter_execution_runs.py:12:1: unformatted: File would be reformatted
+3 files would be reformatted
+rc=1

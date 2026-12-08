@@ -1,0 +1,5 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/rename_bodies.py --self-test
+PASS a renamed method with the same body matches
+PASS a changed constant differs
+PASS a changed docstring word differs
+rc=0

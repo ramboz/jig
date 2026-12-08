@@ -1,0 +1,5 @@
+$ python3 -B docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r2/probes/ast_compare.py   (after the formatter, before any manual edit)
+IDENTICAL experiments/v3-poc/adopter_execution.py (3094 -> 4494 lines)
+IDENTICAL experiments/v3-poc/test_adopter_execution.py (2271 -> 3376 lines)
+IDENTICAL experiments/v3-poc/test_adopter_execution_runs.py (1503 -> 2290 lines)
+rc=0

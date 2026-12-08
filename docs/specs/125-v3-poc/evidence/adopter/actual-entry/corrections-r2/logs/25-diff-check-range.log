@@ -1,0 +1,2 @@
+$ git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD .   (the S5 row's range check, committed state through HEAD 64789b9a)
+rc=0

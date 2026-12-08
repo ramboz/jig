@@ -1,0 +1,3 @@
+$ uvx ruff format --no-cache experiments/v3-poc/adopter_execution.py experiments/v3-poc/test_adopter_execution.py experiments/v3-poc/test_adopter_execution_runs.py   (after the manual lint edits)
+2 files reformatted, 1 file left unchanged
+rc=0

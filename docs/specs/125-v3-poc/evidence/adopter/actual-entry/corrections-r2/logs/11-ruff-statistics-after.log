@@ -1,0 +1,2 @@
+$ uvx ruff check --no-cache --statistics (same three files)
+rc=0

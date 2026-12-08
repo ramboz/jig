@@ -11,6 +11,13 @@ Fresh independent compliance round 1 on `571a555` found four blockers ([`reviews
 - Final tree: 220 adopter tests OK (119 below), the 42-test selector OK with none skipped, 0 diff lines in the backend files. The module and both test files changed, so the line counts and hashes under "What is here" describe the earlier tree.
 - Still true: no candidate or judge has run, the real CLI has never run a task under the entry, nothing made a provider call or looked up a credential, and hosted preparation and review cost is `null`. Fresh compliance round 2, craft review and architecture review have not run.
 
+## Correction round 2 (December 7, 2026, PT)
+
+Fresh independent compliance round 2 on `8afbe400` passed ([`reviews/compliance-r2.md`](reviews/compliance-r2.md)). Before the craft and architecture reviews, the repository lint found 1331 diagnostics in the three entry files. A lint-only round cleared them with `ruff format` and targeted edits, with no behavior change. The record, the raw logs, the probes and the coordinator's two raw logs are in [`corrections-r2/README.md`](corrections-r2/README.md). Where this manifest and that README disagree, the README is current.
+
+- Final tree: lint 0 with the coordinator's exact command, and the combined 262-test selector passed once (380.138 s, none skipped). 0 diff lines in the backend files. The module and both test files changed again, so the line counts and hashes under "What is here" describe an earlier tree. The current ones are in `corrections-r2/README.md`.
+- Still true: no candidate or judge has run, the real CLI has never run a task under the entry, nothing made a provider call or looked up a credential, and hosted preparation and review cost is `null`. Fresh craft review and architecture review have not run.
+
 ## What is here
 
 - `experiments/v3-poc/adopter_execution.py` (1960 lines, sha256 `3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b`): the entry. `test_adopter_execution.py` (1337 lines, 71 tests, sha256 `d39ff913...78d2b`) and `test_adopter_execution_runs.py` (715 lines, 48 tests, sha256 `d88ddfa5...0873f`) are its controls. [Correction round 1 changed all three files. The current line counts, test counts and hashes are in `corrections-r1/README.md`.]
@@ -20,6 +27,7 @@ Fresh independent compliance round 1 on `571a555` found four blockers ([`reviews
 - `logs/` (17 numbered run logs and 21 flake-loop logs) with `logs-index.json`. The `.log` files are tracked with `git add -f` because the operator's global ignore hides them, as in `../launch-repair/`. Nothing in `logs/` failed `git diff --cached --check`, so no archive was needed.
 - `cli-help.txt`: `--help` of `prepare`, `probe`, `candidate` and `judge`. [Correction round 1 adds `probe-judge` and `native-checks`.]
 - `corrections-r1/`: the correction round. `README.md` (record), `SELECTORS.md`, 31 raw logs (two stored byte for byte in `logs/whitespace-raw-logs.tar` because a line in each ends with a space), 6 real taskless receipts, the feasibility probes and `INDEX.json` (bytes and sha256 of every file).
+- `corrections-r2/`: the lint round. `README.md` (record), `SELECTORS.md`, the coordinator's two raw logs, 28 run logs, 5 probes and `INDEX.json` (bytes and sha256 of every file except itself).
 
 ## Commands and results (final tree)
 
