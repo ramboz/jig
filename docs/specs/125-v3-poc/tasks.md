@@ -106,6 +106,42 @@ The native CLI is
 Node is `/Users/ramboz/.nvm/versions/node/v22.23.5/bin`.
 The implementer must record actual identities before invocation.
 
+### Unpaid prepared-input record (December 7, 2026, 20:31 PT)
+
+The coordinator ran the real `prepare` command, with the original canonical
+input, in a closed environment with no operator credential. `npm ci` exited
+0 and added 231 packages. No candidate or judge started. The receipt binds
+the command to entry SHA-256
+`b9ed7f3b6a609903d84588f729cb2bfa7263587f48a93927d9dfa26ced051d15`.
+The original source digests stayed unchanged. This is trusted unpaid setup,
+not S3 admission while the reviews are open.
+
+The new common input and fresh `cp -a` copies for A and B have identical
+full digests, including Git and dependencies:
+`3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5`.
+Excluding only `node_modules`, all three still match
+`0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a`.
+No baseline-mutated workspace is reused. The timestamped original receipts
+are in this coordinator's session files as `adopter-unpaid-preparation.json`,
+`adopter-prepared-common.prepare.json` and `adopter-prepared-identities.json`;
+they will be imported with the baseline evidence before paid admission.
+
+Resolved final-source checks, recorded before execution on
+`377e73529c81e1f01ea1956ab807efc19f42e43e`:
+
+```bash
+S=/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files
+V3POC_A_SNAPSHOT=/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution test_adopter_execution_runs test_adopter_launch test_q5_driver.Launch test_q5_driver.Snapshot test_q5_driver.Identity test_q5_driver.EndpointScope test_q5_driver.Parsing test_q5_driver.Proxy
+python3 -B experiments/v3-poc/adopter_execution.py native-checks --repo "$S/adopter-input-A" --out "$S/adopter-baseline-A.json"
+python3 -B experiments/v3-poc/adopter_execution.py native-checks --repo "$S/adopter-input-B" --out "$S/adopter-baseline-B.json"
+```
+
+The combined selector now has 270 tests. The native checks copy the prepared
+inputs before running `npm test` and `npm run lint`, with no credential or
+network allowance. A failed or unverified outcome is retained, not counted
+as a pass. Fresh craft round 2 and architecture reviews remain required.
+No order has been drawn and no paid claim has been made.
+
 #### S1 execution record (adopter-entry, December 7, 2026)
 
 Recorded at 12:15 PT, before any test of the new entry ran. The worktree
