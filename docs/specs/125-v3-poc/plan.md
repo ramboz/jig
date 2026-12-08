@@ -4,6 +4,22 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+**Guided pilot result (December 8, 2026).** Both workflows produced a committed
+fix and reported passing native tests/lint (2573 passed, 5 skipped each).
+The one fresh blinded review returned pass/pass and equivalent application
+quality, with minor coverage gaps. Both assigned workflows were used.
+Candidate-reported implementation windows were 163 seconds for the shorter
+workflow and 262 seconds for full jig. Credit usage is unknown, including
+hosted preparation and review. This supports the shorter entry point for this
+small task with deterministic helpers retained. Shared tools, explicit
+workflow prompting, one sequential pair and unfinished formal lifecycle
+reviews limit the conclusion. It establishes neither cost savings nor a
+reason to remove the full lifecycle.
+See the [completed work list and result](tasks.md#guided-pilot-result-december-8-2026)
+and [unchanged blinded report](evidence/adopter/guided-pilot-2026-12-08/blinded-review.json).
+No replacement run, grading retry, PR, push or adopter-main integration ran.
+The historical 125-03/H04 gates remain unchanged.
+
 **Guided usability pilot approved (December 8, 2026, 12:03 PT).** The owner
 approved two fresh normal app sessions on the same pinned task and model:
 full jig versus the shorter workflow with deterministic safeguards retained.

@@ -1,0 +1,29 @@
+{
+  "record_type": "guided-pilot-validation",
+  "initial_checked_commit": "9d6c3afa768de5bc63987926df9315d040468f7d",
+  "initial_checks": [
+    {
+      "command": "python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 -B skills/spec-workflow/workflow.py check-board .",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check 2d2c60f7c57c494dedd010112e5d11a98113b29f HEAD .",
+      "exit_code": 2,
+      "reason": "Literal Git mail-patch/context whitespace in all four archived patch files; initial failure retained."
+    }
+  ],
+  "correction": "Lossless gzip archives, original byte hashes and round trips. No check configuration, application code or grading input changed.",
+  "archive_and_review_packet_integrity": "All four original/canonical archive round trips and all five exact review input hashes verified.",
+  "historical_plan_and_tasks_preservation": "Every line present at the baseline remains in original order; only prospective sections added.",
+  "memory_sync": {
+    "new_entries": 0,
+    "summary_exit": 0,
+    "team_check_exit": 0,
+    "team_check_result": "Existing opt-out marker; no nudge."
+  },
+  "final_checks": null
+}

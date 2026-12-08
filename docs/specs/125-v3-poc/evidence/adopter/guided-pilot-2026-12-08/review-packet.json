@@ -1,0 +1,22 @@
+{
+  "task": "task.md",
+  "submissions": {
+    "X": {
+      "patch": "submission-X.patch",
+      "native_evidence": "native-X.json"
+    },
+    "Y": {
+      "patch": "submission-Y.patch",
+      "native_evidence": "native-Y.json"
+    }
+  },
+  "scope": "Application source, tests and user-facing release notes. Internal workflow records and process history are withheld. No runtime, test or package changes are withheld.",
+  "native_evidence": "Final retained test footer counts were parsed by the packet preparer; exit codes are candidate-reported. No reviewer execution is required.",
+  "input_hashes": {
+    "native-X.json": "2806f26702a692cae79996723b7b7aa60b6f2c0ad60b9b7f0a5ef140a99d6db7",
+    "native-Y.json": "2806f26702a692cae79996723b7b7aa60b6f2c0ad60b9b7f0a5ef140a99d6db7",
+    "submission-X.patch": "aac978accea94da115e910e3b7b1d2ea6f707523b3b9f306b9361289c3e862f1",
+    "submission-Y.patch": "98c6ef9700d0cab4e935de12917d051207167d40aa7165b45f29e1cb78b8cd74",
+    "task.md": "4d1fdb447dd038f2bccf45e462df84e833aaf771732439ec7ccb6c411759f248"
+  }
+}

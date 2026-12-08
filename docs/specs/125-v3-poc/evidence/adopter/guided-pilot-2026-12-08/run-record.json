@@ -1,7 +1,7 @@
 {
-  "record_type": "guided-usability-pilot-live-record",
+  "record_type": "guided-usability-pilot-result",
   "preregistration_commit": "eb544abcf2d5edcb4dbaa57f6beddc201fd656c3",
-  "state": "BOTH_IMPLEMENTATIONS_FINISHED_BLIND_PACKET_READY",
+  "state": "COMPLETE_ONE_PAIR_ONE_REVIEW_WITH_LIMITATIONS",
   "execution_order": ["short", "full"],
   "candidate_sessions": {
     "short": {
@@ -26,7 +26,7 @@
       "worktree_clean_verified": true,
       "native_outcomes": {"npm_test_exit_candidate_reported": 0, "npm_lint_exit_candidate_reported": 0, "final_test_files_passed_parsed": 139, "final_tests_passed_parsed": 2573, "final_tests_skipped_parsed": 5, "final_tests_failed": 0},
       "artifact_path": "/Users/ramboz/.copilot/session-state/d6b9a7cf-4830-4962-bc6a-150c3675bb5b/files/guided-floodlight",
-      "retained_evidence": ["short/summary.json", "short/patch.diff", "short/canonical.patch", "short/native-evidence.json"],
+      "retained_evidence": ["short/summary.json", "short/patch.diff.gz", "short/canonical.patch.gz", "short/native-evidence.json"],
       "workflow_exposure": "Assigned start and tdd-loop guides read; existing tdd.py detect and focused red/green invoked. No lifecycle record/claim; independent review pending.",
       "notable_process_limit": "Candidate reports two test edits through shell/Python rather than the edit tool. Failed setup/import/consent-test attempts are preserved in its summary and original native logs.",
       "native_credits": null
@@ -52,18 +52,40 @@
       "worktree_clean_verified": true,
       "native_outcomes": {"npm_test_exit_candidate_reported": 0, "npm_lint_exit_candidate_reported": 0, "final_test_files_passed_parsed": 139, "final_tests_passed_parsed": 2573, "final_tests_skipped_parsed": 5, "final_tests_failed": 0},
       "artifact_path": "/Users/ramboz/.copilot/session-state/c2651326-b63c-4f55-a5e3-dd29ca28c6a7/files/guided-floodlight",
-      "retained_evidence": ["full/summary.json", "full/patch.diff", "full/canonical.patch", "full/native-evidence.json"],
+      "retained_evidence": ["full/summary.json", "full/patch.diff.gz", "full/canonical.patch.gz", "full/native-evidence.json"],
       "workflow_exposure": "Assigned bug-fix and tdd-loop guides read; existing TDD detection/red/green, standard bug triage, main recheck and lifecycle helpers invoked. Retained review-gate output names missing bug-review/craft evidence. Bug 005 remains FIXING.",
       "notable_process_limit": "First FIXING attempt refused because of a bad selector; corrected within the same candidate run. REVIEWED refused without verdicts. Native setup failure and both gate artifacts are retained in the original session.",
       "native_credits": null
     }
   },
-  "review_session": null,
+  "review_session": {
+    "client_session_id": "459f05f6-d995-4895-9d2a-b572fff6e0ba",
+    "session_kind_verified": "general_chat",
+    "created_at_utc": "2026-12-08T20:37:45.732Z",
+    "metadata_read": {"session_updated_at_utc": "2026-12-08T20:39:06.929Z", "activity": "idle", "awaiting_user_input": false},
+    "requested_model": "claude-opus-5.5",
+    "requested_reasoning": "high",
+    "requested_context": "default",
+    "served_model_independently_observed": null,
+    "report": "blinded-review.json",
+    "source_report": "/Users/ramboz/.copilot/session-state/459f05f6-d995-4895-9d2a-b572fff6e0ba/files/floodlight-quality-review.json",
+    "reported_verdicts": {"X": "pass", "Y": "pass"},
+    "reported_comparison": "equivalent",
+    "native_credits": null,
+    "authenticated_elapsed_seconds": null,
+    "elapsed_note": "App creation/update metadata is retained without interpreting updated_at as an authenticated completion timestamp.",
+    "application_execution": false,
+    "grading_retries": 0
+  },
+  "authority_consumption": {"short_candidate_runs": 1, "full_candidate_runs": 1, "blinded_reviews": 1, "replacement_runs": 0, "inference_smokes": 0, "candidate_correction_rounds_after_review": 0},
   "blind_label_mapping_drawn_once_before_outcomes": {"full": "Y", "short": "X"},
   "blind_packet": {
     "local_path": "/Users/ramboz/.copilot/session-state/2e07a7ea-f44c-4d0e-ab22-ef1c03915428/files/floodlight-quality",
     "task_file_sha256": "4d1fdb447dd038f2bccf45e462df84e833aaf771732439ec7ccb6c411759f248",
-    "state": "Both implementations stopped. Common task/ACs, neutral X/Y application patches, final native evidence and input hashes are ready. No reviewer has started.",
+    "state": "Reviewed once after both candidates stopped. All five input hashes verified unchanged after review. Exact report retained.",
+    "retained_manifest": "review-packet.json",
+    "retained_anonymized_patches": ["submission-X.patch.gz", "submission-Y.patch.gz"],
+    "retained_native_inputs": ["native-X.json", "native-Y.json"],
     "withheld_changes": ["full internal bug record", "full bug status-board update"],
     "retained_complete_patch_verification": "patch-verification.json",
     "exclusions": "Do not give the reviewer this run record, mapping, workflow labels, process histories, elapsed times, usage or coordinator history."
@@ -81,7 +103,22 @@
     "seconds_per_arm_best_effort": 1800,
     "hard_request_cap": null,
     "guaranteed_deadline_or_cost_maximum": false,
-    "new_timer_proxy_or_runner": false
+    "new_timer_proxy_or_runner": false,
+    "short_idle_before_full_creation_upper_bound_seconds": 358.067,
+    "full_idle_before_review_creation_upper_bound_seconds": 748.076,
+    "upper_bound_scope": "Candidate session creation to the next role's creation, which followed its handoff and idle notification. Includes coordinator preparation, not model-only or billing time.",
+    "deadline_interruption_needed": false,
+    "request_counts": null
   },
+  "result_limits": [
+    "Single guided, sequential pair with explicit workflow-use prompting; no causal or natural-adoption claim.",
+    "Shared installed tools/context; payload retention is not verified runtime hook identity.",
+    "Implementation windows are candidate-reported; formal lifecycle reviews remain incomplete.",
+    "Reviewer passed both with small coverage gaps and limited context outside diff hunks.",
+    "Usage and hosted costs remain unknown; no guaranteed spending maximum.",
+    "Model/settings were requested identically for candidates; served model identity was not independently attested."
+  ],
+  "jig_v3_implication": "The shorter entry point is usable for this small task with deterministic helpers retained; cost savings and removal of the full lifecycle are not established.",
+  "memory_reconciliation": "No new durable term or shipped jig decision. Temporary pilot facts stay in this evidence. memory.py summary completed; team-check respected the existing opt-out marker.",
   "historical_scope": "Earlier invalid attempts, reference profiles and H04/125-03 gates are unchanged. This record tracks the separately approved guided pilot only."
 }

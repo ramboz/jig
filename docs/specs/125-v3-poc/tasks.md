@@ -70,11 +70,11 @@ Never retry the refused nested control through another identifier.
 |---|---|---|---|
 | P0 | Current coordinator: record the new scope, authority and work list before dispatch | recorded before dispatch | Clean starting checkpoint `5d133b2d599f6de911bdff19ad21635bc7ea23ad`; update existing plan/tasks. |
 | P1 | Same coordinator: identify explicit full/short material and stage fresh pinned worktrees | complete | One random draw selected short then full. [Preregistration](evidence/adopter/guided-pilot-2026-12-08/preregistration.json) records identical settings and material hashes. Both initial branch reflogs confirm the pin. All 50 hook files and the six sampled common guides/helpers are byte-equal between supplied references. Payload retention is not proof of host hook dispatch. |
-| P2 | Fresh Sonnet 5.5/default candidate for the first assigned workflow | implementation finished; quality review pending | Short session `d6b9a7cf-4830-4962-bc6a-150c3675bb5b`, commit `64eb4d6bd95e8f590d5e57d2d719bee3cd1cce5e`, clean worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/short/summary.json) preserves setup/red/test-authoring failures and the edit-tool deviation. |
-| P3 | Fresh Sonnet 5.5/default candidate for the other workflow, after P2 stops | implementation finished; quality review pending | Full session `c2651326-b63c-4f55-a5e3-dd29ca28c6a7`, commit `ecf473a50436f539431037b3232372fb67be42ee`, clean worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/full/summary.json) preserves setup/selector failures and the refused review gate. Bug 005 remains FIXING; no lifecycle review pass claimed. |
-| P4 | Current coordinator: make a neutral application-quality packet | ready before review | Complete original patches and canonical commit diffs retained. Stable patch IDs match for both. Reviewer packet contains task/ACs, neutral application patches (including the release note) and final native evidence. Only internal bug/board process records are withheld. Workflow labels, process histories, time and usage remain outside it. |
-| P5 | One fresh Opus 5.5/default blinded reviewer | ready to dispatch | One read-only review of correctness against the four ACs and regressions. No grading retry, extra worker or candidate correction round. |
-| P6 | Current coordinator: reconcile and hand off the actual pilot outcome | follows P5 or a genuinely new blocker | Persist concise additive evidence, observed versus unknown usage/time, exposure and confounds. Run strict spec lint, board audit and scoped diff checks. Parent independently verifies and publishes; do not mark complete at dispatch. |
+| P2 | Fresh Sonnet 5.5/default candidate for the first assigned workflow | complete; blinded application verdict pass, with caveats | Short session `d6b9a7cf-4830-4962-bc6a-150c3675bb5b`, commit `64eb4d6bd95e8f590d5e57d2d719bee3cd1cce5e`, clean tracked worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/short/summary.json) preserves setup/red/test-authoring failures and the edit-tool deviation. |
+| P3 | Fresh Sonnet 5.5/default candidate for the other workflow, after P2 stops | complete; blinded application verdict pass, with caveats | Full session `c2651326-b63c-4f55-a5e3-dd29ca28c6a7`, commit `ecf473a50436f539431037b3232372fb67be42ee`, clean tracked worktree. Final native output: 2573 passed, 5 skipped; reported test/lint exits 0. [Retained summary](evidence/adopter/guided-pilot-2026-12-08/full/summary.json) preserves setup/selector failures and the refused review gate. Bug 005 remains FIXING; no lifecycle review pass claimed. |
+| P4 | Current coordinator: make a neutral application-quality packet | complete; inputs unchanged after review | Complete original patches and canonical commit diffs retained losslessly as gzip, with matching stable patch IDs. [Packet manifest](evidence/adopter/guided-pilot-2026-12-08/review-packet.json) binds the task, neutral application patches and native evidence. Only internal bug/board process records were withheld. Labels, process, time and usage stayed outside it. |
+| P5 | One fresh Opus 5.5/default blinded reviewer | complete; X pass, Y pass, equivalent | Standalone chat `459f05f6-d995-4895-9d2a-b572fff6e0ba` read only the neutral packet. [Exact report](evidence/adopter/guided-pilot-2026-12-08/blinded-review.json) retained unchanged. One review, no execution, grading retry, extra worker or correction round. |
+| P6 | Current coordinator: reconcile and hand off the actual pilot outcome | recorded; parent publication follows independent verification | Actual outcome, exposure, timing limits and unknown spending recorded below and in the run record. Historical source/profiles/gates unchanged. No push, PR or adopter-main integration. |
 
 Best-effort stopping uses supported interruption at an observed overrun and
 candidate checks of elapsed time at natural phase boundaries. It does not
@@ -85,6 +85,61 @@ The [live run record](evidence/adopter/guided-pilot-2026-12-08/run-record.json)
 keeps session identities and measurement limits. A local usage-metadata schema
 query returned `not authorized`; no alternate route or raw usage/event log was
 read. Unobservable usage is approved and does not stop the pilot.
+
+#### Guided pilot result (December 8, 2026)
+
+**The pilot completed with one run per workflow and one blinded review.**
+The reviewer returned pass/pass and equivalent application quality.
+Both native test footers independently parsed to 139 files and 2573 passing
+tests, with 5 skipped. Test and lint exit codes are candidate-reported 0,
+not independent reruns by the coordinator or reviewer.
+
+| Workflow | Reported implementation window | Observed workflow use | Formal closure |
+|---|---|---|---|
+| Short `start` | 163 seconds | `start`/TDD guides, `tdd.py detect`, real red/green, native checks | No bug/slice claim; no DONE claim |
+| Full jig | 262 seconds | Bug-fix standard tier, bug 005, TDD, main recheck and lifecycle helpers | FIXING; missing bug-review/craft evidence correctly refused REVIEWED |
+
+The 99-second difference is observed in candidate-reported implementation
+windows. It includes setup and implementation choices and excludes some
+session/report preparation. It is not a causal workflow speedup or a
+completed-lifecycle comparison. Both sessions were observed stopped before
+the next role started; conservative creation-to-next-launch bounds were
+below the best-effort 30-minute window. No deadline interruption was needed.
+Native credits, request counts and hosted preparation/review cost remain
+unknown. No cost saving or compliance with a 320-credit maximum is claimed.
+
+**The quality caveats stay visible.** The short patch omits the explicit
+null-`src`/both-fields test and has weaker test proof of an unchanged ccm
+beacon. The full patch lacks a `boot(config)` entry-path test. The reviewer
+found no demonstrated application failure, but diagnostic conventions and
+validation order outside the supplied hunks remain unverified. A pass here
+does not make the coverage exhaustive or satisfy the separate lifecycle gates.
+There was no correction or grading retry.
+
+Both assigned workflows were explicitly exercised. Short retained the same
+deterministic helper/hook payload, rather than becoming scripts-free
+prompting. The full gate caught a bad selector and later refused missing
+review evidence. Actual host hook identity was not qualified; shared
+installed tools/context remain a confound. Both dependency-setup failures,
+the short import/consent-test corrections and edit-tool deviation, and the
+full selector/refused-review attempts remain in the retained summaries and
+original session outputs.
+
+This adds evidence that the shorter entry point is usable for this small
+task with deterministic helpers retained. One prompted, sequential pair
+cannot establish natural discovery, lower cost or that the full lifecycle
+can be removed. H04, the frozen-plugin attempts and historical 125-03
+criteria remain unchanged.
+
+The [run record](evidence/adopter/guided-pilot-2026-12-08/run-record.json)
+binds session/commit identities, label mapping and timing provenance.
+The [patch receipt](evidence/adopter/guided-pilot-2026-12-08/patch-verification.json)
+records lossless archive round trips and matching stable patch IDs.
+Literal Git patch whitespace failed the first full-checkpoint whitespace
+check; gzip storage preserves those bytes without weakening checks.
+The [validation receipt](evidence/adopter/guided-pilot-2026-12-08/validation.json)
+retains that failure and the final checks. Memory reconciliation kept
+task-specific observations here rather than adding them to the hot cache.
 
 ### Current work: supported-app qualification (December 8, 2026)
 

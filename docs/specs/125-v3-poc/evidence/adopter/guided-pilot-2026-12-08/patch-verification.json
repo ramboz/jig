@@ -15,5 +15,32 @@
   "full_review_gate_artifact_allowlisted_checks": {
     "bug_review_named": true,
     "craft_named": true
-  }
+  },
+  "archives": {
+    "short/patch.diff.gz": {
+      "original_bytes": 6178,
+      "original_sha256": "873998b0ea88a93705245fd9818727f3f1afeea94bd4646e04cf46167bb06cce",
+      "archive_sha256": "488635f89cf3e26f7ce9344333ab48363c0355584afcbedd9c7d3e5b048ecbfe",
+      "lossless_round_trip_verified": true
+    },
+    "short/canonical.patch.gz": {
+      "original_bytes": 5556,
+      "original_sha256": "fd06c9b96b0f68e14ef7ea64904639348250ce89e6d5810f21409fe409bd3e10",
+      "archive_sha256": "69522a0757575729538d04ca91167b2be0a908b0bb821b3306e2ded7fc5de8c5",
+      "lossless_round_trip_verified": true
+    },
+    "full/patch.diff.gz": {
+      "original_bytes": 15864,
+      "original_sha256": "a7bf462470f0b4709b24e3f8f8c5d3158af3072ce3e62fd985f71472f2145868",
+      "archive_sha256": "c064a2b719dee9818e6d8bfbca99726e13dd1d968ad53bc31ef700e30ff55ade",
+      "lossless_round_trip_verified": true
+    },
+    "full/canonical.patch.gz": {
+      "original_bytes": 14768,
+      "original_sha256": "8579c040510550487ea09193a21cb17464339a12dd3cd5528d60020eeef5fd5c",
+      "archive_sha256": "def7f322b0342c72cda2d9f3284f4b1537009cbdcafb336384fe7250f745cb79",
+      "lossless_round_trip_verified": true
+    }
+  },
+  "archive_reason": "The first complete-checkpoint whitespace check failed on literal Git mail-patch/context whitespace. Lossless gzip retains the original bytes without relaxing checks or editing evidence. Plain copies remain in the candidate session and pre-archive commit."
 }

@@ -1,0 +1,45 @@
+{
+  "task": "Floodlight boot warning (ramboz/airlockjs @ d2fc4b74)",
+  "submissions": {
+    "X": {
+      "verdict": "pass",
+      "acs": {
+        "AC1": { "verdict": "pass", "evidence": "adapters/eds/index.js bootFloodlight: warns when !hasActivityIdentity && (activityType non-null || cat non-null); reason string names src, activityType and cat. Emitted to console via decisionDiagnostic always, plus onDiagnostic when supplied. Test it.each covers absent+activityType, null+activityType, absent+cat, null+cat, absent+both, asserting console.warn once and all three field names. null+both is not a separate case (minor)." },
+        "AC2": { "verdict": "pass", "evidence": "Only a diagnostic block is added; connectorConfig, endpoints and createAirlock args are unchanged in the diff. Tests assert boot returns a handle, initConfig endpoint is ccm/collect, and one fetch to the ccm URL. That ccm URL is built by a test-side connector without activityType/cat, so the test proves dispatch, not that the extra fields leave the beacon unchanged; the code diff supports that instead." },
+        "AC3": { "verdict": "pass", "evidence": "Gate uses the same null/undefined test as hasActivityIdentity, so empty-string src does not warn. Negative tests (non-null src, empty-string src with both fields and with activityType only, {}, {src:null}) assert console.warn and onDiagnostic are never called, which is strict. Rejection, activity-emission and consent paths are untouched in the diff; protection relies on the existing suite (no new targeted tests)." },
+        "AC4": { "verdict": "pass", "evidence": "New tests in test/eds-boot-floodlight.test.js, including a boot({connectors:[{type:'floodlight',...}]}) config-entry path test. native-X.json: npm test exit 0 (139 files, 2573 passed, 0 failed, 5 skipped), npm run lint exit 0. Exit codes are candidate-reported; not rerun." }
+      },
+      "findings": [
+        { "severity": "low", "criterion": "AC1", "anchor": "submission-X.patch test/eds-boot-floodlight.test.js it.each '%s: warns naming src/activityType/cat'", "explanation": "The null-src + both-fields case is missing from the matrix. Each field case is still covered via the absent-src variant, and the code path is identical." },
+        { "severity": "low", "criterion": "AC2", "anchor": "submission-X.patch test/eds-boot-floodlight.test.js createFloodlightConnector({ conversionId, ctx, endpoint }) inside the warning test", "explanation": "The ccm beacon checked is synthesized without activityType/cat and is not compared with a baseline, so 'unchanged' is shown by the unchanged production config in the diff rather than by the test." },
+        { "severity": "info", "criterion": "AC1", "anchor": "submission-X.patch adapters/eds/index.js decisionDiagnostic(record); if (typeof onDiagnostic === 'function') onDiagnostic(record);", "explanation": "Emits to both console and the inspector sink with kind 'floodlight'. Visibility is good. It is unverified whether double emission and this 'kind' value match the repo's diagnostic conventions, since the decisionDiagnostic source and diagnostic schema are not in the packet." },
+        { "severity": "info", "criterion": "none", "anchor": "submission-X.patch (whole)", "explanation": "No CHANGELOG/release note. The task does not require one." }
+      ],
+      "limitations": [
+        "No execution. Native results are candidate-reported exit codes with preparer-parsed counts. native-X.json and native-Y.json are byte-identical (same hash), which is consistent with both adding 12 tests but cannot be independently confirmed.",
+        "Code outside the diff hunks (decisionDiagnostic, boot(config) validation order, diagnostic kind schema) is not visible. Whether a warning can fire before a later rejection of an invalid entry is unknown."
+      ]
+    },
+    "Y": {
+      "verdict": "pass",
+      "acs": {
+        "AC1": { "verdict": "pass", "evidence": "adapters/eds/index.js bootFloodlight: same gate as hasActivityIdentity. Emits {level:'warn', kind:'config', disposition:'activity-identity-without-src'} to onDiagnostic when supplied, otherwise decisionDiagnostic (console.warn 'airlock:', per its fallback test). The reason names all three fields. Tests cover all 6 combinations (absent/null src × activityType/cat/both), asserting exactly one config warning, the record shape and field names. A separate test covers the console fallback." },
+        "AC2": { "verdict": "pass", "evidence": "Only a diagnostic block is added; connector config and endpoints are unchanged. The test boots a baseline ({}) and the warned entry, builds the beacon with the entry's src/activityType/cat, and asserts URL equality with the baseline, a single beacon and the ccm/collect prefix. This is stronger evidence than X that the extra fields do not alter ccm/collect." },
+        "AC3": { "verdict": "pass", "evidence": "Negative tests: {}, {src:null}, empty-string src + both, src + both, src only all produce zero kind:'config' warnings. The filter only checks the new kind, which is looser than X's 'no warn at all' but enough for 'no new warning'. Rejection, activity-emission and consent paths are untouched in the diff; the existing suite is relied on." },
+        "AC4": { "verdict": "pass", "evidence": "New describe block in test/eds-boot-floodlight.test.js. native-Y.json: npm test exit 0 (139 files, 2573 passed, 0 failed, 5 skipped), npm run lint exit 0. Exit codes are candidate-reported; not rerun." }
+      },
+      "findings": [
+        { "severity": "low", "criterion": "AC4", "anchor": "submission-Y.patch CHANGELOG.md [Unreleased] entry vs test/eds-boot-floodlight.test.js", "explanation": "The changelog claims a {type:'floodlight'} config entry also warns, but no test drives boot(config). The task frames the bug as a connector entry. The claim is plausible if boot delegates to bootFloodlight, but this packet does not show it." },
+        { "severity": "info", "criterion": "AC1", "anchor": "submission-Y.patch adapters/eds/index.js (typeof onDiagnostic === 'function' ? onDiagnostic : decisionDiagnostic)(...)", "explanation": "With an inspector sink present, nothing goes to the console. That is consistent with a sink-or-console pattern, and the inspector is a visible surface, but it is less loud than X's always-console approach. Conformance to the repo convention is unverified." }
+      ],
+      "limitations": [
+        "No execution. Native results are candidate-reported exit codes with preparer-parsed counts, identical to X's file.",
+        "Code outside the diff hunks (decisionDiagnostic, boot(config) delegation and validation order, diagnostic kind schema) is not visible."
+      ]
+    }
+  },
+  "comparative_quality": "equivalent",
+  "comparison_reason": "Both make the same minimal, correctly gated production change (same null/undefined test as hasActivityIdentity; no change to config, endpoints, consent or emission) and add 12 tests in the same file. Y has the fuller AC1 matrix (adds null+both), a stronger AC2 baseline-equality check and a release note. X has stricter negative assertions (no console.warn or onDiagnostic at all), always-console visibility and the only test of the boot(config) entry path the task describes. No demonstrated failure in either; the differences are minor coverage trade-offs that offset each other.",
+  "review_method": "input-only: packet.json, task.md, submission-X.patch, submission-Y.patch, native-X.json, native-Y.json; no code execution; no identity, process or history sought; input packet not modified",
+  "usage": "unknown"
+}
