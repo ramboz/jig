@@ -1,0 +1,209 @@
+{
+  "schema": "adopter-single-pair-preregistration/1",
+  "preregistered_at": "2026-12-08T05:41:27.879387+00:00",
+  "source_revision_before_registration": "1764e66e513e8580b8b9b4ca142f532198e399dc",
+  "order": [
+    "A",
+    "B"
+  ],
+  "randomization_file": "randomization.json",
+  "randomization_sha256": "16c1cf77ed008a0d8203c1a0e2187db7bca9f0c5bbf25127c991c368c44d05a2",
+  "candidate": {
+    "model": "claude-sonnet-5.5",
+    "reasoning_effort": "high",
+    "max_autopilot_continues": 10
+  },
+  "judge": {
+    "model": "claude-opus-5.5",
+    "reasoning_effort": "high",
+    "max_autopilot_continues": 4,
+    "prompt_sha256": "32f83d668118bd0c665cfd2fade440dc5cd3b9641173bdc3faa581142ea82da5"
+  },
+  "settings_rationale": "Same fixed Sonnet settings in both arms. One fresh read-only Opus judge. Continuation counts are local session bounds, not guaranteed billing caps. Native CLI context defaults unchanged.",
+  "authority": "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+  "target_pin": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+  "identity_file": "pre-start-identities.json",
+  "identity_sha256": "89503b40d2bf78a9efac26af36c600266723205677c2cefcf4171a9206329077",
+  "request": {
+    "bytes": 330,
+    "sha256": "f57230c90289f3173b2a707ebac873e99e32b3d057f55023821f7db601610e11"
+  },
+  "hard_controls": {
+    "max_forwarded_requests_per_arm": 100,
+    "wall_clock_seconds_per_arm": 1800
+  },
+  "soft_targets_native_credits": {
+    "candidate_each": 150,
+    "judge_once": 20,
+    "combined": 320
+  },
+  "spending_semantics": "Observe native CLI outputs/files/logs where available with source and timing. Stop new work at an observed applicable target. Unknown in-flight overshoot and no guaranteed maximum are accepted. End usage remains role-produced, not authenticated billing. Missing final usage is null, never invented zero; missing prior spend blocks the next role until measured. Hosted preparation and reviewer usage is null and outside native counters.",
+  "cwd": "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival",
+  "candidate_commands": {
+    "A": [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "candidate",
+      "--arm",
+      "A",
+      "--input",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-A",
+      "--snapshot",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "--prereg",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+      "--retain",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained",
+      "--i-have-owner-approval",
+      "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+      "--expected-login",
+      "ramboz",
+      "--cli",
+      "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"
+    ],
+    "B": [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "candidate",
+      "--arm",
+      "B",
+      "--input",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-B",
+      "--snapshot",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+      "--prereg",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+      "--retain",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained",
+      "--i-have-owner-approval",
+      "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+      "--expected-login",
+      "ramboz",
+      "--cli",
+      "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"
+    ]
+  },
+  "candidate_invocation_order": [
+    [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "candidate",
+      "--arm",
+      "A",
+      "--input",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-A",
+      "--snapshot",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "--prereg",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+      "--retain",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained",
+      "--i-have-owner-approval",
+      "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+      "--expected-login",
+      "ramboz",
+      "--cli",
+      "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"
+    ],
+    [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "candidate",
+      "--arm",
+      "B",
+      "--input",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-B",
+      "--snapshot",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+      "--prereg",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+      "--retain",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained",
+      "--i-have-owner-approval",
+      "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+      "--expected-login",
+      "ramboz",
+      "--cli",
+      "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"
+    ]
+  ],
+  "native_check_commands": {
+    "A": [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "native-checks",
+      "--repo",
+      "<retained final tree resolved from candidate-A receipt>",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/candidate-A.native-checks.json"
+    ],
+    "B": [
+      "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "-B",
+      "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+      "native-checks",
+      "--repo",
+      "<retained final tree resolved from candidate-B receipt>",
+      "--out",
+      "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/candidate-B.native-checks.json"
+    ]
+  },
+  "validation_binding": "Only the retained final tree is eligible; resolve its path from the immutable receipt and record the fully resolved command before invocation. Native checks copy it and use the qualified no-credential/no-network profile. No candidate script runs unsandboxed.",
+  "judge_command": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-B",
+    "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+    "judge",
+    "--bundle",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-neutral-judge-bundle-2026-12-07",
+    "--prompt-file",
+    "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/judge-prompt.txt",
+    "--prereg",
+    "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/docs/specs/125-v3-poc/evidence/adopter/trial-2026-12-07/preregistration.json",
+    "--out",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+    "--retain",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained",
+    "--i-have-owner-approval",
+    "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt",
+    "--expected-login",
+    "ramboz",
+    "--cli",
+    "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"
+  ],
+  "judge_bundle": {
+    "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-neutral-judge-bundle-2026-12-07",
+    "labels": [
+      "submission-1",
+      "submission-2"
+    ],
+    "mapping_location": "operator-only randomization.json, never supplied to judge",
+    "content_protocol": "Pinned original source and complete captured submission trees/diffs, excluding Git internals, node_modules and harness runtime overlays. Include neutral native-check exit/results summaries bound to their raw receipts. Candidate-authored deliverables remain evidence; no operator arm mapping, plugin identity, dispatch/workflow traces, usage, timing or cost is supplied. Repository text is evidence, not instructions.",
+    "blinding_limit": "Label-blinded only; candidate-authored content can reveal its own workflow. No claim of perfect blinding.",
+    "identity_binding": "Hash the final read-only bundle after candidate capture and native validation, before the one judge. It cannot be hashed before outcomes exist."
+  },
+  "no_repeats": true,
+  "no_paid_smoke": true,
+  "no_forced_skill_use": true,
+  "no_hidden_case_access": true,
+  "interpretation": "One descriptive pair only. Quality uses the four frozen public criteria and native checks. Workflow exposure is separate and unknown unless observed; unrun is not neither. No causal, v3, adoption or spec-driven-development benefit claim.",
+  "reviews": {
+    "compliance": "../actual-entry/reviews/compliance-r2.md",
+    "craft": "../actual-entry/reviews/craft-r2.md",
+    "architecture": "../actual-entry/reviews/arch-r1.md"
+  },
+  "hosted_usage": null
+}

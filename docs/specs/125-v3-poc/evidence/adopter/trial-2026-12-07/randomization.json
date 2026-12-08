@@ -1,0 +1,15 @@
+{
+  "drawn_at": "2026-12-08T05:41:27.878902+00:00",
+  "source": "one os.urandom(2) call; independent least-significant bits of the two bytes",
+  "draw_hex": "4aa2",
+  "order": [
+    "A",
+    "B"
+  ],
+  "operator_only_submission_mapping": {
+    "A": "submission-1",
+    "B": "submission-2"
+  },
+  "no_candidates_or_judge_started": true,
+  "no_redraw_authorized": true
+}

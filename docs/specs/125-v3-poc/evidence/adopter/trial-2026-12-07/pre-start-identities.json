@@ -1,0 +1,89 @@
+{
+  "schema": "adopter-pre-start-identities/1",
+  "observed_at": "2026-12-08T05:41:27.761695+00:00",
+  "source_revision": "1764e66e513e8580b8b9b4ca142f532198e399dc",
+  "native_output_path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07",
+  "prior_native_claims": [],
+  "candidate_or_judge_started": false,
+  "inputs": [
+    {
+      "name": "prepared-common",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches": true
+    },
+    {
+      "name": "A",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-A",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches": true
+    },
+    {
+      "name": "B",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-B",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches": true
+    }
+  ],
+  "frozen_snapshots": {
+    "A": {
+      "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "sha256": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "matches": true
+    },
+    "B": {
+      "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+      "sha256": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "matches": true
+    }
+  },
+  "cli": {
+    "path": "/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+    "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+    "version": "GitHub Copilot CLI 1.0.115-7.",
+    "version_source": "actual-entry/probe-A.json; same binary hash reverified here"
+  },
+  "runtime": {
+    "controller_python": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "controller_python_version": "3.14.0",
+    "selected_python": "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "node": "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/node",
+    "node_sha256": "ff9365ccf73e95b7ac69867418124973addde63043650c0db96bd6a722c53cd8",
+    "node_version": "v22.23.5",
+    "npm": "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+    "npm_version": "10.9.9",
+    "git": "/Library/Developer/CommandLineTools/usr/bin/git",
+    "native_tool_path": "/Library/Developer/CommandLineTools/usr/bin",
+    "native_tool_env": {
+      "GIT_EXEC_PATH": "/Library/Developer/CommandLineTools/usr/libexec/git-core",
+      "GIT_CONFIG_NOSYSTEM": "1",
+      "GIT_CONFIG_GLOBAL": "/dev/null"
+    }
+  },
+  "code_sha256": {
+    "experiments/v3-poc/adopter_execution.py": "fbbd2d2be42b840694210aad21ebd399bf1289cd414c8be90c2d9ff4360a9851",
+    "experiments/v3-poc/adopter_launch.py": "dc9e77a4d9c3c1e96a56a1e4b93ac4ce8ac0987418f3dd03428a5bcff4784d01",
+    "experiments/v3-poc/c3_driver.py": "705c07387f7cdfeab6743b2e0ab222baa03526ed874db999b27220a67b86335a",
+    "experiments/v3-poc/c3_proxy.py": "ee6a4d3e1c04ce05a043b49ff48c1b1e6b8f7e4f1a81c7c7f7d7e137509592d8",
+    "experiments/v3-poc/c3_profile.py": "ca21bf4a1d7f2d227f0202b4f30a2fe26e4a77df69678923026e88fb08f77338",
+    "experiments/v3-poc/isolation.py": "a309302369469bb9dc309b19ad03c16c3c8e1643d88768281c0bb62c3df267da",
+    "experiments/v3-poc/seatbelt.py": "8efd162160ad12a49747650ed9ab0dca728674d69e4ccaa41d666b94e6b40ad6",
+    "experiments/v3-poc/common.py": "8dbb96ba612ebf4bb7c31fb24594359e0d50dba6f2ddf4243f98a7f84d7d1397",
+    "experiments/v3-poc/test_adopter_execution.py": "ab796b2d60e2fc5b31bd073b1b2c680cd1b890783b5f902abd0de146ae79ea82",
+    "experiments/v3-poc/test_adopter_execution_runs.py": "1dbed6120309dac42dbd97cef93cab7cc6b85ecf61bd99a2f4c12e1702c32728"
+  },
+  "unchanged_backend_against_checkpoint": true,
+  "request": {
+    "bytes": 330,
+    "sha256": "f57230c90289f3173b2a707ebac873e99e32b3d057f55023821f7db601610e11"
+  },
+  "unpaid_metadata_failure": {
+    "shell_id": "14721",
+    "error": "AttributeError: module 'adopter_launch' has no attribute 'native_tools'. Did you mean: 'native_tool_env'?",
+    "resolution": "Use verified native_tool_path/native_tool_env/selected_git interfaces; no random draw, paid claim, credential or provider call had occurred."
+  },
+  "hosted_usage": null
+}

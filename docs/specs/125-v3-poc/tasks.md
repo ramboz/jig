@@ -70,7 +70,7 @@ outcome below describe the preceding checkpoint and retain its evidence.
 | S0 | Sol/default coordinator, session `6000dffc-06ed-4080-a88f-d1b66b9b834a`, branch `adopter-trial-execution`: verify the recorded policy and restart point before dispatch | complete before implementation dispatch | Clean worktree at `defe86e5fd486ed9f5786ff546e3efe1e72d4a94`; both required commits are ancestors. Local and live `v3-poc` equal `7cc97e7b2487256e305f134ef5b662345ff6cc41`, observed December 7, 2026. Commands: `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor <required-commit> HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. No main merge. |
 | S1 | Same coordinator; initial Sonnet 5.5/default `adopter-entry` context, then the documented same-task replacement correction context `c5eb6929-d463-4bff-8fa7-4cf83a96694d`: build the actual entry using the existing backend | complete offline through correction round 3; no candidate or judge started | Final combined selector: 270 tests passed, none skipped. Both fresh prepared native baselines: 2561 passed, 5 skipped, lint exit 0, cleanup verified and inputs unchanged. Active three-file Ruff and format checks pass. Earlier failed controls and all three correction rounds remain below and in `evidence/adopter/actual-entry/`. |
 | S2 | Same execution coordinator: fresh Sol/default read-only compliance, craft and architecture reviewers in separate contexts | complete prospectively: compliance round 2 passed on `8afbe400`; craft round 2 passed on `868baa00`; architecture round 1 passed on `107479d6`; no paid task started | [compliance-r2.md](evidence/adopter/actual-entry/reviews/compliance-r2.md), [craft-r2.md](evidence/adopter/actual-entry/reviews/craft-r2.md) and [arch-r1.md](evidence/adopter/actual-entry/reviews/arch-r1.md). Prior rejection records stay unchanged. These clear the actual-entry review prerequisite only, not a historical 125-03 gate. |
-| S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | input identity and preregistration work in progress after S1-S2; no random draw, claim or paid task yet | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
+| S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | preregistered A then B; ready for the single authorized execution after this record is committed; no claim or paid task yet | `evidence/adopter/trial-2026-12-07/preregistration.json`, SHA-256 `a26489c397a978568fc1e7c1b79c4017c9d7e7138f0064b150730da33294f202`. Full exact candidate/judge commands, late-bound retained-tree validation protocol and fixed settings are recorded there. One entropy draw, no redraw. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop new work on observed applicable soft targets. |
 | S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
 | S5 | Same execution coordinator: reconcile, persist actual results and hand off a scoped commit for guarded publication | follows executed work or a genuine new blocker | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD .`; narrow real execution tests, full frozen-digest and prior-evidence preservation checks. Recheck live `v3-poc` before publication; do not overwrite a moved tip. |
 
@@ -157,6 +157,38 @@ size and hash and the final three entry-source hashes. The prepared copies
 remain in this coordinator's session files. This resolves the earlier
 unprepared-input exit-127 result prospectively; that failed receipt remains
 unchanged. No paid candidate or judge has run.
+
+### Single-pair preregistration (December 7, 2026, PT)
+
+After the prospective architecture pass, full input hashes were measured again.
+The common prepared tree and fresh A/B copies are byte-equal, including Git
+and dependencies, at `3692c5e2...0d5`. Excluding dependencies, all match the
+original `0b051e22...efef0a`. Both complete frozen plugin digests and the pinned
+CLI hash match. Node is v22.23.5 and npm 10.9.9. Active source hashes, backend
+preservation, Python/Git identities, observation times and the empty prior-claim
+state are in `evidence/adopter/trial-2026-12-07/pre-start-identities.json`.
+
+The one recorded random draw selected **A then B**. Both use
+`claude-sonnet-5.5`, high reasoning and 10 maximum autopilot continuations.
+The one independent judge uses `claude-opus-5.5`, high reasoning and 4 maximum
+continuations. The exact frozen 330-byte request is unchanged. The judge prompt
+is fixed at SHA-256 `32f83d66...2da5`; only outcome-dependent source capture and
+validation evidence remain to be assembled for it.
+
+The complete settings, resolved native entry commands, soft spending policy,
+hard controls, neutral grading protocol and interpretation limits are in
+`preregistration.json`. Candidates cannot read this operator record or evaluator
+material. The judge receives source and neutral native results, not the
+operator-only mapping, runtime identity, workflow traces, usage or timing.
+Candidate-authored files remain evidence, so label blinding does not promise
+that a submission cannot reveal its own workflow.
+
+An unpaid metadata command used a nonexistent `native_tools` helper and failed
+before writing an identity record or drawing the order. The corrected command
+uses the verified `native_tool_path`, `native_tool_env` and `selected_git`
+interfaces. The failure and correction are recorded in the identity JSON.
+No claim, credential lookup, provider call or model task occurred in either
+metadata command. The registered pair has not started yet.
 
 #### S1 execution record (adopter-entry, December 7, 2026)
 

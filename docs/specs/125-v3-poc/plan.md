@@ -34,6 +34,12 @@ are in `evidence/adopter/actual-entry/reviews/`. S3 preregistration is next.
 No candidate or judge has run. The older execution and correction checkpoints
 below remain history, not the current review state.
 
+**Preregistration (December 7, 2026, PT).** Full frozen/input identities match.
+The single random draw selected A then B, with identical Sonnet 5.5 settings.
+The judge prompt, Opus 5.5 settings, native commands and neutral source/results
+protocol are fixed in `evidence/adopter/trial-2026-12-07/preregistration.json`
+before either candidate. The comparison remains unrun at this checkpoint.
+
 **Adopter entry record (December 7, 2026).** The actual entry is
 `experiments/v3-poc/adopter_execution.py`, with controls in
 `test_adopter_execution.py` and `test_adopter_execution_runs.py`. It is
