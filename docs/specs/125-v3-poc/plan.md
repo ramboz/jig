@@ -25,6 +25,15 @@ and drafting-time preparation statements are superseded by this current
 authority where stated; they are not another approval cycle. Other missing
 or failed qualifications remain visible.
 
+**Current actual-entry checkpoint (December 7, 2026, 21:35 PT).** The corrected
+entry passed the combined 270-test selector, with no skipped locator control.
+Both fresh prepared baselines passed 2561 tests, skipped 5 and exited 0 on lint
+under the no-credential, no-network validation profile. Prospective compliance
+round 2, craft round 2 and architecture round 1 passed; the separate records
+are in `evidence/adopter/actual-entry/reviews/`. S3 preregistration is next.
+No candidate or judge has run. The older execution and correction checkpoints
+below remain history, not the current review state.
+
 **Adopter entry record (December 7, 2026).** The actual entry is
 `experiments/v3-poc/adopter_execution.py`, with controls in
 `test_adopter_execution.py` and `test_adopter_execution_runs.py`. It is
