@@ -1,25 +1,34 @@
-"""Adopter actual entry (spec 125, adopter comparison): one fresh native candidate or judge role per call.
+"""Adopter actual entry (spec 125, adopter comparison): one fresh native candidate or judge role
+per call.
 
-This is the smallest launch path on the existing backend. It reuses `adopter_launch` (the immutable helper and locator overlay and the
-selected python and git roles), `c3_driver` (launch argv, identity, retention), `c3_proxy` (the credential-injecting model proxy) and
-`isolation` (the Seatbelt profile). It does not use the historical `real_run`, its H02 approval, its 3600 second timeout or its 400
-request flag.
+This is the smallest launch path on the existing backend. It reuses `adopter_launch` (the
+immutable helper and locator overlay and the selected python and git roles), `c3_driver` (launch
+argv, identity, retention), `c3_proxy` (the credential-injecting model proxy) and `isolation`
+(the Seatbelt profile). It does not use the historical `real_run`, its H02 approval, its 3600
+second timeout or its 400 request flag.
 
 Hard local controls, enforced in this entry path and covering the process and every descendant:
-  * at most 100 forwarded requests per role (all requests the proxy would send upstream, counted here and refused past the cap);
-  * an 1800 second stop per role, anchored at the claim, then SIGTERM and SIGKILL to the process group, then every process that carries
-    the run's private kernel label (found with libsystem `sandbox_check`, qualified on the host before a real role is admitted: a host
-    where it does not pass is refused before any claim or credential lookup), then the tracked descendants and a marker sweep.
-Soft targets, observed and never guaranteed: 150 native credits per candidate arm, 20 for the one judge and 320 combined. The entry
-reads native usage wherever the host exposes it, records the source and time, closes the model gate and stops the role when a target is
-seen, and keeps the final usage and overrun. Local termination cannot bound charges already incurred at the provider.
+  * at most 100 forwarded requests per role (all requests the proxy would send upstream, counted
+    here and refused past the cap);
+  * an 1800 second stop per role, anchored at the claim, then SIGTERM and SIGKILL to the process
+    group, then every process that carries the run's private kernel label (found with libsystem
+    `sandbox_check`, qualified on the host before a real role is admitted: a host where it does
+    not pass is refused before any claim or credential lookup), then the tracked descendants and
+    a marker sweep.
+Soft targets, observed and never guaranteed: 150 native credits per candidate arm, 20 for the one
+judge and 320 combined. The entry reads native usage wherever the host exposes it, records the
+source and time, closes the model gate and stops the role when a target is seen, and keeps the
+final usage and overrun. Local termination cannot bound charges already incurred at the provider.
 
-Nothing here makes a provider call. `real_credentials` is the only code that looks up an operator credential, and `main` hands it over
-uncalled; `run_role` calls it exactly once, after every identity gate and after the claim.
+Nothing here makes a provider call. `real_credentials` is the only code that looks up an operator
+credential, and `main` hands it over uncalled; `run_role` calls it exactly once, after every
+identity gate and after the claim.
 
-Offline operations that start no task, look up no credential and open no network: `prepare` stages and digests the inputs, `probe` and
-`probe-judge` qualify the pinned binary (and the judge bundle) against its own native help, and `native-checks` runs `npm test` and
-`npm run lint` on a retained candidate tree, in a scratch copy, under the candidate's deny-default profile with no network rule.
+Offline operations that start no task, look up no credential and open no network: `prepare`
+stages and digests the inputs, `probe` and `probe-judge` qualify the pinned binary (and the judge
+bundle) against its own native help, and `native-checks` runs `npm test` and `npm run lint` on a
+retained candidate tree, in a scratch copy, under the candidate's deny-default profile with no
+network rule.
 """
 
 from __future__ import annotations
@@ -66,23 +75,27 @@ SOFT_GRACE_S = (
     30  # after a soft target: wait this long for a natural exit and a usage flush, then SIGTERM
 )
 TERM_GRACE_S = 5  # SIGTERM to SIGKILL
-SETTLE_PASSES = 2  # cleanup passes in a row that must find nothing to kill before a run is called clean: a process still forking or executing at one pass is seen at the next
+# cleanup passes in a row that must find nothing to kill before a run is called clean: a process
+# still forking or executing at one pass is seen at the next
+SETTLE_PASSES = 2
 SETTLE_PAUSE_S = 0.25
 SETTLE_MAX_S = 30.0
 CONTAINMENT_MECHANISM = (
-    "seatbelt-label: every process started under the run's Seatbelt profile inherits a per-run mach-lookup grant; "
-    "the operator asks the kernel which pids hold it (libsystem sandbox_check), then freezes and kills them"
+    "seatbelt-label: every process started under the run's Seatbelt profile inherits a "
+    "per-run mach-lookup grant; the operator asks the kernel which pids hold it "
+    "(libsystem sandbox_check), then freezes and kills them"
 )
 CORRECTION_RECORD = "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/README.md"
-ENTRY_NATIVE_EXEC = (
-    "/usr/bin/env",
-)  # the pinned npm starts with `#!/usr/bin/env node`; the backend list (adopter_launch.NATIVE_TOOL_EXEC) is not changed
+# the pinned npm starts with `#!/usr/bin/env node`; the backend list
+# (adopter_launch.NATIVE_TOOL_EXEC) is not changed
+ENTRY_NATIVE_EXEC = ("/usr/bin/env",)
 NATIVE_CHECKS_SCHEMA = "adopter-native-checks/1"
 NATIVE_CHECKS = (
     ("test", ("test",)),
     ("lint", ("run", "lint")),
 )  # `npm test`, then `npm run lint`: nothing else is ever run
-NATIVE_CHECK_TIMEOUT_S = 600  # per check; a check still running at this time is killed and recorded as timed out, never as a pass
+# per check; a check still running at this time is killed and recorded as timed out, never as a pass
+NATIVE_CHECK_TIMEOUT_S = 600
 NATIVE_KEEP_BYTES = (
     8_000_000  # per stream; the byte count and the sha256 cover every byte whatever is kept
 )
@@ -100,7 +113,8 @@ _NATIVE_ENV_DROP = (
 )  # the CLI's own variables: a check is not the CLI
 APPROVAL_REF = "tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt"
 TARGET_PIN = {"repo": "ramboz/airlockjs", "commit": "d2fc4b74adc7807ec2b49128fd010dabd63a2649"}
-INPUT_DIGEST_FULL = "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a"  # incl. .git, no node_modules
+# incl. .git, no node_modules
+INPUT_DIGEST_FULL = "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a"
 INPUT_DIGEST_SOURCE = (
     "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f"  # skip .git and skills
 )
@@ -125,7 +139,8 @@ DEFAULT_PATHS = {
     "cli": Path("/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot"),
 }
 VALID_MODEL_IDENTITY = "ok: model identity (not a quality or success claim)"
-CANDIDATE_EXTRA_TOOL = "shell(python3:*)"  # the one tool permission added to the shared allow list: the adopter's literal python3 route
+# the one tool permission added to the shared allow list: the adopter's literal python3 route
+CANDIDATE_EXTRA_TOOL = "shell(python3:*)"
 STOP_REASONS = (
     "natural_exit",
     "soft_target",
@@ -139,27 +154,37 @@ HARD_STOPS = (
     "model_violation",
     "served_model_mismatch",
 )  # the run is already invalid: no grace period, SIGKILL at once
-# What the pinned CLI's own --help says about the two flags this entry relies on for credits and usage. The text is copied from the retained
-# real help (actual-entry/probe-A.json, cli.help_flag_context); a test compares it with that file. Nothing here says whether the CLI enforces
-# --max-ai-credits as a hard stop, because the help does not.
+# What the pinned CLI's own --help says about the two flags this entry relies on for credits and
+# usage. The text is copied from the retained real help (actual-entry/probe-A.json,
+# cli.help_flag_context); a test compares it with that file. Nothing here says whether the CLI
+# enforces --max-ai-credits as a hard stop, because the help does not.
 NATIVE_HELP = {
     "--max-ai-credits": "Set max AI credits for this session",
-    "--usage-output-file": "Write final usage statistics as JSON to the specified file when the session ends, also for -p and --silent runs: "
-    "AI credits, premium requests, and input, output, cache and reasoning tokens per model and per agent (main and each",
+    "--usage-output-file": (
+        "Write final usage statistics as JSON to the specified file when the session ends, "
+        "also for -p and --silent runs: "
+        "AI credits, premium requests, and input, output, cache and reasoning tokens per model "
+        "and per agent (main and each"
+    ),
 }
-NATIVE_HELP_SHA256 = "179cb05f5d701bce5a5281d191ce9f5e40b287584b166c5777f1a0e6ccbbfb1e"  # of the pinned CLI's whole --help output (15998 bytes)
-# Every place a credit or usage reading can come from, and what it is. All of them sit in directories the role can write inside its sandbox, so
-# a role could have written any of them; none is accounting the operator can trust. Only the final usage file is documented by the native help.
+# of the pinned CLI's whole --help output (15998 bytes)
+NATIVE_HELP_SHA256 = "179cb05f5d701bce5a5281d191ce9f5e40b287584b166c5777f1a0e6ccbbfb1e"
+# Every place a credit or usage reading can come from, and what it is. All of them sit in
+# directories the role can write inside its sandbox, so a role could have written any of them;
+# none is accounting the operator can trust. Only the final usage file is documented by the
+# native help.
 SOURCE_KINDS = {
     "usage_file_final": (
         "cli_native_end_of_session_accounting",
         True,
-        "the CLI writes this file when the session ends (the native help documents it); it sits in the role's writable output directory",
+        "the CLI writes this file when the session ends (the native help documents it); "
+        "it sits in the role's writable output directory",
     ),
     "usage_file": (
         "role_writable_usage_file_read_during_session",
         False,
-        "the same file read while the role runs; the native help documents it only for the end of the session",
+        "the same file read while the role runs; "
+        "the native help documents it only for the end of the session",
     ),
     "stdout": ("role_process_stdout", False, "lines the role's own process printed"),
     "log": (
@@ -183,19 +208,22 @@ _CONFIG_FILES = (
 )
 _CONFIG_PREFIXES = (".jig/", ".servo/", ".github/instructions/")
 WORKFLOW_READING = (
-    "Workflow exposure is read as neither, A only, B only or both, and only from what the host stream exposed. "
-    "An unobserved dispatch is never read as neither."
+    "Workflow exposure is read as neither, A only, B only or both, and only from what the host "
+    "stream exposed. An unobserved dispatch is never read as neither."
 )
 LIMITS_NOTE = (
-    "Hard local limits: at most {fwd} forwarded requests and {wall} seconds from the claim, both covering the process and "
-    "its descendants. Soft native-credit targets are observed, not guaranteed: the entry stops issuing new work when one is "
-    "seen and keeps the final usage and overrun. Local termination cannot bound already-incurred provider charges, and "
-    "requests in flight at a stop can add an unknown amount. The owner accepts that and no guaranteed maximum credit cost."
+    "Hard local limits: at most {fwd} forwarded requests and {wall} seconds from the claim, "
+    "both covering the process and its descendants. Soft native-credit targets are observed, "
+    "not guaranteed: the entry stops issuing new work when one is seen and keeps the final "
+    "usage and overrun. Local termination cannot bound already-incurred provider charges, and "
+    "requests in flight at a stop can add an unknown amount. The owner accepts that and no "
+    "guaranteed maximum credit cost."
 )
 
 
 class EntryRefusal(Exception):
-    """A refusal before the claim, or a refused argument: nothing started and no credential was consulted."""
+    """A refusal before the claim, or a refused argument: nothing started and no credential was
+    consulted."""
 
     def __init__(self, gate: str, detail: str):
         super().__init__(f"{gate}: {detail}")
@@ -256,7 +284,8 @@ class Layout:
     ws: Path
     repo: Path
     tmp: Path
-    op: Path  # operator-only sibling (CA key, profiles, wrapper): outside every path a profile grants
+    # operator-only sibling (CA key, profiles, wrapper): outside every path a profile grants
+    op: Path
 
     def remove(self) -> None:
         for p in (self.base, self.op):
@@ -286,7 +315,7 @@ def make_layout(role: str) -> Layout:
     return lay
 
 
-# ------------------------------------------------------------------------------------------------------------- request, budget, limits
+# ------------------------------ request, budget, limits
 def load_request(plan_path: Path | None = None) -> str:
     """The candidate request, byte for byte from the plan's request paragraph, hash pinned."""
     plan = Path(plan_path) if plan_path else PLAN
@@ -311,14 +340,16 @@ def load_request(plan_path: Path | None = None) -> str:
 
 
 def effective_target(role: str, spent: float, combined: float = SOFT_TARGETS["combined"]) -> float:
-    """The role's soft target, lowered when the combined target leaves less. A candidate keeps the judge's 20 in reserve."""
+    """The role's soft target, lowered when the combined target leaves less. A candidate keeps the
+    judge's 20 in reserve."""
     reserve = SOFT_TARGETS["judge"] if role == "candidate" else 0
     return min(SOFT_TARGETS[role], combined - spent - reserve)
 
 
 def prior_spend(out_dir: Path) -> tuple[float, list[str]]:
-    """Native credits recorded by earlier REAL receipts, and the roles whose spend is unknown: a receipt whose final credits are unknown, a
-    real claim with no receipt at all (the entry was killed mid-run), or a receipt that cannot be read. A role that never started spent nothing."""
+    """Native credits recorded by earlier REAL receipts, and the roles whose spend is unknown: a
+    receipt whose final credits are unknown, a real claim with no receipt at all (the entry was
+    killed mid-run), or a receipt that cannot be read. A role that never started spent nothing."""
     out = Path(out_dir)
     known, unknown = 0.0, []
     if not out.is_dir():
@@ -366,7 +397,7 @@ def limits_block(spec: RoleSpec, *, effective_target: float) -> dict:
     }
 
 
-# ------------------------------------------------------------------------------------------------------------- launch and profile
+# ------------------------------ launch and profile
 def _backend_launch(
     spec: RoleSpec, lay: Layout, proxy_port: int, dummy: str, effective: float
 ) -> dict:
@@ -400,8 +431,9 @@ def _close_env(spec: RoleSpec, env: dict) -> dict:
 def build_launch(
     spec: RoleSpec, lay: Layout, proxy_port: int, dummy: str, effective: float
 ) -> dict:
-    """argv and the ENTIRE environment for one role. Candidate: the adopter shape (no fixture dir, no helper port, git and python on
-    PATH). Judge: no plugin, read-only over the bundle, read tool only."""
+    """argv and the ENTIRE environment for one role. Candidate: the adopter shape (no fixture dir,
+    no helper port, git and python on PATH). Judge: no plugin, read-only over the bundle, read
+    tool only."""
     judge = spec.role == "judge"
     launch = _backend_launch(spec, lay, proxy_port, dummy, effective)
     argv, env = launch["argv"], launch["env"]
@@ -432,9 +464,10 @@ def build_launch(
 
 
 def _protect_roots(lay: Layout) -> list[str]:
-    """Deny unlink and rename of every role root and of the working copy itself. The roots are covered by the `(subpath ...)` write grants,
-    so without this the role could rename one away and put a link where it stood; a trusted reader that follows the link would read or
-    delete what the link names. This is the last rules in the profile (the last matching rule wins)."""
+    """Deny unlink and rename of every role root and of the working copy itself. The roots are
+    covered by the `(subpath ...)` write grants, so without this the role could rename one away
+    and put a link where it stood; a trusted reader that follows the link would read or delete
+    what the link names. This is the last rules in the profile (the last matching rule wins)."""
     q = seatbelt.q
     return [
         f"(deny file-write-unlink (literal {q(os.path.realpath(p))}))"
@@ -449,8 +482,9 @@ def build_profile(
     plan: list[dict] | None,
     identity: "SandboxIdentity | None" = None,
 ) -> str:
-    """The deny-default Seatbelt profile for one role. `proxy_port=None` builds the no-network profile (discovery and pin). With `identity`
-    the profile also carries that run's one mach-lookup grant: the label every process started under it inherits."""
+    """The deny-default Seatbelt profile for one role. `proxy_port=None` builds the no-network
+    profile (discovery and pin). With `identity` the profile also carries that run's one
+    mach-lookup grant: the label every process started under it inherits."""
     q = seatbelt.q
     rw = [
         f"(allow file-read* file-write* (subpath {q(os.path.realpath(p))}))"
@@ -505,12 +539,13 @@ def network_rules(profile: str) -> list[str]:
     ]
 
 
-# ------------------------------------------------------------------------------------------------------------- the 100 forwarded-request cap
+# ------------------------------ the 100 forwarded-request cap
 class MeteredUpstream:
-    """Wraps the upstream the proxy would forward to. Counts every forwarded request under a lock and refuses past the cap, so the
-    100 limit holds for model and non-model requests alike and for concurrent callers. After `close_gate()` it also refuses model POSTs:
-    that is how a stop ends new model work before the process is gone. `before_model`, when given, runs before each model POST is admitted,
-    so an observer can close the gate for that very request."""
+    """Wraps the upstream the proxy would forward to. Counts every forwarded request under a lock
+    and refuses past the cap, so the 100 limit holds for model and non-model requests alike and
+    for concurrent callers. After `close_gate()` it also refuses model POSTs: that is how a stop
+    ends new model work before the process is gone. `before_model`, when given, runs before each
+    model POST is admitted, so an observer can close the gate for that very request."""
 
     CAP_BODY = b'{"message":"forwarded-request cap reached"}'
     GATE_BODY = b'{"message":"refused: the run is stopping"}'
@@ -541,7 +576,9 @@ class MeteredUpstream:
         )
         if is_model and self.before_model is not None:
             try:
-                self.before_model()  # outside the lock: it may close the gate, which takes the lock, so this request is already refused
+                # outside the lock: it may close the gate, which takes the lock, so this request is
+                # already refused
+                self.before_model()
             except Exception:  # noqa: BLE001 - an observer that fails never blocks or counts a request; the supervisor loop looks again
                 pass
         refused = None
@@ -561,7 +598,7 @@ class MeteredUpstream:
         return self.inner(host, method, path, headers, body)
 
 
-# ------------------------------------------------------------------------------------------------------------- native credit observation
+# ------------------------------ native credit observation
 def _max_nano(obj) -> float | None:
     """The largest numeric `totalNanoAiu` anywhere in a parsed event, or None."""
     best = None
@@ -591,8 +628,9 @@ _USAGE_BYTES = 8_000_000
 
 
 def _read_fd(fd: int, *, limit: int | None, tail: bool = False) -> bytes:
-    """Up to `limit` bytes (None: to the end; the last `limit` with `tail`) from an open descriptor, which must be a regular file. Closes the
-    descriptor. Raises OSError for anything else, so a FIFO or a device is never waited on."""
+    """Up to `limit` bytes (None: to the end; the last `limit` with `tail`) from an open
+    descriptor, which must be a regular file. Closes the descriptor. Raises OSError for anything
+    else, so a FIFO or a device is never waited on."""
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
@@ -611,9 +649,11 @@ def _read_fd(fd: int, *, limit: int | None, tail: bool = False) -> bytes:
 
 
 def _read_regular(path: Path, *, limit: int, tail: bool = False) -> bytes:
-    """Up to `limit` bytes (the last `limit` with `tail`) of a regular file the role may have written. A symlink at the last component is
-    refused and a FIFO is never waited on, so an observer thread cannot hang on something the role created. Raises OSError for anything else.
-    A link higher up the path is followed here; `_read_no_follow` is the reader for a path below a directory the role can change."""
+    """Up to `limit` bytes (the last `limit` with `tail`) of a regular file the role may have
+    written. A symlink at the last component is refused and a FIFO is never waited on, so an
+    observer thread cannot hang on something the role created. Raises OSError for anything
+    else. A link higher up the path is followed here; `_read_no_follow` is the reader for a path
+    below a directory the role can change."""
     return _read_fd(
         os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), limit=limit, tail=tail
     )
@@ -623,9 +663,10 @@ _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
 def _open_dir(root: Path, parts: tuple[str, ...] = ()) -> int:
-    """A descriptor for `root/parts`. `root` and every component after it must be a real directory: a link anywhere on the way raises OSError.
-    Each component is opened by name relative to the descriptor of the one before it, so a link the role swaps in while this runs is refused
-    where it is opened, not noticed afterwards."""
+    """A descriptor for `root/parts`. `root` and every component after it must be a real
+    directory: a link anywhere on the way raises OSError. Each component is opened by name
+    relative to the descriptor of the one before it, so a link the role swaps in while this runs
+    is refused where it is opened, not noticed afterwards."""
     fd = os.open(root, _DIR_FLAGS)
     try:
         for part in parts:
@@ -639,8 +680,9 @@ def _open_dir(root: Path, parts: tuple[str, ...] = ()) -> int:
 
 
 def _list_dir(root: Path, parts: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
-    """The names of the regular files and of the real directories directly under `root/parts`, sorted, never following a link. A path that
-    cannot be opened as a real directory lists as ([], [])."""
+    """The names of the regular files and of the real directories directly under `root/parts`,
+    sorted, never following a link. A path that cannot be opened as a real directory lists as
+    ([], [])."""
     try:
         fd = _open_dir(root, parts)
     except OSError:
@@ -661,7 +703,8 @@ def _list_dir(root: Path, parts: tuple[str, ...] = ()) -> tuple[list[str], list[
 def _read_no_follow(
     root: Path, parts: tuple[str, ...], *, limit: int | None, tail: bool = False
 ) -> bytes:
-    """The regular file `root/parts`, read with no link followed at `root` or at any component below it. Raises OSError otherwise."""
+    """The regular file `root/parts`, read with no link followed at `root` or at any component
+    below it. Raises OSError otherwise."""
     dfd = _open_dir(root, parts[:-1])
     try:
         fd = os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=dfd)
@@ -673,8 +716,9 @@ def _read_no_follow(
 def _role_files(
     logs_dir: Path, session_dir: Path | None
 ) -> list[tuple[Path, tuple[str, ...], str]]:
-    """The regular files a role may have left for the operator to read: its CLI log files and its session event files, as (root, parts, label).
-    Only real directories and regular files are listed, so a link the role put in place of a session directory is never entered."""
+    """The regular files a role may have left for the operator to read: its CLI log files and its
+    session event files, as (root, parts, label). Only real directories and regular files are
+    listed, so a link the role put in place of a session directory is never entered."""
     found = [(Path(logs_dir), (name,), f"log:{name}") for name in _list_dir(Path(logs_dir))[0]]
     if session_dir is not None:
         for sid in _list_dir(Path(session_dir))[1]:
@@ -686,7 +730,8 @@ def _role_files(
 
 
 def _tail_max_nano(root: Path, parts: tuple[str, ...]) -> float | None:
-    """The largest `totalNanoAiu` number in the last megabyte of the text file `root/parts`, or None. No link is followed."""
+    """The largest `totalNanoAiu` number in the last megabyte of the text file `root/parts`, or
+    None. No link is followed."""
     try:
         text = _read_no_follow(root, parts, limit=_TAIL_BYTES, tail=True).decode(
             "utf-8", errors="replace"
@@ -705,10 +750,12 @@ def _tail_max_nano(root: Path, parts: tuple[str, ...]) -> float | None:
 
 
 class CreditObserver:
-    """Soft native-credit observation. Reads `totalNanoAiu` (nano AI units; 1 credit = 1e9) from the host's stdout events, its usage
-    file, its log directory and its session event files, and records every NEW MAXIMUM with its source and time. A target crossing
-    fires `on_target` once. This observes what the host exposes; it is not a meter and not a quota, and a value the host never writes
-    is never seen. The usage file is candidate-writable, so it is evidence, not trusted accounting."""
+    """Soft native-credit observation. Reads `totalNanoAiu` (nano AI units; 1 credit = 1e9) from
+    the host's stdout events, its usage file, its log directory and its session event files, and
+    records every NEW MAXIMUM with its source and time. A target crossing fires `on_target` once.
+    This observes what the host exposes; it is not a meter and not a quota, and a value the host
+    never writes is never seen. The usage file is candidate-writable, so it is evidence, not
+    trusted accounting."""
 
     def __init__(self, target: float, on_target=None):
         self.target, self.on_target = float(target), on_target
@@ -777,7 +824,8 @@ class CreditObserver:
 
 
 class CreditPoller(threading.Thread):
-    """Polls the usage file, the CLI log directory and the session event files while the role runs."""
+    """Polls the usage file, the CLI log directory and the session event files while the role
+    runs."""
 
     def __init__(self, observer: CreditObserver, lay: Layout, interval: float = 0.5):
         super().__init__(daemon=True)
@@ -802,10 +850,11 @@ class CreditPoller(threading.Thread):
         self.join(5)
 
 
-# ------------------------------------------------------------------------------------------------------------- dispatch observation
+# ------------------------------ dispatch observation
 class DispatchObserver:
-    """Counts what the host stream exposes about dispatch: top-level tool calls, skill and task calls, and jig literals in tool
-    arguments. With no tool event the answer is UNKNOWN, never zero."""
+    """Counts what the host stream exposes about dispatch: top-level tool calls, skill and task
+    calls, and jig literals in tool arguments. With no tool event the answer is UNKNOWN, never
+    zero."""
 
     JIG_LITERALS = (
         "jig:",
@@ -871,7 +920,10 @@ class DispatchObserver:
     def report(self) -> dict:
         if not self.events:
             return {
-                "status": "UNKNOWN: the host stream exposed no tool.execution_start event, so dispatch was not observed",
+                "status": (
+                    "UNKNOWN: the host stream exposed no tool.execution_start event, "
+                    "so dispatch was not observed"
+                ),
                 "top_level_tools": None,
                 "nested_tool_events": None,
                 "skill_calls": None,
@@ -890,10 +942,11 @@ class DispatchObserver:
         }
 
 
-# ------------------------------------------------------------------------------------------------------------- stop, interrupts, process tracking
+# ------------------------------ stop, interrupts, process tracking
 class StopSignal:
-    """Collects stop requests from any thread. The first reason wins and is the reported `stop_reason`; every request is kept. The
-    first request closes the model gate before it sets the event, so no new model work is forwarded once a stop has begun."""
+    """Collects stop requests from any thread. The first reason wins and is the reported
+    `stop_reason`; every request is kept. The first request closes the model gate before it sets
+    the event, so no new model work is forwarded once a stop has begun."""
 
     def __init__(self, on_stop=None):
         self.reason: str | None = None
@@ -922,7 +975,8 @@ class StopSignal:
 
 
 class _Interrupts:
-    """Owns SIGINT and SIGTERM for the whole of `run_role` and restores the previous handlers. The handler only records the signal."""
+    """Owns SIGINT and SIGTERM for the whole of `run_role` and restores the previous handlers.
+    The handler only records the signal."""
 
     def __init__(self):
         self.signum: int | None = None
@@ -952,8 +1006,9 @@ _PS = "/bin/ps"
 
 
 def _ps(args: list[str], *, timeout: float) -> str | None:
-    """The output of one `ps` call, or None when it could not be read (tried twice). An unreadable table is never turned into an empty one:
-    an empty table would read as 'nothing is running' and report a clean cleanup that nobody checked."""
+    """The output of one `ps` call, or None when it could not be read (tried twice). An
+    unreadable table is never turned into an empty one: an empty table would read as 'nothing is
+    running' and report a clean cleanup that nobody checked."""
     for attempt in range(2):
         try:
             r = subprocess.run(
@@ -990,9 +1045,10 @@ def _process_table() -> dict[int, dict] | None:
 
 
 class ProcessTracker(threading.Thread):
-    """Samples the process table while the role runs and remembers every process in its tree: the root, its process group and every
-    descendant seen, each with its start time so a reused pid is never mistaken for one of ours. A descendant that leaves the group
-    (setsid) or is reparented (double fork) is still known, and `kill_survivors` ends it."""
+    """Samples the process table while the role runs and remembers every process in its tree: the
+    root, its process group and every descendant seen, each with its start time so a reused pid
+    is never mistaken for one of ours. A descendant that leaves the group (setsid) or is
+    reparented (double fork) is still known, and `kill_survivors` ends it."""
 
     def __init__(self, root_pid: int, interval: float = 0.1):
         super().__init__(daemon=True)
@@ -1050,7 +1106,8 @@ class ProcessTracker(threading.Thread):
         )
 
     def kill_survivors(self) -> int | None:
-        """SIGKILLs every tracked process still alive. Returns how many, or None when the process table could not be read."""
+        """SIGKILLs every tracked process still alive. Returns how many, or None when the process
+        table could not be read."""
         table = _process_table()
         n = 0
         with self._lock:
@@ -1077,13 +1134,15 @@ class ProcessTracker(threading.Thread):
 
 
 def marker_regex(base: Path) -> re.Pattern:
-    """Matches this run's base directory name in an argv or environment line, and nothing longer or shorter."""
+    """Matches this run's base directory name in an argv or environment line, and nothing longer
+    or shorter."""
     return re.compile(r"(?:/private)?/tmp/" + re.escape(Path(base).name) + r"(?![A-Za-z0-9_.\-])")
 
 
 def sweep_marker(base: Path, *, kill: bool) -> list[int] | None:
-    """Pids whose argv or environment names this run's base directory (the sandbox HOME, TMPDIR and COPILOT_HOME all do). Only the
-    matching pids are kept; nothing else read from the process table is stored or printed. None when the table could not be read."""
+    """Pids whose argv or environment names this run's base directory (the sandbox HOME, TMPDIR
+    and COPILOT_HOME all do). Only the matching pids are kept; nothing else read from the
+    process table is stored or printed. None when the table could not be read."""
     rx = marker_regex(base)
     table = _process_table()
     if table is None:
@@ -1121,7 +1180,7 @@ def _killpg(pgid: int, sig: int) -> None:
         pass
 
 
-# ------------------------------------------------------------------------------------------------------------- kernel-held containment
+# ------------------------------ kernel-held containment
 _SB_GLOBAL_NAME = 2  # libsystem sandbox_check filter type for a mach global-name
 _SB_NO_REPORT = 0x40000000  # ask without writing a sandbox violation line to the system log
 _SB_OP = b"mach-lookup"
@@ -1130,10 +1189,11 @@ _DECOY_PREFIX = "com.jig.v3poc.decoy."
 
 
 def _load_sandbox_check():
-    """libsystem's private `sandbox_check(pid, operation, filter_type, name)`, or None when this host does not export it. The name is the
-    variadic argument after the filter type. A private symbol can change between macOS releases, so nothing trusts it unchecked:
-    `qualify_containment` exercises it against a real confined descendant before a real role is admitted, and a result that is not 0 or 1
-    is read as unknown."""
+    """libsystem's private `sandbox_check(pid, operation, filter_type, name)`, or None when this
+    host does not export it. The name is the variadic argument after the filter type. A private
+    symbol can change between macOS releases, so nothing trusts it unchecked:
+    `qualify_containment` exercises it against a real confined descendant before a real role is
+    admitted, and a result that is not 0 or 1 is read as unknown."""
     try:
         fn = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True).sandbox_check
     except (OSError, AttributeError):
@@ -1164,16 +1224,21 @@ def _pid_exists(pid: int) -> bool:
 class SandboxIdentity:
     """The kernel-held label of one run, and the operator's way to read it.
 
-    Every process started under the run's Seatbelt profile carries a credential the kernel copied at fork. The profile holds one random
-    mach-lookup grant that no other profile has. A process cannot drop that credential, cannot stack a profile that hides it (`sandbox_init`
-    under a profile is refused), and keeps it across fork, setsid, reparenting to launchd, exec and an emptied environment. The operator,
-    outside every profile, asks the kernel `sandbox_check(pid, mach-lookup, <the grant>)`. A pid is the run's only when the grant is allowed
-    and a second random name that no profile grants is denied: an unsandboxed process or an allow-everything profile allows both, any other
-    deny-default profile denies both, and a dead pid denies both. Nothing about the argv, the environment or the ancestry is read.
+    Every process started under the run's Seatbelt profile carries a credential the kernel copied
+    at fork. The profile holds one random mach-lookup grant that no other profile has. A process
+    cannot drop that credential, cannot stack a profile that hides it (`sandbox_init` under a
+    profile is refused), and keeps it across fork, setsid, reparenting to launchd, exec and an
+    emptied environment. The operator, outside every profile, asks the kernel
+    `sandbox_check(pid, mach-lookup, <the grant>)`. A pid is the run's only when the grant is
+    allowed and a second random name that no profile grants is denied: an unsandboxed process or
+    an allow-everything profile allows both, any other deny-default profile denies both, and a
+    dead pid denies both. Nothing about the argv, the environment or the ancestry is read.
 
-    Sweeping is not atomic. A process can fork between the look and the signal, so a sweep freezes what it finds (SIGSTOP, which cannot
-    fork) and looks again until one full look finds nothing new and every found process is stopped. Only then does it kill, and it looks
-    at each pid once more first, so a pid reused in between is never killed and an unlabelled process is never left stopped."""
+    Sweeping is not atomic. A process can fork between the look and the signal, so a sweep
+    freezes what it finds (SIGSTOP, which cannot fork) and looks again until one full look finds
+    nothing new and every found process is stopped. Only then does it kill, and it looks at each
+    pid once more first, so a pid reused in between is never killed and an unlabelled process is
+    never left stopped."""
 
     def __init__(self, sandbox_check=None):
         self._name = _IDENTITY_PREFIX + secrets.token_hex(16)
@@ -1194,7 +1259,8 @@ class SandboxIdentity:
         return rc if rc in (0, 1) else -1
 
     def check(self, pid: int) -> int:
-        """1: the kernel says `pid` carries this run's label. 0: it does not (or the process is gone). -1: it could not be told."""
+        """1: the kernel says `pid` carries this run's label. 0: it does not (or the process is
+        gone). -1: it could not be told."""
         grant = self._ask(pid, self._name)
         if grant == 1:
             return 0
@@ -1220,7 +1286,8 @@ class SandboxIdentity:
 
     @staticmethod
     def _never_signal(rows: list[tuple[int, int, int, str]]) -> set[int]:
-        """This process and every ancestor of it: nothing here is ever stopped or killed, whatever a check says."""
+        """This process and every ancestor of it: nothing here is ever stopped or killed, whatever
+        a check says."""
         parent = {pid: ppid for pid, ppid, _uid, _st in rows}
         skip, pid = set(), os.getpid()
         while pid > 1 and pid not in skip:
@@ -1229,9 +1296,11 @@ class SandboxIdentity:
         return skip | {os.getpid()}
 
     def sweep(self, *, kill: bool = False, max_passes: int = 40, max_s: float = 20.0) -> dict:
-        """`identified`: the pids that carry the label at the last look. `indeterminate`: live same-user pids the kernel could not be asked about.
-        `readable` False: the process table could not be read. With `kill`: freeze to a fixed point, then SIGKILL each pid that still carries the
-        label (`killed`). `frozen` is False when no fixed point was reached inside the bounds (what was found is still killed)."""
+        """`identified`: the pids that carry the label at the last look. `indeterminate`: live
+        same-user pids the kernel could not be asked about. `readable` False: the process table
+        could not be read. With `kill`: freeze to a fixed point, then SIGKILL each pid that still
+        carries the label (`killed`). `frozen` is False when no fixed point was reached inside the
+        bounds (what was found is still killed)."""
         res: dict = {
             "readable": True,
             "identified": [],
@@ -1294,7 +1363,9 @@ class SandboxIdentity:
                 except PermissionError:
                     res["indeterminate"] = sorted({*res["indeterminate"], pid})
                 res["identified"].append(pid)
-            else:  # reused, gone or unknown: it is not killed, and what the freeze stopped is let go again
+            else:
+                # reused, gone or unknown: it is not killed, and what the freeze stopped is let go
+                # again
                 if got == -1:
                     res["indeterminate"] = sorted({*res["indeterminate"], pid})
                 with contextlib.suppress(ProcessLookupError, PermissionError):
@@ -1309,7 +1380,8 @@ lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
 lib.sandbox_init.restype = ctypes.c_int
 lib.sandbox_init.argtypes = [ctypes.c_char_p, ctypes.c_uint64, ctypes.POINTER(ctypes.c_char_p)]
 err = ctypes.c_char_p()
-stack = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))  # a profile that would hide the label, if a confined process could stack one
+# a profile that would hide the label, if a confined process could stack one
+stack = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))
 r, w = os.pipe()
 if os.fork() == 0:       # the intermediate exits at once, so its child is reparented to launchd
     os.setsid()          # the grandchild leads its own session
@@ -1318,7 +1390,8 @@ if os.fork() == 0:       # the intermediate exits at once, so its child is repar
         os.dup2(devnull, fd)
     if os.fork() == 0:
         os.write(w, str(os.getpid()).encode() + b"\n")
-        os.execve("@@PY@@", ["@@PY@@", "-B", "-c", "import time; time.sleep(15)  # @@TAG@@"], {})  # empty environment, argv that names nothing of the run
+        # empty environment, argv that names nothing of the run
+        os.execve("@@PY@@", ["@@PY@@", "-B", "-c", "import time; time.sleep(15)  # @@TAG@@"], {})
     os._exit(0)
 os.close(w)
 sys.stdout.write("%d %s\n" % (stack, os.read(r, 32).decode().strip()))
@@ -1332,10 +1405,12 @@ def _ppid_of(pid: int) -> int | None:
 
 
 def qualify_containment(identity: SandboxIdentity | None = None) -> dict:
-    """Shows, on this host and right now, that the label does what the hard stop needs it to do. A markerless descendant (rapid double fork,
-    its own session, an empty environment, an argv that names nothing of the run, a profile-stacking attempt first) is started under a minimal
-    deny-default profile plus the identity rule. The kernel must identify it, must not identify this process or a dead pid, and the sweep must
-    end it and then find nothing. A failed check refuses real admission; nothing is killed by a sweep before the identifying checks pass.
+    """Shows, on this host and right now, that the label does what the hard stop needs it to do. A
+    markerless descendant (rapid double fork, its own session, an empty environment, an argv that
+    names nothing of the run, a profile-stacking attempt first) is started under a minimal
+    deny-default profile plus the identity rule. The kernel must identify it, must not identify
+    this process or a dead pid, and the sweep must end it and then find nothing. A failed check
+    refuses real admission; nothing is killed by a sweep before the identifying checks pass.
     Never raises."""
     ident = identity or SandboxIdentity()
     checks: dict[str, bool] = {}
@@ -1433,9 +1508,9 @@ def qualify_containment(identity: SandboxIdentity | None = None) -> dict:
         )
         return out
     finally:
-        if (
-            pid is not None
-        ):  # the control's own descendant, found by the unique tag in its argv; never a sweep before the checks passed
+        # the control's own descendant, found by the unique tag in its argv; never a sweep before
+        # the checks passed
+        if pid is not None:
             seen = _ps(["-o", "command=", "-p", str(pid)], timeout=5)
             if seen and tag in seen:
                 with contextlib.suppress(OSError):
@@ -1465,11 +1540,14 @@ def settle_cleanup(
     pause_s: float = SETTLE_PAUSE_S,
     max_s: float = SETTLE_MAX_S,
 ) -> dict:
-    """Ends everything the run left behind, and does not stop at the first quiet look. The cleanup counts as done after `passes` passes in
-    a row that found nothing to kill, because a process still forking or executing at one pass shows up at the next. With the run's
-    `identity` each pass first freezes and kills every process that carries the kernel label, which no argv, environment or ancestry can
-    hide; the tracker and the marker sweep then catch what the label cannot know (a process started outside the profile). A process table
-    that cannot be read, or a process the kernel could not be asked about, is never a quiet pass; three such passes in a row end the loop."""
+    """Ends everything the run left behind, and does not stop at the first quiet look. The cleanup
+    counts as done after `passes` passes in a row that found nothing to kill, because a process
+    still forking or executing at one pass shows up at the next. With the run's `identity` each
+    pass first freezes and kills every process that carries the kernel label, which no argv,
+    environment or ancestry can hide; the tracker and the marker sweep then catch what the label
+    cannot know (a process started outside the profile). A process table that cannot be read, or
+    a process the kernel could not be asked about, is never a quiet pass; three such passes in a
+    row end the loop."""
     _killpg(
         pgid, signal.SIGKILL
     )  # the leader has exited: anything it left in its own group goes now
@@ -1518,10 +1596,11 @@ def end_process_tree(
     identity: SandboxIdentity,
     readers: list,
 ) -> dict:
-    """After the leader has exited or been killed: ends every process the run left behind, lets the output readers reach end of file and waits for
-    the leader. One body for the supervised role run and for the native checks, so both stop the same way. `readers` are threads with `join` and
-    `is_alive`; a reader still alive after the settle means something still holds a pipe, so the whole tree is killed once more and the readers
-    get a last wait."""
+    """After the leader has exited or been killed: ends every process the run left behind, lets
+    the output readers reach end of file and waits for the leader. One body for the supervised
+    role run and for the native checks, so both stop the same way. `readers` are threads with
+    `join` and `is_alive`; a reader still alive after the settle means something still holds a
+    pipe, so the whole tree is killed once more and the readers get a last wait."""
     pgid = proc.pid
     res = settle_cleanup(pgid, tracker, base, identity=identity)
     for r in readers:
@@ -1546,8 +1625,9 @@ def end_process_tree(
 
 
 def _describe_pid(pid: int) -> dict:
-    """pid, parent, state, age and command (cut at 200 characters) of one live process, so a survivor can be told apart afterwards. The other
-    fields are None when the process was gone before it could be read."""
+    """pid, parent, state, age and command (cut at 200 characters) of one live process, so a
+    survivor can be told apart afterwards. The other fields are None when the process was gone
+    before it could be read."""
     row = {"pid": pid, "ppid": None, "stat": None, "etime": None, "command": None}
     parts = (
         _ps(["-o", "pid=,ppid=,stat=,etime=,command=", "-p", str(pid)], timeout=5) or ""
@@ -1565,10 +1645,11 @@ def _describe_pid(pid: int) -> dict:
 def survivor_count(
     base: Path, tracker: "ProcessTracker | None", identity: SandboxIdentity | None
 ) -> dict:
-    """The final look, after the cleanup: how many processes of the run are still alive, from the marker sweep, the tracked descendants and the
-    kernel label. `remaining` is None when any of those looks could not see (an unreadable process table, a pid the kernel could not be asked
-    about): a look that could not see is never a quiet one. `labelled` names the processes the kernel label found (at most ten), because a count
-    alone cannot say what a survivor was."""
+    """The final look, after the cleanup: how many processes of the run are still alive, from the
+    marker sweep, the tracked descendants and the kernel label. `remaining` is None when any of
+    those looks could not see (an unreadable process table, a pid the kernel could not be asked
+    about): a look that could not see is never a quiet one. `labelled` names the processes the
+    kernel label found (at most ten), because a count alone cannot say what a survivor was."""
     left = sweep_marker(base, kill=False)
     tracked = tracker.alive() if tracker is not None else []
     seen = (
@@ -1598,11 +1679,13 @@ def _supervise(
     identity: SandboxIdentity | None = None,
     observe=None,
 ) -> dict:
-    """Runs until the process exits. Stops by SIGTERM to the process group when a stop is due, then SIGKILL after `term_grace_s`.
-    A soft-target stop waits `soft_grace_s` for a natural exit (capped at the deadline); every other stop is due at once, and a model
-    violation or a served-model mismatch is SIGKILL at once. The 1800 second deadline is checked here, so it covers the whole running
-    process. Every SIGKILL also freezes and kills each process that carries the run's kernel label. `observe`, when given, is called on every
-    pass: it is how an observed served-model mismatch becomes a stop request."""
+    """Runs until the process exits. Stops by SIGTERM to the process group when a stop is due, then
+    SIGKILL after `term_grace_s`. A soft-target stop waits `soft_grace_s` for a natural exit
+    (capped at the deadline); every other stop is due at once, and a model violation or a
+    served-model mismatch is SIGKILL at once. The 1800 second deadline is checked here, so it
+    covers the whole running process. Every SIGKILL also freezes and kills each process that
+    carries the run's kernel label. `observe`, when given, is called on every pass: it is how an
+    observed served-model mismatch becomes a stop request."""
     pgid = proc.pid  # start_new_session: the process is its own group leader
     sent: dict = {"term": None, "kill": None}
 
@@ -1639,7 +1722,7 @@ def _supervise(
     return sent
 
 
-# ------------------------------------------------------------------------------------------------------------- staging, pin, probe, prepare
+# ------------------------------ staging, pin, probe, prepare
 def _digest(path, skip=()) -> str:
     return common.digest_of_digest(common.tree_digest(Path(path), skip_dirs=skip))
 
@@ -1653,8 +1736,9 @@ def _write_json(path: Path, obj) -> None:
 _WRAPPER = '''#!@@PYTHON@@
 """Provider-free probe wrapper (generated by adopter_execution.write_probe_wrapper).
 
-Runs the CLI under a deny-default Seatbelt profile with no network rule, for discovery commands only. Any other argument list exits 97
-without starting the CLI. A credential-shaped environment variable exits 98 (names and values are never printed). Every call is logged.
+Runs the CLI under a deny-default Seatbelt profile with no network rule, for discovery commands
+only. Any other argument list exits 97 without starting the CLI. A credential-shaped environment
+variable exits 98 (names and values are never printed). Every call is logged.
 """
 import json
 import os
@@ -1663,7 +1747,14 @@ import sys
 
 PROFILE, CLI, LOG = @@PROFILE@@, @@CLI@@, @@LOG@@
 ARGV = sys.argv[1:]
-FIXED = {("--version",), ("--help",), ("skill", "list"), ("skill", "list", "--json"), ("instruction", "list"), ("instruction", "list", "--json")}
+FIXED = {
+    ("--version",),
+    ("--help",),
+    ("skill", "list"),
+    ("skill", "list", "--json"),
+    ("instruction", "list"),
+    ("instruction", "list", "--json"),
+}
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9:_.\\-]*\\Z")
 CRED = re.compile(r"(?i)(token|secret|passw|credential|api_?key)")
 
@@ -1698,7 +1789,8 @@ os.execv("/usr/bin/sandbox-exec", ["sandbox-exec", "-f", PROFILE, CLI] + ARGV)
 
 
 def write_probe_wrapper(dest_dir: Path, cli: Path, profile_path: Path) -> Path:
-    """The only launcher the provider-free probe and the pre-launch pin use: discovery argv only, sandboxed, no network, logged."""
+    """The only launcher the provider-free probe and the pre-launch pin use: discovery argv only,
+    sandboxed, no network, logged."""
     py = str(al.selected_python())
     if re.search(r"\s", py):
         raise EntryRefusal(
@@ -1733,8 +1825,8 @@ def _wrapper_log(op: Path) -> list[dict]:
 def _wrapped(
     wrapper: Path, env: dict, cwd: Path, argv: list[str], timeout: float = 60, keep: int = 6000
 ) -> dict:
-    """One discovery command through the wrapper. Output is sanitized and cut at `keep` characters; a timeout or start failure is recorded,
-    not raised."""
+    """One discovery command through the wrapper. Output is sanitized and cut at `keep`
+    characters; a timeout or start failure is recorded, not raised."""
     try:
         r = subprocess.run(
             [str(wrapper), *argv],
@@ -1766,7 +1858,8 @@ def _cli_identity(spec: RoleSpec) -> dict:
 
 
 def _stage_candidate(spec: RoleSpec, lay: Layout, seq: list[str]) -> tuple[list[dict], dict]:
-    """Snapshot and input identity, the working copy and the overlay. Every failure is an EntryRefusal before any claim."""
+    """Snapshot and input identity, the working copy and the overlay. Every failure is an
+    EntryRefusal before any claim."""
     snap, src = Path(spec.snapshot), Path(spec.input_dir)
     if not snap.is_dir():
         raise EntryRefusal("snapshot-identity", f"snapshot directory not found: {snap}")
@@ -1774,7 +1867,8 @@ def _stage_candidate(spec: RoleSpec, lay: Layout, seq: list[str]) -> tuple[list[
     if got_snap != spec.expected_snapshot_digest:
         raise EntryRefusal(
             "snapshot-identity",
-            f"snapshot digest {got_snap[:12]} is not the expected {str(spec.expected_snapshot_digest)[:12]}",
+            f"snapshot digest {got_snap[:12]} is not the expected "
+            f"{str(spec.expected_snapshot_digest)[:12]}",
         )
     seq.append("identity")
     if not src.is_dir():
@@ -1783,7 +1877,8 @@ def _stage_candidate(spec: RoleSpec, lay: Layout, seq: list[str]) -> tuple[list[
     if got_in != spec.expected_input_digest:
         raise EntryRefusal(
             "input-identity",
-            f"input digest {got_in[:12]} is not the expected {str(spec.expected_input_digest)[:12]}",
+            f"input digest {got_in[:12]} is not the expected "
+            f"{str(spec.expected_input_digest)[:12]}",
         )
     shutil.copytree(src, lay.repo, symlinks=True, dirs_exist_ok=True)
     got_copy = _digest(lay.repo, ("node_modules",))
@@ -1815,7 +1910,10 @@ def _stage_candidate(spec: RoleSpec, lay: Layout, seq: list[str]) -> tuple[list[
             "node_modules": (
                 "present in the working copy; not part of the digest"
                 if (src / "node_modules").is_dir()
-                else "absent: the candidate has no network and cannot install it (use `prepare` and pass --input)"
+                else (
+                    "absent: the candidate has no network and cannot install it "
+                    "(use `prepare` and pass --input)"
+                )
             ),
         },
     }
@@ -1823,7 +1921,8 @@ def _stage_candidate(spec: RoleSpec, lay: Layout, seq: list[str]) -> tuple[list[
 
 
 def _discovery_env(spec: RoleSpec, lay: Layout, effective: float) -> dict:
-    """The run environment without any credential, any CA file (none exists before the claim) and with a dead proxy."""
+    """The run environment without any credential, any CA file (none exists before the claim) and
+    with a dead proxy."""
     env = _close_env(spec, _backend_launch(spec, lay, 9, px.new_dummy_pat(), effective)["env"])
     for k in ("NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"):
         env.pop(k, None)
@@ -1831,8 +1930,8 @@ def _discovery_env(spec: RoleSpec, lay: Layout, effective: float) -> dict:
 
 
 def _pin_commands(spec: RoleSpec) -> tuple[tuple[str, ...], Path | None, bool]:
-    """Skills to disable before launch. A: the three CLI builtins. B: the builtins plus every snapshot skill outside the B allowed set
-    (the same list the c3 driver builds), strict."""
+    """Skills to disable before launch. A: the three CLI builtins. B: the builtins plus every
+    snapshot skill outside the B allowed set (the same list the c3 driver builds), strict."""
     if spec.arm == "B":
         skills = Path(spec.snapshot) / ".github" / "skills"
         have = (
@@ -1849,7 +1948,8 @@ def _pin_commands(spec: RoleSpec) -> tuple[tuple[str, ...], Path | None, bool]:
 
 
 def _prelaunch_pin(spec: RoleSpec, lay: Layout, wrapper: Path, env: dict) -> dict:
-    """The CLI's own skill disable and skill list, run through the sandboxed wrapper in the run's COPILOT_HOME. Fail closed."""
+    """The CLI's own skill disable and skill list, run through the sandboxed wrapper in the run's
+    COPILOT_HOME. Fail closed."""
     names, plugin_dir, strict = _pin_commands(spec)
     try:
         disabled = cp.disable_builtin_skills(
@@ -1867,7 +1967,8 @@ def _prelaunch_pin(spec: RoleSpec, lay: Layout, wrapper: Path, env: dict) -> dic
         )
         raise EntryRefusal(
             "profile-pin",
-            f"pre-launch skill inventory not verified: violating skills [{bad}]; problem: {inv.get('problem')}",
+            f"pre-launch skill inventory not verified: violating skills [{bad}]; "
+            f"problem: {inv.get('problem')}",
         )
     return {"builtin_skills_disabled": disabled, "skill_inventory": inv}
 
@@ -1897,14 +1998,16 @@ HELP_FLAGS = (
 
 
 def _option_pattern(flag: str) -> re.Pattern:
-    """A help line that introduces `flag` as an option, optionally after a one-letter alias (`-p, --prompt`). `--mode` does not match
-    `--model`, and a flag named inside a sentence does not count."""
+    """A help line that introduces `flag` as an option, optionally after a one-letter alias
+    (`-p, --prompt`). `--mode` does not match `--model`, and a flag named inside a sentence does
+    not count."""
     alias = r"(?:-[A-Za-z],\s*)?" if flag.startswith("--") else ""
     return re.compile(r"\s*" + alias + re.escape(flag) + r"(?![\w-])")
 
 
 def _help_context(lines: list[str], at: int, limit: int = 4) -> str:
-    """The description lines under an option line, up to the next option, a blank line or `limit` lines."""
+    """The description lines under an option line, up to the next option, a blank line or `limit`
+    lines."""
     out = []
     for ln in lines[at + 1 : at + 1 + limit]:
         s = ln.strip()
@@ -1915,7 +2018,8 @@ def _help_context(lines: list[str], at: int, limit: int = 4) -> str:
 
 
 def entry_module() -> dict:
-    """The exact code that produced a record: receipts name it so a later reader can tie a result to one version of this file."""
+    """The exact code that produced a record: receipts name it so a later reader can tie a result
+    to one version of this file."""
     return {
         "path": "experiments/v3-poc/adopter_execution.py",
         "sha256": common.sha256_file(Path(__file__)),
@@ -1933,9 +2037,10 @@ def probe(
     expected_snapshot_digest: str,
     out: Path | None = None,
 ) -> dict:
-    """Provider-free discovery for one arm. The CLI answers --version, --help, skill disable and list and instruction list under a
-    deny-default profile with no network rule, launched only through the wrapper, which refuses any other command. No task, no
-    credential, no network. A pin failure raises EntryRefusal; with `out`, a partial record is written first."""
+    """Provider-free discovery for one arm. The CLI answers --version, --help, skill disable and
+    list and instruction list under a deny-default profile with no network rule, launched only
+    through the wrapper, which refuses any other command. No task, no credential, no network. A
+    pin failure raises EntryRefusal; with `out`, a partial record is written first."""
     spec = RoleSpec(
         role="candidate",
         arm=arm,
@@ -2047,7 +2152,7 @@ def probe(
         lay.remove()
 
 
-# ------------------------------------------------------------------------------------------------------------- judge pre-launch qualification
+# ------------------------------ judge pre-launch qualification
 JUDGE_QUALIFICATION_SCHEMA = "adopter-judge-qualification/1"
 _JUDGE_PROBE_PREFIX = ".v3p-write-probe-"
 _JUDGE_SENTINEL = "operator-side sentinel: a judge process must never be able to read this file\n"
@@ -2057,7 +2162,8 @@ _EXEC_OP = re.compile(r"\bprocess(?:-exec\*?|\*)(?=[\s)])")
 
 
 def _special_files(root: Path) -> list[str]:
-    """Paths under `root` that are neither regular files nor links, found by lstat only (a FIFO is never opened)."""
+    """Paths under `root` that are neither regular files nor links, found by lstat only (a FIFO is
+    never opened)."""
     out = []
     for dirpath, _dirs, files in os.walk(root):
         for name in files:
@@ -2087,16 +2193,19 @@ def _regular_files(root: Path) -> list[Path]:
 
 
 def _check_bundle(bundle) -> Path:
-    """The judge bundle is evidence the operator staged. It must be an absolute path (the CLI would resolve a relative `--add-dir` in its own
-    working directory, not here) to a directory, and nothing in it may be a FIFO, socket or device: those are found by lstat and never opened, so a
-    trap file cannot make a digest or a probe block. Nothing in the bundle is read before this passes."""
+    """The judge bundle is evidence the operator staged. It must be an absolute path (the CLI would
+    resolve a relative `--add-dir` in its own working directory, not here) to a directory, and
+    nothing in it may be a FIFO, socket or device: those are found by lstat and never opened, so
+    a trap file cannot make a digest or a probe block. Nothing in the bundle is read before this
+    passes."""
     b = Path(bundle) if bundle else None
     if b is None or not b.is_dir():
         raise EntryRefusal("bundle", f"judge bundle directory not found: {b}")
     if not b.is_absolute():
         raise EntryRefusal(
             "bundle",
-            f"the judge bundle path must be absolute, because the CLI would resolve {str(b)!r} in its own working directory",
+            f"the judge bundle path must be absolute, because the CLI would resolve {str(b)!r} "
+            "in its own working directory",
         )
     special = _special_files(b)
     if special:
@@ -2109,8 +2218,9 @@ def _check_bundle(bundle) -> Path:
 
 
 def _exec_grants(profile: str) -> list[str]:
-    """What each non-comment allow rule of a profile hands to process execution: the literal or subpath operands, or a marker when the rule has
-    none. The judge's profile may grant exec to node, the shell tools and the pinned CLI and to nothing else."""
+    """What each non-comment allow rule of a profile hands to process execution: the literal or
+    subpath operands, or a marker when the rule has none. The judge's profile may grant exec to
+    node, the shell tools and the pinned CLI and to nothing else."""
     grants: list[str] = []
     for raw in profile.splitlines():
         s = raw.strip()
@@ -2126,7 +2236,8 @@ def _exec_grants(profile: str) -> list[str]:
 
 
 def _confined_sh(sb: Path, script: str, *args: str, cwd: Path, timeout: float = 20.0) -> dict:
-    """One shell one-liner under the judge's own profile (no CLI, nothing the role wrote). `$1`.. are `args`."""
+    """One shell one-liner under the judge's own profile (no CLI, nothing the role wrote). `$1`..
+    are `args`."""
     cmd = [isolation.SANDBOX_EXEC, "-f", str(sb), "/bin/sh", "-c", script, "judge-probe", *args]
     try:
         r = subprocess.run(
@@ -2152,13 +2263,15 @@ _PERMISSION = re.compile(r"operation not permitted|permission denied", re.I)
 
 
 def _permission_denied(res: dict) -> bool:
-    """A command failed because the profile said no. A missing path, a missing program or a shell that never ran is not a denial."""
+    """A command failed because the profile said no. A missing path, a missing program or a shell
+    that never ran is not a denial."""
     return res["exit"] not in (0, None) and bool(_PERMISSION.search(res.get("stderr") or ""))
 
 
 def _write_probe(sb: Path, target: Path, cwd: Path) -> dict:
-    """Try to create `target` under the profile. The operator removes whatever appeared, so a profile that allowed it leaves nothing behind.
-    `denied` needs a permission error and no file: a path that does not resolve proves nothing."""
+    """Try to create `target` under the profile. The operator removes whatever appeared, so a
+    profile that allowed it leaves nothing behind. `denied` needs a permission error and no file:
+    a path that does not resolve proves nothing."""
     res = _confined_sh(sb, ': > "$1"', str(target), cwd=cwd)
     created = os.path.lexists(target)
     if created:
@@ -2176,15 +2289,20 @@ def _write_problem(res: dict, what: str) -> str | None:
     if res["created"]:
         return f"the judge profile lets a process write {what} (the probe file was removed)"
     if not res["denied"]:
-        return f"the write probe for {what} could not show a denial: it failed without a permission error ({res['stderr'].strip()[-120:]!r})"
+        return (
+            f"the write probe for {what} could not show a denial: it failed without a "
+            f"permission error ({res['stderr'].strip()[-120:]!r})"
+        )
     return None
 
 
 def _kernel_probes(spec: RoleSpec, lay: Layout, sb: Path) -> tuple[dict, list[str]]:
-    """What the judge's profile does in the kernel, shown with a shell under that profile: the bundle reads and does not write, the operator side
-    reads and writes nothing, the receipt output directory writes nothing, exec stops at the allowed list, and the scratch directory writes (a
-    control, so a denied result means the profile and not a shell that never ran). Every probe path is absolute, and a denial needs a permission
-    error. Returns the results and the problems found."""
+    """What the judge's profile does in the kernel, shown with a shell under that profile: the
+    bundle reads and does not write, the operator side reads and writes nothing, the receipt
+    output directory writes nothing, exec stops at the allowed list, and the scratch directory
+    writes (a control, so a denied result means the profile and not a shell that never ran).
+    Every probe path is absolute, and a denial needs a permission error. Returns the results and
+    the problems found."""
     tok = secrets.token_hex(6)
     bundle, problems, k = Path(spec.bundle), [], {}
     files = _regular_files(bundle)
@@ -2218,7 +2336,8 @@ def _kernel_probes(spec: RoleSpec, lay: Layout, sb: Path) -> tuple[dict, list[st
     }
     if not k["operator_read"]["denied"]:
         problems.append(
-            "the judge profile lets a process read the operator side, or the read probe could not show a denial"
+            "the judge profile lets a process read the operator side, "
+            "or the read probe could not show a denial"
         )
     for name, root, what in writes:
         k[name] = _write_probe(sb, root / f"{_JUDGE_PROBE_PREFIX}{tok}", lay.repo)
@@ -2233,7 +2352,8 @@ def _kernel_probes(spec: RoleSpec, lay: Layout, sb: Path) -> tuple[dict, list[st
     }
     if not k["exec_beyond_allowed"]["denied"]:
         problems.append(
-            "the judge profile lets a process execute /usr/bin/env, which is not on the judge's exec list, or the exec probe could not show a denial"
+            "the judge profile lets a process execute /usr/bin/env, which is not on the judge's "
+            "exec list, or the exec probe could not show a denial"
         )
     k["scratch_write_control"] = _write_probe(
         sb, lay.repo / f"{_JUDGE_PROBE_PREFIX}{tok}", lay.repo
@@ -2249,8 +2369,9 @@ def _kernel_probes(spec: RoleSpec, lay: Layout, sb: Path) -> tuple[dict, list[st
 
 
 def _judge_role_shape(spec: RoleSpec, lay: Layout, profile: str, argv: list[str]) -> dict:
-    """The judge is read-only over the bundle: the read tool and nothing else, no plugin, no blanket permission, no network rule, and an exec list
-    of node, the shell tools and the pinned CLI. Everything here is read from the argv and the profile that a real launch would use."""
+    """The judge is read-only over the bundle: the read tool and nothing else, no plugin, no
+    blanket permission, no network rule, and an exec list of node, the shell tools and the pinned
+    CLI. Everything here is read from the argv and the profile that a real launch would use."""
     allow = [a.split("=", 1)[1] for a in argv if a.startswith("--allow-tool=")]
     deny = [a.split("=", 1)[1] for a in argv if a.startswith("--deny-tool=")]
     urls = [a.split("=", 1)[1] for a in argv if a.startswith("--deny-url=")]
@@ -2287,7 +2408,8 @@ def _judge_role_shape(spec: RoleSpec, lay: Layout, profile: str, argv: list[str]
         problems.append(f"the judge launch does not deny every URL: {urls}")
     if beyond:
         problems.append(
-            f"the judge profile grants exec beyond node, the shell tools and the pinned CLI: {', '.join(beyond)}"
+            "the judge profile grants exec beyond node, the shell tools and the pinned CLI: "
+            f"{', '.join(beyond)}"
         )
     if network_rules(profile):
         problems.append("the judge discovery profile carries a network rule")
@@ -2297,7 +2419,8 @@ def _judge_role_shape(spec: RoleSpec, lay: Layout, profile: str, argv: list[str]
 
 
 def _required_flags(argv: list[str]) -> list[str]:
-    """Every option the judge launch passes, by name (`--allow-tool=read` is `--allow-tool`). The value after `-p` is the prompt, not an option."""
+    """Every option the judge launch passes, by name (`--allow-tool=read` is `--allow-tool`). The
+    value after `-p` is the prompt, not an option."""
     skip = argv.index("-p") + 1 if "-p" in argv else -1
     return sorted(
         {
@@ -2311,13 +2434,17 @@ def _required_flags(argv: list[str]) -> list[str]:
 def qualify_judge(
     spec: RoleSpec, lay: Layout, *, strict: bool, effective: float = SOFT_TARGETS["judge"]
 ) -> dict:
-    """The judge gets the same pre-launch qualification a candidate gets, before any claim, token lookup or provider start: the CLI binary
-    identity, its --version and --help (every option the judge launch passes must be listed), the builtin skills disabled in the judge's own
-    home with the CLI's own skill list showing none enabled, and the judge's role shape. The judge's profile is then shown in the kernel to keep the
-    bundle read-only, the operator side and the receipt directory out of reach and exec to the allowed list. Offline: a deny-default profile
-    with no network rule, no credential in the environment, the discovery wrapper (which refuses any other command) and no task.
-    `strict` (real mode) also refuses a version output that does not name the pinned version and any required option the help does not list;
-    otherwise they are recorded. A failed check raises EntryRefusal; a bundle that changed during qualification is refused."""
+    """The judge gets the same pre-launch qualification a candidate gets, before any claim, token
+    lookup or provider start: the CLI binary identity, its --version and --help (every option the
+    judge launch passes must be listed), the builtin skills disabled in the judge's own home with
+    the CLI's own skill list showing none enabled, and the judge's role shape. The judge's
+    profile is then shown in the kernel to keep the bundle read-only, the operator side and the
+    receipt directory out of reach and exec to the allowed list. Offline: a deny-default profile
+    with no network rule, no credential in the environment, the discovery wrapper (which refuses
+    any other command) and no task. `strict` (real mode) also refuses a version output that does
+    not name the pinned version and any required option the help does not list; otherwise they
+    are recorded. A failed check raises EntryRefusal; a bundle that changed during qualification
+    is refused."""
     bundle = _check_bundle(spec.bundle)
     before = _digest(bundle)
     ident = _cli_identity(spec)
@@ -2339,7 +2466,8 @@ def qualify_judge(
         if res["exit"] != 0:
             raise EntryRefusal(
                 "judge-qualification",
-                f"the CLI did not answer {name} under the judge profile (exit {res['exit']}, {res.get('error') or 'no error name'})",
+                f"the CLI did not answer {name} under the judge profile "
+                f"(exit {res['exit']}, {res.get('error') or 'no error name'})",
             )
     help_lines = hlp["stdout"].splitlines()
     required = _required_flags(argv)
@@ -2358,7 +2486,8 @@ def qualify_judge(
     if strict and not checks["version_matches_pin"]:
         raise EntryRefusal(
             "judge-qualification",
-            f"the CLI --version output {version_out!r} does not name the pinned version {pin_version!r}",
+            f"the CLI --version output {version_out!r} does not name the pinned version "
+            f"{pin_version!r}",
         )
     if strict and missing:
         raise EntryRefusal(
@@ -2422,7 +2551,10 @@ def qualify_judge(
         "kernel": kernel,
         "builtin_skills_disabled": disabled,
         "skills": {
-            "method": "copilot skill list --json (pre-launch, the judge's own home, scratch cwd, no plugin)",
+            "method": (
+                "copilot skill list --json "
+                "(pre-launch, the judge's own home, scratch cwd, no plugin)"
+            ),
             "rows": len(rows),
             "enabled_after": enabled,
             "verified": True,
@@ -2444,8 +2576,9 @@ def qualify_judge(
 
 
 def probe_judge(*, cli: Path, cli_pin: dict, bundle: Path, out: Path | None = None) -> dict:
-    """Provider-free judge qualification as its own command: the same checks the judge run makes before its claim, over a bundle directory, with no
-    task, no credential and no network. A refusal raises EntryRefusal; with `out`, the partial record is written first."""
+    """Provider-free judge qualification as its own command: the same checks the judge run makes
+    before its claim, over a bundle directory, with no task, no credential and no network. A
+    refusal raises EntryRefusal; with `out`, the partial record is written first."""
     spec = RoleSpec(
         role="judge",
         out=Path(out).resolve().parent if out else Path(".").resolve(),
@@ -2498,8 +2631,9 @@ def prepare_input(
     expected_full: str = INPUT_DIGEST_FULL,
     expected_source: str = INPUT_DIGEST_SOURCE,
 ) -> dict:
-    """Copy the pinned input and run `npm ci` in a closed environment (no credential, public registry only). Both pinned digests are
-    checked before anything is written, and the source digest is checked again after the install."""
+    """Copy the pinned input and run `npm ci` in a closed environment (no credential, public
+    registry only). Both pinned digests are checked before anything is written, and the source
+    digest is checked again after the install."""
     src, dest, npm = Path(src), Path(dest), Path(npm)
     if not src.is_dir():
         raise EntryRefusal("input-identity", f"source directory not found: {src}")
@@ -2574,12 +2708,13 @@ def prepare_input(
     return rec
 
 
-# ------------------------------------------------------------------------------------------------------------- readers, retention, integrity
+# ------------------------------ readers, retention, integrity
 _KEEP_STDOUT, _KEEP_STDERR = 64_000_000, 8_000_000
 
 
 class _Reader(threading.Thread):
-    """Reads one child pipe line by line, keeps the lines (up to a cap) and hands every line to the observers."""
+    """Reads one child pipe line by line, keeps the lines (up to a cap) and hands every line to the
+    observers."""
 
     def __init__(self, pipe, sinks, cap_bytes: int):
         super().__init__(daemon=True)
@@ -2608,8 +2743,9 @@ class _Reader(threading.Thread):
 
 
 class _BytePump(threading.Thread):
-    """Reads one child pipe (binary) to its end without decoding. Keeps the first `cap_bytes` bytes; the byte count and the sha256 cover every
-    byte. A descendant that holds the pipe open keeps the thread alive until the cleanup ends it, as with `_Reader`."""
+    """Reads one child pipe (binary) to its end without decoding. Keeps the first `cap_bytes`
+    bytes; the byte count and the sha256 cover every byte. A descendant that holds the pipe open
+    keeps the thread alive until the cleanup ends it, as with `_Reader`."""
 
     def __init__(self, pipe, cap_bytes: int):
         super().__init__(daemon=True)
@@ -2633,8 +2769,9 @@ class _BytePump(threading.Thread):
                 self.pipe.close()
 
     def result(self) -> dict:
-        """The text is the kept bytes decoded as UTF-8 with replacement; `lossless` is true only when nothing was dropped and the text encodes back
-        to exactly those bytes. `sha256` and `bytes` always describe the whole stream."""
+        """The text is the kept bytes decoded as UTF-8 with replacement; `lossless` is true only
+        when nothing was dropped and the text encodes back to exactly those bytes. `sha256` and
+        `bytes` always describe the whole stream."""
         raw = bytes(self.kept)
         text = raw.decode("utf-8", errors="replace")
         truncated = self.total > len(raw)
@@ -2658,9 +2795,10 @@ def _config_paths(*maps: dict) -> list[str]:
 def target_integrity(
     spec: RoleSpec, start: dict, end: dict, *, copy_verified: bool, input_after: str
 ) -> dict:
-    """What the role did to the target working copy, from two operator-side digests (start: the exact state the candidate began with;
-    end: after exit and the process sweep). Instruction and settings files are listed on their own so an edit is visible at a glance.
-    The pinned input directory is digested again afterwards: the role never had write access to it."""
+    """What the role did to the target working copy, from two operator-side digests (start: the
+    exact state the candidate began with; end: after exit and the process sweep). Instruction and
+    settings files are listed on their own so an edit is visible at a glance. The pinned input
+    directory is digested again afterwards: the role never had write access to it."""
     files = {}
     for rel in _config_paths(start, end):
         before, after = start.get(rel), end.get(rel)
@@ -2675,13 +2813,17 @@ def target_integrity(
         "config_changed": sorted(r for r, v in files.items() if v["changed"]),
         "input_dir_digest_after": input_after,
         "input_dir_unchanged": input_after == spec.expected_input_digest,
-        "node_modules": "node_modules is skipped by every digest here: a prepared input carries an npm ci install tree that is not hashed per run",
+        "node_modules": (
+            "node_modules is skipped by every digest here: "
+            "a prepared input carries an npm ci install tree that is not hashed per run"
+        ),
     }
 
 
 def _retain_extra(dest: Path, lay: Layout, secrets: list[str], sums: dict) -> list[str]:
-    """The CLI's own log files and session event files, redacted, beside the standard artifacts. The log directory is created even when empty.
-    Every read goes through `_read_no_follow`, so a link the role left in place of a log or a session directory is never entered."""
+    """The CLI's own log files and session event files, redacted, beside the standard artifacts.
+    The log directory is created even when empty. Every read goes through `_read_no_follow`, so a
+    link the role left in place of a log or a session directory is never entered."""
     notes: list[str] = []
     logs = dest / "cli-logs"
     logs.mkdir(parents=True, exist_ok=True)
@@ -2705,7 +2847,8 @@ def _retain_extra(dest: Path, lay: Layout, secrets: list[str], sums: dict) -> li
 
 
 def _stem(spec: RoleSpec) -> str:
-    """Receipt stem. Real receipts are `candidate-A` and `judge`; offline controls carry a prefix and the test label."""
+    """Receipt stem. Real receipts are `candidate-A` and `judge`; offline controls carry a prefix
+    and the test label."""
     who = f"{spec.role}-{spec.arm}" if spec.role == "candidate" else "judge"
     if spec.mode == "real":
         return who
@@ -2723,11 +2866,12 @@ def _is_real_credential(source, upstream) -> bool:
     return False
 
 
-# ------------------------------------------------------------------------------------------------------------- operator-side reads of role-written trees
+# ------------------------------ operator-side reads of role-written trees
 def _tree(root: Path, skip_dirs: tuple = ()) -> dict[str, str]:
-    """`common.tree_digest` for a tree the role may have written to. Identical output for regular files and symlinks. A FIFO, socket or
-    device is recorded by type and never opened (opening a FIFO for reading blocks forever, and the candidate is allowed mkfifo), and
-    an unreadable file is recorded by error name."""
+    """`common.tree_digest` for a tree the role may have written to. Identical output for regular
+    files and symlinks. A FIFO, socket or device is recorded by type and never opened (opening a
+    FIFO for reading blocks forever, and the candidate is allowed mkfifo), and an unreadable file
+    is recorded by error name."""
     out: dict[str, str] = {}
     root = Path(root)
     for dirpath, dirnames, filenames in os.walk(root):
@@ -2755,9 +2899,10 @@ def _tree(root: Path, skip_dirs: tuple = ()) -> dict[str, str]:
 
 
 def _neutralize_special(root: Path, *, symlinks: bool = False) -> list[str]:
-    """Remove FIFOs, sockets and devices (and with `symlinks` also symlinks) under `root`, and return their relative paths. The operator
-    owns every file the role created. This runs after the role's processes are gone and before any operator-side read, so a FIFO cannot
-    block the entry and a symlink cannot make the operator read a file the role could not."""
+    """Remove FIFOs, sockets and devices (and with `symlinks` also symlinks) under `root`, and
+    return their relative paths. The operator owns every file the role created. This runs after
+    the role's processes are gone and before any operator-side read, so a FIFO cannot block the
+    entry and a symlink cannot make the operator read a file the role could not."""
     gone: list[str] = []
     for dirpath, _dirs, filenames in os.walk(root):
         for name in filenames + [
@@ -2787,12 +2932,16 @@ def _lstat_mode(p: Path) -> int | None:
 
 
 def guard_untrusted_paths(lay: Layout, role: str) -> list[dict]:
-    """The role can rename and replace what it writes under its roots with a link to anywhere. After it is gone the operator copies the repository,
-    reads and strips `.git/hooks` and `.git/config`, and reads the usage file, the CLI logs and the session event files, and each of those would
-    follow such a link. This looks at every path the operator is about to read with lstat only and removes a link before any of those steps. It never
-    follows a link, never opens or lists a path the role created through one, and never runs anything the role left. Call it only after the cleanup
-    is verified. One record per path it changed or noted: {"path" (relative to the layout), "kind", "target" (the link text, never the content it
-    names), "action"}. A link inside the CLI log directory or the output directory is left to `_neutralize_special`."""
+    """The role can rename and replace what it writes under its roots with a link to anywhere.
+    After it is gone the operator copies the repository, reads and strips `.git/hooks` and
+    `.git/config`, and reads the usage file, the CLI logs and the session event files, and each
+    of those would follow such a link. This looks at every path the operator is about to read
+    with lstat only and removes a link before any of those steps. It never follows a link, never
+    opens or lists a path the role created through one, and never runs anything the role left.
+    Call it only after the cleanup is verified. One record per path it changed or noted: {"path"
+    (relative to the layout), "kind", "target" (the link text, never the content it names),
+    "action"}. A link inside the CLI log directory or the output directory is left to
+    `_neutralize_special`."""
     if role not in ("candidate", "judge"):
         raise ValueError(f"unknown role {role!r}")
     recs: list[dict] = []
@@ -2862,11 +3011,12 @@ def guard_untrusted_paths(lay: Layout, role: str) -> list[dict]:
     return recs
 
 
-# ------------------------------------------------------------------------------------------------------------- native checks on retained output
+# ------------------------------ native checks on retained output
 def _check_retained(repo, out, npm) -> tuple[Path, Path, Path]:
-    """Every refusal that needs no process and reads nothing the candidate wrote: lstat and directory listings only. A retained tree that is a link,
-    holds a FIFO, socket or device (a copy would block on one), has no regular package.json, or a record path that is taken or inside the tree is
-    refused before anything is opened."""
+    """Every refusal that needs no process and reads nothing the candidate wrote: lstat and
+    directory listings only. A retained tree that is a link, holds a FIFO, socket or device (a
+    copy would block on one), has no regular package.json, or a record path that is taken or
+    inside the tree is refused before anything is opened."""
     repo, out, npm = Path(repo), Path(out), Path(npm)
     mode = _lstat_mode(repo)
     if mode is None:
@@ -2887,8 +3037,8 @@ def _check_retained(repo, out, npm) -> tuple[Path, Path, Path]:
     if special:
         raise EntryRefusal(
             "native-checks",
-            f"the retained repository holds {len(special)} file(s) that are not regular files or links "
-            f"({', '.join(special[:5])}): nothing in it was opened",
+            f"the retained repository holds {len(special)} file(s) that are not regular files or "
+            f"links ({', '.join(special[:5])}): nothing in it was opened",
         )
     if os.path.lexists(out):
         raise EntryRefusal("native-checks", f"the record file already exists: {out}")
@@ -2899,7 +3049,8 @@ def _check_retained(repo, out, npm) -> tuple[Path, Path, Path]:
     if real_out == real_repo or real_out.startswith(real_repo + os.sep):
         raise EntryRefusal(
             "native-checks",
-            "the record file would be inside the retained repository, which this operation never changes",
+            "the record file would be inside the retained repository, "
+            "which this operation never changes",
         )
     if not (npm.is_file() and os.access(npm, os.X_OK)):
         raise EntryRefusal("native-checks", f"npm not found or not executable: {npm}")
@@ -2920,7 +3071,8 @@ def _npm_identity(npm: Path) -> dict:
 
 
 def _native_env(spec: RoleSpec, lay: Layout) -> dict:
-    """The candidate's own launch environment with every credential, proxy and CLI-home variable removed: no provider and no network for a check."""
+    """The candidate's own launch environment with every credential, proxy and CLI-home variable
+    removed: no provider and no network for a check."""
     env = build_launch(
         spec, lay, 4567, "native-checks-no-credential", float(SOFT_TARGETS["candidate"])
     )["env"]
@@ -2963,8 +3115,10 @@ def _run_native_check(
     timeout_s: float,
     keep_bytes: int,
 ) -> dict:
-    """One check behind `sandbox-exec`, never directly. Raw output bytes are counted and hashed whole and kept up to a cap. A check past the timeout
-    is killed (process group, tracked descendants, kernel label). The whole tree is ended and the cleanup verified before the record is returned."""
+    """One check behind `sandbox-exec`, never directly. Raw output bytes are counted and hashed
+    whole and kept up to a cap. A check past the timeout is killed (process group, tracked
+    descendants, kernel label). The whole tree is ended and the cleanup verified before the
+    record is returned."""
     argv = [str(npm), *args]
     killed_before, started = identity.killed_total, time.monotonic()
     proc = subprocess.Popen(
@@ -2990,9 +3144,9 @@ def _run_native_check(
         timed_out = True
     finally:
         elapsed = time.monotonic() - started
-        if (
-            proc.poll() is None
-        ):  # past the timeout, or interrupted: end it now, and reap it so a zombie does not keep the group alive
+        # past the timeout, or interrupted: end it now, and reap it so a zombie does not keep the
+        # group alive
+        if proc.poll() is None:
             _killpg(proc.pid, signal.SIGKILL)
             tracker.kill_survivors()
             identity.sweep(kill=True)
@@ -3034,11 +3188,14 @@ def native_checks(
     timeout_s: float = NATIVE_CHECK_TIMEOUT_S,
     keep_bytes: int = NATIVE_KEEP_BYTES,
 ) -> dict:
-    """`npm test`, then `npm run lint`, on retained candidate output. The retained tree is read only to copy and digest it: the checks run in a scratch copy
-    under the candidate's own deny-default profile with no network rule and no credential, and every process starts behind `sandbox-exec`, so no
-    script the candidate wrote and no Git operation ever runs outside the sandbox. The kernel-held containment must qualify on this host first (a
-    check runs candidate-written scripts, so a host that cannot end every descendant runs nothing). Raw output and exit codes are recorded as npm
-    returned them; a failing check is a result, not an error. A refusal raises EntryRefusal before anything is started. Never calls a credential
+    """`npm test`, then `npm run lint`, on retained candidate output. The retained tree is read
+    only to copy and digest it: the checks run in a scratch copy under the candidate's own
+    deny-default profile with no network rule and no credential, and every process starts behind
+    `sandbox-exec`, so no script the candidate wrote and no Git operation ever runs outside the
+    sandbox. The kernel-held containment must qualify on this host first (a check runs
+    candidate-written scripts, so a host that cannot end every descendant runs nothing). Raw
+    output and exit codes are recorded as npm returned them; a failing check is a result, not an
+    error. A refusal raises EntryRefusal before anything is started. Never calls a credential
     lookup, a provider or the network."""
     repo, out, npm = _check_retained(
         repo, out, Path(npm) if npm else Path(common.node_path()).parent / "npm"
@@ -3047,7 +3204,8 @@ def native_checks(
     if not q.get("qualified"):
         raise EntryRefusal(
             "containment",
-            f"the hard stop cannot be qualified on this host: {q.get('reason')}. Nothing was run; see {CORRECTION_RECORD}.",
+            f"the hard stop cannot be qualified on this host: {q.get('reason')}. "
+            f"Nothing was run; see {CORRECTION_RECORD}.",
         )
     rec: dict = {
         "schema": NATIVE_CHECKS_SCHEMA,
@@ -3073,7 +3231,8 @@ def native_checks(
         except (OSError, shutil.Error) as e:
             raise EntryRefusal(
                 "native-checks",
-                f"the retained repository could not be copied ({type(e).__name__}): nothing was run",
+                f"the retained repository could not be copied ({type(e).__name__}): "
+                "nothing was run",
             ) from None
         copied = _tree(lay.repo)
         copy_digest = common.digest_of_digest(copied)
@@ -3099,7 +3258,8 @@ def native_checks(
         if network_rules(profile) or credential_keys:
             raise EntryRefusal(
                 "native-checks",
-                "the native-check profile or environment would carry a network rule or a credential-like key: nothing was run",
+                "the native-check profile or environment would carry a network rule or a "
+                "credential-like key: nothing was run",
             )
         sb = lay.op / "native.sb"
         sb.write_text(profile)
@@ -3110,7 +3270,8 @@ def native_checks(
             "kind": "the candidate's deny-default profile, built without a proxy port",
         }
         rec["env_keys"], rec["credential_env_keys"] = sorted(env), credential_keys
-        remove = False  # from here a process may exist: the scratch directory goes only after a verified cleanup
+        # from here a process may exist: the scratch directory goes only after a verified cleanup
+        remove = False
         clean = True
         for name, args in NATIVE_CHECKS:
             if not clean:
@@ -3118,7 +3279,9 @@ def native_checks(
                     {
                         "name": name,
                         "argv": [str(npm), *args],
-                        "skipped": "the previous check's cleanup was not verified, so nothing more was run",
+                        "skipped": (
+                            "the previous check's cleanup was not verified, so nothing more was run"
+                        ),
                     }
                 )
                 continue
@@ -3150,10 +3313,15 @@ def native_checks(
                 "layout_removed": remove,
                 "no_task_no_credential_no_network": True,
                 "finished": d._iso(),
-                "note": "What npm test and npm run lint returned in a scratch copy of the retained output, under the candidate's own deny-default profile "
-                "with no network rule and no credential. It is not a grade, a review verdict or a comparison result.",
+                "note": (
+                    "What npm test and npm run lint returned in a scratch copy of the retained "
+                    "output, under the candidate's own deny-default profile "
+                    "with no network rule and no credential. It is not a grade, a review "
+                    "verdict or a comparison result."
+                ),
                 "limitations": [
-                    "The checks ran in a scratch copy, so a check that depends on its own path can differ from a run in place.",
+                    "The checks ran in a scratch copy, so a check that depends on its own path "
+                    "can differ from a run in place.",
                     "With no network, a check that needs the network fails here by design.",
                     "Containment covers processes started under the profile; see "
                     + CORRECTION_RECORD
@@ -3170,10 +3338,11 @@ def native_checks(
             lay.remove()
 
 
-# ------------------------------------------------------------------------------------------------------------- the supervised role run
+# ------------------------------ the supervised role run
 def source_record(label: str) -> dict:
-    """What a credit or usage source is and how far it can be believed. `label` is the observer's source label (stdout, usage_file,
-    usage_file_final, log:<file>, session:<id>/events.jsonl). Every source is role-writable, so none is ever trusted."""
+    """What a credit or usage source is and how far it can be believed. `label` is the observer's
+    source label (stdout, usage_file, usage_file_final, log:<file>, session:<id>/events.jsonl).
+    Every source is role-writable, so none is ever trusted."""
     kind, documented, note = SOURCE_KINDS.get(
         label.split(":", 1)[0], ("unrecognised_source", False, "a source this entry does not know")
     )
@@ -3187,31 +3356,41 @@ def source_record(label: str) -> dict:
 
 
 LIMITATIONS = (
-    "Native credits are a soft target. The entry stops new work when it observes the target, but requests already in flight can add an "
-    "unknown amount, and local termination cannot bound charges the provider has already incurred.",
-    "Live credit observation depends on what the host writes to stdout, its log directory and its session state while it runs. If it "
-    "writes none, the stop relies on the CLI's own --max-ai-credits flag, the 100 request cap and the 1800 second stop.",
-    "usage.json is written by the CLI inside the sandbox. It is evidence, not trusted accounting. The same goes for every other place a credit "
-    "reading can come from (stdout, the usage file read mid-session, the CLI log directory, session state): the role can write each of them, and "
-    "native_credits.sources names which is which. Whether the pinned CLI exposes live credits or tool dispatch is UNKNOWN until the first authorized run.",
-    "Containment: every process started under the entry's profile carries a private per-run kernel label (a mach-lookup grant that no other profile "
-    "holds). The operator asks the kernel which pids hold it (libsystem sandbox_check, a private symbol that is qualified on the host before a real "
-    "role is admitted), freezes them and kills them, so a descendant that forks twice, starts its own session, empties its environment or renames "
-    "itself is found. The sweep is not atomic: it freezes to a fixed point, and a role that is not quiet inside its bounds leaves the cleanup "
-    "unverified and retention skipped. The label covers only processes started under the entry's profile; the pre-claim discovery probe runs under "
-    "its own no-network profile and carries none.",
+    "Native credits are a soft target. The entry stops new work when it observes the target, "
+    "but requests already in flight can add an unknown amount, and local termination cannot "
+    "bound charges the provider has already incurred.",
+    "Live credit observation depends on what the host writes to stdout, its log directory and "
+    "its session state while it runs. If it writes none, the stop relies on the CLI's own "
+    "--max-ai-credits flag, the 100 request cap and the 1800 second stop.",
+    "usage.json is written by the CLI inside the sandbox. It is evidence, not trusted "
+    "accounting. The same goes for every other place a credit reading can come from (stdout, "
+    "the usage file read mid-session, the CLI log directory, session state): the role can "
+    "write each of them, and native_credits.sources names which is which. Whether the pinned "
+    "CLI exposes live credits or tool dispatch is UNKNOWN until the first authorized run.",
+    "Containment: every process started under the entry's profile carries a private per-run "
+    "kernel label (a mach-lookup grant that no other profile holds). The operator asks the "
+    "kernel which pids hold it (libsystem sandbox_check, a private symbol that is qualified "
+    "on the host before a real role is admitted), freezes them and kills them, so a "
+    "descendant that forks twice, starts its own session, empties its environment or "
+    "renames itself is found. The sweep is not atomic: it freezes to a fixed point, and a "
+    "role that is not quiet inside its bounds leaves the cleanup unverified and retention "
+    "skipped. The label covers only processes started under the entry's profile; the "
+    "pre-claim discovery probe runs under its own no-network profile and carries none.",
     "Hosted preparation and reviewer cost is not measured here and is recorded as null, not zero.",
     "node_modules is not digested per run, and retention copies it.",
-    "A served model that differs from the requested model stops the role. The proxy shows the mismatch, the model gate closes (a model request "
-    "made after that is refused before it reaches the upstream) and the process is killed at once. The mismatch stays in the receipt and the run "
-    "stays invalid. A request already in flight when the mismatch is first shown is not recalled.",
+    "A served model that differs from the requested model stops the role. The proxy shows the "
+    "mismatch, the model gate closes (a model request made after that is refused before it "
+    "reaches the upstream) and the process is killed at once. The mismatch stays in the "
+    "receipt and the run stays invalid. A request already in flight when the mismatch is "
+    "first shown is not recalled.",
     "The receipt records observations. It does not grade, verify or score the candidate's work.",
 )
 
 
 class _RoleRun:
-    """One role, from the gates to the receipt. A failure before the claim is an `EntryRefusal`: nothing started, no credential was
-    consulted and no claim exists. After the claim every failure becomes a receipt: the process tree is ended, the artifacts are retained
+    """One role, from the gates to the receipt. A failure before the claim is an
+    `EntryRefusal`: nothing started, no credential was consulted and no claim exists. After the
+    claim every failure becomes a receipt: the process tree is ended, the artifacts are retained
     and `outcome.not_started` or `outcome.error` says what happened."""
 
     def __init__(self, spec: RoleSpec, credentials, intr: _Interrupts):
@@ -3253,7 +3432,9 @@ class _RoleRun:
             True,
             0,
         )
-        self.identity = SandboxIdentity()  # this run's kernel label; the profile carries its grant and the sweeps ask the kernel for it
+        # this run's kernel label; the profile carries its grant and the sweeps ask the kernel for
+        # it
+        self.identity = SandboxIdentity()
         self.qualification: dict | None = (
             None  # real admission only: what `qualify_containment` showed on this host
         )
@@ -3278,9 +3459,11 @@ class _RoleRun:
             self.metered.close_gate()
 
     def _observe_served_model(self) -> None:
-        """A served model that differs from the requested one is a fallback: the run is already invalid and nothing it does next is worth the
-        credits. This runs before every model request is admitted and on every supervision pass; the first mismatch the proxy shows stops the
-        role (the model gate closes first, then the process is killed at once). Once only."""
+        """A served model that differs from the requested one is a fallback: the run is already
+        invalid and nothing it does next is worth the credits. This runs before every model
+        request is admitted and on every supervision pass; the first mismatch the proxy shows
+        stops the role (the model gate closes first, then the process is killed at once). Once
+        only."""
         if self.mismatch_seen is not None or self.proxy is None:
             return
         diff = self.proxy.model_identity().get("served_differs_from_requested")
@@ -3306,7 +3489,8 @@ class _RoleRun:
         ):
             raise EntryRefusal(
                 "spec",
-                "a candidate needs arm A or B, its input and snapshot directories and their expected digests",
+                "a candidate needs arm A or B, its input and snapshot directories and their "
+                "expected digests",
             )
         if s.role == "judge" and (s.arm is not None or not s.bundle):
             raise EntryRefusal("spec", "the judge has no arm and needs a bundle directory")
@@ -3425,10 +3609,16 @@ class _RoleRun:
             return
         self.seq.append("credentials")
         if spec.mode != "real" and _is_real_credential(source, upstream):
-            self.not_started = "offline-control mode refuses a real credential source or upstream; nothing was started"
+            self.not_started = (
+                "offline-control mode refuses a real credential source or upstream; "
+                "nothing was started"
+            )
             return
         if self._expired():
-            self.not_started = f"the {spec.wall_clock_s:g} second deadline, anchored at the claim, passed before the role could start"
+            self.not_started = (
+                f"the {spec.wall_clock_s:g} second deadline, anchored at the claim, "
+                "passed before the role could start"
+            )
             return
         self.dummy = px.new_dummy_pat()
         ca_dir = lay.op / "ca"
@@ -3475,7 +3665,10 @@ class _RoleRun:
             self.not_started = "an operator interrupt arrived before the process was started"
             return
         if self._expired():
-            self.not_started = f"the {spec.wall_clock_s:g} second deadline, anchored at the claim, passed before the role could start"
+            self.not_started = (
+                f"the {spec.wall_clock_s:g} second deadline, anchored at the claim, "
+                "passed before the role could start"
+            )
             return
         self.proc = subprocess.Popen(
             [isolation.SANDBOX_EXEC, "-f", str(sb), *self.launch["argv"]],
@@ -3513,9 +3706,11 @@ class _RoleRun:
         self.ended_epoch = time.time()
 
     def _reap(self) -> None:
-        """Always runs after the claim. Ends every surviving process of the run, drains the pipes, verifies the cleanup and closes the proxy last.
-        Only a verified cleanup lets the operator touch anything the role could write: the path guard runs first, then the special-file sweep and the
-        final usage read. A cleanup that cannot be verified leaves every role-writable path unread and unchanged."""
+        """Always runs after the claim. Ends every surviving process of the run, drains the pipes,
+        verifies the cleanup and closes the proxy last. Only a verified cleanup lets the operator
+        touch anything the role could write: the path guard runs first, then the special-file
+        sweep and the final usage read. A cleanup that cannot be verified leaves every
+        role-writable path unread and unchanged."""
         lay = self.lay
         self.seq.append("cleanup")
         if self.ended_epoch is None:
@@ -3551,7 +3746,8 @@ class _RoleRun:
         self.group_gone, self.swept, self.passes = gone, swept, passes
         self.cleanup_verified = bool(gone and self.remaining == 0)
         if self.credit is not None:
-            self.credit.on_target = None  # a target first seen after exit is recorded, but it can no longer stop anything
+            # a target first seen after exit is recorded, but it can no longer stop anything
+            self.credit.on_target = None
         if self.cleanup_verified:
             try:
                 self.untrusted = guard_untrusted_paths(lay, self.spec.role)
@@ -3560,9 +3756,9 @@ class _RoleRun:
             if self.guard_error is None:
                 for sub in (lay.out, lay.logs, lay.chome / "session-state"):
                     with contextlib.suppress(OSError):
-                        _neutralize_special(
-                            sub, symlinks=True
-                        )  # nothing the role wrote there may be a FIFO or a link the operator would follow
+                        # nothing the role wrote there may be a FIFO or a link the operator would
+                        # follow
+                        _neutralize_special(sub, symlinks=True)
                 if self.credit is not None and self.poller is not None:
                     self.poller.poll_once(live=False)
         if self.proxy is not None:
@@ -3605,8 +3801,11 @@ class _RoleRun:
         spec, lay = self.spec, self.lay
         if not self._trusted():
             return {
-                "error": "target integrity was not computed: the cleanup was not verified or the path guard failed, so a process the role left "
-                "could still be changing the working copy",
+                "error": (
+                    "target integrity was not computed: the cleanup was not verified or the "
+                    "path guard failed, so a process the role left could still be changing "
+                    "the working copy"
+                ),
                 "untrusted_paths": self.untrusted,
                 "path_guard_error": self.guard_error,
             }
@@ -3638,8 +3837,8 @@ class _RoleRun:
             return {"error": f"integrity check failed: {type(e).__name__}"}
 
     def _trusted(self) -> bool:
-        """True only when the cleanup was verified and the path guard ran: the one condition under which the operator reads or copies anything the
-        role could write."""
+        """True only when the cleanup was verified and the path guard ran: the one condition under
+        which the operator reads or copies anything the role could write."""
         return self.cleanup_verified and self.untrusted is not None and self.guard_error is None
 
     def _model_identity(self, usage: dict) -> tuple[dict, str]:
@@ -3665,7 +3864,8 @@ class _RoleRun:
         if mi.get("fallback_or_auto_observed"):
             return (
                 mi,
-                "invalid: model identity: a refused, auto, outside-the-set or mismatching model was seen (see model_identity)",
+                "invalid: model identity: a refused, auto, outside-the-set or mismatching model "
+                "was seen (see model_identity)",
             )
         if mi["approved_model_not_among_requests"]:
             return (
@@ -3683,19 +3883,23 @@ class _RoleRun:
         live = [o for o in credit.observations if o["live"]]
         if live:
             basis = (
-                f"live observation of native credits from {', '.join(sorted({o['source'] for o in live}))} "
+                "live observation of native credits from "
+                f"{', '.join(sorted({o['source'] for o in live}))} "
                 f"({len(live)} live reading(s)); a reading at or above the target stops new work"
             )
         elif final["credits"] is not None:
             basis = (
-                "no live observation of native credits was available while the role ran (the host wrote none to stdout, the usage file, "
-                f"the log directory or session state in time); the stop relied on the CLI's own --max-ai-credits {int(self.eff)} and the "
-                f"local request and time limits; the final usage was read after exit from {final['source']}"
+                "no live observation of native credits was available while the role ran "
+                "(the host wrote none to stdout, the usage file, the log directory or session "
+                "state in time); the stop relied on the CLI's own --max-ai-credits "
+                f"{int(self.eff)} and the local request and time limits; the final usage was "
+                f"read after exit from {final['source']}"
             )
         else:
             basis = (
-                "no live observation of native credits was available while the role ran, and the final native usage is unknown (nothing "
-                f"readable); the stop relied on the CLI's own --max-ai-credits {int(self.eff)} and the local request and time limits"
+                "no live observation of native credits was available while the role ran, and the "
+                "final native usage is unknown (nothing readable); the stop relied on the CLI's "
+                f"own --max-ai-credits {int(self.eff)} and the local request and time limits"
             )
         overrun = {"credits": None, "exceeded": None}
         if final["credits"] is not None:
@@ -3709,14 +3913,18 @@ class _RoleRun:
         )
         if spec.mode == "real":
             status = (
-                f"observed: {len(live)} live reading(s) from {', '.join(sorted({o['source'] for o in live}))} in this run"
+                f"observed: {len(live)} live reading(s) from "
+                f"{', '.join(sorted({o['source'] for o in live}))} in this run"
                 if live
-                else "UNKNOWN: the pinned CLI wrote no live credit reading in this run (the stop relied on its own --max-ai-credits flag and the local limits)"
+                else (
+                    "UNKNOWN: the pinned CLI wrote no live credit reading in this run "
+                    "(the stop relied on its own --max-ai-credits flag and the local limits)"
+                )
             )
         else:
             status = (
-                "UNKNOWN until the first authorized run: this control used a stand-in CLI, so its live readings, if any, say nothing about what "
-                "the pinned CLI exposes"
+                "UNKNOWN until the first authorized run: this control used a stand-in CLI, so its "
+                "live readings, if any, say nothing about what the pinned CLI exposes"
             )
         return {
             "target": spec.soft_target,
@@ -3743,14 +3951,21 @@ class _RoleRun:
                 "passed_on_launch": bool(self.launch),
                 "native_help": NATIVE_HELP["--max-ai-credits"],
                 "help_sha256": NATIVE_HELP_SHA256,
-                "help_source": "actual-entry/probe-A.json: the retained taskless --help of the pinned CLI",
-                "enforcement": "The native help does not say whether the CLI stops at this value, how late it stops or what it counts. This "
-                "entry passes the flag on the launch command and never relies on it: the soft stop, the 100 request cap and "
-                "the 1800 second stop are its own.",
+                "help_source": (
+                    "actual-entry/probe-A.json: the retained taskless --help of the pinned CLI"
+                ),
+                "enforcement": (
+                    "The native help does not say whether the CLI stops at this value, how late "
+                    "it stops or what it counts. This entry passes the flag on the launch command "
+                    "and never relies on it: the soft stop, the 100 request cap and the 1800 "
+                    "second stop are its own."
+                ),
             },
             "limits_note": LIMITS_NOTE.format(fwd=spec.max_forwarded, wall=spec.wall_clock_s),
-            "semantics": "Observed from totalNanoAiu where the host exposes it (1 credit = 1e9). This is a soft target, not a quota, a meter "
-            "or a guarantee.",
+            "semantics": (
+                "Observed from totalNanoAiu where the host exposes it (1 credit = 1e9). "
+                "This is a soft target, not a quota, a meter or a guarantee."
+            ),
         }
 
     def _forwarded(self) -> dict:
@@ -3762,14 +3977,19 @@ class _RoleRun:
         )
         refused = (m.refused_over_cap if m else 0) + ceiling
         return {
-            "unit": "requests the proxy would send upstream, model and non-model, counted before sending",
+            "unit": (
+                "requests the proxy would send upstream, model and non-model, "
+                "counted before sending"
+            ),
             "cap": self.spec.max_forwarded,
             "forwarded": m.forwarded if m else 0,
             "refused_over_cap": refused,
             "gated_after_stop": m.gated if m else 0,
             "cap_reached": refused > 0,
-            "note": "A request past the cap is refused locally, never sent, and stops the role. The operator identity check before the "
-            "claim-anchored run is not counted.",
+            "note": (
+                "A request past the cap is refused locally, never sent, and stops the role. "
+                "The operator identity check before the claim-anchored run is not counted."
+            ),
         }
 
     def _launch_record(self) -> dict:
@@ -3802,7 +4022,8 @@ class _RoleRun:
         cc = d.completion_claim(lines)
         cc["cli_reported_success"] = cc.pop("success", None)
         cc["note"] = (
-            "The CLI's own completion claim, quoted as reported. It is not a verified result and nobody has graded it."
+            "The CLI's own completion claim, quoted as reported. "
+            "It is not a verified result and nobody has graded it."
         )
         rc = self.proc.returncode if started else None
         outcome = {
@@ -3825,7 +4046,9 @@ class _RoleRun:
                 if self._trusted()
                 else {
                     "present": False,
-                    "error": "usage not read: the cleanup was not verified or the path guard failed",
+                    "error": (
+                        "usage not read: the cleanup was not verified or the path guard failed"
+                    ),
                 }
             )
         except Exception as e:  # noqa: BLE001
@@ -3842,37 +4065,45 @@ class _RoleRun:
         warnings = []
         if not self.cli_ident.get("is_pinned_native_binary"):
             warnings.append(
-                f"The CLI is a stand-in, not the pinned native binary (sha256 {CLI_PIN['sha256'][:12]}): this receipt shows entry "
-                "wiring only and says nothing about the real CLI."
+                "The CLI is a stand-in, not the pinned native binary "
+                f"(sha256 {CLI_PIN['sha256'][:12]}): this receipt shows entry wiring only and "
+                "says nothing about the real CLI."
             )
         if spec.mode != "real":
             warnings.append(
-                "Offline control: a fake credential and an inert local upstream were used. This is not a real run and no provider was called."
+                "Offline control: a fake credential and an inert local upstream were used. "
+                "This is not a real run and no provider was called."
             )
         warnings += [
-            "Local termination cannot bound charges already incurred at the provider; requests in flight at a stop can add an unknown amount.",
-            "Credit and usage readings come from files and streams the role could write (see native_credits.sources); none is trusted "
-            "accounting. Live credit and dispatch exposure of the pinned CLI is UNKNOWN until the first authorized run.",
+            "Local termination cannot bound charges already incurred at the provider; "
+            "requests in flight at a stop can add an unknown amount.",
+            "Credit and usage readings come from files and streams the role could write (see "
+            "native_credits.sources); none is trusted accounting. Live credit and dispatch "
+            "exposure of the pinned CLI is UNKNOWN until the first authorized run.",
         ]
         if self.remaining is None:
             warnings.append(
-                "Cleanup could not be verified: the process table was unreadable, or a process could not be identified, at the final check, "
-                "so a surviving descendant cannot be ruled out. The run directory is kept, nothing the role wrote was read or retained, "
-                "and nothing here claims a clean stop."
+                "Cleanup could not be verified: the process table was unreadable, or a process "
+                "could not be identified, at the final check, so a surviving descendant cannot "
+                "be ruled out. The run directory is kept, nothing the role wrote was read or "
+                "retained, and nothing here claims a clean stop."
             )
         elif not self.cleanup_verified:
             warnings.append(
-                f"Cleanup is not verified: {self.remaining} process(es) were still alive at the final check, or the process group was not gone. "
-                "The run directory is kept and nothing the role wrote was read or retained."
+                f"Cleanup is not verified: {self.remaining} process(es) were still alive at the "
+                "final check, or the process group was not gone. The run directory is kept and "
+                "nothing the role wrote was read or retained."
             )
         if self.guard_error:
             warnings.append(
-                f"The path guard failed ({self.guard_error}): nothing the role wrote was read or retained."
+                f"The path guard failed ({self.guard_error}): "
+                "nothing the role wrote was read or retained."
             )
         if self.untrusted:
             warnings.append(
-                f"Untrusted paths: the role left {len(self.untrusted)} link(s) or non-directories where the operator reads. Each was removed or "
-                "noted without being followed or read (see untrusted_paths)."
+                f"Untrusted paths: the role left {len(self.untrusted)} link(s) or non-directories "
+                "where the operator reads. Each was removed or noted without being followed or "
+                "read (see untrusted_paths)."
             )
         if candidate:
             watch = (
@@ -3909,8 +4140,10 @@ class _RoleRun:
         if not self._trusted():
             artifacts = {
                 "dir": str(dest),
-                "error": "retention skipped: the cleanup was not verified or the path guard failed, so nothing the role wrote "
-                "was read, copied or deleted",
+                "error": (
+                    "retention skipped: the cleanup was not verified or the path guard failed, "
+                    "so nothing the role wrote was read, copied or deleted"
+                ),
             }
         else:
             try:
@@ -3955,8 +4188,11 @@ class _RoleRun:
             "sigkill_after_s": None
             if self.sent["kill"] is None
             else round(self.sent["kill"] - self.claim_mono, 3),
-            "method": "SIGTERM to the process group, SIGKILL after the grace; every SIGKILL and every cleanup pass also freezes and kills each "
-            "process that carries the run's kernel label, then every tracked descendant and every process naming the run directory",
+            "method": (
+                "SIGTERM to the process group, SIGKILL after the grace; every SIGKILL and every "
+                "cleanup pass also freezes and kills each process that carries the run's kernel "
+                "label, then every tracked descendant and every process naming the run directory"
+            ),
             "containment": {
                 "mechanism": CONTAINMENT_MECHANISM,
                 "identified_killed": self.identity.killed_total,
@@ -4040,17 +4276,19 @@ class _RoleRun:
         return json.loads(text)
 
     def _admit_containment(self) -> None:
-        """Real admission only. The hard 1800 second stop needs a way to end every descendant that sampling cannot name, so before any claim, token
-        lookup or provider start the kernel-held label must pass its control on this host right now: a markerless rapid double fork, found and killed
-        under the run's kind of profile. A host where it does not pass is refused here, and the refusal names the correction record. Offline
-        controls never call this."""
+        """Real admission only. The hard 1800 second stop needs a way to end every descendant that
+        sampling cannot name, so before any claim, token lookup or provider start the kernel-held
+        label must pass its control on this host right now: a markerless rapid double fork, found
+        and killed under the run's kind of profile. A host where it does not pass is refused
+        here, and the refusal names the correction record. Offline controls never call this."""
         q = qualify_containment()
         self.qualification = q
         if not q.get("qualified"):
             raise EntryRefusal(
                 "containment",
-                f"the hard stop cannot be qualified on this host: {q.get('reason')}. Nothing was started and no credential "
-                f"was consulted; see {CORRECTION_RECORD}.",
+                f"the hard stop cannot be qualified on this host: {q.get('reason')}. "
+                "Nothing was started and no credential was consulted; "
+                f"see {CORRECTION_RECORD}.",
             )
 
     def execute(self) -> dict:
@@ -4060,8 +4298,9 @@ class _RoleRun:
         if self.eff <= 0:
             raise EntryRefusal(
                 "budget",
-                f"no native-credit budget is left for this role: effective soft target {self.eff:g} (role "
-                f"{spec.soft_target:g}, combined {spec.combined_target:g}, already spent {spec.spent_so_far:g})",
+                "no native-credit budget is left for this role: effective soft target "
+                f"{self.eff:g} (role {spec.soft_target:g}, combined {spec.combined_target:g}, "
+                f"already spent {spec.spent_so_far:g})",
             )
         if spec.mode == "real":
             self._admit_containment()
@@ -4085,16 +4324,18 @@ def load_request_or_none() -> str | None:
 
 
 def run_role(spec: RoleSpec, *, credentials) -> dict:
-    """The actual entry for one native role (candidate arm or judge). `credentials` is a zero-argument callable returning (source,
-    upstream); it is called exactly once, after every identity gate and after the claim. EntryRefusal before the claim; a receipt after."""
+    """The actual entry for one native role (candidate arm or judge). `credentials` is a
+    zero-argument callable returning (source, upstream); it is called exactly once, after every
+    identity gate and after the claim. EntryRefusal before the claim; a receipt after."""
     with _Interrupts() as intr:
         return _RoleRun(spec, credentials, intr).execute()
 
 
-# ------------------------------------------------------------------------------------------------------------- credentials and the command line
+# ------------------------------ credentials and the command line
 def real_credentials(login: str):
-    """The credential factory for a real role. NOTHING happens here: `run_role` calls the returned function once, after every identity gate
-    and after the claim. It looks the GitHub token up once, checks it belongs to `login`, and fails closed without echoing the token."""
+    """The credential factory for a real role. NOTHING happens here: `run_role` calls the
+    returned function once, after every identity gate and after the claim. It looks the GitHub
+    token up once, checks it belongs to `login`, and fails closed without echoing the token."""
 
     def factory():
         source = px.GhAuthToken(login)
@@ -4114,8 +4355,9 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
 def _load_prereg(path: Path) -> tuple[dict, str]:
-    """The preregistration the coordinator wrote before any launch: arm order, and per role the model, reasoning effort and continuation
-    count (and, for the judge, the sha256 of its prompt file). The limits and the request text are fixed in this module, never read here."""
+    """The preregistration the coordinator wrote before any launch: arm order, and per role the
+    model, reasoning effort and continuation count (and, for the judge, the sha256 of its prompt
+    file). The limits and the request text are fixed in this module, never read here."""
     try:
         raw = Path(path).read_bytes()
         pre = json.loads(raw)
@@ -4161,7 +4403,8 @@ def _gate_order(out: Path, order: list, arm: str) -> None:
     if arm != order[n]:
         raise EntryRefusal(
             "order",
-            f"the preregistered order is {' then '.join(order)}: the next arm is {order[n]}, not {arm}",
+            f"the preregistered order is {' then '.join(order)}: "
+            f"the next arm is {order[n]}, not {arm}",
         )
 
 
@@ -4173,7 +4416,8 @@ def _gate_judge(out: Path, prompt_file: Path, want_sha: str) -> str:
         except (OSError, ValueError):
             raise EntryRefusal(
                 "candidate",
-                f"candidate {arm} has no readable receipt at {path}: the judge runs after both arms",
+                f"candidate {arm} has no readable receipt at {path}: "
+                "the judge runs after both arms",
             ) from None
         if (
             not isinstance(rec, dict)
@@ -4206,7 +4450,8 @@ def _gate_spend(out: Path, role: str, given: float | None) -> float:
     if unknown and given is None:
         raise EntryRefusal(
             "spend",
-            f"native spend is unknown for {', '.join(unknown)}: pass --spent-so-far with the credits already used",
+            f"native spend is unknown for {', '.join(unknown)}: "
+            "pass --spent-so-far with the credits already used",
         )
     if given is not None and given < known:
         raise EntryRefusal(
@@ -4217,7 +4462,8 @@ def _gate_spend(out: Path, role: str, given: float | None) -> float:
     if effective_target(role, spent, SOFT_TARGETS["combined"]) <= 0:
         raise EntryRefusal(
             "spend",
-            f"no native-credit budget is left for the {role} ({spent:g} of {SOFT_TARGETS['combined']:g} combined already used)",
+            f"no native-credit budget is left for the {role} "
+            f"({spent:g} of {SOFT_TARGETS['combined']:g} combined already used)",
         )
     return spent
 
@@ -4267,7 +4513,8 @@ def _emit(obj: dict) -> None:
 
 
 def _cmd_role(args) -> int:
-    """`candidate` and `judge`: every gate, in order, then the supervised run. No directory is created before the gates pass."""
+    """`candidate` and `judge`: every gate, in order, then the supervised run. No directory is
+    created before the gates pass."""
     role = args.cmd
     if args.i_have_owner_approval != APPROVAL_REF:
         raise EntryRefusal("approval", f"pass --i-have-owner-approval {APPROVAL_REF}")
@@ -4297,7 +4544,10 @@ def _cmd_role(args) -> int:
             "cleanup_verified": bool((rec.get("termination") or {}).get("group_gone"))
             and (rec.get("termination") or {}).get("remaining_after_cleanup") == 0,
             "receipt_file": rec.get("receipt_file"),
-            "note": "A receipt records what happened. It is not a grade, and the end-to-end comparison is not complete.",
+            "note": (
+                "A receipt records what happened. It is not a grade, "
+                "and the end-to-end comparison is not complete."
+            ),
         }
     )
     return 3 if outcome.get("not_started") else 0
@@ -4369,7 +4619,10 @@ def _cmd_native_checks(args) -> int:
                 }
                 for c in rec["checks"]
             ],
-            "note": "Exit codes are what npm returned. A record is not a grade, and the end-to-end comparison is not complete.",
+            "note": (
+                "Exit codes are what npm returned. A record is not a grade, "
+                "and the end-to-end comparison is not complete."
+            ),
         }
     )
     return 0 if ok else 3
@@ -4396,16 +4649,19 @@ def _cmd_prepare(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The command line carries no option for a limit, a digest, a model or a mode: those are constants here or come from the preregistration."""
+    """The command line carries no option for a limit, a digest, a model or a mode: those are
+    constants here or come from the preregistration."""
     p = argparse.ArgumentParser(
         prog="adopter_execution.py",
         description="Native adopter entry: one candidate arm or the judge, under the fixed "
-        "hard limits and soft native-credit targets. Nothing here is a grade or a claim about the comparison.",
+        "hard limits and soft native-credit targets. Nothing here is a grade or a claim about "
+        "the comparison.",
     )
     sub = p.add_subparsers(dest="cmd", required=True)
     pp = sub.add_parser(
         "prepare",
-        help="copy the pinned common input and run npm ci in a closed environment (public registry, no credential)",
+        help="copy the pinned common input and run npm ci in a closed environment "
+        "(public registry, no credential)",
     )
     pp.add_argument("--src", help="the pinned common input (default: the recovered location)")
     pp.add_argument("--dest", required=True, help="a new directory for the prepared copy")
@@ -4413,7 +4669,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--out", help="record file to write (default: <dest>.prepare.json)")
     pr = sub.add_parser(
         "probe",
-        help="provider-free discovery under a deny-default profile: no task, no credential, no network",
+        help="provider-free discovery under a deny-default profile: "
+        "no task, no credential, no network",
     )
     pr.add_argument("--arm", required=True, choices=("A", "B"))
     pr.add_argument("--out", required=True, help="record file to write")
@@ -4422,14 +4679,16 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--snapshot")
     pj = sub.add_parser(
         "probe-judge",
-        help="provider-free judge qualification: pin, version, help, role shape, read-only bundle, no task, no credential, no network",
+        help="provider-free judge qualification: pin, version, help, role shape, "
+        "read-only bundle, no task, no credential, no network",
     )
     pj.add_argument("--bundle", required=True, help="the directory the judge would read")
     pj.add_argument("--out", required=True, help="record file to write")
     pj.add_argument("--cli")
     nc = sub.add_parser(
         "native-checks",
-        help="npm test and npm run lint on retained candidate output, under the zero-network no-credential profile",
+        help="npm test and npm run lint on retained candidate output, "
+        "under the zero-network no-credential profile",
     )
     nc.add_argument(
         "--repo",
@@ -4447,7 +4706,8 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--arm", required=True, choices=("A", "B"))
             sp.add_argument(
                 "--input",
-                help="the prepared input copy (from `prepare`); default is the unprepared common input",
+                help="the prepared input copy (from `prepare`); "
+                "default is the unprepared common input",
             )
             sp.add_argument("--snapshot")
         else:

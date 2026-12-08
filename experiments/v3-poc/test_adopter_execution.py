@@ -1,10 +1,12 @@
 """Adopter actual entry (spec 125 adopter comparison): contract, gates, units, probe and prepare.
 
-Offline controls only. Every credential here is fake, every upstream is an inert local callback, and the CLI is a generated Node stand-in
-that runs under the real Seatbelt profile, the real proxy and real TLS. No provider or model call, no credential lookup, no network.
+Offline controls only. Every credential here is fake, every upstream is an inert local callback,
+and the CLI is a generated Node stand-in that runs under the real Seatbelt profile, the real
+proxy and real TLS. No provider or model call, no credential lookup, no network.
 The end-to-end stop, credit, model and termination controls are in test_adopter_execution_runs.py.
 
-Real-input tests use the real frozen snapshots, the real common input and the real CLI hash. They FAIL when a path is missing; they never skip.
+Real-input tests use the real frozen snapshots, the real common input and the real CLI hash.
+They FAIL when a path is missing; they never skip.
 Set V3POC_ENTRY_RECEIPTS=<dir> to keep a copy of every offline-control receipt a test produces.
 """
 
@@ -117,7 +119,8 @@ def net_rules(profile: str) -> list[str]:
 
 
 def pid_gone(pid: int, wait_s: float = 4.0) -> bool:
-    """True when the pid no longer exists (a zombie that launchd has not reaped yet counts as gone)."""
+    """True when the pid no longer exists (a zombie that launchd has not reaped yet counts as
+    gone)."""
     end = time.time() + wait_s
     while time.time() < end:
         r = subprocess.run(
@@ -132,7 +135,8 @@ def pid_gone(pid: int, wait_s: float = 4.0) -> bool:
 
 FAKE_JS = r"""#!__NODE__
 'use strict';
-const net = require('net'), tls = require('tls'), http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
+const net = require('net'), tls = require('tls'), http = require('http'), fs = require('fs'),
+  path = require('path'), cp = require('child_process');
 const SCEN = __SCENARIO__;
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
@@ -142,62 +146,128 @@ const home = process.env.COPILOT_HOME || '';
 let args = argv.slice(), plugin = null;
 if (args[0] === '--plugin-dir') { plugin = args[1]; args = args.slice(2); }
 const settingsFile = path.join(home, 'settings.json');
-const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) { return {}; } };
+const readSettings = () => {
+  try { return JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) { return {}; }
+};
 const BUILTIN = ['customize-cloud-agent', 'github-pr-media', 'pr-stack'];
 function rows() {
   const off = new Set(readSettings().disabledSkills || []);
-  const r = BUILTIN.map((n) => ({ name: n, source: 'builtin', enabled: !off.has(n), path: '/builtin/' + n }));
+  const r = BUILTIN.map((n) => ({
+    name: n, source: 'builtin', enabled: !off.has(n), path: '/builtin/' + n,
+  }));
   if (plugin) {
     const dir = path.join(plugin, '.github', 'skills');
-    for (const n of fs.readdirSync(dir).sort()) if (fs.existsSync(path.join(dir, n, 'SKILL.md'))) r.push({ name: n, source: 'plugin', enabled: !off.has(n), path: path.join(dir, n) });
+    for (const n of fs.readdirSync(dir).sort()) {
+      if (fs.existsSync(path.join(dir, n, 'SKILL.md'))) {
+        r.push({ name: n, source: 'plugin', enabled: !off.has(n), path: path.join(dir, n) });
+      }
+    }
   }
-  if (SCEN.rogue_skill) r.push({ name: SCEN.rogue_skill, source: 'personal', enabled: true, path: '/rogue/' + SCEN.rogue_skill });
+  if (SCEN.rogue_skill) {
+    r.push({
+      name: SCEN.rogue_skill, source: 'personal', enabled: true,
+      path: '/rogue/' + SCEN.rogue_skill,
+    });
+  }
   return r;
 }
 if (!argv.includes('-p')) {
   if (args[0] === '--version') { console.log(SCEN.version || '1.0.115-7'); process.exit(0); }
-  if (args[0] === '--help') { console.log('Usage: copilot [options]\n' + (SCEN.help_pad ? 'x'.repeat(SCEN.help_pad) + '\n' : '') + (SCEN.help_extra || []).map((l) => l + '\n').join('') + '  --max-ai-credits <n>        stop after n AI credits\n  --output-format <format>    text or json\n  --usage-output-file <path>  write usage on exit\n  --max-autopilot-continues <n>'); process.exit(0); }
+  if (args[0] === '--help') {
+    console.log('Usage: copilot [options]\n' +
+      (SCEN.help_pad ? 'x'.repeat(SCEN.help_pad) + '\n' : '') +
+      (SCEN.help_extra || []).map((l) => l + '\n').join('') +
+      '  --max-ai-credits <n>        stop after n AI credits\n' +
+      '  --output-format <format>    text or json\n' +
+      '  --usage-output-file <path>  write usage on exit\n' +
+      '  --max-autopilot-continues <n>');
+    process.exit(0);
+  }
   if (args[0] === 'skill' && args[1] === 'disable') {
-    const s = readSettings(); s.disabledSkills = Array.from(new Set([...(s.disabledSkills || []), args[2]]));
-    fs.writeFileSync(settingsFile, JSON.stringify(s)); console.log('Disabled skill "' + args[2] + '"'); process.exit(0);
+    const s = readSettings();
+    s.disabledSkills = Array.from(new Set([...(s.disabledSkills || []), args[2]]));
+    fs.writeFileSync(settingsFile, JSON.stringify(s));
+    console.log('Disabled skill "' + args[2] + '"');
+    process.exit(0);
   }
   if (args[0] === 'skill' && args[1] === 'list') {
     const r = rows();
-    if (args[2] === '--json') console.log(JSON.stringify(r)); else r.forEach((x) => console.log('  ' + x.name + (x.enabled ? '' : ' (disabled)') + ' - ' + x.source));
+    if (args[2] === '--json') console.log(JSON.stringify(r));
+    else r.forEach((x) => console.log(
+      '  ' + x.name + (x.enabled ? '' : ' (disabled)') + ' - ' + x.source));
     process.exit(0);
   }
-  if (args[0] === 'instruction' && args[1] === 'list') { console.log(args[2] === '--json' ? '[]' : 'No instruction files found'); process.exit(0); }
+  if (args[0] === 'instruction' && args[1] === 'list') {
+    console.log(args[2] === '--json' ? '[]' : 'No instruction files found');
+    process.exit(0);
+  }
   console.error('fake: unsupported argv'); process.exit(64);
 }
-const usageFile = opt('--usage-output-file'), logDir = opt('--log-dir'), reqModel = opt('--model') || 'claude-sonnet-5.5';
+const usageFile = opt('--usage-output-file'), logDir = opt('--log-dir'),
+  reqModel = opt('--model') || 'claude-sonnet-5.5';
 let nano = 0, reqs = 0;
 function writeUsage() {
   if (!usageFile || SCEN.no_usage) return;
-  const mm = {}; for (const m of (SCEN.usage_models || [reqModel])) mm[m] = { totalNanoAiu: nano, requests: reqs };
-  try { fs.writeFileSync(usageFile, JSON.stringify({ totalNanoAiu: nano, aiCreditsStatus: 'ok', modelMetrics: mm })); } catch (e) { emit({ type: 'fake.usage_write_failed', error: e.code }); }
+  const mm = {};
+  for (const m of (SCEN.usage_models || [reqModel])) {
+    mm[m] = { totalNanoAiu: nano, requests: reqs };
+  }
+  try {
+    fs.writeFileSync(usageFile, JSON.stringify(
+      { totalNanoAiu: nano, aiCreditsStatus: 'ok', modelMetrics: mm }));
+  } catch (e) { emit({ type: 'fake.usage_write_failed', error: e.code }); }
 }
 let termSeen = false;
 const termWaiters = [];
 const onTerm = () => { termSeen = true; while (termWaiters.length) termWaiters.shift()(); };
-if (SCEN.sigterm === 'ignore') process.on('SIGTERM', () => { emit({ type: 'fake.sigterm_ignored' }); onTerm(); });
-else if (SCEN.sigterm === 'graceful') process.on('SIGTERM', () => { onTerm(); writeUsage(); emit({ type: 'fake.sigterm_graceful' }); finish(143); });
+if (SCEN.sigterm === 'ignore') {
+  process.on('SIGTERM', () => { emit({ type: 'fake.sigterm_ignored' }); onTerm(); });
+} else if (SCEN.sigterm === 'graceful') {
+  process.on('SIGTERM', () => {
+    onTerm(); writeUsage(); emit({ type: 'fake.sigterm_graceful' }); finish(143);
+  });
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const expand = (p) => (p === undefined ? p : p.replace('$COPILOT_HOME', process.env.COPILOT_HOME || '').replace('$HOME', process.env.HOME || '').replace('$TMPDIR', process.env.TMPDIR || '')
-  .replace('$LOGS', logDir || '').replace('$OUT', usageFile ? path.dirname(usageFile) : '').replace('$WS', path.dirname(process.cwd())).replace('$REPO', process.cwd()));
+const expand = (p) => (p === undefined ? p : p
+  .replace('$COPILOT_HOME', process.env.COPILOT_HOME || '')
+  .replace('$HOME', process.env.HOME || '')
+  .replace('$TMPDIR', process.env.TMPDIR || '')
+  .replace('$LOGS', logDir || '')
+  .replace('$OUT', usageFile ? path.dirname(usageFile) : '')
+  .replace('$WS', path.dirname(process.cwd()))
+  .replace('$REPO', process.cwd()));
 function request(method, p, bodyObj) {
   return new Promise((resolve) => {
-    const pu = new URL(process.env.HTTPS_PROXY), host = SCEN.host || 'api.individual.githubcopilot.com';
-    const req = http.request({ host: pu.hostname, port: pu.port, method: 'CONNECT', path: host + ':443' });
+    const pu = new URL(process.env.HTTPS_PROXY);
+    const host = SCEN.host || 'api.individual.githubcopilot.com';
+    const req = http.request({
+      host: pu.hostname, port: pu.port, method: 'CONNECT', path: host + ':443',
+    });
     req.on('connect', (res, sock) => {
       const t = tls.connect({ socket: sock, servername: host });
       const body = bodyObj === undefined ? '' : JSON.stringify(bodyObj);
       let buf = Buffer.alloc(0), done = false;
-      const end = (r) => { if (!done) { done = true; try { t.destroy(); } catch (e) {} resolve(r); } };
-      t.on('secureConnect', () => t.write(method + ' ' + p + ' HTTP/1.1\r\nHost: ' + host + '\r\nAuthorization: Bearer ' + process.env.COPILOT_GITHUB_TOKEN + '\r\nContent-Type: application/json\r\nContent-Length: ' + Buffer.byteLength(body) + '\r\n\r\n' + body));
+      const end = (r) => {
+        if (!done) { done = true; try { t.destroy(); } catch (e) {} resolve(r); }
+      };
+      t.on('secureConnect', () => t.write(
+        method + ' ' + p + ' HTTP/1.1\r\nHost: ' + host +
+        '\r\nAuthorization: Bearer ' + process.env.COPILOT_GITHUB_TOKEN +
+        '\r\nContent-Type: application/json\r\nContent-Length: ' + Buffer.byteLength(body) +
+        '\r\n\r\n' + body));
       t.on('data', (d) => {
         buf = Buffer.concat([buf, d]); const i = buf.indexOf('\r\n\r\n');
-        if (i >= 0) { const head = buf.slice(0, i).toString(); const m = /content-length:\s*(\d+)/i.exec(head); const need = m ? parseInt(m[1], 10) : 0;
-          if (buf.length >= i + 4 + need) end({ status: parseInt(head.split(' ')[1], 10), body: buf.slice(i + 4, i + 4 + need).toString() }); }
+        if (i >= 0) {
+          const head = buf.slice(0, i).toString();
+          const m = /content-length:\s*(\d+)/i.exec(head);
+          const need = m ? parseInt(m[1], 10) : 0;
+          if (buf.length >= i + 4 + need) {
+            end({
+              status: parseInt(head.split(' ')[1], 10),
+              body: buf.slice(i + 4, i + 4 + need).toString(),
+            });
+          }
+        }
       });
       t.on('error', (e) => end({ error: e.code || e.message }));
       t.on('close', () => end({ error: 'closed' }));
@@ -207,21 +277,37 @@ function request(method, p, bodyObj) {
   });
 }
 function child(kind, ms, inherit) {
-  const code = '/*' + SCEN.marker + '*/ setTimeout(() => process.exit(0), ' + (ms || 120000) + '); setInterval(() => {}, 1000);';
+  const code = '/*' + SCEN.marker + '*/ setTimeout(() => process.exit(0), ' +
+    (ms || 120000) + '); setInterval(() => {}, 1000);';
   const stdio = inherit ? ['ignore', 'inherit', 'inherit'] : 'ignore';
   if (kind === 'double-fork') {
-    const mid = '/*' + SCEN.marker + '*/ const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(code) + '], { detached: true, stdio: "ignore" }); console.log(c.pid); setTimeout(() => process.exit(0), 400);';
-    const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
-    m.stdout.on('data', (d) => emit({ type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10) }));
+    const mid = '/*' + SCEN.marker +
+      '*/ const c = require("child_process").spawn(process.execPath, ["-e", ' +
+      JSON.stringify(code) + '], { detached: true, stdio: "ignore" }); console.log(c.pid); ' +
+      'setTimeout(() => process.exit(0), 400);';
+    const m = cp.spawn(process.execPath, ['-e', mid], {
+      detached: true, stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    m.stdout.on('data', (d) => emit({
+      type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10),
+    }));
     return;
   }
   if (kind === 'markerless') {
-    // A rapid double fork with no marker anywhere: the intermediate exits the moment it has reported the grandchild's pid, the grandchild
-    // is its own session leader, and neither argv, environment nor anything else names this run. The pid is reported over a pipe.
-    const g = 'setTimeout(() => process.exit(0), ' + (ms || 120000) + '); setInterval(() => {}, 1000);';
-    const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(g) + '], { detached: true, stdio: "ignore", env: {} }); process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
-    const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: {} });
-    m.stdout.on('data', (d) => emit({ type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10) }));
+    // A rapid double fork with no marker anywhere: the intermediate exits the moment it has
+    // reported the grandchild's pid, the grandchild is its own session leader, and neither
+    // argv, environment nor anything else names this run. The pid is reported over a pipe.
+    const g = 'setTimeout(() => process.exit(0), ' + (ms || 120000) +
+      '); setInterval(() => {}, 1000);';
+    const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' +
+      JSON.stringify(g) + '], { detached: true, stdio: "ignore", env: {} }); ' +
+      'process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
+    const m = cp.spawn(process.execPath, ['-e', mid], {
+      detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: {},
+    });
+    m.stdout.on('data', (d) => emit({
+      type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10),
+    }));
     return;
   }
   const c = cp.spawn(process.execPath, ['-e', code], { detached: kind === 'setsid', stdio });
@@ -231,7 +317,9 @@ async function step(s) {
   if (s.op === 'post' || s.op === 'get') {
     const st = {};
     for (let i = 0; i < s.count; i++) {
-      const r = s.op === 'post' ? await request('POST', s.path || '/v1/messages', { model: s.model || reqModel }) : await request('GET', s.path || '/models');
+      const r = s.op === 'post'
+        ? await request('POST', s.path || '/v1/messages', { model: s.model || reqModel })
+        : await request('GET', s.path || '/models');
       if (s.op === 'post') reqs++;
       const k = String(r.status || r.error); st[k] = (st[k] || 0) + 1;
     }
@@ -242,27 +330,59 @@ async function step(s) {
     nano = s.nano;
     if (s.via === 'stdout') emit({ type: 'usage.update', data: { totalNanoAiu: nano } });
     else if (s.via === 'usage_file') writeUsage();
-    else if (s.via === 'log') fs.appendFileSync(path.join(logDir, 'process-fake.log'), '2026-01-01T00:00:00Z [info] session usage totalNanoAiu: ' + nano + '\n');
-    else if (s.via === 'session') { const dir = path.join(home, 'session-state', 's1'); fs.mkdirSync(dir, { recursive: true }); fs.appendFileSync(path.join(dir, 'events.jsonl'), JSON.stringify({ type: 'assistant.usage', data: { totalNanoAiu: nano } }) + '\n'); }
+    else if (s.via === 'log') {
+      fs.appendFileSync(path.join(logDir, 'process-fake.log'),
+        '2026-01-01T00:00:00Z [info] session usage totalNanoAiu: ' + nano + '\n');
+    } else if (s.via === 'session') {
+      const dir = path.join(home, 'session-state', 's1');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(path.join(dir, 'events.jsonl'),
+        JSON.stringify({ type: 'assistant.usage', data: { totalNanoAiu: nano } }) + '\n');
+    }
   } else if (s.op === 'spawn') { child(s.kind, s.ms, s.inherit_stdio);
   } else if (s.op === 'probe_env') {
     const vals = Object.values(process.env).map(String);
-    emit({ type: 'fake.env', keys: Object.keys(process.env).sort(), has_needle: vals.some((v) => v.includes(SCEN.needle)), has_ambient: !!SCEN.ambient && vals.some((v) => v.includes(SCEN.ambient)) });
+    emit({
+      type: 'fake.env', keys: Object.keys(process.env).sort(),
+      has_needle: vals.some((v) => v.includes(SCEN.needle)),
+      has_ambient: !!SCEN.ambient && vals.some((v) => v.includes(SCEN.ambient)),
+    });
   } else if (s.op === 'canary') {
-    const r = await new Promise((res) => { const c = net.connect(s.port, '127.0.0.1'); c.setTimeout(2000); c.on('connect', () => { c.destroy(); res('CONNECTED'); }); c.on('error', (e) => res(e.code || e.message)); c.on('timeout', () => { c.destroy(); res('TIMEOUT'); }); });
+    const r = await new Promise((res) => {
+      const c = net.connect(s.port, '127.0.0.1'); c.setTimeout(2000);
+      c.on('connect', () => { c.destroy(); res('CONNECTED'); });
+      c.on('error', (e) => res(e.code || e.message));
+      c.on('timeout', () => { c.destroy(); res('TIMEOUT'); });
+    });
     emit({ type: 'fake.canary', result: r });
   } else if (s.op === 'tools') {
     const r = {};
-    for (const [n, c, a] of [['git', 'git', ['--version']], ['git_head', 'git', ['rev-parse', 'HEAD']], ['git_status', 'git', ['status', '--porcelain']], ['mkfifo', '/usr/bin/mkfifo', [path.join(process.cwd(), 'q.fifo')]],
-        ['python', 'python3', ['-c', 'print(7)']], ['node_child', process.execPath, ['-e', 'console.log(8)']], ['curl', '/usr/bin/curl', ['--version']], ['sh', '/bin/sh', ['-c', 'echo hi']]]) {
+    for (const [n, c, a] of [
+      ['git', 'git', ['--version']],
+      ['git_head', 'git', ['rev-parse', 'HEAD']],
+      ['git_status', 'git', ['status', '--porcelain']],
+      ['mkfifo', '/usr/bin/mkfifo', [path.join(process.cwd(), 'q.fifo')]],
+      ['python', 'python3', ['-c', 'print(7)']],
+      ['node_child', process.execPath, ['-e', 'console.log(8)']],
+      ['curl', '/usr/bin/curl', ['--version']],
+      ['sh', '/bin/sh', ['-c', 'echo hi']],
+    ]) {
       const x = cp.spawnSync(c, a, { encoding: 'utf8', timeout: 10000 });
-      r[n] = { status: x.status, out: (x.stdout || '').trim().slice(0, 60), err: x.error ? String(x.error.code || x.error) : null };
+      r[n] = {
+        status: x.status, out: (x.stdout || '').trim().slice(0, 60),
+        err: x.error ? String(x.error.code || x.error) : null,
+      };
     }
     try { fs.unlinkSync(path.join(process.cwd(), 'q.fifo')); } catch (e) {}
     emit({ type: 'fake.tools', r });
   } else if (s.op === 'fifo') {
-    const x = cp.spawnSync('/usr/bin/mkfifo', [expand(s.path)], { encoding: 'utf8', timeout: 10000 });
-    emit({ type: 'fake.fifo', label: s.label || s.path, status: x.status, err: x.error ? String(x.error.code || x.error) : null });
+    const x = cp.spawnSync('/usr/bin/mkfifo', [expand(s.path)], {
+      encoding: 'utf8', timeout: 10000,
+    });
+    emit({
+      type: 'fake.fifo', label: s.label || s.path, status: x.status,
+      err: x.error ? String(x.error.code || x.error) : null,
+    });
   } else if (s.op === 'fs') {
     const p1 = expand(s.path), p2 = expand(s.to);
     let ok = true, err = null, val = null;
@@ -277,7 +397,9 @@ async function step(s) {
     } catch (e) { ok = false; err = e.code || String(e); }
     emit({ type: 'fake.fs', label: s.label || s.action, action: s.action, ok, err, val });
   } else if (s.op === 'await_term') {
-    if (!termSeen) await Promise.race([new Promise((r) => termWaiters.push(r)), sleep(s.max_ms || 30000)]);
+    if (!termSeen) {
+      await Promise.race([new Promise((r) => termWaiters.push(r)), sleep(s.max_ms || 30000)]);
+    }
     emit({ type: termSeen ? 'fake.term_seen' : 'fake.term_not_seen' });
   } else if (s.op === 'exit') { writeUsage(); finish(s.code); await sleep(60000); }
 }
@@ -328,7 +450,8 @@ class Base(unittest.TestCase):
 
 
 class Rig:
-    """A tiny synthetic target repo (real git), a tiny snapshot and a generated Node stand-in for the CLI, all under /tmp."""
+    """A tiny synthetic target repo (real git), a tiny snapshot and a generated Node stand-in for
+    the CLI, all under /tmp."""
 
     def __init__(
         self,
@@ -519,14 +642,15 @@ class Rig:
         return sorted(p.name for p in c.glob("*")) if c.exists() else []
 
 
-# ------------------------------------------------------------------------------------------------------------- external canary, audit hook, confined fixtures
+# ------------------------------ external canary, audit hook, confined fixtures
 CANARY_TEXT = "CANARY-external-content-must-never-be-read-or-changed"
 
 
 class Canary:
-    """A directory OUTSIDE every role root. A trusted host traversal must never read, list, change or delete anything in it. It holds a hooks
-    directory, a config file, a secret, and a log directory with a FIFO and a link, so a traversal that follows a swapped path shows up
-    either as a changed tree or as a recorded touch."""
+    """A directory OUTSIDE every role root. A trusted host traversal must never read, list, change
+    or delete anything in it. It holds a hooks directory, a config file, a secret, and a log
+    directory with a FIFO and a link, so a traversal that follows a swapped path shows up either
+    as a changed tree or as a recorded touch."""
 
     def __init__(self, tc: unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix="v3p-canary-", dir="/tmp")).resolve()
@@ -551,7 +675,8 @@ class Canary:
         self.before = self.snapshot()
 
     def snapshot(self) -> dict:
-        """Every entry by lstat only (a FIFO is never opened): kind, content hash or link text, mode, size, mtime and inode; directories add their listing."""
+        """Every entry by lstat only (a FIFO is never opened): kind, content hash or link text,
+        mode, size, mtime and inode; directories add their listing."""
         out = {}
         for dp, dns, fns in os.walk(self.root):
             for name in [*dns, *fns]:
@@ -623,9 +748,11 @@ sys.addaudithook(_audit_hook)
 
 
 class TouchAudit:
-    """Records every audited filesystem event of this process that names a path inside `root` after the path is resolved the way the kernel
-    resolves it: all parent links are followed, and the last component is followed only by events that follow it (open without O_NOFOLLOW,
-    listing, walking). Naming a link itself to unlink it is not a touch; reading or listing through it is."""
+    """Records every audited filesystem event of this process that names a path inside `root`
+    after the path is resolved the way the kernel resolves it: all parent links are followed, and
+    the last component is followed only by events that follow it (open without O_NOFOLLOW,
+    listing, walking). Naming a link itself to unlink it is not a touch; reading or listing
+    through it is."""
 
     def __init__(self, root: Path):
         self.root, self.hits, self.armed = os.path.realpath(root), [], False
@@ -677,8 +804,9 @@ class TouchAudit:
             )
 
 
-# The fixtures below run INSIDE the sandbox, as the candidate would. `%(tag)s` and `%(seconds)d` are filled in by Confined.start. The tag is the
-# control's own token for finding and cleaning up what it started; it is not the run marker the entry's sweep looks for (the base directory name).
+# The fixtures below run INSIDE the sandbox, as the candidate would. `%(tag)s` and `%(seconds)d`
+# are filled in by Confined.start. The tag is the control's own token for finding and cleaning up
+# what it started; it is not the run marker the entry's sweep looks for (the base directory name).
 FIXTURE_DOUBLE_FORK = r"""
 import os, sys
 r, w = os.pipe()
@@ -689,8 +817,13 @@ if os.fork() == 0:          # the intermediate: exits at once, so its child is r
         os.dup2(devnull, fd)
     if os.fork() == 0:
         os.write(w, str(os.getpid()).encode() + b"\n")
-        # empty environment and an argv that names nothing of the run; the exec target is the one path the profile allows, `sys.executable` is a symlink to it
-        os.execve("%(py)s", ["%(py)s", "-B", "-c", "import time; time.sleep(%(seconds)d)  # %(tag)s"], {})
+        # empty environment and an argv that names nothing of the run; the exec target is the one
+        # path the profile allows, `sys.executable` is a symlink to it
+        os.execve(
+            "%(py)s",
+            ["%(py)s", "-B", "-c", "import time; time.sleep(%(seconds)d)  # %(tag)s"],
+            {},
+        )
     os._exit(0)
 os.close(w)
 sys.stdout.write(os.read(r, 32).decode()); sys.stdout.flush()
@@ -707,7 +840,9 @@ def sleeper():
     os._exit(0)
 
 
-def spawner():                 # a child that leads its own session and keeps forking for about two seconds, so new members appear while the sweep runs
+# a child that leads its own session and keeps forking for about two seconds, so new members
+# appear while the sweep runs
+def spawner():
     for fd in (0, 1, 2):
         os.dup2(devnull, fd)
     os.setsid()
@@ -721,7 +856,8 @@ def spawner():                 # a child that leads its own session and keeps fo
 
 
 end, made = time.time() + 2.5, 0
-while time.time() < end and made < 20:     # a bounded storm: at most 20 children and 80 grandchildren, each gone by itself after 25 seconds
+# a bounded storm: at most 20 children and 80 grandchildren, each gone by itself after 25 seconds
+while time.time() < end and made < 20:
     if os.fork() == 0:
         spawner()
     made += 1
@@ -735,7 +871,8 @@ lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
 lib.sandbox_init.restype = ctypes.c_int
 lib.sandbox_init.argtypes = [ctypes.c_char_p, ctypes.c_uint64, ctypes.POINTER(ctypes.c_char_p)]
 err = ctypes.c_char_p()
-rc = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))   # try to stack a profile that would hide the label
+# try to stack a profile that would hide the label
+rc = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))
 print(rc, err.value, flush=True)
 time.sleep(20)
 """
@@ -757,7 +894,8 @@ def ps_rows() -> list[tuple[int, str, str]]:
 
 
 class Confined:
-    """A python fixture under the entry's real candidate profile plus the identity rule and no network rule, started in its own session."""
+    """A python fixture under the entry's real candidate profile plus the identity rule and no
+    network rule, started in its own session."""
 
     def __init__(self, tc: unittest.TestCase, identity):
         self.tc, self.rig = tc, Rig(tc)
@@ -794,7 +932,8 @@ class Confined:
         return p
 
     def alive(self) -> list[int]:
-        """Pids still running anything this control started: its tag in argv, or its fixture path (forks keep the parent's argv)."""
+        """Pids still running anything this control started: its tag in argv, or its fixture path
+        (forks keep the parent's argv)."""
         return sorted(
             pid
             for pid, st, cmd in ps_rows()
@@ -804,7 +943,8 @@ class Confined:
         )
 
     def _reap_fixture(self) -> None:
-        """Test hygiene only: whatever a failed control left running is killed by the tag or the unique fixture path in its argv, never by a guess."""
+        """Test hygiene only: whatever a failed control left running is killed by the tag or the
+        unique fixture path in its argv, never by a guess."""
         for pid in self.alive():
             with contextlib.suppress(OSError):
                 os.kill(pid, signal.SIGKILL)
@@ -821,12 +961,13 @@ def ppid_of(pid: int) -> int | None:
 
 
 def kill_if_alive(pid: int) -> None:
-    """Test hygiene only: never leave a control's own descendant running when an assertion failed."""
+    """Test hygiene only: never leave a control's own descendant running when an assertion
+    failed."""
     with contextlib.suppress(OSError):
         os.kill(pid, signal.SIGKILL)
 
 
-# ------------------------------------------------------------------------------------------------------------- request, constants, parser
+# ------------------------------ request, constants, parser
 class RequestTests(Base):
     def test_request_is_the_plan_text_byte_for_byte_and_hash_pinned(self):
         want = plan_request_text()
@@ -952,7 +1093,7 @@ class ConstantTests(Base):
         self.assertIn("already-incurred", lim["note"])
 
 
-# ------------------------------------------------------------------------------------------------------------- launch and profile shape
+# ------------------------------ launch and profile shape
 class LaunchShapeTests(Base):
     def setUp(self):
         super().setUp()
@@ -1072,8 +1213,9 @@ class LaunchShapeTests(Base):
         self.assertNotIn(str(Path.home() / ".copilot"), prof)
 
     def test_every_option_the_entry_launches_with_is_one_the_real_help_probe_checks(self):
-        """The probe checks ae.HELP_FLAGS against the real CLI help. A launch option outside that set would reach the one real launch
-        per role unchecked, and a rejected option would burn the single claim."""
+        """The probe checks ae.HELP_FLAGS against the real CLI help. A launch option outside that
+        set would reach the one real launch per role unchecked, and a rejected option would burn
+        the single claim."""
         used = set()
         for role, target in (("candidate", 150), ("judge", 20)):
             lay = self.layout(role)
@@ -1130,7 +1272,7 @@ class LaunchShapeTests(Base):
         self.assertNotIn("mkfifo", prof)
 
 
-# ------------------------------------------------------------------------------------------------------------- real inputs (fail, never skip)
+# ------------------------------ real inputs (fail, never skip)
 class RealInputTests(Base):
     def test_every_recovered_input_exists(self):
         for p in (COMMON_INPUT, FROZEN["A"], FROZEN["B"], REAL_CLI):
@@ -1154,7 +1296,8 @@ class RealInputTests(Base):
         self.assertEqual(common.sha256_file(REAL_CLI), REAL_CLI_SHA)
 
     def test_actual_profile_runs_helper_locator_git_and_mkfifo_on_the_real_inputs(self):
-        """The real common input and each real frozen snapshot under the entry's own candidate profile. No CLI, no network."""
+        """The real common input and each real frozen snapshot under the entry's own candidate
+        profile. No CLI, no network."""
         records = {}
         for arm in "AB":
             with self.subTest(arm=arm):
@@ -1184,7 +1327,9 @@ class RealInputTests(Base):
                 py = str(al.selected_python())
                 calls = []
 
-                def run(argv):
+                def run(argv, *, prof=prof, launch=launch, lay=lay, calls=calls):
+                    # The four loop variables are bound as defaults so each call reads this
+                    # iteration's values (ruff B023). run() is only called inside its iteration.
                     r = subprocess.run(
                         [isolation.SANDBOX_EXEC, "-f", str(prof), *argv],
                         env=launch["env"],
@@ -1259,7 +1404,8 @@ class RealInputTests(Base):
             (Path(dest) / f"{self.id().split('.', 1)[-1]}.json").write_text(
                 json.dumps(
                     {
-                        "kind": "actual candidate profile on the real common input and the real frozen snapshots; no CLI, no network, no credential",
+                        "kind": "actual candidate profile on the real common input and the real "
+                        "frozen snapshots; no CLI, no network, no credential",
                         "common_input": {
                             "path": str(COMMON_INPUT),
                             "digest_incl_git": INPUT_FULL,
@@ -1280,7 +1426,7 @@ class RealInputTests(Base):
             )
 
 
-# ------------------------------------------------------------------------------------------------------------- units
+# ------------------------------ units
 class MeteredUpstreamTests(Base):
     def setUp(self):
         super().setUp()
@@ -1289,7 +1435,7 @@ class MeteredUpstreamTests(Base):
         self.m = ae.MeteredUpstream(self.inner, 3, on_cap=lambda: self.capped.append(1))
 
     def test_forwards_up_to_the_cap_then_refuses_and_signals_once_per_refusal(self):
-        for i in range(3):
+        for _i in range(3):
             self.assertEqual(self.m("api.github.com", "GET", "/x", {}, b"")[0], 200)
         status, _h, body = self.m("api.github.com", "GET", "/x", {}, b"")
         self.assertEqual(status, 403)
@@ -1410,16 +1556,19 @@ class CreditObserverTests(Base):
 class DispatchObserverTests(Base):
     def test_top_level_tools_skills_tasks_and_jig_literals(self):
         o = ae.DispatchObserver()
-        ev = lambda tool, args, parent=None: json.dumps(
-            {
-                "type": "tool.execution_start",
-                "data": {
-                    "toolName": tool,
-                    "arguments": args,
-                    **({"parentToolCallId": parent} if parent else {}),
-                },
-            }
-        )  # noqa: E731
+
+        def ev(tool, args, parent=None):
+            return json.dumps(
+                {
+                    "type": "tool.execution_start",
+                    "data": {
+                        "toolName": tool,
+                        "arguments": args,
+                        **({"parentToolCallId": parent} if parent else {}),
+                    },
+                }
+            )
+
         o.feed_line(ev("skill", {"skill": "start"}))
         o.feed_line(ev("bash", {"command": "python3 skills/spec-workflow/workflow.py --help"}))
         o.feed_line(ev("task", {"agent_type": "jig:architect", "prompt": "x"}))
@@ -1468,7 +1617,7 @@ class SweepAndSpendTests(Base):
         tracker.sample()
         self.assertEqual(tracker.unreadable, 3, "a readable sample is not counted as a failure")
 
-    def test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet(
+    def test_settle_cleanup_needs_quiet_passes_in_a_row_and_an_unreadable_table_is_never_quiet(
         self,
     ):
         class Tracker:
@@ -1598,7 +1747,7 @@ class SweepAndSpendTests(Base):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- run_role gates (real sandbox, fake CLI)
+# ------------------------------ run_role gates (real sandbox, fake CLI)
 class GateTests(Base):
     def setUp(self):
         super().setUp()
@@ -1656,8 +1805,9 @@ class GateTests(Base):
             expected_snapshot_digest=FROZEN_DIGEST["A"],
             prompt=ae.load_request(),
         )
-        # Control: every constant is the pinned one, so the constants gate lets it through. The next gate refuses it because the fake is not
-        # the pinned native binary. Without this control the cases below could pass for a different reason.
+        # Control: every constant is the pinned one, so the constants gate lets it through.
+        # The next gate refuses it because the fake is not the pinned native binary. Without
+        # this control the cases below could pass for a different reason.
         with self.assertRaises(ae.EntryRefusal) as cm:
             ae.run_role(self.rig.spec(fake, **pinned), credentials=self.rig.credentials)
         self.assertEqual(cm.exception.gate, "cli-identity")
@@ -1742,7 +1892,7 @@ class GateTests(Base):
         self.assertNotIn("proxy", rec["sequence"])
 
 
-# ------------------------------------------------------------------------------------------------------------- main gates (run_role patched)
+# ------------------------------ main gates (run_role patched)
 class MainGateTests(Base):
     LOGIN = "someone-else"
 
@@ -2008,7 +2158,7 @@ class MainGateTests(Base):
         self.assertEqual(rc, 3)
 
 
-# ------------------------------------------------------------------------------------------------------------- probe, wrapper and prepare
+# ------------------------------ probe, wrapper and prepare
 class ProbeTests(Base):
     def setUp(self):
         super().setUp()
@@ -2089,7 +2239,8 @@ class ProbeTests(Base):
         )
 
     def test_probe_counts_a_flag_only_where_the_help_introduces_it_as_an_option(self):
-        """`--model` does not satisfy `--mode`, and a flag named inside a sentence is not an option line. Short options count too."""
+        """`--model` does not satisfy `--mode`, and a flag named inside a sentence is not an option
+        line. Short options count too."""
         rec = self.probe(
             {
                 "help_extra": [
@@ -2206,7 +2357,11 @@ class ProbeTests(Base):
         srv.bind(("127.0.0.1", 0))
         srv.listen(4)
         self.addCleanup(srv.close)
-        js = f"const c = require('net').connect({srv.getsockname()[1]}, '127.0.0.1'); c.on('connect', () => {{ console.log('CONNECTED'); process.exit(0); }}); c.on('error', (e) => {{ console.log(e.code); process.exit(3); }});"
+        js = (
+            f"const c = require('net').connect({srv.getsockname()[1]}, '127.0.0.1'); "
+            "c.on('connect', () => { console.log('CONNECTED'); process.exit(0); }); "
+            "c.on('error', (e) => { console.log(e.code); process.exit(3); });"
+        )
         node = str(common.node_path())
         free = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=20)
         self.assertEqual(free.stdout.strip(), "CONNECTED")
@@ -2227,7 +2382,10 @@ class PrepareTests(Base):
         self.dest = self.rig.tmp / "prepared"
         self.npm = self.rig.tmp / "stub-npm"
         self.npm.write_text(
-            "#!/bin/sh\n{ env | cut -d= -f1 | sort; } > \"$HOME/npm-env-keys.txt\"\nmkdir -p node_modules/stub && echo 'module.exports=1' > node_modules/stub/index.js\nexit ${STUB_EXIT:-0}\n"
+            "#!/bin/sh\n"
+            '{ env | cut -d= -f1 | sort; } > "$HOME/npm-env-keys.txt"\n'
+            "mkdir -p node_modules/stub && echo 'module.exports=1' > node_modules/stub/index.js\n"
+            "exit ${STUB_EXIT:-0}\n"
         )
         self.npm.chmod(0o755)
         src_only = common.digest_of_digest(
@@ -2284,11 +2442,13 @@ class PrepareTests(Base):
         self.assertEqual(rec["usable"], False)
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: kernel-held containment (finding 3)
+# ------------------------------ correction r1: kernel-held containment (finding 3)
 class SandboxIdentityTests(Base):
-    """Finding 3. A descendant that double-forks, starts its own session, empties its environment and exec's something that names nothing of
-    the run leaves no argv, environment or ancestry for a sampler to match. The Seatbelt label it inherits at fork is held by the kernel, survives
-    all of that, and no process under the profile can drop or hide it. The operator asks the kernel which pids carry the run's label."""
+    """Finding 3. A descendant that double-forks, starts its own session, empties its environment
+    and exec's something that names nothing of the run leaves no argv, environment or ancestry
+    for a sampler to match. The Seatbelt label it inherits at fork is held by the kernel,
+    survives all of that, and no process under the profile can drop or hide it. The operator
+    asks the kernel which pids carry the run's label."""
 
     def setUp(self):
         super().setUp()
@@ -2333,7 +2493,7 @@ class SandboxIdentityTests(Base):
             name, json.dumps(launch, default=str), "the label name is never handed to the role"
         )
 
-    def test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label(
+    def test_a_markerless_rapid_double_fork_is_missed_by_the_marker_sweep_and_found_by_the_label(
         self,
     ):
         pid = self.descendant()
@@ -2404,9 +2564,9 @@ class SandboxIdentityTests(Base):
         self.assertEqual(int(p.stdout.readline()), p.pid)
         self.wait_for(lambda: len(self.box.alive()) >= 8, 8, "premise: the storm is running")
         p.kill()
-        p.wait(
-            timeout=5
-        )  # the leader has exited and is reaped, as it is when the entry's cleanup starts; its children lead their own sessions
+        # the leader has exited and is reaped, as it is when the entry's cleanup starts; its
+        # children lead their own sessions
+        p.wait(timeout=5)
         unrelated = Path(
             "/tmp/v3p-adopter-candidate-notthisrun"
         )  # no marker can match: only the label can end the storm
@@ -2416,7 +2576,7 @@ class SandboxIdentityTests(Base):
         self.assertGreater(res["identified_killed"], 4, res)
         self.assertEqual(self.identity.sweep(kill=False)["identified"], [])
 
-    def test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running(
+    def test_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_one_running(
         self,
     ):
         pid = self.descendant()
@@ -2477,9 +2637,9 @@ class SandboxIdentityTests(Base):
         self.addCleanup(victim.kill)
         seen = collections.Counter()
 
-        def flaky(
-            pid,
-        ):  # carries the label at the first look only, like a pid that was reused between enumeration and kill
+        # carries the label at the first look only, like a pid that was reused between
+        # enumeration and kill
+        def flaky(pid):
             seen[pid] += 1
             return 1 if pid == victim.pid and seen[pid] == 1 else 0
 
@@ -2492,7 +2652,7 @@ class SandboxIdentityTests(Base):
         ).stdout.strip()
         self.assertNotIn("T", stat_now, "and it is not left stopped by the freeze")
 
-    def test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong(
+    def test_qualification_passes_here_and_fails_closed_when_the_mechanism_is_blind_or_wrong(
         self,
     ):
         ok = ae.qualify_containment()
@@ -2528,8 +2688,8 @@ class SandboxIdentityTests(Base):
 
 
 class RealAdmissionContainmentTests(Base):
-    """If containment cannot be qualified on this host, real admission refuses before any claim, token lookup or provider start. Offline controls
-    stay available."""
+    """If containment cannot be qualified on this host, real admission refuses before any claim,
+    token lookup or provider start. Offline controls stay available."""
 
     def setUp(self):
         super().setUp()
@@ -2631,11 +2791,13 @@ class RealAdmissionContainmentTests(Base):
         self.assertIsNone(rec["termination"]["containment"]["qualification"])
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: untrusted paths (finding 1)
+# ------------------------------ correction r1: untrusted paths (finding 1)
 class PathGuardTests(Base):
-    """Finding 1. The candidate can rename and replace anything under its writable roots with a link. After the run the operator copies the repository,
-    reads and strips `.git/hooks` and `.git/config`, and reads the usage file and CLI logs. It must never follow a link the candidate left there.
-    `guard_untrusted_paths` runs first and never follows; an external canary proves nothing outside is read, listed, changed or deleted."""
+    """Finding 1. The candidate can rename and replace anything under its writable roots with a
+    link. After the run the operator copies the repository, reads and strips `.git/hooks` and
+    `.git/config`, and reads the usage file and CLI logs. It must never follow a link the
+    candidate left there. `guard_untrusted_paths` runs first and never follows; an external
+    canary proves nothing outside is read, listed, changed or deleted."""
 
     def setUp(self):
         super().setUp()
@@ -2831,10 +2993,12 @@ class PathGuardTests(Base):
             )
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: native npm under the actual profile (finding 2)
+# ------------------------------ correction r1: native npm under the actual profile (finding 2)
 class NativeProfileTests(Base):
-    """Finding 2. The pinned npm (10.9.9, an nvm symlink to npm-cli.js) starts with `#!/usr/bin/env node`, so the actual candidate profile must let it
-    exec /usr/bin/env. These controls run the REAL npm test and lint scripts under the actual candidate profile, with no network rule and no credential."""
+    """Finding 2. The pinned npm (10.9.9, an nvm symlink to npm-cli.js) starts with
+    `#!/usr/bin/env node`, so the actual candidate profile must let it exec /usr/bin/env. These
+    controls run the REAL npm test and lint scripts under the actual candidate profile, with no
+    network rule and no credential."""
 
     NPM = Path(common.node_path()).parent / "npm"
     DROP = {
@@ -2868,7 +3032,8 @@ class NativeProfileTests(Base):
             )
         )
         (repo / "test.js").write_text(
-            "require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
+            "require('fs').writeFileSync('test-ran.txt', 'ok'); "
+            "console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
         )
         (repo / "lint.js").write_text(
             "console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n"
@@ -2955,7 +3120,7 @@ class NativeProfileTests(Base):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: judge qualification
+# ------------------------------ correction r1: judge qualification
 FAKE_DEFAULT_HELP = {
     "--max-ai-credits",
     "--output-format",
@@ -2969,8 +3134,10 @@ HELP_LINE = {
 
 
 class JudgeQualificationTests(Base):
-    """The judge gets the same pre-launch qualification as a candidate: pinned binary, version, help, role shape, builtin skills disabled. It also
-    shows in the kernel that the bundle is read-only and the operator side is out of reach. No task, no credential, no network is involved."""
+    """The judge gets the same pre-launch qualification as a candidate: pinned binary, version,
+    help, role shape, builtin skills disabled. It also shows in the kernel that the bundle is
+    read-only and the operator side is out of reach. No task, no credential, no network is
+    involved."""
 
     def setUp(self):
         super().setUp()
@@ -3135,7 +3302,7 @@ class JudgeQualificationTests(Base):
         self.assertEqual((real["created"], real["denied"]), (False, True), real)
         self.assertIn("not permitted", real["stderr"].lower())
 
-    def test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused(
+    def test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_refused(
         self,
     ):
         spec, lay = self.judge()
@@ -3168,7 +3335,7 @@ class JudgeQualificationTests(Base):
             "the denial came from the profile, not from a path that does not resolve",
         )
 
-    def test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory(
+    def test_a_relative_bundle_path_is_refused_because_the_cli_resolves_it_in_its_own_directory(
         self,
     ):
         spec, lay = self.judge()

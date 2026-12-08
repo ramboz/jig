@@ -1,13 +1,15 @@
 """Adopter actual entry: sandboxed end-to-end controls (spec 125 adopter comparison).
 
-Each test calls the actual entry (`adopter_execution.run_role`, or `main` for the wiring tests) with a generated Node stand-in for the CLI.
-The stand-in runs under the real Seatbelt profile, behind the real MITM proxy with real TLS, and talks to an inert local upstream
-callback that holds only a fake credential. No provider or model call, no credential lookup, no network.
+Each test calls the actual entry (`adopter_execution.run_role`, or `main` for the wiring tests)
+with a generated Node stand-in for the CLI. The stand-in runs under the real Seatbelt profile,
+behind the real MITM proxy with real TLS, and talks to an inert local upstream callback that
+holds only a fake credential. No provider or model call, no credential lookup, no network.
 
-What these controls show: the entry's 100 forwarded-request cap, its wall-clock stop, process and descendant termination, native-credit
-observation and the soft stop, served versus requested model handling, closed credential, environment, network and runtime roles,
-unchanged target config, and discovery and dispatch observation. The stand-in is not the pinned CLI, so none of this says how the real
-CLI behaves; the receipts carry `identities.cli.is_pinned_native_binary: false` to say so.
+What these controls show: the entry's 100 forwarded-request cap, its wall-clock stop, process and
+descendant termination, native-credit observation and the soft stop, served versus requested model
+handling, closed credential, environment, network and runtime roles, unchanged target config, and
+discovery and dispatch observation. The stand-in is not the pinned CLI, so none of this says how
+the real CLI behaves; the receipts carry `identities.cli.is_pinned_native_binary: false` to say so.
 """
 
 import contextlib
@@ -73,7 +75,7 @@ class RunBase(T.Base):
         return {e["label"]: (e["ok"], e["err"]) for e in self.rig.fake_events(rec, "fake.fs")}
 
 
-# ------------------------------------------------------------------------------------------------------------- receipts and credentials
+# ------------------------------ receipts and credentials
 class ReceiptTests(RunBase):
     def test_quiet_natural_exit_receipt_shape(self):
         rec = self.rig.run({"steps": [{"op": "post", "count": 2}]})
@@ -226,7 +228,7 @@ class ReceiptTests(RunBase):
         self.assertEqual(self.survivors(), [])
 
 
-# ------------------------------------------------------------------------------------------------------------- closed roles
+# ------------------------------ closed roles
 class ClosedRoleTests(RunBase):
     def test_environment_is_the_closed_set_even_with_ambient_credentials(self):
         ambient = {
@@ -299,13 +301,10 @@ class ClosedRoleTests(RunBase):
     def test_filesystem_boundaries_hold(self):
         outside = f"/tmp/v3p-outside-{self.rig.marker}.txt"
         self.addCleanup(lambda: Path(outside).unlink(missing_ok=True))
-        fs = lambda action, path, label, **kw: {
-            "op": "fs",
-            "action": action,
-            "path": path,
-            "label": label,
-            **kw,
-        }  # noqa: E731
+
+        def fs(action, path, label, **kw):
+            return {"op": "fs", "action": action, "path": path, "label": label, **kw}
+
         steps = [
             fs("write", "new.txt", "repo_write"),
             fs("write", "$HOME/state.txt", "home_write"),
@@ -388,9 +387,10 @@ class ClosedRoleTests(RunBase):
         self.assertIn("node_modules", ti["node_modules"])
 
     def test_a_fifo_or_link_left_by_the_role_cannot_hang_or_leak_through_the_operator_reads(self):
-        """The candidate may run mkfifo. A FIFO in the repo, in the usage-file slot and in the log directory, and a link out of the log
-        directory, must not block the entry's own digest, its credit polling or retention. A link target is never read into the evidence
-        (it names 999 credits, so following it would trip the soft stop)."""
+        """The candidate may run mkfifo. A FIFO in the repo, in the usage-file slot and in the log
+        directory, and a link out of the log directory, must not block the entry's own digest, its
+        credit polling or retention. A link target is never read into the evidence (it names 999
+        credits, so following it would trip the soft stop)."""
         target = Path(f"/tmp/v3p-link-target-{self.rig.marker}.txt")
         target.write_text(f"TOP-SECRET-LINK-TARGET-{self.rig.marker} totalNanoAiu: 999000000000\n")
         self.addCleanup(lambda: target.unlink(missing_ok=True))
@@ -430,7 +430,7 @@ class ClosedRoleTests(RunBase):
         self.assert_clean(rec)
 
 
-# ------------------------------------------------------------------------------------------------------------- hard limits: 100 requests, wall clock
+# ------------------------------ hard limits: 100 requests, wall clock
 class RequestCapTests(RunBase):
     def test_the_101st_model_request_is_refused_and_the_run_is_stopped(self):
         rec = self.rig.run(
@@ -528,11 +528,13 @@ class WallClockTests(RunBase):
         self.assertGreaterEqual(
             t["killed_by_tracker"] + t["killed_by_sweep"] + t["containment"]["identified_killed"],
             1,
-            "the label sweep runs first in every cleanup pass, so it, the tracker or the marker sweep ended them",
+            "the label sweep runs first in every cleanup pass, so it, the tracker or the marker "
+            "sweep ended them",
         )
 
-    # The gate-after-stop control that used to be here scheduled its requests at 5.5 s, after the 3 s stop had already ended the process with
-    # SIGTERM, so no request was ever made and it passed with the gate removed. It is replaced by PostStopAdmissionTests below.
+    # The gate-after-stop control that used to be here scheduled its requests at 5.5 s, after the
+    # 3 s stop had already ended the process with SIGTERM, so no request was ever made and it
+    # passed with the gate removed. It is replaced by PostStopAdmissionTests below.
 
 
 class OperatorInterruptTests(RunBase):
@@ -542,13 +544,14 @@ class OperatorInterruptTests(RunBase):
         def sentinel(s, f):
             seen.append(s)
 
-        prev = signal.signal(
-            sig, sentinel
-        )  # a sentinel: if the entry did not own the handler during the run, it records the signal instead
+        # a sentinel: if the entry did not own the handler during the run, it records the signal
+        # instead
+        prev = signal.signal(sig, sentinel)
         self.addCleanup(signal.signal, sig, prev)
-        # The signal is sent once the stand-in has spawned its descendant and written a ready file (plus a short pause for the process-table
-        # sampler), not after a fixed delay: the staging before the claim takes a variable 2 to 4 seconds, and a signal that lands before
-        # the claim is a different, separately tested refusal.
+        # The signal is sent once the stand-in has spawned its descendant and written a ready file
+        # (plus a short pause for the process-table sampler), not after a fixed delay: the staging
+        # before the claim takes a variable 2 to 4 seconds, and a signal that lands before the
+        # claim is a different, separately tested refusal.
         ready, stop = f"ready-{self.rig.marker}", threading.Event()
         self.addCleanup(stop.set)
 
@@ -644,7 +647,7 @@ class UnverifiedCleanupTests(RunBase):
         self.assertEqual(self.survivors(), [], "the stand-in exited by itself")
 
 
-# ------------------------------------------------------------------------------------------------------------- soft native-credit target
+# ------------------------------ soft native-credit target
 class SoftTargetTests(RunBase):
     def test_target_observed_on_stdout_stops_new_work_and_keeps_the_final_overrun(self):
         steps = [
@@ -754,7 +757,7 @@ class SoftTargetTests(RunBase):
         self.assertEqual((self.rig.events, self.rig.claims()), ([], []))
 
 
-# ------------------------------------------------------------------------------------------------------------- model identity
+# ------------------------------ model identity
 class ModelTests(RunBase):
     def test_a_request_for_the_wrong_model_is_refused_and_kills_the_run(self):
         for model in ("auto", "gpt-4.1"):
@@ -796,8 +799,9 @@ class ModelTests(RunBase):
         )
 
     def test_a_served_mismatch_is_flagged_invalid_and_stops_the_run(self):
-        # Rewritten in correction r1. This test used to assert that a served mismatch was flagged "without a kill" and the run continued; the entry
-        # now stops forwarding and ends the role on the first mismatch (see ServedMismatchStopTests for the stop itself).
+        # Rewritten in correction r1. This test used to assert that a served mismatch was flagged
+        # "without a kill" and the run continued; the entry now stops forwarding and ends the role
+        # on the first mismatch (see ServedMismatchStopTests for the stop itself).
         self.rig.upstream.served = "gpt-4.1"
         rec = self.rig.run(
             {"steps": [{"op": "post", "count": 1}, {"op": "sleep", "ms": 60000}]}, wall_clock_s=8
@@ -839,7 +843,7 @@ class ModelTests(RunBase):
         self.assertEqual(mi["served_models"], ["claude-sonnet-5.5"])
 
 
-# ------------------------------------------------------------------------------------------------------------- discovery and dispatch
+# ------------------------------ discovery and dispatch
 class DiscoveryDispatchTests(RunBase):
     def test_dispatch_and_discovery_are_recorded_when_the_stream_exposes_them(self):
         skills = [
@@ -850,13 +854,16 @@ class DiscoveryDispatchTests(RunBase):
                 "path": str(self.rig.snapshot / ".github" / "skills" / "start" / "SKILL.md"),
             }
         ]
-        tool = lambda name, args, **kw: {
-            "op": "emit",
-            "event": {
-                "type": "tool.execution_start",
-                "data": {"toolName": name, "arguments": args, **kw},
-            },
-        }  # noqa: E731
+
+        def tool(name, args, **kw):
+            return {
+                "op": "emit",
+                "event": {
+                    "type": "tool.execution_start",
+                    "data": {"toolName": name, "arguments": args, **kw},
+                },
+            }
+
         steps = [
             {"op": "emit", "event": {"type": "session.skills_loaded", "data": {"skills": skills}}},
             tool("skill", {"skill": "start"}),
@@ -909,16 +916,14 @@ class DiscoveryDispatchTests(RunBase):
         self.assertIn("never", rec["workflow_exposure_reading"])
 
 
-# ------------------------------------------------------------------------------------------------------------- judge role
+# ------------------------------ judge role
 class JudgeRoleTests(RunBase):
     def test_judge_is_read_only_over_the_bundle_with_its_own_soft_target(self):
         bundle = self.rig.bundle()
-        fs = lambda action, path, label: {
-            "op": "fs",
-            "action": action,
-            "path": path,
-            "label": label,
-        }  # noqa: E731
+
+        def fs(action, path, label):
+            return {"op": "fs", "action": action, "path": path, "label": label}
+
         steps = [
             fs("read", str(bundle / "evidence.txt"), "bundle_read"),
             fs("write", str(bundle / "x.txt"), "bundle_write"),
@@ -972,7 +977,7 @@ class JudgeRoleTests(RunBase):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- main -> run_role wiring
+# ------------------------------ main -> run_role wiring
 class MainWiringTests(RunBase):
     LOGIN = "someone-else"
 
@@ -1034,9 +1039,10 @@ class MainWiringTests(RunBase):
         self.assertFalse((self.rig.tmp / "main-out" / "claims").exists())
 
     def test_main_reaches_the_supervised_run_with_the_owner_limits(self):
-        """Real-mode wiring: main builds the 100/1800/150 spec, the real input and frozen snapshot gates pass, and the supervised run stops
-        at the 101st forwarded request. Only the three seams that would reach a provider are replaced: the CLI hash check (the CLI is a
-        stand-in), the credential lookup and the upstream. No provider call and no credential lookup happen."""
+        """Real-mode wiring: main builds the 100/1800/150 spec, the real input and frozen snapshot
+        gates pass, and the supervised run stops at the 101st forwarded request. Only the three
+        seams that would reach a provider are replaced: the CLI hash check (the CLI is a stand-in),
+        the credential lookup and the upstream. No provider call and no credential lookup happen."""
         fake = self.rig.write_fake(
             {"steps": [{"op": "post", "count": 101}, {"op": "sleep", "ms": 60000}]}
         )
@@ -1086,11 +1092,13 @@ class MainWiringTests(RunBase):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: finding 3
+# ------------------------------ correction r1: finding 3
 class ContainmentRunTests(RunBase):
-    """Finding 3, end to end. Each descendant is a rapid double fork that starts its own session, has an empty environment and an argv that
-    names nothing of the run, and reports its own pid over a pipe. Several are started at once: the 0.1 s sampler can catch at most a few
-    of them while the short-lived parent is alive, so a miss cannot be a lucky quiet look. They live 30 s each; that bounds a failed control."""
+    """Finding 3, end to end. Each descendant is a rapid double fork that starts its own session,
+    has an empty environment and an argv that names nothing of the run, and reports its own pid
+    over a pipe. Several are started at once: the 0.1 s sampler can catch at most a few of them
+    while the short-lived parent is alive, so a miss cannot be a lucky quiet look. They live 30 s
+    each; that bounds a failed control."""
 
     N = 6
 
@@ -1100,9 +1108,9 @@ class ContainmentRunTests(RunBase):
     def kids(self, rec: dict, n: int) -> list[int]:
         pids = self.child_pids(rec)
         for p in pids:
-            self.addCleanup(
-                T.kill_if_alive, p
-            )  # hygiene for a failed control: these carry no marker, so the rig's own safety net cannot find them
+            # hygiene for a failed control: these carry no marker, so the rig's own safety net
+            # cannot find them
+            self.addCleanup(T.kill_if_alive, p)
         self.assertEqual(len(pids), n, rec["outcome"])
         return pids
 
@@ -1132,9 +1140,11 @@ class ContainmentRunTests(RunBase):
         self.assertEqual(rec["termination"]["containment"]["remaining_identified"], 0)
 
     def test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt(self):
-        """The same shape as the native-check survivor control: the sweep's kill step is off and its look is real, so the cleanup settles quiet and the
-        final look still finds the markerless grandchild by its kernel label. The receipt names it, and the cleanup is not verified. An unverified
-        cleanup retains no stream, so the grandchild is told apart by its own command line (a duration no other test uses)."""
+        """The same shape as the native-check survivor control: the sweep's kill step is off
+        and its look is real, so the cleanup settles quiet and the final look still finds the
+        markerless grandchild by its kernel label. The receipt names it, and the cleanup is not
+        verified. An unverified cleanup retains no stream, so the grandchild is told apart by its
+        own command line (a duration no other test uses)."""
         token = "process.exit(0), 31234"
         real, inert = (
             ae.SandboxIdentity.sweep,
@@ -1191,11 +1201,13 @@ class ContainmentRunTests(RunBase):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: finding 1
+# ------------------------------ correction r1: finding 1
 class GitPathCanaryTests(RunBase):
-    """Finding 1, end to end. The candidate swaps `.git`, `.git/hooks`, `.git/config` and a session directory for links to an external canary. After the
-    run the entry copies the repository and reads the usage file and the CLI logs. The audit hook records every read, listing, change or delete
-    the entry makes under the canary, and the canary's own tree is compared afterwards. Nothing candidate-created is executed."""
+    """Finding 1, end to end. The candidate swaps `.git`, `.git/hooks`, `.git/config` and a session
+    directory for links to an external canary. After the run the entry copies the repository and
+    reads the usage file and the CLI logs. The audit hook records every read, listing, change or
+    delete the entry makes under the canary, and the canary's own tree is compared afterwards.
+    Nothing candidate-created is executed."""
 
     def setUp(self):
         super().setUp()
@@ -1209,8 +1221,10 @@ class GitPathCanaryTests(RunBase):
         return step
 
     def attack(self, steps: list[dict], **kw) -> dict:
-        """Runs the entry with the candidate's swaps. The external canary is checked first, so a traversal shows as itself: the audited touches and the
-        entries the canary lost, gained or changed are reported together, before any assertion that depends on a receipt the old code never wrote."""
+        """Runs the entry with the candidate's swaps. The external canary is checked first, so a
+        traversal shows as itself: the audited touches and the entries the canary lost, gained or
+        changed are reported together, before any assertion that depends on a receipt the old code
+        never wrote."""
         with T.TouchAudit(self.canary.root) as audit:
             rec = self.rig.run({"steps": steps}, **kw)
         problems = []
@@ -1287,9 +1301,7 @@ class GitPathCanaryTests(RunBase):
         kept = Path(rec["artifacts"]["dir"]) / "repo" / ".git"
         self.assertFalse(os.path.lexists(kept / "hooks") or os.path.lexists(kept / "config"))
 
-    def test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped(
-        self,
-    ):
+    def test_a_session_directory_link_is_not_read_while_live_and_the_roots_cannot_be_swapped(self):
         c = self.c
         roots = [
             ("$LOGS", "$WS/logs-moved", "mv_logs"),
@@ -1318,7 +1330,8 @@ class GitPathCanaryTests(RunBase):
         self.assertEqual(
             {label: got[label] for _, _, label in roots},
             {label: (False, "EPERM") for _, _, label in roots},
-            "the profile refuses to unlink or rename any role root, so a root can never become a link",
+            "the profile refuses to unlink or rename any role root, so a root can never become "
+            "a link",
         )
         self.assertEqual(
             self.recorded(rec),
@@ -1327,15 +1340,18 @@ class GitPathCanaryTests(RunBase):
         self.assertEqual(
             (rec["outcome"]["stop_reason"], rec["native_credits"]["live_observations"]),
             ("natural_exit", 0),
-            "the live poller did not follow the linked session directory into the canary's 999 credit event",
+            "the live poller did not follow the linked session directory into the canary's "
+            "999 credit event",
         )
         self.assert_nothing_followed(rec)
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: finding 4
+# ------------------------------ correction r1: finding 4
 class PostStopAdmissionTests(RunBase):
-    """Finding 4. A controlled live process ignores SIGTERM and waits until it has SEEN the stop signal before it asks for model work, so the
-    requests are made after the stop is real and while the process is still running. Each must be refused with 403 and never reach the upstream."""
+    """Finding 4. A controlled live process ignores SIGTERM and waits until it has SEEN the stop
+    signal before it asks for model work, so the requests are made after the stop is real and
+    while the process is still running. Each must be refused with 403 and never reach the
+    upstream."""
 
     SCENARIO = {
         "sigterm": "ignore",
@@ -1350,7 +1366,7 @@ class PostStopAdmissionTests(RunBase):
     def stopped(self) -> dict:
         return self.rig.run(self.SCENARIO, wall_clock_s=3, term_grace_s=25)
 
-    def test_model_requests_made_by_a_still_live_process_after_the_stop_are_refused_and_never_forwarded(
+    def test_model_requests_from_a_still_live_process_after_the_stop_are_refused_not_forwarded(
         self,
     ):
         rec = self.stopped()
@@ -1394,9 +1410,10 @@ class PostStopAdmissionTests(RunBase):
         )
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: served-model mismatch
+# ------------------------------ correction r1: served-model mismatch
 class BeforeModelHookTests(T.Base):
-    """The hook runs before each model request is admitted, outside the metering lock, so it can close the gate for that very request."""
+    """The hook runs before each model request is admitted, outside the metering lock, so it can
+    close the gate for that very request."""
 
     def meter(self, hook):
         self.inner = T.InertUpstream()
@@ -1432,8 +1449,9 @@ class BeforeModelHookTests(T.Base):
 
 
 class ServedMismatchStopTests(RunBase):
-    """A served model that differs from the requested one means the provider fell back. The run is already invalid, so the entry stops
-    forwarding model work and ends the role at once instead of continuing on a model nobody approved."""
+    """A served model that differs from the requested one means the provider fell back. The run is
+    already invalid, so the entry stops forwarding model work and ends the role at once instead of
+    continuing on a model nobody approved."""
 
     STEPS = [
         {"op": "post", "count": 1},
@@ -1522,10 +1540,11 @@ class ServedMismatchStopTests(RunBase):
         self.assertTrue(run.metered._gate_closed)
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: usage and credit sources
+# ------------------------------ correction r1: usage and credit sources
 class UsageSourceTests(RunBase):
-    """Where each native credit and usage reading came from and how far it can be believed. The CLI writes its end-of-session usage file inside
-    the role's own sandbox, so every source is something the role could also have written, and none is labelled trusted."""
+    """Where each native credit and usage reading came from and how far it can be believed. The
+    CLI writes its end-of-session usage file inside the role's own sandbox, so every source is
+    something the role could also have written, and none is labelled trusted."""
 
     def trust_flags(self, o, where=""):
         if isinstance(o, dict):
@@ -1665,21 +1684,34 @@ class UsageSourceTests(RunBase):
         self.assertEqual(ae.CLI_PIN["version"], "1.0.115-7")
 
 
-# ------------------------------------------------------------------------------------------------------------- correction r1: native checks
+# ------------------------------ correction r1: native checks
 class NativeChecksRunTests(RunBase):
-    """`native-checks`: the real npm test and npm run lint on retained candidate output, in a scratch copy, under the candidate's own deny-default
-    profile with no network rule and no credential. Every check runs the REAL pinned npm (an nvm symlink whose shebang is `#!/usr/bin/env node`)
-    on a small retained tree. No task, no provider, no credential lookup, and no script or Git operation outside the sandbox."""
+    """`native-checks`: the real npm test and npm run lint on retained candidate output, in a
+    scratch copy, under the candidate's own deny-default profile with no network rule and no
+    credential. Every check runs the REAL pinned npm (an nvm symlink whose shebang is
+    `#!/usr/bin/env node`) on a small retained tree. No task, no provider, no credential lookup,
+    and no script or Git operation outside the sandbox."""
 
     NPM = Path(common.node_path()).parent / "npm"
-    TEST_JS = "require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
+    TEST_JS = (
+        "require('fs').writeFileSync('test-ran.txt', 'ok'); "
+        "console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
+    )
     LINT_JS = "console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n"
-    # A rapid double fork that leaves a markerless grandchild: its own session, an empty environment, an argv that names nothing of the run.
+    # A rapid double fork that leaves a markerless grandchild: its own session, an empty
+    # environment, an argv that names nothing of the run.
     DOUBLE_FORK_JS = r"""
 const cp = require('child_process');
 const grand = 'setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);';
-const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(grand) + '], { detached: true, stdio: "ignore", env: {} }); process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
-const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: {} });
+const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' +
+  JSON.stringify(grand) +
+  '], { detached: true, stdio: "ignore", env: {} }); ' +
+  'process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
+const m = cp.spawn(process.execPath, ['-e', mid], {
+  detached: true,
+  stdio: ['ignore', 'pipe', 'ignore'],
+  env: {},
+});
 m.stdout.on('data', (d) => console.log('CHILD ' + String(d).trim()));
 m.on('close', () => process.exit(0));
 """
@@ -1711,8 +1743,9 @@ m.on('close', () => process.exit(0));
 
     @contextlib.contextmanager
     def spawned(self):
-        """Every program the operator starts while the block runs: its argv in the yielded list and the working directory it was given (None means
-        the operator's own) in `self.spawn_cwds`, entry for entry."""
+        """Every program the operator starts while the block runs: its argv in the yielded list and
+        the working directory it was given (None means the operator's own) in `self.spawn_cwds`,
+        entry for entry."""
         seen, cwds, real = [], [], subprocess.Popen
         self.spawn_cwds = cwds
 
@@ -1748,14 +1781,14 @@ m.on('close', () => process.exit(0));
         repo = self.retained()
         before = ae._tree(repo)
         rec = self.checks(repo)
-        t, l = rec["checks"]
+        t, lint = rec["checks"]
         self.assertEqual(
-            [(c["name"], c["argv"][1:], c["exit"], c["signal"], c["timed_out"]) for c in (t, l)],
+            [(c["name"], c["argv"][1:], c["exit"], c["signal"], c["timed_out"]) for c in (t, lint)],
             [("test", ["test"], 0, None, False), ("lint", ["run", "lint"], 0, None, False)],
         )
-        self.assertEqual((t["argv"][0], l["argv"][0]), (str(self.NPM), str(self.NPM)))
+        self.assertEqual((t["argv"][0], lint["argv"][0]), (str(self.NPM), str(self.NPM)))
         self.assertIn("TEST-OK test", t["stdout"]["text"])
-        self.assertIn("LINT-OK lint", l["stdout"]["text"])
+        self.assertIn("LINT-OK lint", lint["stdout"]["text"])
         raw = t["stdout"]
         self.assertEqual(
             (raw["lossless"], raw["bytes"], raw["sha256"]),
@@ -1785,7 +1818,7 @@ m.on('close', () => process.exit(0));
         self.assertEqual(rec["qualification"]["mechanism"], ae.CONTAINMENT_MECHANISM)
         self.assertEqual((rec["cleanup_verified"], rec["layout_removed"]), (True, True))
         self.assertTrue(
-            all(c["cleanup"]["verified"] and c["cleanup"]["remaining"] == 0 for c in (t, l)),
+            all(c["cleanup"]["verified"] and c["cleanup"]["remaining"] == 0 for c in (t, lint)),
             rec["checks"],
         )
         self.assertEqual(rec["npm"]["version"], "10.9.9")
@@ -1797,23 +1830,26 @@ m.on('close', () => process.exit(0));
 
     def test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs(self):
         repo = self.retained(
-            test_js="process.stdout.write('before-boom\\n'); process.stderr.write('BOOM\\n'); process.exit(3);\n"
+            test_js=(
+                "process.stdout.write('before-boom\\n'); "
+                "process.stderr.write('BOOM\\n'); process.exit(3);\n"
+            )
         )
-        t, l = self.checks(repo)["checks"]
+        t, lint = self.checks(repo)["checks"]
         self.assertEqual((t["exit"], t["signal"], t["timed_out"]), (3, None, False))
         self.assertIn("before-boom", t["stdout"]["text"])
         self.assertIn("BOOM", t["stderr"]["text"])
         self.assertEqual(
-            (l["exit"], "LINT-OK lint" in l["stdout"]["text"]),
+            (lint["exit"], "LINT-OK lint" in lint["stdout"]["text"]),
             (0, True),
             "a failing test does not stop lint",
         )
 
     def test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it(self):
-        t, l = self.checks(self.retained(scripts={"lint": "node lint.js"}))["checks"]
+        t, lint = self.checks(self.retained(scripts={"lint": "node lint.js"}))["checks"]
         self.assertEqual(t["exit"], 1)
         self.assertIn('Missing script: "test"', t["stderr"]["text"])
-        self.assertEqual(l["exit"], 0)
+        self.assertEqual(lint["exit"], 0)
 
     def test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out(self):
         token = "v3p-hang-" + os.urandom(6).hex()
@@ -1823,11 +1859,11 @@ m.on('close', () => process.exit(0));
         )
         started = time.monotonic()
         rec = self.checks(repo, timeout_s=3)
-        t, l = rec["checks"]
+        t, lint = rec["checks"]
         self.assertEqual((t["timed_out"], t["exit"], t["signal"]), (True, None, signal.SIGKILL))
         self.assertIn("HANGING", t["stdout"]["text"], "the output written before the kill is kept")
         self.assertGreaterEqual(t["elapsed_s"], 3)
-        self.assertEqual((l["exit"], l["timed_out"]), (0, False), "lint still runs")
+        self.assertEqual((lint["exit"], lint["timed_out"]), (0, False), "lint still runs")
         self.assertLess(time.monotonic() - started, 90)
         self.assertEqual(
             [r for r in T.ps_rows() if token in r[2]], [], "nothing of the hung check survives"
@@ -1909,7 +1945,8 @@ m.on('close', () => process.exit(0));
         self.assertIs(rec["cleanup_verified"], True)
 
     def test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled(self):
-        """Teeth: with the kernel-label sweep switched off, ancestry and marker sampling alone report a quiet cleanup and the grandchild keeps running."""
+        """Teeth: with the kernel-label sweep switched off, ancestry and marker sampling alone
+        report a quiet cleanup and the grandchild keeps running."""
         qualified = {
             "qualified": True,
             "mechanism": ae.CONTAINMENT_MECHANISM,
@@ -1939,9 +1976,11 @@ m.on('close', () => process.exit(0));
         self.assertFalse(T.pid_gone(pid, wait_s=1.0), "the grandchild survived the sampled cleanup")
 
     def test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record(self):
-        """The first real run of the CLI (receipts/native-checks-real-fixture.json) ended unverified with one labelled process at the final look and
-        nothing in the record to say what it was. Here the sweep's kill step is switched off and its look stays real, so a real process is found by the
-        real label check after a quiet settle, the same shape as that run. The record now names it: pid, parent, state, age and command."""
+        """The first real run of the CLI (receipts/native-checks-real-fixture.json) ended
+        unverified with one labelled process at the final look and nothing in the record
+        to say what it was. Here the sweep's kill step is switched off and its look stays real,
+        so a real process is found by the real label check after a quiet settle, the same shape as
+        that run. The record now names it: pid, parent, state, age and command."""
         qualified = {
             "qualified": True,
             "mechanism": ae.CONTAINMENT_MECHANISM,
@@ -1992,9 +2031,11 @@ m.on('close', () => process.exit(0));
         self.assertEqual((c["verified"], c["survivors"]), (True, []))
 
     def test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly(self):
-        """The first run of this test (logs/17-red-native-checks-first-impl.log) showed that the existing launch helper `adopter_launch.git_exec_dir`
-        starts the pinned system git as `<git> --exec-path` while the profile and environment are built. That is a query of the binary's own install
-        path: it opens no repository and runs in the operator's own directory. It is the only git process allowed, and only in that exact form."""
+        """The first run of this test (logs/17-red-native-checks-first-impl.log) showed that the
+        existing launch helper `adopter_launch.git_exec_dir` starts the pinned system git as
+        `<git> --exec-path` while the profile and environment are built. That is a query of the
+        binary's own install path: it opens no repository and runs in the operator's own directory.
+        It is the only git process allowed, and only in that exact form."""
         repo = self.retained()
         with self.spawned() as seen:
             rec = self.checks(repo)
@@ -2092,7 +2133,8 @@ m.on('close', () => process.exit(0));
         js = (
             "const fs = require('fs');\n"
             "for (const p of ['.git/secret.txt', '.git/config']) {\n"
-            "  try { fs.readFileSync(p, 'utf8'); console.log('READ-OK ' + p); } catch (e) { console.log('READ-DENIED ' + p + ' ' + e.code); }\n"
+            "  try { fs.readFileSync(p, 'utf8'); console.log('READ-OK ' + p); } "
+            "catch (e) { console.log('READ-DENIED ' + p + ' ' + e.code); }\n"
             "}\n"
         )
         repo = self.retained(test_js=js)
@@ -2101,10 +2143,12 @@ m.on('close', () => process.exit(0));
         before = ae._tree(repo)
         with T.TouchAudit(canary.root) as audit:
             rec = self.checks(repo)
-        # `shutil.copytree(symlinks=True)` stamps the copied link with utime and chmod using follow_symlinks=False, which acts on the link itself.
-        # The audit event does not carry that flag, so the audit resolves the link and reports those two events as hits on the canary. The canary
-        # snapshot below (content, mode, mtime and inode of every entry and of the root) is the proof they did not follow: a followed chmod or utime
-        # changes the canary root's mode or mtime. Any other event, and any hit on another path, still fails here.
+        # `shutil.copytree(symlinks=True)` stamps the copied link with utime and chmod using
+        # follow_symlinks=False, which acts on the link itself. The audit event does not carry that
+        # flag, so the audit resolves the link and reports those two events as hits on the canary.
+        # The canary snapshot below (content, mode, mtime and inode of every entry and of the
+        # root) is the proof they did not follow: a followed chmod or utime changes the canary
+        # root's mode or mtime. Any other event, and any hit on another path, still fails here.
         copystat_on_the_copied_link = [
             h
             for h in audit.hits
@@ -2228,12 +2272,12 @@ m.on('close', () => process.exit(0));
             rec = self.checks(repo)
         self.addCleanup(shutil.rmtree, rec["layout"], True)
         self.addCleanup(shutil.rmtree, rec["layout"] + "-op", True)
-        t, l = rec["checks"]
+        t, lint = rec["checks"]
         self.assertEqual(
             (t["exit"], t["cleanup"]["verified"], t["cleanup"]["remaining"]), (0, False, None)
         )
-        self.assertIn("not verified", l["skipped"])
-        self.assertNotIn("exit", l)
+        self.assertIn("not verified", lint["skipped"])
+        self.assertNotIn("exit", lint)
         self.assertEqual((rec["cleanup_verified"], rec["layout_removed"]), (False, False))
         self.assertTrue(Path(rec["layout"]).is_dir(), "kept for inspection")
         self.assertIsNone(rec["copy"]["delta_after_checks"], "nothing the checks wrote was read")
