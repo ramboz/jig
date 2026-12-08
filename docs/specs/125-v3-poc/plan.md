@@ -4,6 +4,15 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+**Replacement execution (December 8, 2026).** After resuming, the owner explicitly
+approved repair and qualification followed by one replacement A/B pair and one
+judge, under the same soft credit targets and hard request/time controls. The
+new authority and T0-T6 work list are in
+[tasks.md](tasks.md#current-work-replacement-comparison-approved-december-8-2026).
+Confirm access and repair the retained-output metadata limitation before any
+new candidate start. The failed December 7 attempt below remains unchanged;
+this approval does not make it valid or permit additional retries.
+
 **Current adopter outcome.** The single native A start was blocked by HTTP 403,
 "Access denied by policy settings", during model-catalog loading. No candidate
 model request ran. B and the native judge were not started; no pair or grade

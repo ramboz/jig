@@ -10,6 +10,58 @@ assignment below has its own prerequisites and authority record.
 
 ## Adopter execution (December 7, 2026)
 
+### Current work: replacement comparison approved (December 8, 2026)
+
+The owner resumed this work through direct App input
+`a52308c7-ef71-4cd2-b6d5-85e5be334e11`, revision 1, then explicitly selected
+`replacement_comparison` in this coordinator's approval question. The approved
+scope is to repair and qualify, then run one replacement A/B pair and one
+independent judge. This is fresh one-shot authority, not a reinterpretation of
+the consumed December 7 start.
+
+The limits remain 150 native credits per arm, 20 for the judge and 320 combined
+as soft targets, with accepted unknown in-flight overshoot and no guaranteed
+maximum. The hard controls remain 100 forwarded requests and 1800 seconds per
+arm. There is no additional retry, smoke, variant or account-switch approval.
+Hosted preparation/review usage and authenticated billing remain unknown unless
+measured. Keep the same frozen profiles, target pin, request, candidate model
+and settings. Use fresh candidate and judge contexts and a new preregistration,
+random draw, evidence directory and claims.
+
+Local and live `v3-poc` both matched
+`2d2c60f7c57c494dedd010112e5d11a98113b29f` at resumption. The working branch
+is `adopter-comparison-execution`, with a clean tree. Do not merge main.
+The December 7 attempt and every receipt below remain unchanged and invalid;
+new offline results do not turn that attempt into a valid comparison.
+
+| ID | Owner and bounded work | State | Check / continuation |
+|---|---|---|---|
+| T0 | Current Sol/default coordinator: record the explicit replacement authority and work list before dispatch | recorded before dispatch | Verify clean HEAD and live `v3-poc` at `2d2c60f7c57c494dedd010112e5d11a98113b29f`; commit this record. |
+| T1 | Fresh Sol/default replacement coordinator: qualify access using the registered identity, credential source and existing provider contract | pending | Read-only access qualification, with no model inference, candidate/judge start, account switch, endpoint widening or policy bypass. Record actual PASS/FAIL/UNKNOWN and request provenance. A denial is an external blocker, not permission to consume a new arm merely to repeat it. |
+| T2 | One Sonnet 5.5/default implementation context: repair the retained-output Git-metadata limitation | pending; may proceed independently of T1 | Reproduce the missing-origin failure offline, make the smallest correction and add focused regression coverage. Preserve required legitimate validation metadata without activating candidate-authored Git configuration. Run native checks only in the qualified no-credential/no-network profile, on fresh copies. Preserve every old failed receipt. |
+| T3 | Replacement coordinator: qualify the changed entry and obtain fresh required reviews | follows T2 | Run the exact combined selector below, the affected sandboxed native checks and existing three-file lint/format checks. Fresh Sol/default compliance and craft passes are required; include architecture for the validation trust boundary. Preserve failures and resolve ordinary local findings without a new planning cycle. |
+| T4 | Replacement coordinator: preregister the one replacement comparison | follows T1 PASS and T3 PASS | Record full frozen/input/launcher identities, one new random order, identical Sonnet 5.5 high/10-continuation settings for both arms and the fresh Opus 5.5 high/4-continuation judge. Record exact commands before use. Do not reuse the December 7 claim directory or change its preregistration. |
+| T5 | Replacement coordinator: execute the one pair and, when admitted, its one fresh native judge | follows T4 | Enforce the existing hard request/time controls and observe soft targets honestly. Retain actual final usage, times, caps, failures, native validation and workflow exposure. No paid repeats, forced skill use or hosted grading substitute. Unrun/unobserved is not "neither". |
+| T6 | Replacement coordinator: reconcile and hand off the actual result or genuine new blocker | follows executed work or an evidenced blocker | Persist all evidence, required fresh reconciliation review and preservation checks. Run spec lint, board audit and `git diff --check` against the published base. Recheck live `v3-poc` before guarded publication. No PR, main merge, force push or adopter-main integration. |
+
+The existing combined offline selector is:
+
+```bash
+V3POC_A_SNAPSHOT=/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution test_adopter_execution_runs test_adopter_launch test_q5_driver.Launch test_q5_driver.Snapshot test_q5_driver.Identity test_q5_driver.EndpointScope test_q5_driver.Parsing test_q5_driver.Proxy
+```
+
+It previously ran 270 tests. Record the actual new count and any selector
+changes; do not use empty discovery or skipped controls as a pass. Required
+documentation checks remain:
+
+```bash
+python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md
+python3 -B skills/spec-workflow/workflow.py check-board .
+git diff --check 2d2c60f7c57c494dedd010112e5d11a98113b29f HEAD .
+```
+
+### Previous attempt outcome (December 7, 2026)
+
 **Current outcome: blocked at native authorization.** The one registered A
 start exited 1 after the provider returned HTTP 403, "Access denied by policy
 settings", while loading models. Zero model requests reached the proxy; the
