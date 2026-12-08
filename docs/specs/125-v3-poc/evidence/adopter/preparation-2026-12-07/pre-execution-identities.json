@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-12-07T23:33:37.872959+00:00",
+  "algorithm": "c3_driver._tree_hash / common.tree_digest(skip_dirs=())",
+  "phase": "before any adopter candidate or judge",
+  "observations": [
+    {
+      "name": "A",
+      "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d80803ea045b",
+      "sha256": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "expected": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "matches": true
+    },
+    {
+      "name": "B",
+      "path": "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache/jig-plugin-d0a21391e934",
+      "sha256": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "expected": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "matches": true
+    },
+    {
+      "name": "common-input",
+      "path": "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+      "sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "expected": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches": true
+    }
+  ]
+}

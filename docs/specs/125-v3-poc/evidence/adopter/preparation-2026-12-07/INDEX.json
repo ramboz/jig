@@ -1,0 +1,49 @@
+{
+  "observed_at": "2026-12-08T05:16:15.173830+00:00",
+  "source_code_revision": "377e73529c81e1f01ea1956ab807efc19f42e43e",
+  "native_model_task_started": false,
+  "entry_files": {
+    "experiments/v3-poc/adopter_execution.py": "fbbd2d2be42b840694210aad21ebd399bf1289cd414c8be90c2d9ff4360a9851",
+    "experiments/v3-poc/test_adopter_execution.py": "ab796b2d60e2fc5b31bd073b1b2c680cd1b890783b5f902abd0de146ae79ea82",
+    "experiments/v3-poc/test_adopter_execution_runs.py": "1dbed6120309dac42dbd97cef93cab7cc6b85ecf61bd99a2f4c12e1702c32728"
+  },
+  "files": [
+    {
+      "file": "pre-execution-identities.json",
+      "bytes": 1269,
+      "sha256": "0ee2d258a184914ffbc39a9f66ea47ce5bbb70cb0706d1e4c29c9472b34579f0"
+    },
+    {
+      "file": "adopter-unpaid-preparation.json",
+      "bytes": 1420,
+      "sha256": "7bea9c70470a40951246d820dd70d83f3088743888bd2ba10c8a054d4fb718c6"
+    },
+    {
+      "file": "adopter-prepared-common.prepare.json",
+      "bytes": 1548,
+      "sha256": "97b4b24364d27f2e66c615054e757d1cf980ea1a2b5bbd079d45771f25853e11"
+    },
+    {
+      "file": "adopter-prepared-identities.json",
+      "bytes": 1620,
+      "sha256": "4150bda3cd4ce00105cc184a9a0f06dde23ac3949672cd7238a0f2f503db364e"
+    },
+    {
+      "file": "adopter-baseline-A.json",
+      "bytes": 132579,
+      "sha256": "7e85fafe58a32d74770ce9daf33c0ae10c784c6cd83cb4ad53e83e92a9381657"
+    },
+    {
+      "file": "adopter-baseline-B.json",
+      "bytes": 132524,
+      "sha256": "7d7ada2c01ae8de9d02709b5296b2061d4579c5268708c192a5e211aa5b84ce7"
+    },
+    {
+      "file": "adopter-final-270-tests.txt",
+      "bytes": 47380,
+      "sha256": "98995c3120a506cf2d8051fea8f7b7899fe5aedc2a019e6fdfb40609eb346d45"
+    }
+  ],
+  "all_copies_byte_equal_to_originals": true,
+  "hosted_usage": null
+}

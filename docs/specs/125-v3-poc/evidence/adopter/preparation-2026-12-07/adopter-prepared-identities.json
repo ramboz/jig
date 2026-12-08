@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-12-08T04:31:58.594270+00:00",
+  "algorithm": "common.tree_digest + digest_of_digest",
+  "copies": "cp -a from one new prepared common input, no baseline workspace reused",
+  "observations": [
+    {
+      "name": "adopter-prepared-common",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common",
+      "full_sha256_including_git_and_dependencies": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "sha256_excluding_node_modules": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches_frozen_git_inclusive_source": true
+    },
+    {
+      "name": "adopter-input-A",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-A",
+      "full_sha256_including_git_and_dependencies": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "sha256_excluding_node_modules": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches_frozen_git_inclusive_source": true
+    },
+    {
+      "name": "adopter-input-B",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-B",
+      "full_sha256_including_git_and_dependencies": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "sha256_excluding_node_modules": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "matches_frozen_git_inclusive_source": true
+    }
+  ],
+  "byte_equal_full_digests": true,
+  "candidate_or_judge_started": false
+}

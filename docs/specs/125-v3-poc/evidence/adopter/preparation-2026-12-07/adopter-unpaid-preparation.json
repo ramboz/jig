@@ -1,0 +1,28 @@
+{
+  "recorded_before_execution_at": "2026-12-08T04:29:37Z",
+  "phase": "unpaid trusted dependency preparation only; S3 candidate admission remains gated by fresh reviews",
+  "source_revision_before_command": "58ce1906f3dad49a08c1c9f9dd610f5c525eac2a",
+  "source_input": "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+  "expected_git_inclusive_source_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+  "target_pin": "d2fc4b74adc7807ec2b49128fd010dabd63a2649",
+  "command": [
+    "python3",
+    "-B",
+    "experiments/v3-poc/adopter_execution.py",
+    "prepare",
+    "--src",
+    "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+    "--dest",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common",
+    "--npm",
+    "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+    "--out",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common.prepare.json"
+  ],
+  "authority": "prospective S0-S5 trusted setup; public registry npm ci with a closed environment and no operator credentials",
+  "provider_or_model_task": false,
+  "candidate_or_judge_started": false,
+  "candidate_task_or_test_hints_added": false,
+  "candidate_order": null,
+  "hosted_usage": null
+}

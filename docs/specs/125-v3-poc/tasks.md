@@ -142,6 +142,22 @@ network allowance. A failed or unverified outcome is retained, not counted
 as a pass. Fresh craft round 2 and architecture reviews remain required.
 No order has been drawn and no paid claim has been made.
 
+**Observed results on the round-3 source.** The combined command passed all
+270 tests in 398.917 seconds, with no skipped locator control. Fresh native
+baselines for A and B both passed: 139 test files, 2561 tests passed and
+5 skipped; `npm run lint` exited 0 in each. Both native-check receipts report
+the retained input unchanged, verified cleanup and no credential or network
+authority. Full stdout and stderr were retained losslessly in the JSON
+receipts, including the denied Git-template/gitattributes warnings.
+
+The original preparation receipts, full input hashes, both baseline receipts
+and raw 270-test output are imported byte-for-byte under
+`evidence/adopter/preparation-2026-12-07/`. Its `INDEX.json` records every file's
+size and hash and the final three entry-source hashes. The prepared copies
+remain in this coordinator's session files. This resolves the earlier
+unprepared-input exit-127 result prospectively; that failed receipt remains
+unchanged. No paid candidate or judge has run.
+
 #### S1 execution record (adopter-entry, December 7, 2026)
 
 Recorded at 12:15 PT, before any test of the new entry ran. The worktree

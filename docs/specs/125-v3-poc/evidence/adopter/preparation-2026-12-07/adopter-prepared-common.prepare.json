@@ -1,0 +1,40 @@
+{
+  "schema": "adopter-entry/1",
+  "mode": "prepare",
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "b9ed7f3b6a609903d84588f729cb2bfa7263587f48a93927d9dfa26ced051d15"
+  },
+  "started_from": "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+  "dest": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common",
+  "expected_full_digest": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+  "expected_source_digest": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+  "npm_ci": {
+    "argv": [
+      "npm",
+      "ci"
+    ],
+    "exit": 0,
+    "home": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common.npm-home",
+    "env_keys": [
+      "CI",
+      "HOME",
+      "PATH",
+      "TMPDIR",
+      "npm_config_audit",
+      "npm_config_cache",
+      "npm_config_fund",
+      "npm_config_update_notifier"
+    ],
+    "network": "public registry only; no credential in the environment",
+    "stdout_tail": "\nadded 231 packages in 7s\n",
+    "stderr_tail": ""
+  },
+  "full_digest_after": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+  "source_only_digest_after": "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f",
+  "pinned_source_unchanged": true,
+  "node_modules_present": true,
+  "no_provider_or_credential": true,
+  "finished": "2026-12-08T04:30:11Z",
+  "usable": true
+}
