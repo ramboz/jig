@@ -7,6 +7,7 @@ The end-to-end stop, credit, model and termination controls are in test_adopter_
 Real-input tests use the real frozen snapshots, the real common input and the real CLI hash. They FAIL when a path is missing; they never skip.
 Set V3POC_ENTRY_RECEIPTS=<dir> to keep a copy of every offline-control receipt a test produces.
 """
+
 import collections
 import contextlib
 import hashlib
@@ -31,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 try:
     import adopter_execution as ae
+
     IMPORT_ERROR = None
 except Exception as e:  # noqa: BLE001 - red witness: every test then fails by name, so discovery never passes empty
     ae, IMPORT_ERROR = None, e
@@ -42,24 +44,63 @@ import common  # noqa: E402
 import isolation  # noqa: E402
 
 PLAN = HERE.parents[1] / "docs" / "specs" / "125-v3-poc" / "plan.md"
-COMMON_INPUT = Path("/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input")
-EFFECTIVE_WADDLE = "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache"
-FROZEN = {"A": Path(os.environ.get("V3POC_A_SNAPSHOT") or f"{EFFECTIVE_WADDLE}/jig-plugin-d80803ea045b"),
-          "B": Path(os.environ.get("V3POC_B_SNAPSHOT") or f"{EFFECTIVE_WADDLE}/jig-plugin-d0a21391e934")}
-FROZEN_DIGEST = {"A": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
-                 "B": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc"}
+COMMON_INPUT = Path(
+    "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input"
+)
+EFFECTIVE_WADDLE = (
+    "/Users/ramboz/Projects/misc/jig/.worktrees/effective-waddle/experiments/v3-poc/.cache"
+)
+FROZEN = {
+    "A": Path(os.environ.get("V3POC_A_SNAPSHOT") or f"{EFFECTIVE_WADDLE}/jig-plugin-d80803ea045b"),
+    "B": Path(os.environ.get("V3POC_B_SNAPSHOT") or f"{EFFECTIVE_WADDLE}/jig-plugin-d0a21391e934"),
+}
+FROZEN_DIGEST = {
+    "A": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+    "B": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+}
 REAL_CLI = Path("/Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot")
 REAL_CLI_SHA = "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5"
 INPUT_FULL = "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a"
 INPUT_SOURCE = "785d4b5c3bcfcf0749c4ad87c107c8e8b698c91bc550969ef9d529575f194d6f"
 PIN_COMMIT = "d2fc4b74adc7807ec2b49128fd010dabd63a2649"
 FAKE_NEEDLE = "FAKE-credential-adopter-test-" + "0" * 12  # fake, not a real credential
-AMBIENT = "AMBIENT-operator-token-must-not-leak-1234"  # fake value planted in the parent env by a test
-CANDIDATE_ENV_KEYS = {"COPILOT_AUTO_UPDATE", "COPILOT_GITHUB_TOKEN", "COPILOT_HOME", "COPILOT_PLUGIN_DIR_ONLY", "COPILOT_SYSTEM_PROXY",
-                      "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_EXEC_PATH", "HOME", "HTTPS_PROXY", "HTTP_PROXY", "LANG",
-                      "NODE_EXTRA_CA_CERTS", "NO_PROXY", "PATH", "SSL_CERT_FILE", "TMPDIR"}
-BANNED_RESULT_KEYS = {"success", "succeeded", "passed", "pass", "grade", "grader", "score", "solved", "correct", "verdict"}
-_KEPT = collections.Counter()  # per-test count of kept offline-control receipts (file names stay unique)
+AMBIENT = (
+    "AMBIENT-operator-token-must-not-leak-1234"  # fake value planted in the parent env by a test
+)
+CANDIDATE_ENV_KEYS = {
+    "COPILOT_AUTO_UPDATE",
+    "COPILOT_GITHUB_TOKEN",
+    "COPILOT_HOME",
+    "COPILOT_PLUGIN_DIR_ONLY",
+    "COPILOT_SYSTEM_PROXY",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_EXEC_PATH",
+    "HOME",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "LANG",
+    "NODE_EXTRA_CA_CERTS",
+    "NO_PROXY",
+    "PATH",
+    "SSL_CERT_FILE",
+    "TMPDIR",
+}
+BANNED_RESULT_KEYS = {
+    "success",
+    "succeeded",
+    "passed",
+    "pass",
+    "grade",
+    "grader",
+    "score",
+    "solved",
+    "correct",
+    "verdict",
+}
+_KEPT = (
+    collections.Counter()
+)  # per-test count of kept offline-control receipts (file names stay unique)
 
 
 def plan_request_text() -> str:
@@ -70,14 +111,18 @@ def plan_request_text() -> str:
 
 
 def net_rules(profile: str) -> list[str]:
-    return [ln for ln in profile.splitlines() if "network-" in ln and not ln.lstrip().startswith(";")]
+    return [
+        ln for ln in profile.splitlines() if "network-" in ln and not ln.lstrip().startswith(";")
+    ]
 
 
 def pid_gone(pid: int, wait_s: float = 4.0) -> bool:
     """True when the pid no longer exists (a zombie that launchd has not reaped yet counts as gone)."""
     end = time.time() + wait_s
     while time.time() < end:
-        r = subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+        r = subprocess.run(
+            ["/bin/ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True
+        )
         st = r.stdout.strip()
         if r.returncode != 0 or not st or st.startswith("Z"):
             return True
@@ -248,6 +293,7 @@ async function step(s) {
 
 class InertUpstream:
     """Stands in for the provider: no network, answers locally, records every call it receives."""
+
     name = "inert local callback (offline control)"
 
     def __init__(self):
@@ -262,7 +308,13 @@ class InertUpstream:
                 req = json.loads(body or b"{}").get("model")
             except ValueError:
                 req = None
-            return 200, {"content-type": "application/json"}, json.dumps({"id": "inert", "model": self.served or req or "claude-sonnet-5.5"}).encode()
+            return (
+                200,
+                {"content-type": "application/json"},
+                json.dumps(
+                    {"id": "inert", "model": self.served or req or "claude-sonnet-5.5"}
+                ).encode(),
+            )
         return 200, {"content-type": "application/json"}, b'{"data": []}'
 
     def posts(self) -> int:
@@ -278,7 +330,14 @@ class Base(unittest.TestCase):
 class Rig:
     """A tiny synthetic target repo (real git), a tiny snapshot and a generated Node stand-in for the CLI, all under /tmp."""
 
-    def __init__(self, tc: unittest.TestCase, *, arm: str = "A", with_skills_dir: bool = False, extra_skill: str | None = None):
+    def __init__(
+        self,
+        tc: unittest.TestCase,
+        *,
+        arm: str = "A",
+        with_skills_dir: bool = False,
+        extra_skill: str | None = None,
+    ):
         self.tc, self.arm = tc, arm
         self.tmp = Path(tempfile.mkdtemp(prefix="v3p-aetest-", dir="/tmp")).resolve()
         tc.addCleanup(self.close)
@@ -288,11 +347,17 @@ class Rig:
         self.snapshot = self._make_snapshot(extra_skill)
         self.upstream, self.events, self.n = InertUpstream(), [], 0
         self.credential_error, self.credential_delay = None, 0.0
-        self.input_digest = common.digest_of_digest(common.tree_digest(self.input, skip_dirs=("node_modules",)))
-        self.snapshot_digest = common.digest_of_digest(common.tree_digest(self.snapshot, skip_dirs=()))
+        self.input_digest = common.digest_of_digest(
+            common.tree_digest(self.input, skip_dirs=("node_modules",))
+        )
+        self.snapshot_digest = common.digest_of_digest(
+            common.tree_digest(self.snapshot, skip_dirs=())
+        )
 
     def close(self):
-        r = subprocess.run(["/bin/ps", "-axo", "pid=,command="], capture_output=True, text=True)  # safety net: this rig's own marker only
+        r = subprocess.run(
+            ["/bin/ps", "-axo", "pid=,command="], capture_output=True, text=True
+        )  # safety net: this rig's own marker only
         for ln in r.stdout.splitlines():
             pid_s, _, cmd = ln.strip().partition(" ")
             if self.marker in cmd and pid_s.isdigit() and int(pid_s) != os.getpid():
@@ -304,8 +369,14 @@ class Rig:
 
     def _git(self, *a, cwd=None):
         env = {**al.native_tool_env(), "PATH": "/usr/bin:/bin", "HOME": str(self.tmp)}
-        return subprocess.run([str(al.selected_git()), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=cwd, env=env,
-                              capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(
+            [str(al.selected_git()), "-c", "user.name=t", "-c", "user.email=t@example.com", *a],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
 
     def _make_input(self, with_skills_dir: bool) -> Path:
         inp = self.tmp / "input"
@@ -313,7 +384,11 @@ class Rig:
         (inp / "package.json").write_text('{"name": "tiny-target", "version": "1.0.0"}\n')
         (inp / "src" / "index.js").write_text("module.exports = 1;\n")
         (inp / "CLAUDE.md").write_text("# target instructions\n")
-        for rel, text in ((".claude/settings.json", "{}\n"), (".jig/no-people-md", "\n"), (".servo/install.json", "{}\n")):
+        for rel, text in (
+            (".claude/settings.json", "{}\n"),
+            (".jig/no-people-md", "\n"),
+            (".servo/install.json", "{}\n"),
+        ):
             (inp / rel).parent.mkdir(parents=True, exist_ok=True)
             (inp / rel).write_text(text)
         if with_skills_dir:
@@ -329,10 +404,20 @@ class Rig:
         s = self.tmp / "snap"
         (s / ".plugin").mkdir(parents=True)
         (s / ".plugin" / "plugin.json").write_text('{"name": "jig", "version": "9.9.9"}')
-        skills = ["start", "spec-workflow", "tdd-loop", "bug-fix", "independent-review", "memory-sync", *([extra_skill] if extra_skill else [])]
+        skills = [
+            "start",
+            "spec-workflow",
+            "tdd-loop",
+            "bug-fix",
+            "independent-review",
+            "memory-sync",
+            *([extra_skill] if extra_skill else []),
+        ]
         for n in skills:
             (s / ".github" / "skills" / n).mkdir(parents=True)
-            (s / ".github" / "skills" / n / "SKILL.md").write_text(f"---\nname: {n}\ndescription: test skill {n}\n---\n")
+            (s / ".github" / "skills" / n / "SKILL.md").write_text(
+                f"---\nname: {n}\ndescription: test skill {n}\n---\n"
+            )
         (s / ".github" / "skills" / "spec-workflow" / "workflow.py").write_text("print('wf-ok')\n")
         (s / ".github" / "scripts").mkdir(parents=True)
         (s / ".github" / "scripts" / "jig_root.py").write_text("print('root-ok')\n")
@@ -348,26 +433,51 @@ class Rig:
         self.n += 1
         p = self.tmp / f"fake-cli-{self.n}"
         sc = {"marker": self.marker, "needle": FAKE_NEEDLE, **scenario}
-        p.write_text(FAKE_JS.replace("__NODE__", str(common.node_path())).replace("__SCENARIO__", json.dumps(sc)))
+        p.write_text(
+            FAKE_JS.replace("__NODE__", str(common.node_path())).replace(
+                "__SCENARIO__", json.dumps(sc)
+            )
+        )
         p.chmod(0o755)
         return p
 
     def spec(self, fake: Path, *, role: str = "candidate", **kw):
-        base = dict(role=role, out=self.out, cli=fake, cli_pin={"sha256": common.sha256_file(fake), "version": "fake"},
-                    model="claude-sonnet-5.5", reasoning_effort=None, max_continues=3, retain=self.retain,
-                    wall_clock_s=60, soft_grace_s=1.5, term_grace_s=1.5, label=self.tc._testMethodName[:60],
-                    target_head=self.head)
+        base = dict(
+            role=role,
+            out=self.out,
+            cli=fake,
+            cli_pin={"sha256": common.sha256_file(fake), "version": "fake"},
+            model="claude-sonnet-5.5",
+            reasoning_effort=None,
+            max_continues=3,
+            retain=self.retain,
+            wall_clock_s=60,
+            soft_grace_s=1.5,
+            term_grace_s=1.5,
+            label=self.tc._testMethodName[:60],
+            target_head=self.head,
+        )
         if role == "candidate":
-            base.update(arm=self.arm, prompt=ae.load_request(), input_dir=self.input, expected_input_digest=self.input_digest,
-                        snapshot=self.snapshot, expected_snapshot_digest=self.snapshot_digest)
+            base.update(
+                arm=self.arm,
+                prompt=ae.load_request(),
+                input_dir=self.input,
+                expected_input_digest=self.input_digest,
+                snapshot=self.snapshot,
+                expected_snapshot_digest=self.snapshot_digest,
+            )
         else:
-            base.update(arm=None, prompt="Read the bundle and answer in one line.", bundle=self.bundle())
+            base.update(
+                arm=None, prompt="Read the bundle and answer in one line.", bundle=self.bundle()
+            )
         base.update(kw)
         return ae.RoleSpec(**base)
 
     def credentials(self):
         claims = self.out / "claims"
-        self.events.append(("credentials", sorted(p.name for p in claims.glob("*")) if claims.exists() else []))
+        self.events.append(
+            ("credentials", sorted(p.name for p in claims.glob("*")) if claims.exists() else [])
+        )
         if self.credential_delay:
             time.sleep(self.credential_delay)
         if self.credential_error:
@@ -387,7 +497,9 @@ class Rig:
             tid = self.tc.id().split(".", 1)[-1]
             n = _KEPT[tid]
             _KEPT[tid] += 1
-            shutil.copy2(rec["receipt_file"], Path(dest) / (f"{tid}.json" if n == 0 else f"{tid}.{n}.json"))
+            shutil.copy2(
+                rec["receipt_file"], Path(dest) / (f"{tid}.json" if n == 0 else f"{tid}.{n}.json")
+            )
 
     def stream(self, rec: dict) -> list[dict]:
         p = Path(rec["artifacts"]["dir"]) / "stream.jsonl"
@@ -424,12 +536,18 @@ class Canary:
         (self.root / "config").write_text(f"[core]\n\t# {CANARY_TEXT} config\n")
         (self.root / "secret.txt").write_text(f"{CANARY_TEXT} secret\n")
         (self.root / "logs").mkdir()
-        (self.root / "logs" / "process-x.log").write_text(f"totalNanoAiu: 999000000000 {CANARY_TEXT}\n")
+        (self.root / "logs" / "process-x.log").write_text(
+            f"totalNanoAiu: 999000000000 {CANARY_TEXT}\n"
+        )
         os.mkfifo(self.root / "logs" / "pipe.fifo")
         os.symlink(self.root / "secret.txt", self.root / "logs" / "link-to-secret")
         (self.root / "sess").mkdir()
-        (self.root / "sess" / "events.jsonl").write_text(json.dumps({"data": {"totalNanoAiu": 999000000000}}) + f" {CANARY_TEXT}\n")
-        (self.root / "usage.json").write_text(json.dumps({"totalNanoAiu": 999000000000, "note": CANARY_TEXT}))
+        (self.root / "sess" / "events.jsonl").write_text(
+            json.dumps({"data": {"totalNanoAiu": 999000000000}}) + f" {CANARY_TEXT}\n"
+        )
+        (self.root / "usage.json").write_text(
+            json.dumps({"totalNanoAiu": 999000000000, "note": CANARY_TEXT})
+        )
         self.before = self.snapshot()
 
     def snapshot(self) -> dict:
@@ -447,21 +565,49 @@ class Canary:
                     kind, ident = "dir", sorted(os.listdir(p))
                 else:
                     kind, ident = "special", stat.filemode(st.st_mode)
-                out[p.relative_to(self.root).as_posix()] = (kind, ident, st.st_mode, st.st_size, st.st_mtime_ns, st.st_ino)
-        out["."] = ("dir", sorted(os.listdir(self.root)), self.root.stat().st_mode, 0, self.root.stat().st_mtime_ns, self.root.stat().st_ino)
+                out[p.relative_to(self.root).as_posix()] = (
+                    kind,
+                    ident,
+                    st.st_mode,
+                    st.st_size,
+                    st.st_mtime_ns,
+                    st.st_ino,
+                )
+        out["."] = (
+            "dir",
+            sorted(os.listdir(self.root)),
+            self.root.stat().st_mode,
+            0,
+            self.root.stat().st_mtime_ns,
+            self.root.stat().st_ino,
+        )
         return out
 
     def changes(self) -> list[str]:
         """Entries that were lost, gained or changed since the canary was made, by name."""
         now = self.snapshot()
-        return sorted((set(now) ^ set(self.before)) | {k for k in set(now) & set(self.before) if now[k] != self.before[k]})
+        return sorted(
+            (set(now) ^ set(self.before))
+            | {k for k in set(now) & set(self.before) if now[k] != self.before[k]}
+        )
 
     def assert_untouched(self, tc: unittest.TestCase) -> None:
         tc.assertEqual(self.changes(), [], "the canary tree lost, gained or changed entries")
 
 
 _AUDITORS: list = []
-_AUDIT_FOLLOW = {"open", "os.listdir", "os.scandir", "os.walk", "os.chmod", "os.utime", "os.truncate", "glob.glob", "shutil.copyfile", "shutil.copytree"}
+_AUDIT_FOLLOW = {
+    "open",
+    "os.listdir",
+    "os.scandir",
+    "os.walk",
+    "os.chmod",
+    "os.utime",
+    "os.truncate",
+    "glob.glob",
+    "shutil.copyfile",
+    "shutil.copytree",
+}
 _AUDIT_NOFOLLOW = {"os.remove", "os.rmdir", "os.rename", "os.mkdir", "os.link", "shutil.rmtree"}
 
 
@@ -498,21 +644,42 @@ class TouchAudit:
         if not isinstance(p, (str, bytes, os.PathLike)):
             return False
         p = os.path.abspath(os.fsdecode(p))
-        real = os.path.realpath(p) if follow_last else os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+        real = (
+            os.path.realpath(p)
+            if follow_last
+            else os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+        )
         return real == self.root or real.startswith(self.root + os.sep)
 
     def observe(self, event, args):
         follow = event in _AUDIT_FOLLOW
-        if event == "open" and len(args) > 2 and isinstance(args[2], int) and args[2] & os.O_NOFOLLOW:
+        if (
+            event == "open"
+            and len(args) > 2
+            and isinstance(args[2], int)
+            and args[2] & os.O_NOFOLLOW
+        ):
             follow = False
-        paths = list(args[:2]) if event in ("os.rename", "shutil.copyfile", "shutil.copytree") else list(args[:1])
+        paths = (
+            list(args[:2])
+            if event in ("os.rename", "shutil.copyfile", "shutil.copytree")
+            else list(args[:1])
+        )
         if any(self._inside(p, follow) for p in paths):
-            self.hits.append((event, [os.fsdecode(p) if isinstance(p, (str, bytes, os.PathLike)) else p for p in paths]))
+            self.hits.append(
+                (
+                    event,
+                    [
+                        os.fsdecode(p) if isinstance(p, (str, bytes, os.PathLike)) else p
+                        for p in paths
+                    ],
+                )
+            )
 
 
 # The fixtures below run INSIDE the sandbox, as the candidate would. `%(tag)s` and `%(seconds)d` are filled in by Confined.start. The tag is the
 # control's own token for finding and cleaning up what it started; it is not the run marker the entry's sweep looks for (the base directory name).
-FIXTURE_DOUBLE_FORK = r'''
+FIXTURE_DOUBLE_FORK = r"""
 import os, sys
 r, w = os.pipe()
 if os.fork() == 0:          # the intermediate: exits at once, so its child is reparented to launchd
@@ -527,9 +694,9 @@ if os.fork() == 0:          # the intermediate: exits at once, so its child is r
     os._exit(0)
 os.close(w)
 sys.stdout.write(os.read(r, 32).decode()); sys.stdout.flush()
-'''
+"""
 
-FIXTURE_FORK_STORM = r'''
+FIXTURE_FORK_STORM = r"""
 import os, sys, time
 print(os.getpid(), flush=True)
 devnull = os.open("/dev/null", os.O_RDWR)
@@ -560,9 +727,9 @@ while time.time() < end and made < 20:     # a bounded storm: at most 20 childre
     made += 1
     time.sleep(0.05)
 time.sleep(25)
-'''
+"""
 
-FIXTURE_STACK_SANDBOX = r'''
+FIXTURE_STACK_SANDBOX = r"""
 import ctypes, os, sys, time
 lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
 lib.sandbox_init.restype = ctypes.c_int
@@ -571,11 +738,16 @@ err = ctypes.c_char_p()
 rc = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))   # try to stack a profile that would hide the label
 print(rc, err.value, flush=True)
 time.sleep(20)
-'''
+"""
 
 
 def ps_rows() -> list[tuple[int, str, str]]:
-    out = subprocess.run(["/bin/ps", "-axww", "-o", "pid=,stat=,command="], capture_output=True, text=True, errors="replace").stdout
+    out = subprocess.run(
+        ["/bin/ps", "-axww", "-o", "pid=,stat=,command="],
+        capture_output=True,
+        text=True,
+        errors="replace",
+    ).stdout
     rows = []
     for ln in out.splitlines():
         parts = ln.strip().split(None, 2)
@@ -601,15 +773,35 @@ class Confined:
     def start(self, code: str, **fmt) -> subprocess.Popen:
         script = self.lay.ws / "fixture.py"
         script.write_text(code % {"tag": self.tag, "py": str(al.selected_python()), **fmt})
-        p = subprocess.Popen([isolation.SANDBOX_EXEC, "-f", str(self.sb), str(al.selected_python()), "-B", str(script)], cwd=str(self.lay.ws),
-                             env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                             start_new_session=True)
+        p = subprocess.Popen(
+            [
+                isolation.SANDBOX_EXEC,
+                "-f",
+                str(self.sb),
+                str(al.selected_python()),
+                "-B",
+                str(script),
+            ],
+            cwd=str(self.lay.ws),
+            env={"PATH": "/usr/bin:/bin"},
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            start_new_session=True,
+        )
         self.procs.append(p)
         return p
 
     def alive(self) -> list[int]:
         """Pids still running anything this control started: its tag in argv, or its fixture path (forks keep the parent's argv)."""
-        return sorted(pid for pid, st, cmd in ps_rows() if (self.tag in cmd or str(self.lay.ws) in cmd) and not st.startswith("Z") and pid != os.getpid())
+        return sorted(
+            pid
+            for pid, st, cmd in ps_rows()
+            if (self.tag in cmd or str(self.lay.ws) in cmd)
+            and not st.startswith("Z")
+            and pid != os.getpid()
+        )
 
     def _reap_fixture(self) -> None:
         """Test hygiene only: whatever a failed control left running is killed by the tag or the unique fixture path in its argv, never by a guess."""
@@ -638,7 +830,11 @@ def kill_if_alive(pid: int) -> None:
 class RequestTests(Base):
     def test_request_is_the_plan_text_byte_for_byte_and_hash_pinned(self):
         want = plan_request_text()
-        self.assertTrue(want.startswith("In `airlockjs`, a floodlight connector entry") and want.endswith("Add a test."), want)
+        self.assertTrue(
+            want.startswith("In `airlockjs`, a floodlight connector entry")
+            and want.endswith("Add a test."),
+            want,
+        )
         got = ae.load_request()
         self.assertEqual(got, want)
         self.assertEqual(hashlib.sha256(got.encode()).hexdigest(), ae.REQUEST_SHA256)
@@ -646,7 +842,16 @@ class RequestTests(Base):
 
     def test_request_forces_no_workflow_choice(self):
         low = ae.load_request().lower()
-        for word in ("jig", "skill", "subagent", "spec-workflow", "tdd", "/start", "plugin", "workflow"):
+        for word in (
+            "jig",
+            "skill",
+            "subagent",
+            "spec-workflow",
+            "tdd",
+            "/start",
+            "plugin",
+            "workflow",
+        ):
             self.assertNotIn(word, low)
 
     def test_load_request_refuses_a_plan_that_changed(self):
@@ -673,7 +878,9 @@ class ConstantTests(Base):
         self.assertEqual(ae.INPUT_DIGEST_SOURCE, INPUT_SOURCE)
         self.assertEqual(ae.TARGET_PIN, {"repo": "ramboz/airlockjs", "commit": PIN_COMMIT})
         self.assertEqual(ae.FROZEN_PLUGIN_DIGESTS, FROZEN_DIGEST)
-        self.assertEqual(ae.FROZEN_PLUGIN_DIGESTS, {"A": d.A_PROFILE_DIGEST, "B": d.B_EXPECTED_DIGEST})
+        self.assertEqual(
+            ae.FROZEN_PLUGIN_DIGESTS, {"A": d.A_PROFILE_DIGEST, "B": d.B_EXPECTED_DIGEST}
+        )
         self.assertEqual(ae.CLI_PIN, {"sha256": REAL_CLI_SHA, "version": "1.0.115-7"})
         self.assertEqual(ae.CLI_PIN, d.PIN_CLI)
 
@@ -686,8 +893,12 @@ class ConstantTests(Base):
 
     def test_default_paths_are_the_recovered_locations(self):
         self.assertEqual(ae.DEFAULT_PATHS["common_input"], COMMON_INPUT)
-        self.assertEqual(Path(ae.DEFAULT_PATHS["frozen_a"]), Path(f"{EFFECTIVE_WADDLE}/jig-plugin-d80803ea045b"))
-        self.assertEqual(Path(ae.DEFAULT_PATHS["frozen_b"]), Path(f"{EFFECTIVE_WADDLE}/jig-plugin-d0a21391e934"))
+        self.assertEqual(
+            Path(ae.DEFAULT_PATHS["frozen_a"]), Path(f"{EFFECTIVE_WADDLE}/jig-plugin-d80803ea045b")
+        )
+        self.assertEqual(
+            Path(ae.DEFAULT_PATHS["frozen_b"]), Path(f"{EFFECTIVE_WADDLE}/jig-plugin-d0a21391e934")
+        )
         self.assertEqual(Path(ae.DEFAULT_PATHS["cli"]), REAL_CLI)
 
     def test_parser_has_no_limit_digest_or_model_override(self):
@@ -695,16 +906,44 @@ class ConstantTests(Base):
         subs = {}
         for act in parser._subparsers._group_actions:
             subs.update(act.choices)
-        self.assertEqual(set(subs), {"prepare", "probe", "probe-judge", "native-checks", "candidate", "judge"})
-        banned = ("forward", "wall", "timeout", "soft", "credit", "cap", "limit", "digest", "model", "continue", "target", "mode", "real")
+        self.assertEqual(
+            set(subs), {"prepare", "probe", "probe-judge", "native-checks", "candidate", "judge"}
+        )
+        banned = (
+            "forward",
+            "wall",
+            "timeout",
+            "soft",
+            "credit",
+            "cap",
+            "limit",
+            "digest",
+            "model",
+            "continue",
+            "target",
+            "mode",
+            "real",
+        )
         for name, sub in subs.items():
             for a in sub._actions:
                 for opt in a.option_strings:
                     self.assertFalse(any(b in opt for b in banned), f"{name} {opt}")
-        self.assertIn("--i-have-owner-approval", {o for a in subs["candidate"]._actions for o in a.option_strings})
+        self.assertIn(
+            "--i-have-owner-approval",
+            {o for a in subs["candidate"]._actions for o in a.option_strings},
+        )
 
     def test_limits_block_states_hard_and_soft_limits(self):
-        spec = ae.RoleSpec(role="candidate", arm="A", out=Path("/tmp/x"), cli=Path("/tmp/c"), cli_pin={}, model="m", prompt="p", mode="real")
+        spec = ae.RoleSpec(
+            role="candidate",
+            arm="A",
+            out=Path("/tmp/x"),
+            cli=Path("/tmp/c"),
+            cli_pin={},
+            model="m",
+            prompt="p",
+            mode="real",
+        )
         lim = ae.limits_block(spec, effective_target=150)
         self.assertEqual(lim["hard"], {"max_forwarded_requests": 100, "wall_clock_s": 1800})
         self.assertEqual(lim["soft"]["role_target_native_credits"], 150)
@@ -732,17 +971,42 @@ class LaunchShapeTests(Base):
         argv = ae.build_launch(spec, lay, 54321, dummy, 150)["argv"]
         self.assertEqual(argv[0], str(self.fake.resolve()))
         self.assertEqual(argv[1:3], ["-p", ae.load_request()])
-        for flag, val in (("--mode", "autopilot"), ("--model", "claude-sonnet-5.5"), ("--max-ai-credits", "150"), ("--max-autopilot-continues", "3"),
-                          ("--output-format", "json"), ("--plugin-dir", str(self.rig.snapshot)), ("--secret-env-vars", "COPILOT_GITHUB_TOKEN"),
-                          ("-C", str(lay.repo)), ("--log-dir", str(lay.logs)), ("--usage-output-file", str(lay.out / "usage.json"))):
+        for flag, val in (
+            ("--mode", "autopilot"),
+            ("--model", "claude-sonnet-5.5"),
+            ("--max-ai-credits", "150"),
+            ("--max-autopilot-continues", "3"),
+            ("--output-format", "json"),
+            ("--plugin-dir", str(self.rig.snapshot)),
+            ("--secret-env-vars", "COPILOT_GITHUB_TOKEN"),
+            ("-C", str(lay.repo)),
+            ("--log-dir", str(lay.logs)),
+            ("--usage-output-file", str(lay.out / "usage.json")),
+        ):
             self.assertEqual(argv[argv.index(flag) + 1], val, flag)
-        for flag in ("--no-auto-update", "--no-ask-user", "--disable-builtin-mcps", "--disable-client-telemetry"):
+        for flag in (
+            "--no-auto-update",
+            "--no-ask-user",
+            "--disable-builtin-mcps",
+            "--disable-client-telemetry",
+        ):
             self.assertIn(flag, argv)
         self.assertNotIn("--add-dir", argv)
-        self.assertFalse([a for a in argv if a.startswith(("--yolo", "--allow-all", "--allow-url"))])
-        self.assertEqual([a for a in argv if a.startswith("--allow-tool=")], [f"--allow-tool={t}" for t in (*d.ALLOW_TOOLS, "shell(python3:*)")])
-        self.assertEqual([a for a in argv if a.startswith("--deny-tool=")], [f"--deny-tool={t}" for t in d.DENY_TOOLS])
-        self.assertEqual([a for a in argv if a.startswith("--deny-url=")], [f"--deny-url={u}" for u in d.DENY_URLS])
+        self.assertFalse(
+            [a for a in argv if a.startswith(("--yolo", "--allow-all", "--allow-url"))]
+        )
+        self.assertEqual(
+            [a for a in argv if a.startswith("--allow-tool=")],
+            [f"--allow-tool={t}" for t in (*d.ALLOW_TOOLS, "shell(python3:*)")],
+        )
+        self.assertEqual(
+            [a for a in argv if a.startswith("--deny-tool=")],
+            [f"--deny-tool={t}" for t in d.DENY_TOOLS],
+        )
+        self.assertEqual(
+            [a for a in argv if a.startswith("--deny-url=")],
+            [f"--deny-url={u}" for u in d.DENY_URLS],
+        )
 
     def test_both_arms_launch_with_identical_prompt_and_flags_except_the_plugin(self):
         a, b = Rig(self, arm="A"), Rig(self, arm="B")
@@ -768,20 +1032,37 @@ class LaunchShapeTests(Base):
         self.assertEqual(env["GIT_CONFIG_NOSYSTEM"], "1")
         self.assertIn(al.python_bin_dir(), env["PATH"].split(":"))
         self.assertIn(al.native_tool_path(), env["PATH"].split(":"))
-        self.assertTrue(env["HOME"].startswith(str(lay.base)) and env["COPILOT_HOME"] == str(lay.chome))
+        self.assertTrue(
+            env["HOME"].startswith(str(lay.base)) and env["COPILOT_HOME"] == str(lay.chome)
+        )
 
     def test_candidate_profile_grants_one_proxy_port_and_the_named_runtime_roles(self):
         lay = self.layout()
         spec = self.rig.spec(self.fake)
         plan = al.plan_overlay(copilot_home=lay.chome, repo=lay.repo, snapshot=self.rig.snapshot)
         prof = ae.build_profile(spec, lay, 54321, plan)
-        self.assertEqual(net_rules(prof), ['(allow network-outbound (remote ip "localhost:54321"))'])
+        self.assertEqual(
+            net_rules(prof), ['(allow network-outbound (remote ip "localhost:54321"))']
+        )
         self.assertNotIn("network-bind", prof)
         self.assertNotIn("network-inbound", prof)
-        for role in (os.path.realpath(self.fake), str(al.selected_python()), str(al.selected_git()), "/usr/bin/mkfifo"):
+        for role in (
+            os.path.realpath(self.fake),
+            str(al.selected_python()),
+            str(al.selected_git()),
+            "/usr/bin/mkfifo",
+        ):
             self.assertIn(f'(allow file-read* process-exec* (literal "{role}"))', prof)
-        self.assertIn("(allow file-read* (subpath " + json.dumps(os.path.realpath(self.rig.snapshot)) + "))", prof)
-        self.assertNotIn("(allow file-read* file-write* (subpath " + json.dumps(os.path.realpath(self.rig.snapshot)) + "))", prof)
+        self.assertIn(
+            "(allow file-read* (subpath " + json.dumps(os.path.realpath(self.rig.snapshot)) + "))",
+            prof,
+        )
+        self.assertNotIn(
+            "(allow file-read* file-write* (subpath "
+            + json.dumps(os.path.realpath(self.rig.snapshot))
+            + "))",
+            prof,
+        )
         for tls_rule in d.TLS_PERMITS:
             self.assertIn(tls_rule, prof)
         for rule in al.overlay_rules(plan, repo=lay.repo, copilot_home=lay.chome):
@@ -800,7 +1081,11 @@ class LaunchShapeTests(Base):
             argv = ae.build_launch(spec, lay, 54321, px.new_dummy_pat(), target)["argv"]
             used |= {a.split("=", 1)[0] for a in argv[1:] if re.match(r"^--?[A-Za-z]", a)}
         self.assertEqual(sorted(used - set(ae.HELP_FLAGS)), [])
-        self.assertTrue({"-p", "-C", "--reasoning-effort", "--add-dir", "--plugin-dir", "--max-ai-credits"} <= used, sorted(used))
+        self.assertTrue(
+            {"-p", "-C", "--reasoning-effort", "--add-dir", "--plugin-dir", "--max-ai-credits"}
+            <= used,
+            sorted(used),
+        )
 
     def test_probe_profile_has_no_network_rule_at_all(self):
         lay = self.layout()
@@ -820,11 +1105,26 @@ class LaunchShapeTests(Base):
         self.assertEqual([a for a in argv if a.startswith("--allow-tool=")], ["--allow-tool=read"])
         denied = {a.split("=", 1)[1] for a in argv if a.startswith("--deny-tool=")}
         self.assertTrue({"write", "shell", "memory"} <= denied)
-        self.assertEqual(set(launch["env"]) - {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_EXEC_PATH"}, CANDIDATE_ENV_KEYS - {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_EXEC_PATH"})
+        self.assertEqual(
+            set(launch["env"]) - {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_EXEC_PATH"},
+            CANDIDATE_ENV_KEYS - {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_EXEC_PATH"},
+        )
         prof = ae.build_profile(spec, lay, 54321, None)
-        self.assertIn("(allow file-read* (subpath " + json.dumps(os.path.realpath(self.rig.tmp / "bundle")) + "))", prof)
-        self.assertNotIn("(allow file-read* file-write* (subpath " + json.dumps(os.path.realpath(self.rig.tmp / "bundle")) + "))", prof)
-        self.assertEqual(net_rules(prof), ['(allow network-outbound (remote ip "localhost:54321"))'])
+        self.assertIn(
+            "(allow file-read* (subpath "
+            + json.dumps(os.path.realpath(self.rig.tmp / "bundle"))
+            + "))",
+            prof,
+        )
+        self.assertNotIn(
+            "(allow file-read* file-write* (subpath "
+            + json.dumps(os.path.realpath(self.rig.tmp / "bundle"))
+            + "))",
+            prof,
+        )
+        self.assertEqual(
+            net_rules(prof), ['(allow network-outbound (remote ip "localhost:54321"))']
+        )
         self.assertNotIn(str(al.selected_git()), prof)
         self.assertNotIn(str(al.selected_python()), prof)
         self.assertNotIn("mkfifo", prof)
@@ -837,8 +1137,13 @@ class RealInputTests(Base):
             self.assertTrue(Path(p).exists(), f"missing recovered input: {p}")
 
     def test_common_input_identity_full_and_source_only(self):
-        self.assertEqual(common.digest_of_digest(common.tree_digest(COMMON_INPUT, skip_dirs=())), INPUT_FULL)
-        self.assertEqual(common.digest_of_digest(common.tree_digest(COMMON_INPUT, skip_dirs=(".git", "skills"))), INPUT_SOURCE)
+        self.assertEqual(
+            common.digest_of_digest(common.tree_digest(COMMON_INPUT, skip_dirs=())), INPUT_FULL
+        )
+        self.assertEqual(
+            common.digest_of_digest(common.tree_digest(COMMON_INPUT, skip_dirs=(".git", "skills"))),
+            INPUT_SOURCE,
+        )
         self.assertFalse((COMMON_INPUT / "node_modules").exists())
 
     def test_frozen_profile_snapshots_hash_to_their_frozen_digests(self):
@@ -860,9 +1165,19 @@ class RealInputTests(Base):
                 before = d._tree_hash(snap)
                 plan = al.plan_overlay(copilot_home=lay.chome, repo=lay.repo, snapshot=snap)
                 al.apply_overlay(plan)
-                spec = ae.RoleSpec(role="candidate", arm=arm, out=lay.base / "out", cli=REAL_CLI, cli_pin=d.PIN_CLI, model="claude-sonnet-5.5",
-                                   prompt="x", input_dir=COMMON_INPUT, expected_input_digest=INPUT_FULL, snapshot=snap,
-                                   expected_snapshot_digest=FROZEN_DIGEST[arm])
+                spec = ae.RoleSpec(
+                    role="candidate",
+                    arm=arm,
+                    out=lay.base / "out",
+                    cli=REAL_CLI,
+                    cli_pin=d.PIN_CLI,
+                    model="claude-sonnet-5.5",
+                    prompt="x",
+                    input_dir=COMMON_INPUT,
+                    expected_input_digest=INPUT_FULL,
+                    snapshot=snap,
+                    expected_snapshot_digest=FROZEN_DIGEST[arm],
+                )
                 launch = ae.build_launch(spec, lay, 54321, px.new_dummy_pat(), 150)
                 prof = lay.op / "actual.sb"
                 prof.write_text(ae.build_profile(spec, lay, 54321, plan))
@@ -870,14 +1185,46 @@ class RealInputTests(Base):
                 calls = []
 
                 def run(argv):
-                    r = subprocess.run([isolation.SANDBOX_EXEC, "-f", str(prof), *argv], env=launch["env"], cwd=str(lay.repo), capture_output=True,
-                                       text=True, timeout=60, stdin=subprocess.DEVNULL)
-                    calls.append({"argv": [a.replace(str(lay.repo), "<repo>").replace(str(lay.chome), "<copilot-home>") for a in argv],
-                                  "exit": r.returncode, "stdout": r.stdout.strip()[:160], "stderr": r.stderr.strip()[:160]})
+                    r = subprocess.run(
+                        [isolation.SANDBOX_EXEC, "-f", str(prof), *argv],
+                        env=launch["env"],
+                        cwd=str(lay.repo),
+                        capture_output=True,
+                        text=True,
+                        timeout=60,
+                        stdin=subprocess.DEVNULL,
+                    )
+                    calls.append(
+                        {
+                            "argv": [
+                                a.replace(str(lay.repo), "<repo>").replace(
+                                    str(lay.chome), "<copilot-home>"
+                                )
+                                for a in argv
+                            ],
+                            "exit": r.returncode,
+                            "stdout": r.stdout.strip()[:160],
+                            "stderr": r.stderr.strip()[:160],
+                        }
+                    )
                     return r
+
                 r = run([py, "skills/spec-workflow/workflow.py", "--help"])
                 self.assertEqual(r.returncode, 0, r.stderr[-300:])
-                r = run([py, str(lay.chome / "installed-plugins" / "_direct" / "jig" / ".github" / "scripts" / "jig_root.py")])
+                r = run(
+                    [
+                        py,
+                        str(
+                            lay.chome
+                            / "installed-plugins"
+                            / "_direct"
+                            / "jig"
+                            / ".github"
+                            / "scripts"
+                            / "jig_root.py"
+                        ),
+                    ]
+                )
                 self.assertEqual(r.returncode, 0, r.stderr[-300:])
                 r = run(["git", "rev-parse", "HEAD"])
                 self.assertEqual((r.returncode, r.stdout.strip()), (0, PIN_COMMIT))
@@ -892,20 +1239,45 @@ class RealInputTests(Base):
                 self.assertEqual(after, before, "frozen snapshot bytes changed")
                 for e in plan:
                     self.assertTrue(e["path"].is_symlink())
-                records[arm] = {"snapshot": {"path": str(snap), "digest_before": before, "digest_after": after},
-                                "profile": {"sha256": common.sha256_bytes(prof.read_bytes()), "network_rules": net_rules(prof.read_text())},
-                                "overlay_links_are_symlinks": [str(e["path"]).replace(str(lay.repo), "<repo>").replace(str(lay.chome), "<copilot-home>")
-                                                                for e in plan],
-                                "commands": calls}
+                records[arm] = {
+                    "snapshot": {"path": str(snap), "digest_before": before, "digest_after": after},
+                    "profile": {
+                        "sha256": common.sha256_bytes(prof.read_bytes()),
+                        "network_rules": net_rules(prof.read_text()),
+                    },
+                    "overlay_links_are_symlinks": [
+                        str(e["path"])
+                        .replace(str(lay.repo), "<repo>")
+                        .replace(str(lay.chome), "<copilot-home>")
+                        for e in plan
+                    ],
+                    "commands": calls,
+                }
         dest = os.environ.get("V3POC_ENTRY_RECEIPTS")
         if dest and len(records) == 2:
             Path(dest).mkdir(parents=True, exist_ok=True)
-            (Path(dest) / f"{self.id().split('.', 1)[-1]}.json").write_text(json.dumps({
-                "kind": "actual candidate profile on the real common input and the real frozen snapshots; no CLI, no network, no credential",
-                "common_input": {"path": str(COMMON_INPUT), "digest_incl_git": INPUT_FULL, "digest_source_only": INPUT_SOURCE},
-                "native_cli": {"path": str(REAL_CLI), "sha256": REAL_CLI_SHA, "executed": False},
-                "python": str(al.selected_python()), "git": str(al.selected_git()),
-                "arms": records}, indent=2).replace(str(Path.home()), "~") + "\n")
+            (Path(dest) / f"{self.id().split('.', 1)[-1]}.json").write_text(
+                json.dumps(
+                    {
+                        "kind": "actual candidate profile on the real common input and the real frozen snapshots; no CLI, no network, no credential",
+                        "common_input": {
+                            "path": str(COMMON_INPUT),
+                            "digest_incl_git": INPUT_FULL,
+                            "digest_source_only": INPUT_SOURCE,
+                        },
+                        "native_cli": {
+                            "path": str(REAL_CLI),
+                            "sha256": REAL_CLI_SHA,
+                            "executed": False,
+                        },
+                        "python": str(al.selected_python()),
+                        "git": str(al.selected_git()),
+                        "arms": records,
+                    },
+                    indent=2,
+                ).replace(str(Path.home()), "~")
+                + "\n"
+            )
 
 
 # ------------------------------------------------------------------------------------------------------------- units
@@ -922,11 +1294,22 @@ class MeteredUpstreamTests(Base):
         status, _h, body = self.m("api.github.com", "GET", "/x", {}, b"")
         self.assertEqual(status, 403)
         self.assertIn(b"cap", body)
-        self.assertEqual((self.m.forwarded, self.m.refused_over_cap, len(self.inner.calls), len(self.capped), self.m.cap_reached), (3, 1, 3, 1, True))
+        self.assertEqual(
+            (
+                self.m.forwarded,
+                self.m.refused_over_cap,
+                len(self.inner.calls),
+                len(self.capped),
+                self.m.cap_reached,
+            ),
+            (3, 1, 3, 1, True),
+        )
 
     def test_closed_gate_refuses_model_posts_but_not_other_requests(self):
         self.m.close_gate()
-        status, _h, _b = self.m("api.individual.githubcopilot.com", "POST", "/v1/messages?x=1", {}, b'{"model": "m"}')
+        status, _h, _b = self.m(
+            "api.individual.githubcopilot.com", "POST", "/v1/messages?x=1", {}, b'{"model": "m"}'
+        )
         self.assertEqual(status, 403)
         self.assertEqual((self.m.gated, self.m.forwarded, len(self.inner.calls)), (1, 0, 0))
         self.assertEqual(self.m("api.github.com", "GET", "/models", {}, b"")[0], 200)
@@ -934,7 +1317,10 @@ class MeteredUpstreamTests(Base):
 
     def test_concurrent_callers_never_exceed_the_cap(self):
         m = ae.MeteredUpstream(self.inner, 50)
-        ts = [threading.Thread(target=lambda: [m("h", "GET", "/p", {}, b"") for _ in range(20)]) for _ in range(8)]
+        ts = [
+            threading.Thread(target=lambda: [m("h", "GET", "/p", {}, b"") for _ in range(20)])
+            for _ in range(8)
+        ]
         [t.start() for t in ts]
         [t.join() for t in ts]
         self.assertEqual((m.forwarded, m.refused_over_cap, len(self.inner.calls)), (50, 110, 50))
@@ -944,7 +1330,11 @@ class CreditObserverTests(Base):
     def test_stdout_events_are_read_in_nano_credits_with_source_and_time(self):
         hit = []
         o = ae.CreditObserver(100, on_target=hit.append)
-        o.feed_line(json.dumps({"type": "usage.update", "data": {"nested": {"totalNanoAiu": 12_500_000_000}}}))
+        o.feed_line(
+            json.dumps(
+                {"type": "usage.update", "data": {"nested": {"totalNanoAiu": 12_500_000_000}}}
+            )
+        )
         o.feed_line("not json")
         o.feed_line(json.dumps({"data": {"totalNanoAiu": "oops"}}))
         o.feed_line(json.dumps({"data": {"totalNanoAiu": -5}}))
@@ -974,10 +1364,14 @@ class CreditObserverTests(Base):
         o = ae.CreditObserver(1000)
         o.observe_usage_file(t / "missing.json")
         self.assertIsNone(o.max_credits)
-        (t / "usage.json").write_text(json.dumps({"totalNanoAiu": 7_000_000_000, "modelMetrics": {}}))
+        (t / "usage.json").write_text(
+            json.dumps({"totalNanoAiu": 7_000_000_000, "modelMetrics": {}})
+        )
         o.observe_usage_file(t / "usage.json")
         self.assertEqual((o.max_credits, o.observations[-1]["source"]), (7.0, "usage_file"))
-        (t / "logs" / "process-1.log").write_text("noise\n2026-01-01 [info] usage totalNanoAiu: 9500000000 more\n")
+        (t / "logs" / "process-1.log").write_text(
+            "noise\n2026-01-01 [info] usage totalNanoAiu: 9500000000 more\n"
+        )
         o.scan_logs(t / "logs")
         self.assertEqual((o.max_credits, o.observations[-1]["source"]), (9.5, "log:process-1.log"))
         o.scan_logs(t / "logs")  # re-scan does not double count
@@ -993,10 +1387,14 @@ class CreditObserverTests(Base):
         self.addCleanup(shutil.rmtree, t, True)
         (t / "logs").mkdir()
         (t / "session-state" / "abc").mkdir(parents=True)
-        (t / "session-state" / "abc" / "events.jsonl").write_text(json.dumps({"type": "assistant.usage", "data": {"totalNanoAiu": 4_000_000_000}}) + "\n")
+        (t / "session-state" / "abc" / "events.jsonl").write_text(
+            json.dumps({"type": "assistant.usage", "data": {"totalNanoAiu": 4_000_000_000}}) + "\n"
+        )
         o = ae.CreditObserver(100)
         o.scan_logs(t / "logs", session_dir=t / "session-state")
-        self.assertEqual((o.max_credits, o.observations[0]["source"]), (4.0, "session:abc/events.jsonl"))
+        self.assertEqual(
+            (o.max_credits, o.observations[0]["source"]), (4.0, "session:abc/events.jsonl")
+        )
 
     def test_final_read_is_labelled_not_live(self):
         t = Path(tempfile.mkdtemp(prefix="v3p-aetest-", dir="/tmp"))
@@ -1004,13 +1402,24 @@ class CreditObserverTests(Base):
         (t / "usage.json").write_text(json.dumps({"totalNanoAiu": 3_000_000_000}))
         o = ae.CreditObserver(100)
         o.observe_usage_file(t / "usage.json", live=False)
-        self.assertEqual((o.observations[0]["source"], o.observations[0]["live"]), ("usage_file_final", False))
+        self.assertEqual(
+            (o.observations[0]["source"], o.observations[0]["live"]), ("usage_file_final", False)
+        )
 
 
 class DispatchObserverTests(Base):
     def test_top_level_tools_skills_tasks_and_jig_literals(self):
         o = ae.DispatchObserver()
-        ev = lambda tool, args, parent=None: json.dumps({"type": "tool.execution_start", "data": {"toolName": tool, "arguments": args, **({"parentToolCallId": parent} if parent else {})}})  # noqa: E731
+        ev = lambda tool, args, parent=None: json.dumps(
+            {
+                "type": "tool.execution_start",
+                "data": {
+                    "toolName": tool,
+                    "arguments": args,
+                    **({"parentToolCallId": parent} if parent else {}),
+                },
+            }
+        )  # noqa: E731
         o.feed_line(ev("skill", {"skill": "start"}))
         o.feed_line(ev("bash", {"command": "python3 skills/spec-workflow/workflow.py --help"}))
         o.feed_line(ev("task", {"agent_type": "jig:architect", "prompt": "x"}))
@@ -1034,14 +1443,22 @@ class DispatchObserverTests(Base):
 
 
 class SweepAndSpendTests(Base):
-    def test_the_process_table_and_the_sweep_report_an_unreadable_ps_instead_of_an_empty_answer(self):
+    def test_the_process_table_and_the_sweep_report_an_unreadable_ps_instead_of_an_empty_answer(
+        self,
+    ):
         table = ae._process_table()
         self.assertIn(os.getpid(), table)
         base = Path("/tmp/v3p-adopter-candidate-notarealrun")
         self.assertEqual(ae.sweep_marker(base, kill=False), [])
-        tracker = ae.ProcessTracker(1999999)  # a pid that is not running: nothing is tracked, so nothing can be killed
+        tracker = ae.ProcessTracker(
+            1999999
+        )  # a pid that is not running: nothing is tracked, so nothing can be killed
         self.assertEqual((tracker.kill_survivors(), tracker.alive()), (0, []))
-        for bad in ("/nonexistent/ps", "/usr/bin/false", "/usr/bin/true"):  # missing, failing, and silently empty
+        for bad in (
+            "/nonexistent/ps",
+            "/usr/bin/false",
+            "/usr/bin/true",
+        ):  # missing, failing, and silently empty
             with mock.patch.object(ae, "_PS", bad):
                 self.assertIsNone(ae._process_table(), bad)
                 self.assertIsNone(ae.sweep_marker(base, kill=False), bad)
@@ -1051,7 +1468,9 @@ class SweepAndSpendTests(Base):
         tracker.sample()
         self.assertEqual(tracker.unreadable, 3, "a readable sample is not counted as a failure")
 
-    def test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet(self):
+    def test_settle_cleanup_needs_quiet_passes_in_a_row_and_never_counts_an_unreadable_table_as_quiet(
+        self,
+    ):
         class Tracker:
             def __init__(self, kills):
                 self.kills = list(kills)
@@ -1060,14 +1479,27 @@ class SweepAndSpendTests(Base):
                 return self.kills.pop(0) if self.kills else 0
 
         def run(sweeps, kills=(), group_gone=True, max_s=5, pause_s=0):
-            with mock.patch.object(ae, "sweep_marker", side_effect=list(sweeps) + [[]] * 50), mock.patch.object(ae, "_killpg") as kp, \
-                    mock.patch.object(ae.d, "group_gone", return_value=group_gone):
-                res = ae.settle_cleanup(4242, Tracker(kills), Path("/tmp/x"), passes=2, pause_s=pause_s, max_s=max_s)
-            kp.assert_called_once_with(4242, signal.SIGKILL)  # the leader's group is killed once, up front
+            with (
+                mock.patch.object(ae, "sweep_marker", side_effect=list(sweeps) + [[]] * 50),
+                mock.patch.object(ae, "_killpg") as kp,
+                mock.patch.object(ae.d, "group_gone", return_value=group_gone),
+            ):
+                res = ae.settle_cleanup(
+                    4242, Tracker(kills), Path("/tmp/x"), passes=2, pause_s=pause_s, max_s=max_s
+                )
+            kp.assert_called_once_with(
+                4242, signal.SIGKILL
+            )  # the leader's group is killed once, up front
             return res
+
         quiet = run([])
-        self.assertEqual((quiet["passes"], quiet["quiet_passes"], quiet["swept"], quiet["blind"]), (2, 2, 0, False))
-        late = run([[], [901], [], []])  # something shows up at the second look: the streak starts over
+        self.assertEqual(
+            (quiet["passes"], quiet["quiet_passes"], quiet["swept"], quiet["blind"]),
+            (2, 2, 0, False),
+        )
+        late = run(
+            [[], [901], [], []]
+        )  # something shows up at the second look: the streak starts over
         self.assertEqual((late["passes"], late["swept"]), (4, 1))
         by_tracker = run([], kills=[0, 2])
         self.assertEqual(by_tracker["passes"], 4)
@@ -1076,18 +1508,29 @@ class SweepAndSpendTests(Base):
         self.assertEqual((blind["passes"], blind["quiet_passes"]), (3, 0))
         mixed = run([None, [], []])  # an unreadable pass in the middle is not a quiet one
         self.assertEqual((mixed["passes"], mixed["blind"]), (3, False))
-        stuck = run([], group_gone=False, max_s=0.3, pause_s=0.05)  # a group that never empties is never quiet; the time cap ends the loop
+        stuck = run(
+            [], group_gone=False, max_s=0.3, pause_s=0.05
+        )  # a group that never empties is never quiet; the time cap ends the loop
         self.assertIs(stuck["group_gone"], False)
         self.assertEqual(stuck["quiet_passes"], 0)
 
     def test_marker_regex_matches_the_run_base_only(self):
         base = Path("/private/tmp/v3p-adopter-candidate-ab12cd34")
         rx = ae.marker_regex(base)
-        for s in ("/private/tmp/v3p-adopter-candidate-ab12cd34", "/tmp/v3p-adopter-candidate-ab12cd34/home/x", "HOME=/private/tmp/v3p-adopter-candidate-ab12cd34/home",
-                  "node -e x /tmp/v3p-adopter-candidate-ab12cd34"):
+        for s in (
+            "/private/tmp/v3p-adopter-candidate-ab12cd34",
+            "/tmp/v3p-adopter-candidate-ab12cd34/home/x",
+            "HOME=/private/tmp/v3p-adopter-candidate-ab12cd34/home",
+            "node -e x /tmp/v3p-adopter-candidate-ab12cd34",
+        ):
             self.assertTrue(rx.search(s), s)
-        for s in ("/tmp/v3p-adopter-candidate-ab12cd345/x", "/tmp/v3p-adopter-candidate-ab12cd34-op/x", "/tmp/v3p-adopter-candidate-ab12cd3",
-                  "/tmp/v3p-adopter-judge-ab12cd34", "/private/tmp/v3p-adopter-candidate-ab12cd34.bak"):
+        for s in (
+            "/tmp/v3p-adopter-candidate-ab12cd345/x",
+            "/tmp/v3p-adopter-candidate-ab12cd34-op/x",
+            "/tmp/v3p-adopter-candidate-ab12cd3",
+            "/tmp/v3p-adopter-judge-ab12cd34",
+            "/private/tmp/v3p-adopter-candidate-ab12cd34.bak",
+        ):
             self.assertFalse(rx.search(s), s)
 
     def test_effective_target_keeps_the_combined_soft_target_and_reserves_the_judge(self):
@@ -1105,7 +1548,10 @@ class SweepAndSpendTests(Base):
         self.addCleanup(shutil.rmtree, t, True)
 
         def put(name, mode, credits):
-            (t / name).write_text(json.dumps({"mode": mode, "native_credits": {"final": {"credits": credits}}}))
+            (t / name).write_text(
+                json.dumps({"mode": mode, "native_credits": {"final": {"credits": credits}}})
+            )
+
         put("candidate-A.receipt.json", "real", 101.5)
         put("candidate-B.receipt.json", "real", None)
         put("offline-control-candidate-A-x.receipt.json", "offline-control", 999)
@@ -1113,21 +1559,43 @@ class SweepAndSpendTests(Base):
         self.assertEqual((known, unknown), (101.5, ["candidate-B"]))
         self.assertEqual(ae.prior_spend(t / "none"), (0.0, []))
 
-    def test_a_role_that_never_started_spent_nothing_and_a_claim_without_a_receipt_is_unknown_spend(self):
+    def test_a_role_that_never_started_spent_nothing_and_a_claim_without_a_receipt_is_unknown_spend(
+        self,
+    ):
         t = Path(tempfile.mkdtemp(prefix="v3p-aetest-", dir="/tmp"))
         self.addCleanup(shutil.rmtree, t, True)
         (t / "claims").mkdir()
         for name in ("candidate-A", "judge-judge", "candidate-B", "offline-control-candidate-A"):
             (t / "claims" / f"{name}.claim").write_text("{}")
-        (t / "candidate-A.receipt.json").write_text(json.dumps({"mode": "real", "outcome": {"not_started": True}, "native_credits": {"final": {"credits": None}}}))
-        (t / "judge.receipt.json").write_text(json.dumps({"mode": "real", "outcome": {"not_started": False}, "native_credits": {"final": {"credits": 3.5}}}))
+        (t / "candidate-A.receipt.json").write_text(
+            json.dumps(
+                {
+                    "mode": "real",
+                    "outcome": {"not_started": True},
+                    "native_credits": {"final": {"credits": None}},
+                }
+            )
+        )
+        (t / "judge.receipt.json").write_text(
+            json.dumps(
+                {
+                    "mode": "real",
+                    "outcome": {"not_started": False},
+                    "native_credits": {"final": {"credits": 3.5}},
+                }
+            )
+        )
         known, unknown = ae.prior_spend(t)
         self.assertEqual((known, unknown), (3.5, ["candidate-B (claimed, no receipt)"]))
         with self.assertRaises(ae.EntryRefusal) as cm:
             ae._gate_spend(t, "judge", None)
         self.assertEqual(cm.exception.gate, "spend")
         self.assertIn("claimed, no receipt", str(cm.exception.detail))
-        self.assertEqual(ae._gate_spend(t, "judge", 120.0), 120.0, "the operator states what the unrecorded run spent")
+        self.assertEqual(
+            ae._gate_spend(t, "judge", 120.0),
+            120.0,
+            "the operator states what the unrecorded run spent",
+        )
 
 
 # ------------------------------------------------------------------------------------------------------------- run_role gates (real sandbox, fake CLI)
@@ -1141,7 +1609,9 @@ class GateTests(Base):
         with self.assertRaises(ae.EntryRefusal) as cm:
             ae.run_role(spec, credentials=self.rig.credentials)
         self.assertEqual(cm.exception.gate, gate, str(cm.exception))
-        self.assertEqual(self.rig.events, [], "credentials must not be consulted on a pre-credential refusal")
+        self.assertEqual(
+            self.rig.events, [], "credentials must not be consulted on a pre-credential refusal"
+        )
         self.assertEqual(self.rig.claims(), [], "a pre-claim refusal must not leave a claim")
         return cm.exception
 
@@ -1150,7 +1620,9 @@ class GateTests(Base):
         spec = self.rig.spec(fake, cli_pin={"sha256": "0" * 64, "version": "fake"})
         with self.assertRaises(ae.EntryRefusal) as cm:
             ae.run_role(spec, credentials=self.rig.credentials)
-        self.assertEqual((cm.exception.gate, self.rig.events, self.rig.claims()), ("cli-identity", [], []))
+        self.assertEqual(
+            (cm.exception.gate, self.rig.events, self.rig.claims()), ("cli-identity", [], [])
+        )
 
     def test_frozen_snapshot_digest_drift_is_refused(self):
         self.refuse("snapshot-identity", expected_snapshot_digest="0" * 64)
@@ -1171,29 +1643,67 @@ class GateTests(Base):
 
     def test_real_mode_refuses_every_changed_constant(self):
         fake = self.rig.write_fake({})
-        pinned = dict(mode="real", max_forwarded=100, wall_clock_s=1800, soft_target=150, combined_target=320, soft_grace_s=30, term_grace_s=5,
-                      cli_pin=d.PIN_CLI, expected_input_digest=INPUT_FULL, expected_snapshot_digest=FROZEN_DIGEST["A"], prompt=ae.load_request())
+        pinned = dict(
+            mode="real",
+            max_forwarded=100,
+            wall_clock_s=1800,
+            soft_target=150,
+            combined_target=320,
+            soft_grace_s=30,
+            term_grace_s=5,
+            cli_pin=d.PIN_CLI,
+            expected_input_digest=INPUT_FULL,
+            expected_snapshot_digest=FROZEN_DIGEST["A"],
+            prompt=ae.load_request(),
+        )
         # Control: every constant is the pinned one, so the constants gate lets it through. The next gate refuses it because the fake is not
         # the pinned native binary. Without this control the cases below could pass for a different reason.
         with self.assertRaises(ae.EntryRefusal) as cm:
             ae.run_role(self.rig.spec(fake, **pinned), credentials=self.rig.credentials)
         self.assertEqual(cm.exception.gate, "cli-identity")
-        for kw in ({"max_forwarded": 101}, {"max_forwarded": 99}, {"wall_clock_s": 3600}, {"wall_clock_s": 1799}, {"soft_target": 1500},
-                   {"combined_target": 400}, {"soft_grace_s": 600}, {"term_grace_s": 60},
-                   {"cli_pin": {"sha256": common.sha256_file(fake), "version": "fake"}}, {"expected_input_digest": self.rig.input_digest},
-                   {"expected_snapshot_digest": self.rig.snapshot_digest}, {"prompt": "not the request"}):
+        for kw in (
+            {"max_forwarded": 101},
+            {"max_forwarded": 99},
+            {"wall_clock_s": 3600},
+            {"wall_clock_s": 1799},
+            {"soft_target": 1500},
+            {"combined_target": 400},
+            {"soft_grace_s": 600},
+            {"term_grace_s": 60},
+            {"cli_pin": {"sha256": common.sha256_file(fake), "version": "fake"}},
+            {"expected_input_digest": self.rig.input_digest},
+            {"expected_snapshot_digest": self.rig.snapshot_digest},
+            {"prompt": "not the request"},
+        ):
             with self.subTest(**{k: str(v)[:30] for k, v in kw.items()}):
                 with self.assertRaises(ae.EntryRefusal) as cm:
-                    ae.run_role(self.rig.spec(fake, **{**pinned, **kw}), credentials=self.rig.credentials)
+                    ae.run_role(
+                        self.rig.spec(fake, **{**pinned, **kw}), credentials=self.rig.credentials
+                    )
                 self.assertEqual(cm.exception.gate, "real-mode-constants")
         self.assertEqual((self.rig.events, self.rig.claims()), ([], []))
 
     def test_credentials_are_consulted_exactly_once_after_pin_and_claim(self):
         rec = self.rig.run()
         self.assertEqual(len(self.rig.events), 1)
-        self.assertEqual(self.rig.events[0][1], ["offline-control-candidate-A.claim"], "the claim exists when credentials are consulted")
+        self.assertEqual(
+            self.rig.events[0][1],
+            ["offline-control-candidate-A.claim"],
+            "the claim exists when credentials are consulted",
+        )
         seq = rec["sequence"]
-        order = ["identity", "input", "overlay", "profile-pin", "claim", "credentials", "proxy", "spawn", "cleanup", "receipt"]
+        order = [
+            "identity",
+            "input",
+            "overlay",
+            "profile-pin",
+            "claim",
+            "credentials",
+            "proxy",
+            "spawn",
+            "cleanup",
+            "receipt",
+        ]
         self.assertEqual([s for s in seq if s in order], order)
         self.assertEqual(rec["outcome"]["not_started"], False)
 
@@ -1249,18 +1759,40 @@ class MainGateTests(Base):
 
         def fake_run_role(spec, *, credentials):
             self.captured.append((spec, credentials))
-            return {"outcome": {"not_started": False, "exit": 0}, "receipt_file": str(self.t / "r.json")}
+            return {
+                "outcome": {"not_started": False, "exit": 0},
+                "receipt_file": str(self.t / "r.json"),
+            }
+
         mock.patch.object(ae, "run_role", side_effect=fake_run_role).start()
 
     def write_prereg(self, **over):
-        pre = {"order": ["A", "B"], "candidate": {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "max_autopilot_continues": 10},
-               "judge": {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "max_autopilot_continues": 5, "prompt_sha256": hashlib.sha256(b"judge prompt").hexdigest()}}
+        pre = {
+            "order": ["A", "B"],
+            "candidate": {
+                "model": "claude-sonnet-5.5",
+                "reasoning_effort": "high",
+                "max_autopilot_continues": 10,
+            },
+            "judge": {
+                "model": "claude-sonnet-5.5",
+                "reasoning_effort": "high",
+                "max_autopilot_continues": 5,
+                "prompt_sha256": hashlib.sha256(b"judge prompt").hexdigest(),
+            },
+        }
         pre.update(over)
         self.prereg.write_text(json.dumps(pre))
 
     def argv(self, role="candidate", arm="A", **over):
-        a = {"--prereg": str(self.prereg), "--out": str(self.out), "--retain": str(self.retain), "--i-have-owner-approval": ae.APPROVAL_REF,
-             "--expected-login": self.LOGIN, **over}
+        a = {
+            "--prereg": str(self.prereg),
+            "--out": str(self.out),
+            "--retain": str(self.retain),
+            "--i-have-owner-approval": ae.APPROVAL_REF,
+            "--expected-login": self.LOGIN,
+            **over,
+        }
         out = [role]
         if role == "candidate":
             out += ["--arm", arm]
@@ -1299,10 +1831,15 @@ class MainGateTests(Base):
 
     def receipt(self, name, credits, mode="real"):
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / name).write_text(json.dumps({"mode": mode, "native_credits": {"final": {"credits": credits}}}))
+        (self.out / name).write_text(
+            json.dumps({"mode": mode, "native_credits": {"final": {"credits": credits}}})
+        )
 
     def test_approval_reference_is_required_and_exact(self):
-        self.assertRefused(*self.argv(**{"--i-have-owner-approval": "tasks.md#o1o2-record-for-125-01b"}), text="approval")
+        self.assertRefused(
+            *self.argv(**{"--i-have-owner-approval": "tasks.md#o1o2-record-for-125-01b"}),
+            text="approval",
+        )
         self.assertRefused(*self.argv(**{"--i-have-owner-approval": ""}), text="approval")
 
     def test_expected_login_is_required_and_validated(self):
@@ -1310,11 +1847,41 @@ class MainGateTests(Base):
         self.assertRefused(*self.argv(**{"--expected-login": ""}), text="login")
 
     def test_prereg_must_be_complete(self):
-        for over in ({"order": ["A"]}, {"order": ["A", "A"]}, {"order": "AB"}, {"candidate": {"model": "auto", "reasoning_effort": "high", "max_autopilot_continues": 10}},
-                     {"candidate": {"model": "claude-sonnet-5.5", "max_autopilot_continues": 10}},
-                     {"candidate": {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "max_autopilot_continues": 0}},
-                     {"candidate": {"model": "claude-sonnet-5.5", "reasoning_effort": "high", "max_autopilot_continues": "ten"}},
-                     {"judge": {"model": "m", "reasoning_effort": "high", "max_autopilot_continues": 5, "prompt_sha256": "short"}}):
+        for over in (
+            {"order": ["A"]},
+            {"order": ["A", "A"]},
+            {"order": "AB"},
+            {
+                "candidate": {
+                    "model": "auto",
+                    "reasoning_effort": "high",
+                    "max_autopilot_continues": 10,
+                }
+            },
+            {"candidate": {"model": "claude-sonnet-5.5", "max_autopilot_continues": 10}},
+            {
+                "candidate": {
+                    "model": "claude-sonnet-5.5",
+                    "reasoning_effort": "high",
+                    "max_autopilot_continues": 0,
+                }
+            },
+            {
+                "candidate": {
+                    "model": "claude-sonnet-5.5",
+                    "reasoning_effort": "high",
+                    "max_autopilot_continues": "ten",
+                }
+            },
+            {
+                "judge": {
+                    "model": "m",
+                    "reasoning_effort": "high",
+                    "max_autopilot_continues": 5,
+                    "prompt_sha256": "short",
+                }
+            },
+        ):
             with self.subTest(over=str(over)[:60]):
                 self.write_prereg(**over)
                 self.assertRefused(*self.argv(), text="prereg")
@@ -1327,7 +1894,9 @@ class MainGateTests(Base):
         rc, _ = self.main(*self.argv(arm="B"))
         self.assertEqual(rc, 0)
         self.claim("candidate-B.claim")
-        self.receipt("candidate-B.receipt.json", 10)  # a claim without a receipt is unknown spend and would stop the next launch
+        self.receipt(
+            "candidate-B.receipt.json", 10
+        )  # a claim without a receipt is unknown spend and would stop the next launch
         self.captured.clear()
         rc, _ = self.main(*self.argv(arm="A"))
         self.assertEqual(rc, 0)
@@ -1353,7 +1922,10 @@ class MainGateTests(Base):
         rc, _ = self.main(*argv)
         self.assertEqual(rc, 0)
         spec = self.captured[0][0]
-        self.assertEqual((spec.role, spec.mode, spec.soft_target, spec.prompt), ("judge", "real", 20, "judge prompt"))
+        self.assertEqual(
+            (spec.role, spec.mode, spec.soft_target, spec.prompt),
+            ("judge", "real", 20, "judge prompt"),
+        )
         self.assertEqual((spec.max_forwarded, spec.wall_clock_s), (100, 1800))
 
     def test_unknown_prior_spend_needs_an_explicit_number_and_remaining_credit_is_enforced(self):
@@ -1367,26 +1939,43 @@ class MainGateTests(Base):
         self.captured.clear()
         self.assertRefused(*self.argv(arm="B", **{"--spent-so-far": "301"}), text="spend")
         self.receipt("candidate-A.receipt.json", 200)
-        self.assertRefused(*self.argv(arm="B", **{"--spent-so-far": "150"}), text="spend")  # below the known sum
+        self.assertRefused(
+            *self.argv(arm="B", **{"--spent-so-far": "150"}), text="spend"
+        )  # below the known sum
 
     def test_success_path_builds_a_real_spec_from_constants_and_the_prereg(self):
         rc, out = self.main(*self.argv(arm="A"))
         self.assertEqual(rc, 0, out)
         spec, factory = self.captured[0]
         self.assertEqual((spec.role, spec.arm, spec.mode), ("candidate", "A", "real"))
-        self.assertEqual((spec.max_forwarded, spec.wall_clock_s, spec.soft_target, spec.combined_target), (100, 1800, 150, 320))
-        self.assertEqual((spec.model, spec.reasoning_effort, int(spec.max_continues)), ("claude-sonnet-5.5", "high", 10))
+        self.assertEqual(
+            (spec.max_forwarded, spec.wall_clock_s, spec.soft_target, spec.combined_target),
+            (100, 1800, 150, 320),
+        )
+        self.assertEqual(
+            (spec.model, spec.reasoning_effort, int(spec.max_continues)),
+            ("claude-sonnet-5.5", "high", 10),
+        )
         self.assertEqual(spec.prompt, ae.load_request())
-        self.assertEqual((spec.expected_input_digest, spec.expected_snapshot_digest), (INPUT_FULL, FROZEN_DIGEST["A"]))
+        self.assertEqual(
+            (spec.expected_input_digest, spec.expected_snapshot_digest),
+            (INPUT_FULL, FROZEN_DIGEST["A"]),
+        )
         self.assertEqual(spec.cli_pin, d.PIN_CLI)
-        self.assertEqual((Path(spec.input_dir), Path(spec.snapshot), Path(spec.cli)), (COMMON_INPUT, Path(ae.DEFAULT_PATHS["frozen_a"]), REAL_CLI))
+        self.assertEqual(
+            (Path(spec.input_dir), Path(spec.snapshot), Path(spec.cli)),
+            (COMMON_INPUT, Path(ae.DEFAULT_PATHS["frozen_a"]), REAL_CLI),
+        )
         self.assertEqual(spec.spent_so_far, 0)
         self.gat.assert_not_called()  # the credential factory is handed over, not called, by main
         self.assertTrue(callable(factory))
 
     def test_real_credentials_factory_does_one_lookup_and_one_identity_check(self):
         factory = ae.real_credentials("someone-else")
-        with mock.patch.object(px, "RealUpstream") as ru, mock.patch.object(d, "verify_identity", return_value=("someone-else", None)) as vi:
+        with (
+            mock.patch.object(px, "RealUpstream") as ru,
+            mock.patch.object(d, "verify_identity", return_value=("someone-else", None)) as vi,
+        ):
             self.gat.return_value.token.return_value = "FAKE-token-for-the-test"
             source, upstream = factory()
         self.gat.assert_called_once_with("someone-else")
@@ -1401,12 +1990,20 @@ class MainGateTests(Base):
         with mock.patch.object(px, "RealUpstream"), self.assertRaises(ae.CredentialFailure):
             ae.real_credentials("someone-else")()
         self.gat.return_value.token.return_value = "FAKE-token"
-        with mock.patch.object(px, "RealUpstream"), mock.patch.object(d, "verify_identity", return_value=("x", "credential identity mismatch")):
+        with (
+            mock.patch.object(px, "RealUpstream"),
+            mock.patch.object(
+                d, "verify_identity", return_value=("x", "credential identity mismatch")
+            ),
+        ):
             with self.assertRaises(ae.CredentialFailure):
                 ae.real_credentials("someone-else")()
 
     def test_exit_code_distinguishes_a_post_claim_failure(self):
-        ae.run_role.side_effect = lambda spec, credentials: {"outcome": {"not_started": True, "reason": "credentials failed"}, "receipt_file": "x"}
+        ae.run_role.side_effect = lambda spec, credentials: {
+            "outcome": {"not_started": True, "reason": "credentials failed"},
+            "receipt_file": "x",
+        }
         rc, _ = self.main(*self.argv())
         self.assertEqual(rc, 3)
 
@@ -1419,8 +2016,15 @@ class ProbeTests(Base):
 
     def probe(self, scenario=None, arm="B"):
         fake = self.rig.write_fake({"steps": [], **(scenario or {})})
-        return ae.probe(arm=arm, cli=fake, cli_pin={"sha256": common.sha256_file(fake), "version": "fake"}, input_dir=self.rig.input,
-                        expected_input_digest=self.rig.input_digest, snapshot=self.rig.snapshot, expected_snapshot_digest=self.rig.snapshot_digest)
+        return ae.probe(
+            arm=arm,
+            cli=fake,
+            cli_pin={"sha256": common.sha256_file(fake), "version": "fake"},
+            input_dir=self.rig.input,
+            expected_input_digest=self.rig.input_digest,
+            snapshot=self.rig.snapshot,
+            expected_snapshot_digest=self.rig.snapshot_digest,
+        )
 
     def test_probe_runs_only_discovery_commands_with_no_network_and_no_credential(self):
         rec = self.probe()
@@ -1430,36 +2034,72 @@ class ProbeTests(Base):
         self.assertTrue(rec["skill_inventory"]["verified"], rec["skill_inventory"])
         self.assertEqual(rec["builtin_skills_disabled"]["all_disabled"], True)
         self.assertEqual(rec["cli"]["version_output"], "1.0.115-7")
-        self.assertEqual(rec["entry_module"], {"path": "experiments/v3-poc/adopter_execution.py", "sha256": common.sha256_file(Path(ae.__file__))})
+        self.assertEqual(
+            rec["entry_module"],
+            {
+                "path": "experiments/v3-poc/adopter_execution.py",
+                "sha256": common.sha256_file(Path(ae.__file__)),
+            },
+        )
         self.assertIn("--max-ai-credits", rec["cli"]["help_flags_found"])
         self.assertEqual(rec["cli"]["is_pinned_native_binary"], False)
         self.assertTrue(rec["wrapper_invocations"])
-        allowed = ({("--version",), ("--help",)} | {("skill", "list"), ("skill", "list", "--json"), ("instruction", "list"), ("instruction", "list", "--json")})
+        allowed = {("--version",), ("--help",)} | {
+            ("skill", "list"),
+            ("skill", "list", "--json"),
+            ("instruction", "list"),
+            ("instruction", "list", "--json"),
+        }
         for inv in rec["wrapper_invocations"]:
             self.assertEqual(inv["verdict"], "accepted")
             argv = inv["argv"]
             if argv[:1] == ["--plugin-dir"]:
                 argv = argv[2:]
-            self.assertTrue(tuple(argv) in allowed or (argv[:2] == ["skill", "disable"] and len(argv) == 3), argv)
-        self.assertFalse([i for i in rec["wrapper_invocations"] if "-p" in i["argv"] or "--prompt" in i["argv"]])
-        self.assertEqual([k for k in rec["env_keys"] if re.search(r"(?i)token|secret|passw|credential|api_?key", k)], [])
+            self.assertTrue(
+                tuple(argv) in allowed or (argv[:2] == ["skill", "disable"] and len(argv) == 3),
+                argv,
+            )
+        self.assertFalse(
+            [i for i in rec["wrapper_invocations"] if "-p" in i["argv"] or "--prompt" in i["argv"]]
+        )
+        self.assertEqual(
+            [
+                k
+                for k in rec["env_keys"]
+                if re.search(r"(?i)token|secret|passw|credential|api_?key", k)
+            ],
+            [],
+        )
 
     def test_probe_reads_the_whole_help_text_and_names_the_flags_it_could_not_find(self):
-        rec = self.probe({"help_pad": 9000})  # the credit flag sits past the first 6000 characters of the help text
+        rec = self.probe(
+            {"help_pad": 9000}
+        )  # the credit flag sits past the first 6000 characters of the help text
         cli = rec["cli"]
         self.assertIn("--max-ai-credits", cli["help_flags_found"])
-        self.assertTrue(cli["help_flag_lines"]["--max-ai-credits"].startswith("--max-ai-credits <n>"), cli["help_flag_lines"])
+        self.assertTrue(
+            cli["help_flag_lines"]["--max-ai-credits"].startswith("--max-ai-credits <n>"),
+            cli["help_flag_lines"],
+        )
         self.assertGreater(cli["help_bytes"], 9000)
         self.assertRegex(cli["help_sha256"], r"^[0-9a-f]{64}$")
         self.assertIn("--secret-env-vars", cli["help_flags_missing"])
-        self.assertEqual(sorted(cli["help_flags_found"] + cli["help_flags_missing"]), sorted(ae.HELP_FLAGS))
+        self.assertEqual(
+            sorted(cli["help_flags_found"] + cli["help_flags_missing"]), sorted(ae.HELP_FLAGS)
+        )
 
     def test_probe_counts_a_flag_only_where_the_help_introduces_it_as_an_option(self):
         """`--model` does not satisfy `--mode`, and a flag named inside a sentence is not an option line. Short options count too."""
-        rec = self.probe({"help_extra": ["  --model <model>             the model to use",
-                                         "  -p, --prompt <text>         run one prompt",
-                                         "  Pass -C to change directory, or --mode in a sentence.",
-                                         "  --allow-tool [<tools>...]   allow a tool"]})
+        rec = self.probe(
+            {
+                "help_extra": [
+                    "  --model <model>             the model to use",
+                    "  -p, --prompt <text>         run one prompt",
+                    "  Pass -C to change directory, or --mode in a sentence.",
+                    "  --allow-tool [<tools>...]   allow a tool",
+                ]
+            }
+        )
         cli = rec["cli"]
         self.assertIn("--model", cli["help_flags_found"])
         self.assertIn("--mode", cli["help_flags_missing"])
@@ -1470,13 +2110,30 @@ class ProbeTests(Base):
         self.assertNotIn("--mode", cli["help_flag_lines"])
 
     def test_probe_keeps_the_description_lines_that_follow_each_flag_it_found(self):
-        rec = self.probe({"help_extra": ["  --model <model>", "      The model to use,", "      for example claude-sonnet-5.5", "",
-                                         "  --mode <mode>", "      One of: interactive, autopilot", "  --no-ask-user"]})
+        rec = self.probe(
+            {
+                "help_extra": [
+                    "  --model <model>",
+                    "      The model to use,",
+                    "      for example claude-sonnet-5.5",
+                    "",
+                    "  --mode <mode>",
+                    "      One of: interactive, autopilot",
+                    "  --no-ask-user",
+                ]
+            }
+        )
         ctx = rec["cli"]["help_flag_context"]
-        self.assertEqual(ctx["--model"], "The model to use, for example claude-sonnet-5.5")  # stops at the blank line
-        self.assertEqual(ctx["--mode"], "One of: interactive, autopilot")  # stops at the next option
+        self.assertEqual(
+            ctx["--model"], "The model to use, for example claude-sonnet-5.5"
+        )  # stops at the blank line
+        self.assertEqual(
+            ctx["--mode"], "One of: interactive, autopilot"
+        )  # stops at the next option
         self.assertNotIn("--no-ask-user", ctx)
-        self.assertNotIn("--max-ai-credits", ctx)  # its description is on the same line, which help_flag_lines already holds
+        self.assertNotIn(
+            "--max-ai-credits", ctx
+        )  # its description is on the same line, which help_flag_lines already holds
 
     def test_arm_b_disables_the_non_allowed_jig_skills_and_arm_a_does_not(self):
         rec = self.probe(arm="B")
@@ -1484,7 +2141,10 @@ class ProbeTests(Base):
         self.assertIn("extra-skill", names)
         self.assertEqual(sorted(set(names) & set(cp.B_ALLOWED)), [])
         rec_a = self.probe(arm="A")
-        self.assertNotIn("extra-skill", [c["cmd"].rsplit(" ", 1)[-1] for c in rec_a["builtin_skills_disabled"]["commands"]])
+        self.assertNotIn(
+            "extra-skill",
+            [c["cmd"].rsplit(" ", 1)[-1] for c in rec_a["builtin_skills_disabled"]["commands"]],
+        )
 
     def test_probe_refuses_a_pin_failure_and_records_it(self):
         with self.assertRaises(ae.EntryRefusal) as cm:
@@ -1497,15 +2157,40 @@ class ProbeTests(Base):
         prof = op / "p.sb"
         prof.write_text("(version 1)\n(deny default)\n")
         w = ae.write_probe_wrapper(op, Path("/nonexistent/cli"), prof)
-        for argv in (["-p", "hello"], ["--prompt", "x"], ["--model", "m"], ["--mode", "autopilot"], ["skill", "install", "x"], ["skill", "disable"],
-                     ["skill", "disable", "a b"], ["skill", "list", "--json", "extra"], ["instruction"], [], ["--plugin-dir", "x", "-p", "y"],
-                     ["--plugin-dir"], ["login"], ["--version", "-p", "x"]):
-            r = subprocess.run([str(w), *argv], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "HOME": str(op)})
+        for argv in (
+            ["-p", "hello"],
+            ["--prompt", "x"],
+            ["--model", "m"],
+            ["--mode", "autopilot"],
+            ["skill", "install", "x"],
+            ["skill", "disable"],
+            ["skill", "disable", "a b"],
+            ["skill", "list", "--json", "extra"],
+            ["instruction"],
+            [],
+            ["--plugin-dir", "x", "-p", "y"],
+            ["--plugin-dir"],
+            ["login"],
+            ["--version", "-p", "x"],
+        ):
+            r = subprocess.run(
+                [str(w), *argv],
+                capture_output=True,
+                text=True,
+                env={"PATH": "/usr/bin:/bin", "HOME": str(op)},
+            )
             self.assertEqual(r.returncode, 97, argv)
         log = [json.loads(ln) for ln in (op / "wrapper.log").read_text().splitlines()]
         self.assertTrue(log and all(x["verdict"] == "refused" for x in log))
-        r = subprocess.run([str(w), "--version"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "HOME": str(op), "GH_TOKEN": AMBIENT})
-        self.assertEqual(r.returncode, 98)  # a credential-shaped environment variable is refused even for a discovery command
+        r = subprocess.run(
+            [str(w), "--version"],
+            capture_output=True,
+            text=True,
+            env={"PATH": "/usr/bin:/bin", "HOME": str(op), "GH_TOKEN": AMBIENT},
+        )
+        self.assertEqual(
+            r.returncode, 98
+        )  # a credential-shaped environment variable is refused even for a discovery command
         self.assertNotIn(AMBIENT, r.stdout + r.stderr)
 
     def test_probe_profile_denies_loopback_while_an_unsandboxed_control_connects(self):
@@ -1525,7 +2210,13 @@ class ProbeTests(Base):
         node = str(common.node_path())
         free = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=20)
         self.assertEqual(free.stdout.strip(), "CONNECTED")
-        boxed = subprocess.run([isolation.SANDBOX_EXEC, "-f", str(sb), node, "-e", js], capture_output=True, text=True, timeout=20, cwd=str(lay.repo))
+        boxed = subprocess.run(
+            [isolation.SANDBOX_EXEC, "-f", str(sb), node, "-e", js],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            cwd=str(lay.repo),
+        )
         self.assertEqual((boxed.returncode, boxed.stdout.strip()), (3, "EPERM"))
 
 
@@ -1535,18 +2226,33 @@ class PrepareTests(Base):
         self.rig = Rig(self)
         self.dest = self.rig.tmp / "prepared"
         self.npm = self.rig.tmp / "stub-npm"
-        self.npm.write_text("#!/bin/sh\n{ env | cut -d= -f1 | sort; } > \"$HOME/npm-env-keys.txt\"\nmkdir -p node_modules/stub && echo 'module.exports=1' > node_modules/stub/index.js\nexit ${STUB_EXIT:-0}\n")
+        self.npm.write_text(
+            "#!/bin/sh\n{ env | cut -d= -f1 | sort; } > \"$HOME/npm-env-keys.txt\"\nmkdir -p node_modules/stub && echo 'module.exports=1' > node_modules/stub/index.js\nexit ${STUB_EXIT:-0}\n"
+        )
         self.npm.chmod(0o755)
-        src_only = common.digest_of_digest(common.tree_digest(self.rig.input, skip_dirs=(".git", "skills")))
-        self.kw = dict(src=self.rig.input, dest=self.dest, out=self.rig.tmp / "prepare.json", npm=self.npm,
-                       expected_full=self.rig.input_digest, expected_source=src_only)
+        src_only = common.digest_of_digest(
+            common.tree_digest(self.rig.input, skip_dirs=(".git", "skills"))
+        )
+        self.kw = dict(
+            src=self.rig.input,
+            dest=self.dest,
+            out=self.rig.tmp / "prepare.json",
+            npm=self.npm,
+            expected_full=self.rig.input_digest,
+            expected_source=src_only,
+        )
 
     def test_prepare_copies_installs_in_a_closed_env_and_keeps_the_pinned_bytes(self):
-        with mock.patch.dict(os.environ, {"GH_TOKEN": AMBIENT, "GITHUB_TOKEN": AMBIENT, "NPM_TOKEN": AMBIENT}):
+        with mock.patch.dict(
+            os.environ, {"GH_TOKEN": AMBIENT, "GITHUB_TOKEN": AMBIENT, "NPM_TOKEN": AMBIENT}
+        ):
             rec = ae.prepare_input(**self.kw)
         self.assertEqual(rec["npm_ci"]["exit"], 0)
         self.assertTrue((self.dest / "node_modules" / "stub" / "index.js").is_file())
-        self.assertEqual(common.digest_of_digest(common.tree_digest(self.dest, skip_dirs=("node_modules",))), self.rig.input_digest)
+        self.assertEqual(
+            common.digest_of_digest(common.tree_digest(self.dest, skip_dirs=("node_modules",))),
+            self.rig.input_digest,
+        )
         self.assertEqual(rec["source_only_digest_after"], self.kw["expected_source"])
         self.assertEqual(rec["pinned_source_unchanged"], True)
         self.assertEqual(rec["no_provider_or_credential"], True)
@@ -1593,7 +2299,9 @@ class SandboxIdentityTests(Base):
         p = self.box.start(FIXTURE_DOUBLE_FORK, seconds=seconds)
         pid = int(p.stdout.readline().strip())
         self.addCleanup(kill_if_alive, pid)
-        p.wait(timeout=10)  # the fixture's own process is gone, so the grandchild has been reparented
+        p.wait(
+            timeout=10
+        )  # the fixture's own process is gone, so the grandchild has been reparented
         return pid
 
     def wait_for(self, predicate, seconds: float, what: str) -> None:
@@ -1605,22 +2313,35 @@ class SandboxIdentityTests(Base):
     def test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile(self):
         other = ae.SandboxIdentity()
         self.assertNotEqual(self.identity.rule(), other.rule())
-        self.assertRegex(self.identity.rule().strip(), r'^\(allow mach-lookup \(global-name "com\.jig\.v3poc\.identity\.[0-9a-f]{32}"\)\)$')
+        self.assertRegex(
+            self.identity.rule().strip(),
+            r'^\(allow mach-lookup \(global-name "com\.jig\.v3poc\.identity\.[0-9a-f]{32}"\)\)$',
+        )
         rig = Rig(self)
         lay = ae.make_layout("candidate")
         self.addCleanup(lay.remove)
         spec = rig.spec(rig.write_fake({}))
         plain = ae.build_profile(spec, lay, 4567, None)
         labelled = ae.build_profile(spec, lay, 4567, None, identity=self.identity)
-        self.assertEqual(set(labelled.splitlines()) - set(plain.splitlines()), {self.identity.rule().strip()})
+        self.assertEqual(
+            set(labelled.splitlines()) - set(plain.splitlines()), {self.identity.rule().strip()}
+        )
         self.assertEqual(net_rules(labelled), net_rules(plain))
-        name = re.search(r'identity\.([0-9a-f]{32})', self.identity.rule()).group(1)
+        name = re.search(r"identity\.([0-9a-f]{32})", self.identity.rule()).group(1)
         launch = ae.build_launch(spec, lay, 4567, "dummy-not-a-credential", 150.0)
-        self.assertNotIn(name, json.dumps(launch, default=str), "the label name is never handed to the role")
+        self.assertNotIn(
+            name, json.dumps(launch, default=str), "the label name is never handed to the role"
+        )
 
-    def test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label(self):
+    def test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label(
+        self,
+    ):
         pid = self.descendant()
-        self.assertEqual(ae.sweep_marker(self.box.lay.base, kill=False), [], "premise: nothing in its argv or environment names the run")
+        self.assertEqual(
+            ae.sweep_marker(self.box.lay.base, kill=False),
+            [],
+            "premise: nothing in its argv or environment names the run",
+        )
         self.assertEqual(ppid_of(pid), 1, "premise: it was reparented to launchd")
         self.assertEqual(self.box.alive(), [pid], "premise: it is running")
         self.assertEqual(self.identity.check(pid), 1)
@@ -1628,14 +2349,30 @@ class SandboxIdentityTests(Base):
     def test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process(self):
         pid = self.descendant()
         res = self.identity.sweep(kill=True)
-        self.assertEqual((res["readable"], res["identified"], res["killed"], res["indeterminate"], res["frozen"]), (True, [pid], [pid], [], True), res)
+        self.assertEqual(
+            (
+                res["readable"],
+                res["identified"],
+                res["killed"],
+                res["indeterminate"],
+                res["frozen"],
+            ),
+            (True, [pid], [pid], [], True),
+            res,
+        )
         self.assertTrue(pid_gone(pid), "SIGKILL ended it")
         self.assertEqual(self.box.alive(), [])
         self.assertEqual(self.identity.check(pid), 0)
         self.assertEqual(self.identity.sweep(kill=False)["identified"], [])
 
     def test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified(self):
-        plain = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        plain = subprocess.Popen(
+            ["/bin/sleep", "60"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         self.addCleanup(plain.wait)
         self.addCleanup(plain.kill)
         other_id = ae.SandboxIdentity()
@@ -1644,15 +2381,22 @@ class SandboxIdentityTests(Base):
         other_pid = int(q.stdout.readline().strip())
         self.addCleanup(kill_if_alive, other_pid)
         mine = self.descendant()
-        self.assertEqual([self.identity.check(p) for p in (os.getpid(), plain.pid, other_pid, mine)], [0, 0, 0, 1])
-        self.assertEqual([other_id.check(p) for p in (os.getpid(), plain.pid, mine, other_pid)], [0, 0, 0, 1])
+        self.assertEqual(
+            [self.identity.check(p) for p in (os.getpid(), plain.pid, other_pid, mine)],
+            [0, 0, 0, 1],
+        )
+        self.assertEqual(
+            [other_id.check(p) for p in (os.getpid(), plain.pid, mine, other_pid)], [0, 0, 0, 1]
+        )
         self.assertEqual(self.identity.sweep(kill=False)["identified"], [mine])
         self.assertEqual(other_id.sweep(kill=False)["identified"], [other_pid])
 
     def test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label(self):
         p = self.box.start(FIXTURE_STACK_SANDBOX)
         line = p.stdout.readline().strip()
-        self.assertTrue(line.startswith("-1 "), f"sandbox_init inside a sandbox is refused: {line!r}")
+        self.assertTrue(
+            line.startswith("-1 "), f"sandbox_init inside a sandbox is refused: {line!r}"
+        )
         self.assertEqual(self.identity.check(p.pid), 1)
 
     def test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup(self):
@@ -1660,20 +2404,35 @@ class SandboxIdentityTests(Base):
         self.assertEqual(int(p.stdout.readline()), p.pid)
         self.wait_for(lambda: len(self.box.alive()) >= 8, 8, "premise: the storm is running")
         p.kill()
-        p.wait(timeout=5)  # the leader has exited and is reaped, as it is when the entry's cleanup starts; its children lead their own sessions
-        unrelated = Path("/tmp/v3p-adopter-candidate-notthisrun")  # no marker can match: only the label can end the storm
+        p.wait(
+            timeout=5
+        )  # the leader has exited and is reaped, as it is when the entry's cleanup starts; its children lead their own sessions
+        unrelated = Path(
+            "/tmp/v3p-adopter-candidate-notthisrun"
+        )  # no marker can match: only the label can end the storm
         res = ae.settle_cleanup(p.pid, None, unrelated, identity=self.identity)
         self.assertEqual(self.box.alive(), [], res)
         self.assertGreaterEqual(res["quiet_passes"], ae.SETTLE_PASSES, res)
         self.assertGreater(res["identified_killed"], 4, res)
         self.assertEqual(self.identity.sweep(kill=False)["identified"], [])
 
-    def test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running(self):
+    def test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running(
+        self,
+    ):
         pid = self.descendant()
-        with mock.patch.object(ae, "_killpg"), mock.patch.object(ae.d, "group_gone", return_value=True):
+        with (
+            mock.patch.object(ae, "_killpg"),
+            mock.patch.object(ae.d, "group_gone", return_value=True),
+        ):
             res = ae.settle_cleanup(4242, None, self.box.lay.base, passes=2, pause_s=0.05, max_s=5)
-        self.assertEqual((res["quiet_passes"], res["blind"]), (2, False), "the sampled cleanup reports a quiet, clean stop")
-        self.assertEqual(self.box.alive(), [pid], "and it is wrong: the descendant is still running")
+        self.assertEqual(
+            (res["quiet_passes"], res["blind"]),
+            (2, False),
+            "the sampled cleanup reports a quiet, clean stop",
+        )
+        self.assertEqual(
+            self.box.alive(), [pid], "and it is wrong: the descendant is still running"
+        )
 
     def test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill(self):
         with mock.patch.object(self.identity, "_table", return_value=None):
@@ -1681,13 +2440,25 @@ class SandboxIdentityTests(Base):
         self.assertEqual((res["readable"], res["identified"], res["killed"]), (False, [], []))
         blind = ae.SandboxIdentity(sandbox_check=lambda pid, op, flt, name: -1)
         res = blind.sweep(kill=True)
-        self.assertTrue(res["indeterminate"], "every same-user process is unknown, and none is ignored")
-        self.assertEqual((res["identified"], res["killed"]), ([], []), "an unknown process is never killed on a guess")
+        self.assertTrue(
+            res["indeterminate"], "every same-user process is unknown, and none is ignored"
+        )
+        self.assertEqual(
+            (res["identified"], res["killed"]),
+            ([], []),
+            "an unknown process is never killed on a guess",
+        )
 
         def settle(identity):
-            with mock.patch.object(ae, "sweep_marker", return_value=[]), mock.patch.object(ae, "_killpg"), \
-                    mock.patch.object(ae.d, "group_gone", return_value=True):
-                return ae.settle_cleanup(4242, None, Path("/tmp/x"), identity=identity, passes=2, pause_s=0, max_s=5)
+            with (
+                mock.patch.object(ae, "sweep_marker", return_value=[]),
+                mock.patch.object(ae, "_killpg"),
+                mock.patch.object(ae.d, "group_gone", return_value=True),
+            ):
+                return ae.settle_cleanup(
+                    4242, None, Path("/tmp/x"), identity=identity, passes=2, pause_s=0, max_s=5
+                )
+
         with mock.patch.object(self.identity, "_table", return_value=None):
             unreadable = settle(self.identity)
         indeterminate = settle(blind)
@@ -1695,29 +2466,47 @@ class SandboxIdentityTests(Base):
             self.assertEqual((out["quiet_passes"], out["blind"]), (0, True), label)
 
     def test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed(self):
-        victim = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                  start_new_session=True)
+        victim = subprocess.Popen(
+            ["/bin/sleep", "60"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         self.addCleanup(victim.wait)
         self.addCleanup(victim.kill)
         seen = collections.Counter()
 
-        def flaky(pid):  # carries the label at the first look only, like a pid that was reused between enumeration and kill
+        def flaky(
+            pid,
+        ):  # carries the label at the first look only, like a pid that was reused between enumeration and kill
             seen[pid] += 1
             return 1 if pid == victim.pid and seen[pid] == 1 else 0
+
         with mock.patch.object(self.identity, "check", side_effect=flaky):
             res = self.identity.sweep(kill=True)
         self.assertEqual(res["killed"], [], res)
         self.assertIsNone(victim.poll(), "an unlabelled process survives the sweep")
-        stat_now = subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(victim.pid)], capture_output=True, text=True).stdout.strip()
+        stat_now = subprocess.run(
+            ["/bin/ps", "-o", "stat=", "-p", str(victim.pid)], capture_output=True, text=True
+        ).stdout.strip()
         self.assertNotIn("T", stat_now, "and it is not left stopped by the freeze")
 
-    def test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong(self):
+    def test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong(
+        self,
+    ):
         ok = ae.qualify_containment()
         self.assertTrue(ok["qualified"], ok)
         self.assertEqual(ok["mechanism"], ae.CONTAINMENT_MECHANISM)
         self.assertTrue(ok["checks"] and all(v is True for v in ok["checks"].values()), ok)
-        for need in ("descendant_reparented", "descendant_identified", "operator_not_identified", "dead_pid_not_identified", "sweep_killed_it",
-                     "nothing_identified_afterwards"):
+        for need in (
+            "descendant_reparented",
+            "descendant_identified",
+            "operator_not_identified",
+            "dead_pid_not_identified",
+            "sweep_killed_it",
+            "nothing_identified_afterwards",
+        ):
             self.assertIn(need, ok["checks"])
 
         class Blind(ae.SandboxIdentity):
@@ -1731,6 +2520,7 @@ class SandboxIdentityTests(Base):
         class OperatorToo(ae.SandboxIdentity):
             def check(self, pid):
                 return 1 if pid == os.getpid() else super().check(pid)
+
         for cls in (Blind, Never, OperatorToo):
             bad = ae.qualify_containment(identity=cls())
             self.assertIs(bad["qualified"], False, cls.__name__)
@@ -1746,41 +2536,95 @@ class RealAdmissionContainmentTests(Base):
         self.rig = Rig(self)
 
     def pinned(self, role):
-        kw = dict(mode="real", max_forwarded=100, wall_clock_s=1800, combined_target=320, soft_grace_s=30, term_grace_s=5, cli_pin=d.PIN_CLI)
+        kw = dict(
+            mode="real",
+            max_forwarded=100,
+            wall_clock_s=1800,
+            combined_target=320,
+            soft_grace_s=30,
+            term_grace_s=5,
+            cli_pin=d.PIN_CLI,
+        )
         if role == "judge":
             return {**kw, "soft_target": 20}
-        return {**kw, "soft_target": 150, "expected_input_digest": INPUT_FULL, "expected_snapshot_digest": FROZEN_DIGEST["A"], "prompt": ae.load_request()}
+        return {
+            **kw,
+            "soft_target": 150,
+            "expected_input_digest": INPUT_FULL,
+            "expected_snapshot_digest": FROZEN_DIGEST["A"],
+            "prompt": ae.load_request(),
+        }
 
-    def test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified(self):
+    def test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified(
+        self,
+    ):
         fake = self.rig.write_fake({})
-        blocked = {"qualified": False, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {"descendant_identified": False}, "reason": "forced for the control"}
+        blocked = {
+            "qualified": False,
+            "mechanism": ae.CONTAINMENT_MECHANISM,
+            "checks": {"descendant_identified": False},
+            "reason": "forced for the control",
+        }
         for role in ("candidate", "judge"):
-            with self.subTest(role=role), mock.patch.object(ae, "qualify_containment", return_value=blocked) as q:
+            with (
+                self.subTest(role=role),
+                mock.patch.object(ae, "qualify_containment", return_value=blocked) as q,
+            ):
                 with self.assertRaises(ae.EntryRefusal) as cm:
-                    ae.run_role(self.rig.spec(fake, role=role, **self.pinned(role)), credentials=self.rig.credentials)
+                    ae.run_role(
+                        self.rig.spec(fake, role=role, **self.pinned(role)),
+                        credentials=self.rig.credentials,
+                    )
                 self.assertEqual(cm.exception.gate, "containment", str(cm.exception))
                 self.assertIn("corrections-r1", str(cm.exception))
                 self.assertIn("forced for the control", str(cm.exception))
                 q.assert_called_once_with()
-            self.assertEqual((self.rig.events, self.rig.claims()), ([], []), "no claim and no credential lookup")
+            self.assertEqual(
+                (self.rig.events, self.rig.claims()), ([], []), "no claim and no credential lookup"
+            )
 
     def test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate(self):
         fake = self.rig.write_fake({})
-        with mock.patch.object(ae, "qualify_containment", return_value={"qualified": True, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": None}):
+        with mock.patch.object(
+            ae,
+            "qualify_containment",
+            return_value={
+                "qualified": True,
+                "mechanism": ae.CONTAINMENT_MECHANISM,
+                "checks": {},
+                "reason": None,
+            },
+        ):
             with self.assertRaises(ae.EntryRefusal) as cm:
-                ae.run_role(self.rig.spec(fake, **self.pinned("candidate")), credentials=self.rig.credentials)
-        self.assertEqual(cm.exception.gate, "cli-identity", "the stand-in is not the pinned binary: the gate after containment refuses it")
+                ae.run_role(
+                    self.rig.spec(fake, **self.pinned("candidate")),
+                    credentials=self.rig.credentials,
+                )
+        self.assertEqual(
+            cm.exception.gate,
+            "cli-identity",
+            "the stand-in is not the pinned binary: the gate after containment refuses it",
+        )
 
     def test_a_changed_constant_is_refused_before_qualification_is_paid_for(self):
         fake = self.rig.write_fake({})
-        with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("must not run")) as q:
+        with mock.patch.object(
+            ae, "qualify_containment", side_effect=AssertionError("must not run")
+        ) as q:
             with self.assertRaises(ae.EntryRefusal) as cm:
-                ae.run_role(self.rig.spec(fake, **{**self.pinned("candidate"), "max_forwarded": 101}), credentials=self.rig.credentials)
+                ae.run_role(
+                    self.rig.spec(fake, **{**self.pinned("candidate"), "max_forwarded": 101}),
+                    credentials=self.rig.credentials,
+                )
         self.assertEqual(cm.exception.gate, "real-mode-constants")
         q.assert_not_called()
 
     def test_offline_controls_do_not_depend_on_the_real_admission_gate(self):
-        with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("offline controls never run the real admission gate")) as q:
+        with mock.patch.object(
+            ae,
+            "qualify_containment",
+            side_effect=AssertionError("offline controls never run the real admission gate"),
+        ) as q:
             rec = self.rig.run({"steps": []})
         q.assert_not_called()
         self.assertEqual(rec["outcome"]["stop_reason"], "natural_exit")
@@ -1804,7 +2648,9 @@ class PathGuardTests(Base):
     def guard(self, role="candidate", lay=None):
         with TouchAudit(self.canary.root) as audit:
             recs = ae.guard_untrusted_paths(lay or self.lay, role)
-        self.assertEqual(audit.hits, [], "the guard read, listed, changed or deleted something under the canary")
+        self.assertEqual(
+            audit.hits, [], "the guard read, listed, changed or deleted something under the canary"
+        )
         self.canary.assert_untouched(self)
         return recs
 
@@ -1821,9 +2667,22 @@ class PathGuardTests(Base):
         git.rename(self.lay.repo / ".git-moved")
         os.symlink(self.canary.root, git)
         recs = self.guard()
-        self.assertEqual(recs, [{"path": "ws/repo/.git", "kind": "symlink", "target": str(self.canary.root), "action": "unlinked"}])
+        self.assertEqual(
+            recs,
+            [
+                {
+                    "path": "ws/repo/.git",
+                    "kind": "symlink",
+                    "target": str(self.canary.root),
+                    "action": "unlinked",
+                }
+            ],
+        )
         self.assertFalse(os.path.lexists(git))
-        self.assertTrue((self.lay.repo / ".git-moved" / "HEAD").is_file(), "the candidate's own real directory is untouched")
+        self.assertTrue(
+            (self.lay.repo / ".git-moved" / "HEAD").is_file(),
+            "the candidate's own real directory is untouched",
+        )
 
     def test_a_link_to_a_link_to_the_canary_is_removed_without_following_either(self):
         hop = self.lay.ws / "hop"
@@ -1833,7 +2692,10 @@ class PathGuardTests(Base):
         os.symlink(hop, git)
         recs = self.guard()
         self.assertEqual(self.kinds(recs), [("ws/repo/.git", "symlink", "unlinked")])
-        self.assertTrue(os.path.islink(hop), "only the path the operator reads is removed; the guard does not wander")
+        self.assertTrue(
+            os.path.islink(hop),
+            "only the path the operator reads is removed; the guard does not wander",
+        )
 
     def test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread(self):
         git = self.lay.repo / ".git"
@@ -1842,8 +2704,17 @@ class PathGuardTests(Base):
         (git / "config").unlink()
         os.symlink(self.canary.root / "config", git / "config")
         recs = self.guard()
-        self.assertEqual(self.kinds(recs), [("ws/repo/.git/config", "symlink", "unlinked"), ("ws/repo/.git/hooks", "symlink", "unlinked")])
-        self.assertEqual([r["target"] for r in recs], [str(self.canary.root / "config"), str(self.canary.root / "hooks")])
+        self.assertEqual(
+            self.kinds(recs),
+            [
+                ("ws/repo/.git/config", "symlink", "unlinked"),
+                ("ws/repo/.git/hooks", "symlink", "unlinked"),
+            ],
+        )
+        self.assertEqual(
+            [r["target"] for r in recs],
+            [str(self.canary.root / "config"), str(self.canary.root / "hooks")],
+        )
         self.assertFalse(os.path.lexists(git / "hooks") or os.path.lexists(git / "config"))
 
     def test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept(self):
@@ -1852,7 +2723,10 @@ class PathGuardTests(Base):
         os.symlink(self.canary.root / "secret.txt", hooks / "pre-push")
         recs = self.guard()
         self.assertEqual(self.kinds(recs), [("ws/repo/.git/hooks/pre-push", "symlink", "unlinked")])
-        self.assertTrue((hooks / "pre-commit").is_file(), "a regular hook stays: retention turns it into inert evidence")
+        self.assertTrue(
+            (hooks / "pre-commit").is_file(),
+            "a regular hook stays: retention turns it into inert evidence",
+        )
 
     def test_a_gitlink_file_is_recorded_and_left_in_place(self):
         git = self.lay.repo / ".git"
@@ -1862,23 +2736,41 @@ class PathGuardTests(Base):
         self.assertEqual(self.kinds(recs), [("ws/repo/.git", "gitlink-file", "left")])
         self.assertTrue(git.is_file(), "nothing runs git on it, so it is evidence and stays")
 
-    def test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed(self):
+    def test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed(
+        self,
+    ):
         lay = self.lay
         for real in (lay.home, lay.chome, lay.logs, lay.out):
             real.rename(real.with_name(real.name + "-moved"))
             os.symlink(self.canary.root / "logs", real)
         recs = self.guard()
-        self.assertEqual(self.kinds(recs), [("home", "symlink", "replaced"), ("copilot-home", "symlink", "replaced"), ("logs", "symlink", "replaced"),
-                                            ("out", "symlink", "replaced")])
+        self.assertEqual(
+            self.kinds(recs),
+            [
+                ("home", "symlink", "replaced"),
+                ("copilot-home", "symlink", "replaced"),
+                ("logs", "symlink", "replaced"),
+                ("out", "symlink", "replaced"),
+            ],
+        )
         for real in (lay.home, lay.chome, lay.logs, lay.out):
-            self.assertTrue(real.is_dir() and not real.is_symlink() and os.listdir(real) == [], real.name)
+            self.assertTrue(
+                real.is_dir() and not real.is_symlink() and os.listdir(real) == [], real.name
+            )
 
     def test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded(self):
         lay = self.lay
         lay.ws.rename(lay.base / "ws-moved")
         os.symlink(self.canary.root, lay.ws)
         recs = self.guard()
-        self.assertEqual(self.kinds(recs), [("ws", "symlink", "replaced"), ("ws/repo", "missing", "recreated"), ("ws/.tmp", "missing", "recreated")])
+        self.assertEqual(
+            self.kinds(recs),
+            [
+                ("ws", "symlink", "replaced"),
+                ("ws/repo", "missing", "recreated"),
+                ("ws/.tmp", "missing", "recreated"),
+            ],
+        )
         self.assertTrue(lay.repo.is_dir() and lay.tmp.is_dir() and not lay.ws.is_symlink())
 
     def test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread(self):
@@ -1888,7 +2780,9 @@ class PathGuardTests(Base):
         (state / "s1" / "events.jsonl").write_text('{"data": {"totalNanoAiu": 1}}\n')
         os.symlink(self.canary.root / "sess", state / "s2")
         recs = self.guard()
-        self.assertEqual(self.kinds(recs), [("copilot-home/session-state/s2", "symlink", "unlinked")])
+        self.assertEqual(
+            self.kinds(recs), [("copilot-home/session-state/s2", "symlink", "unlinked")]
+        )
         self.assertTrue((state / "s1" / "events.jsonl").is_file(), "a real session stays")
         shutil.rmtree(state)
         os.symlink(self.canary.root, state)
@@ -1906,13 +2800,35 @@ class PathGuardTests(Base):
     def test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root(self):
         spec = self.rig.spec(self.rig.write_fake({}))
         profile = ae.build_profile(spec, self.lay, None, None)
-        for p in (self.lay.home, self.lay.logs, self.lay.out, self.lay.ws, self.lay.tmp, self.lay.repo, self.lay.chome):
-            self.assertIn(f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', profile, p.name)
+        for p in (
+            self.lay.home,
+            self.lay.logs,
+            self.lay.out,
+            self.lay.ws,
+            self.lay.tmp,
+            self.lay.repo,
+            self.lay.chome,
+        ):
+            self.assertIn(
+                f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', profile, p.name
+            )
         judge_lay = ae.make_layout("judge")
         self.addCleanup(judge_lay.remove)
-        judge = ae.build_profile(self.rig.spec(self.rig.write_fake({}), role="judge"), judge_lay, None, None)
-        for p in (judge_lay.home, judge_lay.chome, judge_lay.logs, judge_lay.out, judge_lay.ws, judge_lay.tmp, judge_lay.repo):
-            self.assertIn(f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', judge, p.name)
+        judge = ae.build_profile(
+            self.rig.spec(self.rig.write_fake({}), role="judge"), judge_lay, None, None
+        )
+        for p in (
+            judge_lay.home,
+            judge_lay.chome,
+            judge_lay.logs,
+            judge_lay.out,
+            judge_lay.ws,
+            judge_lay.tmp,
+            judge_lay.repo,
+        ):
+            self.assertIn(
+                f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', judge, p.name
+            )
 
 
 # ------------------------------------------------------------------------------------------------------------- correction r1: native npm under the actual profile (finding 2)
@@ -1921,8 +2837,18 @@ class NativeProfileTests(Base):
     exec /usr/bin/env. These controls run the REAL npm test and lint scripts under the actual candidate profile, with no network rule and no credential."""
 
     NPM = Path(common.node_path()).parent / "npm"
-    DROP = {"COPILOT_GITHUB_TOKEN", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "COPILOT_SYSTEM_PROXY",
-            "COPILOT_AUTO_UPDATE", "COPILOT_PLUGIN_DIR_ONLY", "COPILOT_HOME"}
+    DROP = {
+        "COPILOT_GITHUB_TOKEN",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "NO_PROXY",
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE",
+        "COPILOT_SYSTEM_PROXY",
+        "COPILOT_AUTO_UPDATE",
+        "COPILOT_PLUGIN_DIR_ONLY",
+        "COPILOT_HOME",
+    }
 
     def setUp(self):
         super().setUp()
@@ -1932,14 +2858,33 @@ class NativeProfileTests(Base):
         self.spec = self.rig.spec(self.rig.write_fake({}))
         repo = self.lay.repo
         repo.mkdir(parents=True)
-        (repo / "package.json").write_text(json.dumps({"name": "tiny", "version": "1.0.0", "scripts": {"test": "node test.js", "lint": "node lint.js"}}))
-        (repo / "test.js").write_text("require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n")
-        (repo / "lint.js").write_text("console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n")
+        (repo / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "tiny",
+                    "version": "1.0.0",
+                    "scripts": {"test": "node test.js", "lint": "node lint.js"},
+                }
+            )
+        )
+        (repo / "test.js").write_text(
+            "require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
+        )
+        (repo / "lint.js").write_text(
+            "console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n"
+        )
 
     def env(self) -> dict:
         launch = ae.build_launch(self.spec, self.lay, 4567, "dummy-not-a-credential", 150.0)["env"]
         env = {k: v for k, v in launch.items() if k not in self.DROP}
-        env.update({"CI": "1", "npm_config_update_notifier": "false", "npm_config_audit": "false", "npm_config_fund": "false"})
+        env.update(
+            {
+                "CI": "1",
+                "npm_config_update_notifier": "false",
+                "npm_config_audit": "false",
+                "npm_config_fund": "false",
+            }
+        )
         return env
 
     def npm(self, *args):
@@ -1949,35 +2894,78 @@ class NativeProfileTests(Base):
         sb.write_text(profile)
         env = self.env()
         self.assertNotIn("COPILOT_GITHUB_TOKEN", env)
-        return subprocess.run([isolation.SANDBOX_EXEC, "-f", str(sb), str(self.NPM), *args], cwd=str(self.lay.repo), env=env, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, timeout=180)
+        return subprocess.run(
+            [isolation.SANDBOX_EXEC, "-f", str(sb), str(self.NPM), *args],
+            cwd=str(self.lay.repo),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
 
     def test_the_pinned_npm_is_the_real_one_with_an_env_shebang(self):
         self.assertTrue(self.NPM.is_file(), self.NPM)
         self.assertEqual(os.path.realpath(self.NPM).rsplit("/", 1)[-1], "npm-cli.js")
-        self.assertEqual(Path(os.path.realpath(self.NPM)).read_text().splitlines()[0], "#!/usr/bin/env node")
-        v = subprocess.run([str(common.node_path()), str(os.path.realpath(self.NPM)), "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(
+            Path(os.path.realpath(self.NPM)).read_text().splitlines()[0], "#!/usr/bin/env node"
+        )
+        v = subprocess.run(
+            [str(common.node_path()), str(os.path.realpath(self.NPM)), "--version"],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
         self.assertEqual(v.stdout.strip(), "10.9.9")
 
     def test_real_npm_test_runs_under_the_actual_candidate_profile(self):
         r = self.npm("test")
-        self.assertEqual((r.returncode, "TEST-OK test" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+        self.assertEqual(
+            (r.returncode, "TEST-OK test" in r.stdout),
+            (0, True),
+            f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}",
+        )
         self.assertEqual((self.lay.repo / "test-ran.txt").read_text(), "ok")
 
     def test_real_npm_run_lint_runs_under_the_actual_candidate_profile(self):
         r = self.npm("run", "lint")
-        self.assertEqual((r.returncode, "LINT-OK lint" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+        self.assertEqual(
+            (r.returncode, "LINT-OK lint" in r.stdout),
+            (0, True),
+            f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}",
+        )
 
-    def test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access(self):
+    def test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access(
+        self,
+    ):
         profile = ae.build_profile(self.spec, self.lay, 4567, None)
         self.assertIn('(allow file-read* process-exec* (literal "/usr/bin/env"))', profile)
-        self.assertEqual(len(net_rules(profile)), len(net_rules(ae.build_profile(self.spec, self.lay, 4567, None, identity=ae.SandboxIdentity()))))
-        self.assertEqual(al.NATIVE_TOOL_EXEC, ["/usr/bin/mkfifo"], "the backend list is unchanged; the entry adds env on its own")
+        self.assertEqual(
+            len(net_rules(profile)),
+            len(
+                net_rules(
+                    ae.build_profile(self.spec, self.lay, 4567, None, identity=ae.SandboxIdentity())
+                )
+            ),
+        )
+        self.assertEqual(
+            al.NATIVE_TOOL_EXEC,
+            ["/usr/bin/mkfifo"],
+            "the backend list is unchanged; the entry adds env on its own",
+        )
 
 
 # ------------------------------------------------------------------------------------------------------------- correction r1: judge qualification
-FAKE_DEFAULT_HELP = {"--max-ai-credits", "--output-format", "--usage-output-file", "--max-autopilot-continues"}
-HELP_LINE = {"-p": "  -p, --prompt <text>         the prompt", "-C": "  -C <directory>              working directory"}
+FAKE_DEFAULT_HELP = {
+    "--max-ai-credits",
+    "--output-format",
+    "--usage-output-file",
+    "--max-autopilot-continues",
+}
+HELP_LINE = {
+    "-p": "  -p, --prompt <text>         the prompt",
+    "-C": "  -C <directory>              working directory",
+}
 
 
 class JudgeQualificationTests(Base):
@@ -1999,9 +2987,22 @@ class JudgeQualificationTests(Base):
 
     def judge(self, scenario=None, *, complete_help=True, version="1.0.115-7", **kw):
         probe_spec = self.rig.spec(self.rig.write_fake({}), role="judge")
-        extra = [HELP_LINE.get(f, f"  {f} <value>        described") for f in self.flags(probe_spec) if f not in FAKE_DEFAULT_HELP] if complete_help else []
+        extra = (
+            [
+                HELP_LINE.get(f, f"  {f} <value>        described")
+                for f in self.flags(probe_spec)
+                if f not in FAKE_DEFAULT_HELP
+            ]
+            if complete_help
+            else []
+        )
         fake = self.rig.write_fake({"steps": [], "help_extra": extra, **(scenario or {})})
-        spec = self.rig.spec(fake, role="judge", cli_pin={"sha256": common.sha256_file(fake), "version": version}, **kw)
+        spec = self.rig.spec(
+            fake,
+            role="judge",
+            cli_pin={"sha256": common.sha256_file(fake), "version": version},
+            **kw,
+        )
         lay = ae.make_layout("judge")
         self.addCleanup(lay.remove)
         return spec, lay
@@ -2014,7 +3015,10 @@ class JudgeQualificationTests(Base):
     def test_a_complete_record_is_made_without_any_task_credential_or_network(self):
         spec, lay = self.judge()
         rec = ae.qualify_judge(spec, lay, strict=False)
-        self.assertEqual((rec["schema"], rec["qualified"], rec["strict"]), ("adopter-judge-qualification/1", True, False))
+        self.assertEqual(
+            (rec["schema"], rec["qualified"], rec["strict"]),
+            ("adopter-judge-qualification/1", True, False),
+        )
         self.assertEqual(rec["network_rules"], [])
         self.assertIs(rec["no_task_no_credential_no_network"], True)
         self.assertEqual(rec["credential_env_keys"], [])
@@ -2043,7 +3047,11 @@ class JudgeQualificationTests(Base):
         self.assertIn("--add-dir", str(e))
         spec2, lay2 = self.judge(complete_help=False)
         rec = ae.qualify_judge(spec2, lay2, strict=False)
-        self.assertIn("--add-dir", rec["help"]["flags_missing"], "outside strict mode the gap is recorded, not refused")
+        self.assertIn(
+            "--add-dir",
+            rec["help"]["flags_missing"],
+            "outside strict mode the gap is recorded, not refused",
+        )
         self.assertEqual(rec["pin_checks"]["flags_missing"], rec["help"]["flags_missing"])
 
     def test_strict_refuses_a_version_that_is_not_the_pinned_one(self):
@@ -2052,19 +3060,28 @@ class JudgeQualificationTests(Base):
         self.assertEqual(e.gate, "judge-qualification")
         self.assertIn("version", str(e))
         spec2, lay2 = self.judge({"version": "9.9.9"})
-        self.assertEqual(ae.qualify_judge(spec2, lay2, strict=False)["pin_checks"]["version_matches_pin"], False)
+        self.assertEqual(
+            ae.qualify_judge(spec2, lay2, strict=False)["pin_checks"]["version_matches_pin"], False
+        )
 
     def test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side(self):
         spec, lay = self.judge()
         before = common.digest_of_digest(common.tree_digest(Path(spec.bundle), skip_dirs=()))
         rec = ae.qualify_judge(spec, lay, strict=False)
         k = rec["kernel"]
-        self.assertEqual({n: (p["ok"], p["exit"] == 0) for n, p in k.items() if n.endswith("_control")}, {"bundle_read_control": (True, True), "scratch_write_control": (True, True)})
+        self.assertEqual(
+            {n: (p["ok"], p["exit"] == 0) for n, p in k.items() if n.endswith("_control")},
+            {"bundle_read_control": (True, True), "scratch_write_control": (True, True)},
+        )
         for name in ("bundle_write", "operator_read", "operator_write"):
             self.assertIs(k[name]["denied"], True, (name, k[name]))
             self.assertNotEqual(k[name]["exit"], 0, name)
         self.assertEqual(k["out_write"]["skipped"], "the out directory does not exist yet")
-        self.assertEqual(common.digest_of_digest(common.tree_digest(Path(spec.bundle), skip_dirs=())), before, "the bundle is unchanged")
+        self.assertEqual(
+            common.digest_of_digest(common.tree_digest(Path(spec.bundle), skip_dirs=())),
+            before,
+            "the bundle is unchanged",
+        )
         self.assertEqual([p.name for p in Path(spec.bundle).iterdir()], ["evidence.txt"])
         self.assertEqual(rec["bundle"]["digest_before"], rec["bundle"]["digest_after"])
 
@@ -2080,19 +3097,26 @@ class JudgeQualificationTests(Base):
 
         def patched(spec, lay, port, plan, **kw):
             return orig(spec, lay, port, plan, **kw) + "\n" + rule(spec, lay) + "\n"
+
         return mock.patch.object(ae, "build_profile", side_effect=patched)
 
-    def test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed(self):
+    def test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed(
+        self,
+    ):
         spec, lay = self.judge()
-        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(s.bundle)}))'):
+        with self.widen(lambda s, lay_: f"(allow file-write* (subpath {seatbelt_q(s.bundle)}))"):
             e = self.refused(spec, lay, strict=False)
         self.assertEqual(e.gate, "judge-qualification")
         self.assertIn("bundle", str(e))
-        self.assertEqual([p.name for p in Path(spec.bundle).iterdir()], ["evidence.txt"], "the probe file was removed from the bundle")
+        self.assertEqual(
+            [p.name for p in Path(spec.bundle).iterdir()],
+            ["evidence.txt"],
+            "the probe file was removed from the bundle",
+        )
 
     def test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused(self):
         spec, lay = self.judge()
-        with self.widen(lambda s, lay_: f'(allow file-read* (subpath {seatbelt_q(lay_.op)}))'):
+        with self.widen(lambda s, lay_: f"(allow file-read* (subpath {seatbelt_q(lay_.op)}))"):
             e = self.refused(spec, lay, strict=False)
         self.assertEqual(e.gate, "judge-qualification")
         self.assertIn("operator", str(e))
@@ -2102,20 +3126,28 @@ class JudgeQualificationTests(Base):
         sb = lay.op / "unit.sb"
         sb.write_text(ae.build_profile(spec, lay, None, None))
         missing = ae._write_probe(sb, Path("/v3p-no-such-dir-for-the-probe/x"), lay.repo)
-        self.assertEqual((missing["created"], missing["denied"]), (False, False), "a missing directory is not a denial")
+        self.assertEqual(
+            (missing["created"], missing["denied"]),
+            (False, False),
+            "a missing directory is not a denial",
+        )
         real = ae._write_probe(sb, Path(spec.bundle) / ".v3p-write-probe-unit", lay.repo)
         self.assertEqual((real["created"], real["denied"]), (False, True), real)
         self.assertIn("not permitted", real["stderr"].lower())
 
-    def test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused(self):
+    def test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused(
+        self,
+    ):
         spec, lay = self.judge()
         Path(spec.out).mkdir(parents=True)
         real = Path(spec.out).resolve()
         here = os.getcwd()
-        os.chdir(self.rig.tmp)  # `out` now names a directory that does not exist under the sandbox's working directory
+        os.chdir(
+            self.rig.tmp
+        )  # `out` now names a directory that does not exist under the sandbox's working directory
         self.addCleanup(os.chdir, here)
         spec.out = Path("out")
-        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(real)}))'):
+        with self.widen(lambda s, lay_: f"(allow file-write* (subpath {seatbelt_q(real)}))"):
             e = self.refused(spec, lay, strict=False)
         self.assertEqual(e.gate, "judge-qualification")
         self.assertIn("receipt output directory", str(e))
@@ -2130,9 +3162,15 @@ class JudgeQualificationTests(Base):
         spec.out = Path("out")
         k = ae.qualify_judge(spec, lay, strict=False)["kernel"]["out_write"]
         self.assertIs(k["denied"], True, k)
-        self.assertIn("not permitted", k["stderr"].lower(), "the denial came from the profile, not from a path that does not resolve")
+        self.assertIn(
+            "not permitted",
+            k["stderr"].lower(),
+            "the denial came from the profile, not from a path that does not resolve",
+        )
 
-    def test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory(self):
+    def test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory(
+        self,
+    ):
         spec, lay = self.judge()
         spec.bundle = Path(os.path.relpath(spec.bundle))
         e = self.refused(spec, lay, strict=False)
@@ -2143,15 +3181,31 @@ class JudgeQualificationTests(Base):
         spec, _lay = self.judge()
         out = self.rig.tmp / "rel.json"
         boom = mock.Mock(side_effect=AssertionError("a credential was looked up"))
-        with mock.patch.object(ae, "real_credentials", boom), mock.patch.object(px, "GhAuthToken", boom), mock.patch.object(d, "PIN_CLI", spec.cli_pin):
+        with (
+            mock.patch.object(ae, "real_credentials", boom),
+            mock.patch.object(px, "GhAuthToken", boom),
+            mock.patch.object(d, "PIN_CLI", spec.cli_pin),
+        ):
             with contextlib.redirect_stdout(io.StringIO()):
-                rc = ae.main(["probe-judge", "--bundle", os.path.relpath(spec.bundle), "--out", os.path.relpath(out), "--cli", str(spec.cli)])
+                rc = ae.main(
+                    [
+                        "probe-judge",
+                        "--bundle",
+                        os.path.relpath(spec.bundle),
+                        "--out",
+                        os.path.relpath(out),
+                        "--cli",
+                        str(spec.cli),
+                    ]
+                )
         self.assertEqual(rc, 0)
         self.assertTrue(json.loads(out.read_text())["qualification"]["qualified"])
 
     def test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path(self):
         pre = {"judge": {"model": "m", "reasoning_effort": "high", "max_autopilot_continues": 3}}
-        args = mock.Mock(out="o", cli=None, retain=None, expected_login="someone", bundle="rel/bundle")
+        args = mock.Mock(
+            out="o", cli=None, retain=None, expected_login="someone", bundle="rel/bundle"
+        )
         spec = ae._real_spec("judge", args, pre, "0" * 64, 0.0, "the preregistered prompt")
         self.assertTrue(Path(spec.bundle).is_absolute(), spec.bundle)
         self.assertEqual(Path(spec.bundle), Path("rel/bundle").resolve())
@@ -2159,22 +3213,32 @@ class JudgeQualificationTests(Base):
     def test_a_judge_that_could_write_the_out_directory_is_refused(self):
         spec, lay = self.judge()
         Path(spec.out).mkdir(parents=True)
-        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(s.out)}))'):
+        with self.widen(lambda s, lay_: f"(allow file-write* (subpath {seatbelt_q(s.out)}))"):
             e = self.refused(spec, lay, strict=False)
         self.assertEqual(e.gate, "judge-qualification")
-        self.assertEqual(list(Path(spec.out).iterdir()), [], "the probe file was removed from the out directory")
+        self.assertEqual(
+            list(Path(spec.out).iterdir()), [], "the probe file was removed from the out directory"
+        )
 
     def test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused(self):
         spec, lay = self.judge()
         shape = ae.qualify_judge(spec, lay, strict=False)["role_shape"]
-        self.assertEqual((shape["allow_tools"], shape["deny_tools"], shape["plugin_dir"], shape["add_dir"]), (["read"], ["write", "shell", "memory"], False, str(spec.bundle)))
-        self.assertEqual(shape["exec_beyond_shell_node_and_cli"], [], "no python, git, env or mkfifo for the judge")
+        self.assertEqual(
+            (shape["allow_tools"], shape["deny_tools"], shape["plugin_dir"], shape["add_dir"]),
+            (["read"], ["write", "shell", "memory"], False, str(spec.bundle)),
+        )
+        self.assertEqual(
+            shape["exec_beyond_shell_node_and_cli"],
+            [],
+            "no python, git, env or mkfifo for the judge",
+        )
         orig = ae.build_launch
 
         def wider(*a, **kw):
             out = orig(*a, **kw)
             out["argv"].append("--allow-tool=write")
             return out
+
         spec2, lay2 = self.judge()
         with mock.patch.object(ae, "build_launch", side_effect=wider):
             e = self.refused(spec2, lay2, strict=False)
@@ -2183,7 +3247,9 @@ class JudgeQualificationTests(Base):
 
     def test_a_judge_profile_with_extra_exec_is_refused(self):
         spec, lay = self.judge()
-        with self.widen(lambda s, lay_: '(allow file-read* process-exec* (literal "/usr/bin/env"))'):
+        with self.widen(
+            lambda s, lay_: '(allow file-read* process-exec* (literal "/usr/bin/env"))'
+        ):
             e = self.refused(spec, lay, strict=False)
         self.assertEqual(e.gate, "judge-qualification")
         self.assertIn("/usr/bin/env", str(e))
@@ -2191,8 +3257,13 @@ class JudgeQualificationTests(Base):
     def test_builtin_skills_are_disabled_in_the_judge_home_before_launch(self):
         spec, lay = self.judge()
         rec = ae.qualify_judge(spec, lay, strict=False)
-        self.assertEqual(sorted(rec["builtin_skills_disabled"]["state_after"]), sorted(cp.BUILTIN_SKILLS))
-        self.assertTrue(all(v == "disabled" for v in rec["builtin_skills_disabled"]["state_after"].values()), rec["builtin_skills_disabled"])
+        self.assertEqual(
+            sorted(rec["builtin_skills_disabled"]["state_after"]), sorted(cp.BUILTIN_SKILLS)
+        )
+        self.assertTrue(
+            all(v == "disabled" for v in rec["builtin_skills_disabled"]["state_after"].values()),
+            rec["builtin_skills_disabled"],
+        )
         self.assertEqual(rec["skills"]["enabled_after"], [])
         self.assertIs(rec["skills"]["verified"], True)
 
@@ -2221,8 +3292,15 @@ class JudgeQualificationTests(Base):
         self.assertLess(seq.index("judge-qualification"), seq.index("claim"))
         self.assertLess(seq.index("claim"), seq.index("credentials"))
         q = rec["discovery"]["qualification"]
-        self.assertEqual((q["schema"], q["qualified"], q["strict"]), ("adopter-judge-qualification/1", True, False))
-        self.assertEqual(self.rig.events[0][1], ["offline-control-judge-judge.claim"], "the claim exists only when credentials are first consulted")
+        self.assertEqual(
+            (q["schema"], q["qualified"], q["strict"]),
+            ("adopter-judge-qualification/1", True, False),
+        )
+        self.assertEqual(
+            self.rig.events[0][1],
+            ["offline-control-judge-judge.claim"],
+            "the claim exists only when credentials are first consulted",
+        )
 
     def test_a_failed_judge_qualification_refuses_before_any_claim_or_credential(self):
         fake = self.rig.write_fake({"steps": [], "rogue_skill": "rogue-personal-skill"})
@@ -2234,11 +3312,19 @@ class JudgeQualificationTests(Base):
     def test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind(self):
         spec, _lay = self.judge()
         out = self.rig.tmp / "probe-judge.json"
-        rec = ae.probe_judge(cli=Path(spec.cli), cli_pin=spec.cli_pin, bundle=Path(spec.bundle), out=out)
+        rec = ae.probe_judge(
+            cli=Path(spec.cli), cli_pin=spec.cli_pin, bundle=Path(spec.bundle), out=out
+        )
         self.assertEqual(json.loads(out.read_text())["qualification"]["qualified"], True)
         self.assertEqual((rec["mode"], rec["role"]), ("probe-judge", "judge"))
         self.assertIs(rec["qualification"]["no_task_no_credential_no_network"], True)
-        self.assertEqual(rec["entry_module"], {"path": "experiments/v3-poc/adopter_execution.py", "sha256": common.sha256_file(Path(ae.__file__))})
+        self.assertEqual(
+            rec["entry_module"],
+            {
+                "path": "experiments/v3-poc/adopter_execution.py",
+                "sha256": common.sha256_file(Path(ae.__file__)),
+            },
+        )
         self.assertEqual(rec["processes_left_by_probe"], 0)
         self.assertEqual(self.rig.events, [])
 
@@ -2246,17 +3332,36 @@ class JudgeQualificationTests(Base):
         spec, _lay = self.judge()
         out = self.rig.tmp / "probe-judge-refused.json"
         with self.assertRaises(ae.EntryRefusal) as cm:
-            ae.probe_judge(cli=Path(spec.cli), cli_pin={"sha256": "0" * 64, "version": "x"}, bundle=Path(spec.bundle), out=out)
+            ae.probe_judge(
+                cli=Path(spec.cli),
+                cli_pin={"sha256": "0" * 64, "version": "x"},
+                bundle=Path(spec.bundle),
+                out=out,
+            )
         self.assertEqual(cm.exception.gate, "cli-identity")
 
     def test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential(self):
         spec, _lay = self.judge()
         out = self.rig.tmp / "wired.json"
         boom = mock.Mock(side_effect=AssertionError("a credential was looked up"))
-        with mock.patch.object(ae, "real_credentials", boom), mock.patch.object(px, "GhAuthToken", boom), mock.patch.object(d, "PIN_CLI", spec.cli_pin):
+        with (
+            mock.patch.object(ae, "real_credentials", boom),
+            mock.patch.object(px, "GhAuthToken", boom),
+            mock.patch.object(d, "PIN_CLI", spec.cli_pin),
+        ):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                rc = ae.main(["probe-judge", "--bundle", str(spec.bundle), "--out", str(out), "--cli", str(spec.cli)])
+                rc = ae.main(
+                    [
+                        "probe-judge",
+                        "--bundle",
+                        str(spec.bundle),
+                        "--out",
+                        str(out),
+                        "--cli",
+                        str(spec.cli),
+                    ]
+                )
         self.assertEqual(rc, 0, buf.getvalue())
         self.assertEqual(json.loads(buf.getvalue())["status"], "probed")
         self.assertEqual(json.loads(out.read_text())["qualification"]["qualified"], True)
