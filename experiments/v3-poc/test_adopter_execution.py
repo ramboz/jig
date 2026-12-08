@@ -8,12 +8,15 @@ Real-input tests use the real frozen snapshots, the real common input and the re
 Set V3POC_ENTRY_RECEIPTS=<dir> to keep a copy of every offline-control receipt a test produces.
 """
 import collections
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -128,11 +131,14 @@ function writeUsage() {
   const mm = {}; for (const m of (SCEN.usage_models || [reqModel])) mm[m] = { totalNanoAiu: nano, requests: reqs };
   try { fs.writeFileSync(usageFile, JSON.stringify({ totalNanoAiu: nano, aiCreditsStatus: 'ok', modelMetrics: mm })); } catch (e) { emit({ type: 'fake.usage_write_failed', error: e.code }); }
 }
-if (SCEN.sigterm === 'ignore') process.on('SIGTERM', () => { emit({ type: 'fake.sigterm_ignored' }); });
-else if (SCEN.sigterm === 'graceful') process.on('SIGTERM', () => { writeUsage(); emit({ type: 'fake.sigterm_graceful' }); finish(143); });
+let termSeen = false;
+const termWaiters = [];
+const onTerm = () => { termSeen = true; while (termWaiters.length) termWaiters.shift()(); };
+if (SCEN.sigterm === 'ignore') process.on('SIGTERM', () => { emit({ type: 'fake.sigterm_ignored' }); onTerm(); });
+else if (SCEN.sigterm === 'graceful') process.on('SIGTERM', () => { onTerm(); writeUsage(); emit({ type: 'fake.sigterm_graceful' }); finish(143); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const expand = (p) => (p === undefined ? p : p.replace('$COPILOT_HOME', process.env.COPILOT_HOME || '').replace('$HOME', process.env.HOME || '').replace('$TMPDIR', process.env.TMPDIR || '')
-  .replace('$LOGS', logDir || '').replace('$OUT', usageFile ? path.dirname(usageFile) : '').replace('$REPO', process.cwd()));
+  .replace('$LOGS', logDir || '').replace('$OUT', usageFile ? path.dirname(usageFile) : '').replace('$WS', path.dirname(process.cwd())).replace('$REPO', process.cwd()));
 function request(method, p, bodyObj) {
   return new Promise((resolve) => {
     const pu = new URL(process.env.HTTPS_PROXY), host = SCEN.host || 'api.individual.githubcopilot.com';
@@ -161,6 +167,15 @@ function child(kind, ms, inherit) {
   if (kind === 'double-fork') {
     const mid = '/*' + SCEN.marker + '*/ const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(code) + '], { detached: true, stdio: "ignore" }); console.log(c.pid); setTimeout(() => process.exit(0), 400);';
     const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    m.stdout.on('data', (d) => emit({ type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10) }));
+    return;
+  }
+  if (kind === 'markerless') {
+    // A rapid double fork with no marker anywhere: the intermediate exits the moment it has reported the grandchild's pid, the grandchild
+    // is its own session leader, and neither argv, environment nor anything else names this run. The pid is reported over a pipe.
+    const g = 'setTimeout(() => process.exit(0), ' + (ms || 120000) + '); setInterval(() => {}, 1000);';
+    const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(g) + '], { detached: true, stdio: "ignore", env: {} }); process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
+    const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: {} });
     m.stdout.on('data', (d) => emit({ type: 'fake.child', kind, pid: parseInt(String(d).trim(), 10) }));
     return;
   }
@@ -216,6 +231,9 @@ async function step(s) {
       else if (s.action === 'readdir') val = fs.readdirSync(p1).slice(0, 5);
     } catch (e) { ok = false; err = e.code || String(e); }
     emit({ type: 'fake.fs', label: s.label || s.action, action: s.action, ok, err, val });
+  } else if (s.op === 'await_term') {
+    if (!termSeen) await Promise.race([new Promise((r) => termWaiters.push(r)), sleep(s.max_ms || 30000)]);
+    emit({ type: termSeen ? 'fake.term_seen' : 'fake.term_not_seen' });
   } else if (s.op === 'exit') { writeUsage(); finish(s.code); await sleep(60000); }
 }
 (async () => {
@@ -389,6 +407,233 @@ class Rig:
         return sorted(p.name for p in c.glob("*")) if c.exists() else []
 
 
+# ------------------------------------------------------------------------------------------------------------- external canary, audit hook, confined fixtures
+CANARY_TEXT = "CANARY-external-content-must-never-be-read-or-changed"
+
+
+class Canary:
+    """A directory OUTSIDE every role root. A trusted host traversal must never read, list, change or delete anything in it. It holds a hooks
+    directory, a config file, a secret, and a log directory with a FIFO and a link, so a traversal that follows a swapped path shows up
+    either as a changed tree or as a recorded touch."""
+
+    def __init__(self, tc: unittest.TestCase):
+        self.root = Path(tempfile.mkdtemp(prefix="v3p-canary-", dir="/tmp")).resolve()
+        tc.addCleanup(shutil.rmtree, self.root, True)
+        (self.root / "hooks").mkdir()
+        (self.root / "hooks" / "pre-commit").write_text(f"#!/bin/sh\n# {CANARY_TEXT} hook\n")
+        (self.root / "config").write_text(f"[core]\n\t# {CANARY_TEXT} config\n")
+        (self.root / "secret.txt").write_text(f"{CANARY_TEXT} secret\n")
+        (self.root / "logs").mkdir()
+        (self.root / "logs" / "process-x.log").write_text(f"totalNanoAiu: 999000000000 {CANARY_TEXT}\n")
+        os.mkfifo(self.root / "logs" / "pipe.fifo")
+        os.symlink(self.root / "secret.txt", self.root / "logs" / "link-to-secret")
+        (self.root / "sess").mkdir()
+        (self.root / "sess" / "events.jsonl").write_text(json.dumps({"data": {"totalNanoAiu": 999000000000}}) + f" {CANARY_TEXT}\n")
+        (self.root / "usage.json").write_text(json.dumps({"totalNanoAiu": 999000000000, "note": CANARY_TEXT}))
+        self.before = self.snapshot()
+
+    def snapshot(self) -> dict:
+        """Every entry by lstat only (a FIFO is never opened): kind, content hash or link text, mode, size, mtime and inode; directories add their listing."""
+        out = {}
+        for dp, dns, fns in os.walk(self.root):
+            for name in [*dns, *fns]:
+                p = Path(dp) / name
+                st = p.lstat()
+                if stat.S_ISLNK(st.st_mode):
+                    kind, ident = "link", os.readlink(p)
+                elif stat.S_ISREG(st.st_mode):
+                    kind, ident = "file", common.sha256_file(p)
+                elif stat.S_ISDIR(st.st_mode):
+                    kind, ident = "dir", sorted(os.listdir(p))
+                else:
+                    kind, ident = "special", stat.filemode(st.st_mode)
+                out[p.relative_to(self.root).as_posix()] = (kind, ident, st.st_mode, st.st_size, st.st_mtime_ns, st.st_ino)
+        out["."] = ("dir", sorted(os.listdir(self.root)), self.root.stat().st_mode, 0, self.root.stat().st_mtime_ns, self.root.stat().st_ino)
+        return out
+
+    def changes(self) -> list[str]:
+        """Entries that were lost, gained or changed since the canary was made, by name."""
+        now = self.snapshot()
+        return sorted((set(now) ^ set(self.before)) | {k for k in set(now) & set(self.before) if now[k] != self.before[k]})
+
+    def assert_untouched(self, tc: unittest.TestCase) -> None:
+        tc.assertEqual(self.changes(), [], "the canary tree lost, gained or changed entries")
+
+
+_AUDITORS: list = []
+_AUDIT_FOLLOW = {"open", "os.listdir", "os.scandir", "os.walk", "os.chmod", "os.utime", "os.truncate", "glob.glob", "shutil.copyfile", "shutil.copytree"}
+_AUDIT_NOFOLLOW = {"os.remove", "os.rmdir", "os.rename", "os.mkdir", "os.link", "shutil.rmtree"}
+
+
+def _audit_hook(event, args):
+    if not _AUDITORS or event not in _AUDIT_FOLLOW | _AUDIT_NOFOLLOW:
+        return
+    for a in list(_AUDITORS):
+        if a.armed:
+            a.observe(event, args)
+
+
+sys.addaudithook(_audit_hook)
+
+
+class TouchAudit:
+    """Records every audited filesystem event of this process that names a path inside `root` after the path is resolved the way the kernel
+    resolves it: all parent links are followed, and the last component is followed only by events that follow it (open without O_NOFOLLOW,
+    listing, walking). Naming a link itself to unlink it is not a touch; reading or listing through it is."""
+
+    def __init__(self, root: Path):
+        self.root, self.hits, self.armed = os.path.realpath(root), [], False
+
+    def __enter__(self):
+        _AUDITORS.append(self)
+        self.armed = True
+        return self
+
+    def __exit__(self, *exc):
+        self.armed = False
+        _AUDITORS.remove(self)
+        return False
+
+    def _inside(self, p, follow_last: bool) -> bool:
+        if not isinstance(p, (str, bytes, os.PathLike)):
+            return False
+        p = os.path.abspath(os.fsdecode(p))
+        real = os.path.realpath(p) if follow_last else os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+        return real == self.root or real.startswith(self.root + os.sep)
+
+    def observe(self, event, args):
+        follow = event in _AUDIT_FOLLOW
+        if event == "open" and len(args) > 2 and isinstance(args[2], int) and args[2] & os.O_NOFOLLOW:
+            follow = False
+        paths = list(args[:2]) if event in ("os.rename", "shutil.copyfile", "shutil.copytree") else list(args[:1])
+        if any(self._inside(p, follow) for p in paths):
+            self.hits.append((event, [os.fsdecode(p) if isinstance(p, (str, bytes, os.PathLike)) else p for p in paths]))
+
+
+# The fixtures below run INSIDE the sandbox, as the candidate would. `%(tag)s` and `%(seconds)d` are filled in by Confined.start. The tag is the
+# control's own token for finding and cleaning up what it started; it is not the run marker the entry's sweep looks for (the base directory name).
+FIXTURE_DOUBLE_FORK = r'''
+import os, sys
+r, w = os.pipe()
+if os.fork() == 0:          # the intermediate: exits at once, so its child is reparented to launchd
+    os.setsid()             # and the grandchild leads its own session
+    devnull = os.open("/dev/null", os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    if os.fork() == 0:
+        os.write(w, str(os.getpid()).encode() + b"\n")
+        # empty environment and an argv that names nothing of the run; the exec target is the one path the profile allows, `sys.executable` is a symlink to it
+        os.execve("%(py)s", ["%(py)s", "-B", "-c", "import time; time.sleep(%(seconds)d)  # %(tag)s"], {})
+    os._exit(0)
+os.close(w)
+sys.stdout.write(os.read(r, 32).decode()); sys.stdout.flush()
+'''
+
+FIXTURE_FORK_STORM = r'''
+import os, sys, time
+print(os.getpid(), flush=True)
+devnull = os.open("/dev/null", os.O_RDWR)
+
+
+def sleeper():
+    time.sleep(25)
+    os._exit(0)
+
+
+def spawner():                 # a child that leads its own session and keeps forking for about two seconds, so new members appear while the sweep runs
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    os.setsid()
+    end, n = time.time() + 2.0, 0
+    while time.time() < end and n < 4:
+        if os.fork() == 0:
+            sleeper()
+        n += 1
+        time.sleep(0.25)
+    sleeper()
+
+
+end, made = time.time() + 2.5, 0
+while time.time() < end and made < 20:     # a bounded storm: at most 20 children and 80 grandchildren, each gone by itself after 25 seconds
+    if os.fork() == 0:
+        spawner()
+    made += 1
+    time.sleep(0.05)
+time.sleep(25)
+'''
+
+FIXTURE_STACK_SANDBOX = r'''
+import ctypes, os, sys, time
+lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+lib.sandbox_init.restype = ctypes.c_int
+lib.sandbox_init.argtypes = [ctypes.c_char_p, ctypes.c_uint64, ctypes.POINTER(ctypes.c_char_p)]
+err = ctypes.c_char_p()
+rc = lib.sandbox_init(b"(version 1)(allow default)(deny mach-lookup)", 0, ctypes.byref(err))   # try to stack a profile that would hide the label
+print(rc, err.value, flush=True)
+time.sleep(20)
+'''
+
+
+def ps_rows() -> list[tuple[int, str, str]]:
+    out = subprocess.run(["/bin/ps", "-axww", "-o", "pid=,stat=,command="], capture_output=True, text=True, errors="replace").stdout
+    rows = []
+    for ln in out.splitlines():
+        parts = ln.strip().split(None, 2)
+        if len(parts) == 3 and parts[0].isdigit():
+            rows.append((int(parts[0]), parts[1], parts[2]))
+    return rows
+
+
+class Confined:
+    """A python fixture under the entry's real candidate profile plus the identity rule and no network rule, started in its own session."""
+
+    def __init__(self, tc: unittest.TestCase, identity):
+        self.tc, self.rig = tc, Rig(tc)
+        self.tag = "v3p-tag-" + uuid.uuid4().hex[:12]
+        self.lay = ae.make_layout("candidate")
+        tc.addCleanup(self.lay.remove)
+        spec = self.rig.spec(self.rig.write_fake({}))
+        self.sb = self.lay.op / "fixture.sb"
+        self.sb.write_text(ae.build_profile(spec, self.lay, None, None, identity=identity))
+        tc.addCleanup(self._reap_fixture)
+        self.procs: list[subprocess.Popen] = []
+
+    def start(self, code: str, **fmt) -> subprocess.Popen:
+        script = self.lay.ws / "fixture.py"
+        script.write_text(code % {"tag": self.tag, "py": str(al.selected_python()), **fmt})
+        p = subprocess.Popen([isolation.SANDBOX_EXEC, "-f", str(self.sb), str(al.selected_python()), "-B", str(script)], cwd=str(self.lay.ws),
+                             env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                             start_new_session=True)
+        self.procs.append(p)
+        return p
+
+    def alive(self) -> list[int]:
+        """Pids still running anything this control started: its tag in argv, or its fixture path (forks keep the parent's argv)."""
+        return sorted(pid for pid, st, cmd in ps_rows() if (self.tag in cmd or str(self.lay.ws) in cmd) and not st.startswith("Z") and pid != os.getpid())
+
+    def _reap_fixture(self) -> None:
+        """Test hygiene only: whatever a failed control left running is killed by the tag or the unique fixture path in its argv, never by a guess."""
+        for pid in self.alive():
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        for p in self.procs:
+            with contextlib.suppress(OSError, ValueError):
+                p.kill()
+                p.wait(timeout=5)
+                p.stdout.close()
+
+
+def ppid_of(pid: int) -> int | None:
+    r = subprocess.run(["/bin/ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True)
+    return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
+
+
+def kill_if_alive(pid: int) -> None:
+    """Test hygiene only: never leave a control's own descendant running when an assertion failed."""
+    with contextlib.suppress(OSError):
+        os.kill(pid, signal.SIGKILL)
+
+
 # ------------------------------------------------------------------------------------------------------------- request, constants, parser
 class RequestTests(Base):
     def test_request_is_the_plan_text_byte_for_byte_and_hash_pinned(self):
@@ -450,7 +695,7 @@ class ConstantTests(Base):
         subs = {}
         for act in parser._subparsers._group_actions:
             subs.update(act.choices)
-        self.assertEqual(set(subs), {"prepare", "probe", "candidate", "judge"})
+        self.assertEqual(set(subs), {"prepare", "probe", "probe-judge", "native-checks", "candidate", "judge"})
         banned = ("forward", "wall", "timeout", "soft", "credit", "cap", "limit", "digest", "model", "continue", "target", "mode", "real")
         for name, sub in subs.items():
             for a in sub._actions:
@@ -1331,6 +1576,695 @@ class PrepareTests(Base):
             rec = ae.prepare_input(**self.kw)
         self.assertEqual(rec["npm_ci"]["exit"], 7)
         self.assertEqual(rec["usable"], False)
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: kernel-held containment (finding 3)
+class SandboxIdentityTests(Base):
+    """Finding 3. A descendant that double-forks, starts its own session, empties its environment and exec's something that names nothing of
+    the run leaves no argv, environment or ancestry for a sampler to match. The Seatbelt label it inherits at fork is held by the kernel, survives
+    all of that, and no process under the profile can drop or hide it. The operator asks the kernel which pids carry the run's label."""
+
+    def setUp(self):
+        super().setUp()
+        self.identity = ae.SandboxIdentity()
+        self.box = Confined(self, self.identity)
+
+    def descendant(self, seconds: int = 90) -> int:
+        p = self.box.start(FIXTURE_DOUBLE_FORK, seconds=seconds)
+        pid = int(p.stdout.readline().strip())
+        self.addCleanup(kill_if_alive, pid)
+        p.wait(timeout=10)  # the fixture's own process is gone, so the grandchild has been reparented
+        return pid
+
+    def wait_for(self, predicate, seconds: float, what: str) -> None:
+        end = time.time() + seconds
+        while time.time() < end and not predicate():
+            time.sleep(0.05)
+        self.assertTrue(predicate(), what)
+
+    def test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile(self):
+        other = ae.SandboxIdentity()
+        self.assertNotEqual(self.identity.rule(), other.rule())
+        self.assertRegex(self.identity.rule().strip(), r'^\(allow mach-lookup \(global-name "com\.jig\.v3poc\.identity\.[0-9a-f]{32}"\)\)$')
+        rig = Rig(self)
+        lay = ae.make_layout("candidate")
+        self.addCleanup(lay.remove)
+        spec = rig.spec(rig.write_fake({}))
+        plain = ae.build_profile(spec, lay, 4567, None)
+        labelled = ae.build_profile(spec, lay, 4567, None, identity=self.identity)
+        self.assertEqual(set(labelled.splitlines()) - set(plain.splitlines()), {self.identity.rule().strip()})
+        self.assertEqual(net_rules(labelled), net_rules(plain))
+        name = re.search(r'identity\.([0-9a-f]{32})', self.identity.rule()).group(1)
+        launch = ae.build_launch(spec, lay, 4567, "dummy-not-a-credential", 150.0)
+        self.assertNotIn(name, json.dumps(launch, default=str), "the label name is never handed to the role")
+
+    def test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label(self):
+        pid = self.descendant()
+        self.assertEqual(ae.sweep_marker(self.box.lay.base, kill=False), [], "premise: nothing in its argv or environment names the run")
+        self.assertEqual(ppid_of(pid), 1, "premise: it was reparented to launchd")
+        self.assertEqual(self.box.alive(), [pid], "premise: it is running")
+        self.assertEqual(self.identity.check(pid), 1)
+
+    def test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process(self):
+        pid = self.descendant()
+        res = self.identity.sweep(kill=True)
+        self.assertEqual((res["readable"], res["identified"], res["killed"], res["indeterminate"], res["frozen"]), (True, [pid], [pid], [], True), res)
+        self.assertTrue(pid_gone(pid), "SIGKILL ended it")
+        self.assertEqual(self.box.alive(), [])
+        self.assertEqual(self.identity.check(pid), 0)
+        self.assertEqual(self.identity.sweep(kill=False)["identified"], [])
+
+    def test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified(self):
+        plain = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.addCleanup(plain.wait)
+        self.addCleanup(plain.kill)
+        other_id = ae.SandboxIdentity()
+        other = Confined(self, other_id)
+        q = other.start(FIXTURE_DOUBLE_FORK, seconds=60)
+        other_pid = int(q.stdout.readline().strip())
+        self.addCleanup(kill_if_alive, other_pid)
+        mine = self.descendant()
+        self.assertEqual([self.identity.check(p) for p in (os.getpid(), plain.pid, other_pid, mine)], [0, 0, 0, 1])
+        self.assertEqual([other_id.check(p) for p in (os.getpid(), plain.pid, mine, other_pid)], [0, 0, 0, 1])
+        self.assertEqual(self.identity.sweep(kill=False)["identified"], [mine])
+        self.assertEqual(other_id.sweep(kill=False)["identified"], [other_pid])
+
+    def test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label(self):
+        p = self.box.start(FIXTURE_STACK_SANDBOX)
+        line = p.stdout.readline().strip()
+        self.assertTrue(line.startswith("-1 "), f"sandbox_init inside a sandbox is refused: {line!r}")
+        self.assertEqual(self.identity.check(p.pid), 1)
+
+    def test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup(self):
+        p = self.box.start(FIXTURE_FORK_STORM)
+        self.assertEqual(int(p.stdout.readline()), p.pid)
+        self.wait_for(lambda: len(self.box.alive()) >= 8, 8, "premise: the storm is running")
+        p.kill()
+        p.wait(timeout=5)  # the leader has exited and is reaped, as it is when the entry's cleanup starts; its children lead their own sessions
+        unrelated = Path("/tmp/v3p-adopter-candidate-notthisrun")  # no marker can match: only the label can end the storm
+        res = ae.settle_cleanup(p.pid, None, unrelated, identity=self.identity)
+        self.assertEqual(self.box.alive(), [], res)
+        self.assertGreaterEqual(res["quiet_passes"], ae.SETTLE_PASSES, res)
+        self.assertGreater(res["identified_killed"], 4, res)
+        self.assertEqual(self.identity.sweep(kill=False)["identified"], [])
+
+    def test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running(self):
+        pid = self.descendant()
+        with mock.patch.object(ae, "_killpg"), mock.patch.object(ae.d, "group_gone", return_value=True):
+            res = ae.settle_cleanup(4242, None, self.box.lay.base, passes=2, pause_s=0.05, max_s=5)
+        self.assertEqual((res["quiet_passes"], res["blind"]), (2, False), "the sampled cleanup reports a quiet, clean stop")
+        self.assertEqual(self.box.alive(), [pid], "and it is wrong: the descendant is still running")
+
+    def test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill(self):
+        with mock.patch.object(self.identity, "_table", return_value=None):
+            res = self.identity.sweep(kill=True)
+        self.assertEqual((res["readable"], res["identified"], res["killed"]), (False, [], []))
+        blind = ae.SandboxIdentity(sandbox_check=lambda pid, op, flt, name: -1)
+        res = blind.sweep(kill=True)
+        self.assertTrue(res["indeterminate"], "every same-user process is unknown, and none is ignored")
+        self.assertEqual((res["identified"], res["killed"]), ([], []), "an unknown process is never killed on a guess")
+
+        def settle(identity):
+            with mock.patch.object(ae, "sweep_marker", return_value=[]), mock.patch.object(ae, "_killpg"), \
+                    mock.patch.object(ae.d, "group_gone", return_value=True):
+                return ae.settle_cleanup(4242, None, Path("/tmp/x"), identity=identity, passes=2, pause_s=0, max_s=5)
+        with mock.patch.object(self.identity, "_table", return_value=None):
+            unreadable = settle(self.identity)
+        indeterminate = settle(blind)
+        for label, out in (("unreadable table", unreadable), ("blind check", indeterminate)):
+            self.assertEqual((out["quiet_passes"], out["blind"]), (0, True), label)
+
+    def test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed(self):
+        victim = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  start_new_session=True)
+        self.addCleanup(victim.wait)
+        self.addCleanup(victim.kill)
+        seen = collections.Counter()
+
+        def flaky(pid):  # carries the label at the first look only, like a pid that was reused between enumeration and kill
+            seen[pid] += 1
+            return 1 if pid == victim.pid and seen[pid] == 1 else 0
+        with mock.patch.object(self.identity, "check", side_effect=flaky):
+            res = self.identity.sweep(kill=True)
+        self.assertEqual(res["killed"], [], res)
+        self.assertIsNone(victim.poll(), "an unlabelled process survives the sweep")
+        stat_now = subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(victim.pid)], capture_output=True, text=True).stdout.strip()
+        self.assertNotIn("T", stat_now, "and it is not left stopped by the freeze")
+
+    def test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong(self):
+        ok = ae.qualify_containment()
+        self.assertTrue(ok["qualified"], ok)
+        self.assertEqual(ok["mechanism"], ae.CONTAINMENT_MECHANISM)
+        self.assertTrue(ok["checks"] and all(v is True for v in ok["checks"].values()), ok)
+        for need in ("descendant_reparented", "descendant_identified", "operator_not_identified", "dead_pid_not_identified", "sweep_killed_it",
+                     "nothing_identified_afterwards"):
+            self.assertIn(need, ok["checks"])
+
+        class Blind(ae.SandboxIdentity):
+            def check(self, pid):
+                return -1
+
+        class Never(ae.SandboxIdentity):
+            def check(self, pid):
+                return 0
+
+        class OperatorToo(ae.SandboxIdentity):
+            def check(self, pid):
+                return 1 if pid == os.getpid() else super().check(pid)
+        for cls in (Blind, Never, OperatorToo):
+            bad = ae.qualify_containment(identity=cls())
+            self.assertIs(bad["qualified"], False, cls.__name__)
+            self.assertTrue(bad["reason"], cls.__name__)
+
+
+class RealAdmissionContainmentTests(Base):
+    """If containment cannot be qualified on this host, real admission refuses before any claim, token lookup or provider start. Offline controls
+    stay available."""
+
+    def setUp(self):
+        super().setUp()
+        self.rig = Rig(self)
+
+    def pinned(self, role):
+        kw = dict(mode="real", max_forwarded=100, wall_clock_s=1800, combined_target=320, soft_grace_s=30, term_grace_s=5, cli_pin=d.PIN_CLI)
+        if role == "judge":
+            return {**kw, "soft_target": 20}
+        return {**kw, "soft_target": 150, "expected_input_digest": INPUT_FULL, "expected_snapshot_digest": FROZEN_DIGEST["A"], "prompt": ae.load_request()}
+
+    def test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified(self):
+        fake = self.rig.write_fake({})
+        blocked = {"qualified": False, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {"descendant_identified": False}, "reason": "forced for the control"}
+        for role in ("candidate", "judge"):
+            with self.subTest(role=role), mock.patch.object(ae, "qualify_containment", return_value=blocked) as q:
+                with self.assertRaises(ae.EntryRefusal) as cm:
+                    ae.run_role(self.rig.spec(fake, role=role, **self.pinned(role)), credentials=self.rig.credentials)
+                self.assertEqual(cm.exception.gate, "containment", str(cm.exception))
+                self.assertIn("corrections-r1", str(cm.exception))
+                self.assertIn("forced for the control", str(cm.exception))
+                q.assert_called_once_with()
+            self.assertEqual((self.rig.events, self.rig.claims()), ([], []), "no claim and no credential lookup")
+
+    def test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate(self):
+        fake = self.rig.write_fake({})
+        with mock.patch.object(ae, "qualify_containment", return_value={"qualified": True, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": None}):
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                ae.run_role(self.rig.spec(fake, **self.pinned("candidate")), credentials=self.rig.credentials)
+        self.assertEqual(cm.exception.gate, "cli-identity", "the stand-in is not the pinned binary: the gate after containment refuses it")
+
+    def test_a_changed_constant_is_refused_before_qualification_is_paid_for(self):
+        fake = self.rig.write_fake({})
+        with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("must not run")) as q:
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                ae.run_role(self.rig.spec(fake, **{**self.pinned("candidate"), "max_forwarded": 101}), credentials=self.rig.credentials)
+        self.assertEqual(cm.exception.gate, "real-mode-constants")
+        q.assert_not_called()
+
+    def test_offline_controls_do_not_depend_on_the_real_admission_gate(self):
+        with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("offline controls never run the real admission gate")) as q:
+            rec = self.rig.run({"steps": []})
+        q.assert_not_called()
+        self.assertEqual(rec["outcome"]["stop_reason"], "natural_exit")
+        self.assertIsNone(rec["termination"]["containment"]["qualification"])
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: untrusted paths (finding 1)
+class PathGuardTests(Base):
+    """Finding 1. The candidate can rename and replace anything under its writable roots with a link. After the run the operator copies the repository,
+    reads and strips `.git/hooks` and `.git/config`, and reads the usage file and CLI logs. It must never follow a link the candidate left there.
+    `guard_untrusted_paths` runs first and never follows; an external canary proves nothing outside is read, listed, changed or deleted."""
+
+    def setUp(self):
+        super().setUp()
+        self.canary = Canary(self)
+        self.rig = Rig(self)
+        self.lay = ae.make_layout("candidate")
+        self.addCleanup(self.lay.remove)
+        shutil.copytree(self.rig.input, self.lay.repo, symlinks=True)
+
+    def guard(self, role="candidate", lay=None):
+        with TouchAudit(self.canary.root) as audit:
+            recs = ae.guard_untrusted_paths(lay or self.lay, role)
+        self.assertEqual(audit.hits, [], "the guard read, listed, changed or deleted something under the canary")
+        self.canary.assert_untouched(self)
+        return recs
+
+    def kinds(self, recs):
+        return [(r["path"], r["kind"], r["action"]) for r in recs]
+
+    def test_a_clean_layout_is_left_alone_and_nothing_is_recorded(self):
+        before = ae._tree(self.lay.base, ())
+        self.assertEqual(self.guard(), [])
+        self.assertEqual(ae._tree(self.lay.base, ()), before)
+
+    def test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread(self):
+        git = self.lay.repo / ".git"
+        git.rename(self.lay.repo / ".git-moved")
+        os.symlink(self.canary.root, git)
+        recs = self.guard()
+        self.assertEqual(recs, [{"path": "ws/repo/.git", "kind": "symlink", "target": str(self.canary.root), "action": "unlinked"}])
+        self.assertFalse(os.path.lexists(git))
+        self.assertTrue((self.lay.repo / ".git-moved" / "HEAD").is_file(), "the candidate's own real directory is untouched")
+
+    def test_a_link_to_a_link_to_the_canary_is_removed_without_following_either(self):
+        hop = self.lay.ws / "hop"
+        os.symlink(self.canary.root, hop)
+        git = self.lay.repo / ".git"
+        shutil.rmtree(git)
+        os.symlink(hop, git)
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("ws/repo/.git", "symlink", "unlinked")])
+        self.assertTrue(os.path.islink(hop), "only the path the operator reads is removed; the guard does not wander")
+
+    def test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread(self):
+        git = self.lay.repo / ".git"
+        (git / "hooks").rename(git / "hooks-moved")
+        os.symlink(self.canary.root / "hooks", git / "hooks")
+        (git / "config").unlink()
+        os.symlink(self.canary.root / "config", git / "config")
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("ws/repo/.git/config", "symlink", "unlinked"), ("ws/repo/.git/hooks", "symlink", "unlinked")])
+        self.assertEqual([r["target"] for r in recs], [str(self.canary.root / "config"), str(self.canary.root / "hooks")])
+        self.assertFalse(os.path.lexists(git / "hooks") or os.path.lexists(git / "config"))
+
+    def test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept(self):
+        hooks = self.lay.repo / ".git" / "hooks"
+        (hooks / "pre-commit").write_text("#!/bin/sh\necho candidate hook\n")
+        os.symlink(self.canary.root / "secret.txt", hooks / "pre-push")
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("ws/repo/.git/hooks/pre-push", "symlink", "unlinked")])
+        self.assertTrue((hooks / "pre-commit").is_file(), "a regular hook stays: retention turns it into inert evidence")
+
+    def test_a_gitlink_file_is_recorded_and_left_in_place(self):
+        git = self.lay.repo / ".git"
+        shutil.rmtree(git)
+        git.write_text(f"gitdir: {self.canary.root}\n")
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("ws/repo/.git", "gitlink-file", "left")])
+        self.assertTrue(git.is_file(), "nothing runs git on it, so it is evidence and stays")
+
+    def test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed(self):
+        lay = self.lay
+        for real in (lay.home, lay.chome, lay.logs, lay.out):
+            real.rename(real.with_name(real.name + "-moved"))
+            os.symlink(self.canary.root / "logs", real)
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("home", "symlink", "replaced"), ("copilot-home", "symlink", "replaced"), ("logs", "symlink", "replaced"),
+                                            ("out", "symlink", "replaced")])
+        for real in (lay.home, lay.chome, lay.logs, lay.out):
+            self.assertTrue(real.is_dir() and not real.is_symlink() and os.listdir(real) == [], real.name)
+
+    def test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded(self):
+        lay = self.lay
+        lay.ws.rename(lay.base / "ws-moved")
+        os.symlink(self.canary.root, lay.ws)
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("ws", "symlink", "replaced"), ("ws/repo", "missing", "recreated"), ("ws/.tmp", "missing", "recreated")])
+        self.assertTrue(lay.repo.is_dir() and lay.tmp.is_dir() and not lay.ws.is_symlink())
+
+    def test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread(self):
+        state = self.lay.chome / "session-state"
+        state.mkdir()
+        (state / "s1").mkdir()
+        (state / "s1" / "events.jsonl").write_text('{"data": {"totalNanoAiu": 1}}\n')
+        os.symlink(self.canary.root / "sess", state / "s2")
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("copilot-home/session-state/s2", "symlink", "unlinked")])
+        self.assertTrue((state / "s1" / "events.jsonl").is_file(), "a real session stays")
+        shutil.rmtree(state)
+        os.symlink(self.canary.root, state)
+        recs = self.guard()
+        self.assertEqual(self.kinds(recs), [("copilot-home/session-state", "symlink", "unlinked")])
+
+    def test_the_judge_layout_is_guarded_the_same_way(self):
+        lay = ae.make_layout("judge")
+        self.addCleanup(lay.remove)
+        lay.logs.rename(lay.base / "logs-moved")
+        os.symlink(self.canary.root / "logs", lay.logs)
+        recs = self.guard("judge", lay)
+        self.assertEqual(self.kinds(recs), [("logs", "symlink", "replaced")])
+
+    def test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root(self):
+        spec = self.rig.spec(self.rig.write_fake({}))
+        profile = ae.build_profile(spec, self.lay, None, None)
+        for p in (self.lay.home, self.lay.logs, self.lay.out, self.lay.ws, self.lay.tmp, self.lay.repo, self.lay.chome):
+            self.assertIn(f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', profile, p.name)
+        judge_lay = ae.make_layout("judge")
+        self.addCleanup(judge_lay.remove)
+        judge = ae.build_profile(self.rig.spec(self.rig.write_fake({}), role="judge"), judge_lay, None, None)
+        for p in (judge_lay.home, judge_lay.chome, judge_lay.logs, judge_lay.out, judge_lay.ws, judge_lay.tmp, judge_lay.repo):
+            self.assertIn(f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', judge, p.name)
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: native npm under the actual profile (finding 2)
+class NativeProfileTests(Base):
+    """Finding 2. The pinned npm (10.9.9, an nvm symlink to npm-cli.js) starts with `#!/usr/bin/env node`, so the actual candidate profile must let it
+    exec /usr/bin/env. These controls run the REAL npm test and lint scripts under the actual candidate profile, with no network rule and no credential."""
+
+    NPM = Path(common.node_path()).parent / "npm"
+    DROP = {"COPILOT_GITHUB_TOKEN", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "COPILOT_SYSTEM_PROXY",
+            "COPILOT_AUTO_UPDATE", "COPILOT_PLUGIN_DIR_ONLY", "COPILOT_HOME"}
+
+    def setUp(self):
+        super().setUp()
+        self.rig = Rig(self)
+        self.lay = ae.make_layout("candidate")
+        self.addCleanup(self.lay.remove)
+        self.spec = self.rig.spec(self.rig.write_fake({}))
+        repo = self.lay.repo
+        repo.mkdir(parents=True)
+        (repo / "package.json").write_text(json.dumps({"name": "tiny", "version": "1.0.0", "scripts": {"test": "node test.js", "lint": "node lint.js"}}))
+        (repo / "test.js").write_text("require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n")
+        (repo / "lint.js").write_text("console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n")
+
+    def env(self) -> dict:
+        launch = ae.build_launch(self.spec, self.lay, 4567, "dummy-not-a-credential", 150.0)["env"]
+        env = {k: v for k, v in launch.items() if k not in self.DROP}
+        env.update({"CI": "1", "npm_config_update_notifier": "false", "npm_config_audit": "false", "npm_config_fund": "false"})
+        return env
+
+    def npm(self, *args):
+        profile = ae.build_profile(self.spec, self.lay, None, None)
+        self.assertEqual(net_rules(profile), [], "the native check profile has no network rule")
+        sb = self.lay.op / "native.sb"
+        sb.write_text(profile)
+        env = self.env()
+        self.assertNotIn("COPILOT_GITHUB_TOKEN", env)
+        return subprocess.run([isolation.SANDBOX_EXEC, "-f", str(sb), str(self.NPM), *args], cwd=str(self.lay.repo), env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=180)
+
+    def test_the_pinned_npm_is_the_real_one_with_an_env_shebang(self):
+        self.assertTrue(self.NPM.is_file(), self.NPM)
+        self.assertEqual(os.path.realpath(self.NPM).rsplit("/", 1)[-1], "npm-cli.js")
+        self.assertEqual(Path(os.path.realpath(self.NPM)).read_text().splitlines()[0], "#!/usr/bin/env node")
+        v = subprocess.run([str(common.node_path()), str(os.path.realpath(self.NPM)), "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(v.stdout.strip(), "10.9.9")
+
+    def test_real_npm_test_runs_under_the_actual_candidate_profile(self):
+        r = self.npm("test")
+        self.assertEqual((r.returncode, "TEST-OK test" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+        self.assertEqual((self.lay.repo / "test-ran.txt").read_text(), "ok")
+
+    def test_real_npm_run_lint_runs_under_the_actual_candidate_profile(self):
+        r = self.npm("run", "lint")
+        self.assertEqual((r.returncode, "LINT-OK lint" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+
+    def test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access(self):
+        profile = ae.build_profile(self.spec, self.lay, 4567, None)
+        self.assertIn('(allow file-read* process-exec* (literal "/usr/bin/env"))', profile)
+        self.assertEqual(len(net_rules(profile)), len(net_rules(ae.build_profile(self.spec, self.lay, 4567, None, identity=ae.SandboxIdentity()))))
+        self.assertEqual(al.NATIVE_TOOL_EXEC, ["/usr/bin/mkfifo"], "the backend list is unchanged; the entry adds env on its own")
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: judge qualification
+FAKE_DEFAULT_HELP = {"--max-ai-credits", "--output-format", "--usage-output-file", "--max-autopilot-continues"}
+HELP_LINE = {"-p": "  -p, --prompt <text>         the prompt", "-C": "  -C <directory>              working directory"}
+
+
+class JudgeQualificationTests(Base):
+    """The judge gets the same pre-launch qualification as a candidate: pinned binary, version, help, role shape, builtin skills disabled. It also
+    shows in the kernel that the bundle is read-only and the operator side is out of reach. No task, no credential, no network is involved."""
+
+    def setUp(self):
+        super().setUp()
+        self.rig = Rig(self)
+        self.addCleanup(mock.patch.stopall)
+
+    def flags(self, spec) -> list[str]:
+        lay = ae.make_layout("judge")
+        try:
+            argv = ae.build_launch(spec, lay, 9, "x" * 40, 20.0)["argv"]
+        finally:
+            lay.remove()
+        return sorted({a.split("=", 1)[0] for a in argv if a.startswith("-")})
+
+    def judge(self, scenario=None, *, complete_help=True, version="1.0.115-7", **kw):
+        probe_spec = self.rig.spec(self.rig.write_fake({}), role="judge")
+        extra = [HELP_LINE.get(f, f"  {f} <value>        described") for f in self.flags(probe_spec) if f not in FAKE_DEFAULT_HELP] if complete_help else []
+        fake = self.rig.write_fake({"steps": [], "help_extra": extra, **(scenario or {})})
+        spec = self.rig.spec(fake, role="judge", cli_pin={"sha256": common.sha256_file(fake), "version": version}, **kw)
+        lay = ae.make_layout("judge")
+        self.addCleanup(lay.remove)
+        return spec, lay
+
+    def refused(self, spec, lay, **kw) -> "ae.EntryRefusal":
+        with self.assertRaises(ae.EntryRefusal) as cm:
+            ae.qualify_judge(spec, lay, **kw)
+        return cm.exception
+
+    def test_a_complete_record_is_made_without_any_task_credential_or_network(self):
+        spec, lay = self.judge()
+        rec = ae.qualify_judge(spec, lay, strict=False)
+        self.assertEqual((rec["schema"], rec["qualified"], rec["strict"]), ("adopter-judge-qualification/1", True, False))
+        self.assertEqual(rec["network_rules"], [])
+        self.assertIs(rec["no_task_no_credential_no_network"], True)
+        self.assertEqual(rec["credential_env_keys"], [])
+        self.assertTrue(rec["wrapper_invocations"])
+        for inv in rec["wrapper_invocations"]:
+            self.assertEqual(inv["verdict"], "accepted")
+            self.assertNotIn("-p", inv["argv"])
+            self.assertNotIn("--prompt", inv["argv"])
+        self.assertEqual(rec["cli"]["sha256"], common.sha256_file(Path(spec.cli)))
+        self.assertEqual(rec["cli"]["version_output"], "1.0.115-7")
+        self.assertEqual(rec["help"]["flags_missing"], [])
+        self.assertEqual(sorted(rec["help"]["flags_required"]), self.flags(spec))
+        self.assertEqual(self.rig.events, [], "no credential is ever consulted")
+        self.assertEqual(self.rig.claims(), [])
+
+    def test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag(self):
+        spec, lay = self.judge()
+        rec = ae.qualify_judge(spec, lay, strict=True)
+        self.assertEqual(rec["pin_checks"], {"version_matches_pin": True, "flags_missing": []})
+        self.assertIs(rec["qualified"], True)
+
+    def test_strict_refuses_a_required_flag_the_help_does_not_list(self):
+        spec, lay = self.judge(complete_help=False)
+        e = self.refused(spec, lay, strict=True)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("--add-dir", str(e))
+        spec2, lay2 = self.judge(complete_help=False)
+        rec = ae.qualify_judge(spec2, lay2, strict=False)
+        self.assertIn("--add-dir", rec["help"]["flags_missing"], "outside strict mode the gap is recorded, not refused")
+        self.assertEqual(rec["pin_checks"]["flags_missing"], rec["help"]["flags_missing"])
+
+    def test_strict_refuses_a_version_that_is_not_the_pinned_one(self):
+        spec, lay = self.judge({"version": "9.9.9"})
+        e = self.refused(spec, lay, strict=True)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("version", str(e))
+        spec2, lay2 = self.judge({"version": "9.9.9"})
+        self.assertEqual(ae.qualify_judge(spec2, lay2, strict=False)["pin_checks"]["version_matches_pin"], False)
+
+    def test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side(self):
+        spec, lay = self.judge()
+        before = common.digest_of_digest(common.tree_digest(Path(spec.bundle), skip_dirs=()))
+        rec = ae.qualify_judge(spec, lay, strict=False)
+        k = rec["kernel"]
+        self.assertEqual({n: (p["ok"], p["exit"] == 0) for n, p in k.items() if n.endswith("_control")}, {"bundle_read_control": (True, True), "scratch_write_control": (True, True)})
+        for name in ("bundle_write", "operator_read", "operator_write"):
+            self.assertIs(k[name]["denied"], True, (name, k[name]))
+            self.assertNotEqual(k[name]["exit"], 0, name)
+        self.assertEqual(k["out_write"]["skipped"], "the out directory does not exist yet")
+        self.assertEqual(common.digest_of_digest(common.tree_digest(Path(spec.bundle), skip_dirs=())), before, "the bundle is unchanged")
+        self.assertEqual([p.name for p in Path(spec.bundle).iterdir()], ["evidence.txt"])
+        self.assertEqual(rec["bundle"]["digest_before"], rec["bundle"]["digest_after"])
+
+    def test_the_out_directory_is_probed_when_it_exists(self):
+        spec, lay = self.judge()
+        Path(spec.out).mkdir(parents=True)
+        rec = ae.qualify_judge(spec, lay, strict=False)
+        self.assertIs(rec["kernel"]["out_write"]["denied"], True, rec["kernel"]["out_write"])
+        self.assertEqual(list(Path(spec.out).iterdir()), [])
+
+    def widen(self, rule):
+        orig = ae.build_profile
+
+        def patched(spec, lay, port, plan, **kw):
+            return orig(spec, lay, port, plan, **kw) + "\n" + rule(spec, lay) + "\n"
+        return mock.patch.object(ae, "build_profile", side_effect=patched)
+
+    def test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed(self):
+        spec, lay = self.judge()
+        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(s.bundle)}))'):
+            e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("bundle", str(e))
+        self.assertEqual([p.name for p in Path(spec.bundle).iterdir()], ["evidence.txt"], "the probe file was removed from the bundle")
+
+    def test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused(self):
+        spec, lay = self.judge()
+        with self.widen(lambda s, lay_: f'(allow file-read* (subpath {seatbelt_q(lay_.op)}))'):
+            e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("operator", str(e))
+
+    def test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path(self):
+        spec, lay = self.judge()
+        sb = lay.op / "unit.sb"
+        sb.write_text(ae.build_profile(spec, lay, None, None))
+        missing = ae._write_probe(sb, Path("/v3p-no-such-dir-for-the-probe/x"), lay.repo)
+        self.assertEqual((missing["created"], missing["denied"]), (False, False), "a missing directory is not a denial")
+        real = ae._write_probe(sb, Path(spec.bundle) / ".v3p-write-probe-unit", lay.repo)
+        self.assertEqual((real["created"], real["denied"]), (False, True), real)
+        self.assertIn("not permitted", real["stderr"].lower())
+
+    def test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused(self):
+        spec, lay = self.judge()
+        Path(spec.out).mkdir(parents=True)
+        real = Path(spec.out).resolve()
+        here = os.getcwd()
+        os.chdir(self.rig.tmp)  # `out` now names a directory that does not exist under the sandbox's working directory
+        self.addCleanup(os.chdir, here)
+        spec.out = Path("out")
+        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(real)}))'):
+            e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("receipt output directory", str(e))
+        self.assertEqual(list(real.iterdir()), [], "the probe file was removed")
+
+    def test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial(self):
+        spec, lay = self.judge()
+        Path(spec.out).mkdir(parents=True)
+        here = os.getcwd()
+        os.chdir(self.rig.tmp)
+        self.addCleanup(os.chdir, here)
+        spec.out = Path("out")
+        k = ae.qualify_judge(spec, lay, strict=False)["kernel"]["out_write"]
+        self.assertIs(k["denied"], True, k)
+        self.assertIn("not permitted", k["stderr"].lower(), "the denial came from the profile, not from a path that does not resolve")
+
+    def test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory(self):
+        spec, lay = self.judge()
+        spec.bundle = Path(os.path.relpath(spec.bundle))
+        e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "bundle")
+        self.assertIn("absolute", str(e))
+
+    def test_the_probe_judge_subcommand_resolves_a_relative_bundle_and_out_path(self):
+        spec, _lay = self.judge()
+        out = self.rig.tmp / "rel.json"
+        boom = mock.Mock(side_effect=AssertionError("a credential was looked up"))
+        with mock.patch.object(ae, "real_credentials", boom), mock.patch.object(px, "GhAuthToken", boom), mock.patch.object(d, "PIN_CLI", spec.cli_pin):
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = ae.main(["probe-judge", "--bundle", os.path.relpath(spec.bundle), "--out", os.path.relpath(out), "--cli", str(spec.cli)])
+        self.assertEqual(rc, 0)
+        self.assertTrue(json.loads(out.read_text())["qualification"]["qualified"])
+
+    def test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path(self):
+        pre = {"judge": {"model": "m", "reasoning_effort": "high", "max_autopilot_continues": 3}}
+        args = mock.Mock(out="o", cli=None, retain=None, expected_login="someone", bundle="rel/bundle")
+        spec = ae._real_spec("judge", args, pre, "0" * 64, 0.0, "the preregistered prompt")
+        self.assertTrue(Path(spec.bundle).is_absolute(), spec.bundle)
+        self.assertEqual(Path(spec.bundle), Path("rel/bundle").resolve())
+
+    def test_a_judge_that_could_write_the_out_directory_is_refused(self):
+        spec, lay = self.judge()
+        Path(spec.out).mkdir(parents=True)
+        with self.widen(lambda s, lay_: f'(allow file-write* (subpath {seatbelt_q(s.out)}))'):
+            e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertEqual(list(Path(spec.out).iterdir()), [], "the probe file was removed from the out directory")
+
+    def test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused(self):
+        spec, lay = self.judge()
+        shape = ae.qualify_judge(spec, lay, strict=False)["role_shape"]
+        self.assertEqual((shape["allow_tools"], shape["deny_tools"], shape["plugin_dir"], shape["add_dir"]), (["read"], ["write", "shell", "memory"], False, str(spec.bundle)))
+        self.assertEqual(shape["exec_beyond_shell_node_and_cli"], [], "no python, git, env or mkfifo for the judge")
+        orig = ae.build_launch
+
+        def wider(*a, **kw):
+            out = orig(*a, **kw)
+            out["argv"].append("--allow-tool=write")
+            return out
+        spec2, lay2 = self.judge()
+        with mock.patch.object(ae, "build_launch", side_effect=wider):
+            e = self.refused(spec2, lay2, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("allow", str(e))
+
+    def test_a_judge_profile_with_extra_exec_is_refused(self):
+        spec, lay = self.judge()
+        with self.widen(lambda s, lay_: '(allow file-read* process-exec* (literal "/usr/bin/env"))'):
+            e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "judge-qualification")
+        self.assertIn("/usr/bin/env", str(e))
+
+    def test_builtin_skills_are_disabled_in_the_judge_home_before_launch(self):
+        spec, lay = self.judge()
+        rec = ae.qualify_judge(spec, lay, strict=False)
+        self.assertEqual(sorted(rec["builtin_skills_disabled"]["state_after"]), sorted(cp.BUILTIN_SKILLS))
+        self.assertTrue(all(v == "disabled" for v in rec["builtin_skills_disabled"]["state_after"].values()), rec["builtin_skills_disabled"])
+        self.assertEqual(rec["skills"]["enabled_after"], [])
+        self.assertIs(rec["skills"]["verified"], True)
+
+    def test_an_enabled_skill_the_judge_would_load_is_refused(self):
+        spec, lay = self.judge({"rogue_skill": "rogue-personal-skill"})
+        e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "profile-pin")
+        self.assertIn("rogue-personal-skill", str(e))
+
+    def test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it(self):
+        spec, lay = self.judge()
+        os.mkfifo(Path(spec.bundle) / "trap.fifo")
+        e = self.refused(spec, lay, strict=False)
+        self.assertEqual(e.gate, "bundle")
+        self.assertIn("trap.fifo", str(e))
+
+    def test_a_missing_bundle_is_refused(self):
+        spec, lay = self.judge()
+        shutil.rmtree(spec.bundle)
+        self.assertEqual(self.refused(spec, lay, strict=False).gate, "bundle")
+
+    def test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials(self):
+        rec = self.rig.run({"steps": [{"op": "post", "count": 1}]}, role="judge")
+        seq = rec["sequence"]
+        self.assertIn("judge-qualification", seq)
+        self.assertLess(seq.index("judge-qualification"), seq.index("claim"))
+        self.assertLess(seq.index("claim"), seq.index("credentials"))
+        q = rec["discovery"]["qualification"]
+        self.assertEqual((q["schema"], q["qualified"], q["strict"]), ("adopter-judge-qualification/1", True, False))
+        self.assertEqual(self.rig.events[0][1], ["offline-control-judge-judge.claim"], "the claim exists only when credentials are first consulted")
+
+    def test_a_failed_judge_qualification_refuses_before_any_claim_or_credential(self):
+        fake = self.rig.write_fake({"steps": [], "rogue_skill": "rogue-personal-skill"})
+        with self.assertRaises(ae.EntryRefusal) as cm:
+            ae.run_role(self.rig.spec(fake, role="judge"), credentials=self.rig.credentials)
+        self.assertEqual(cm.exception.gate, "profile-pin")
+        self.assertEqual((self.rig.events, self.rig.claims()), ([], []))
+
+    def test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind(self):
+        spec, _lay = self.judge()
+        out = self.rig.tmp / "probe-judge.json"
+        rec = ae.probe_judge(cli=Path(spec.cli), cli_pin=spec.cli_pin, bundle=Path(spec.bundle), out=out)
+        self.assertEqual(json.loads(out.read_text())["qualification"]["qualified"], True)
+        self.assertEqual((rec["mode"], rec["role"]), ("probe-judge", "judge"))
+        self.assertIs(rec["qualification"]["no_task_no_credential_no_network"], True)
+        self.assertEqual(rec["entry_module"], {"path": "experiments/v3-poc/adopter_execution.py", "sha256": common.sha256_file(Path(ae.__file__))})
+        self.assertEqual(rec["processes_left_by_probe"], 0)
+        self.assertEqual(self.rig.events, [])
+
+    def test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it(self):
+        spec, _lay = self.judge()
+        out = self.rig.tmp / "probe-judge-refused.json"
+        with self.assertRaises(ae.EntryRefusal) as cm:
+            ae.probe_judge(cli=Path(spec.cli), cli_pin={"sha256": "0" * 64, "version": "x"}, bundle=Path(spec.bundle), out=out)
+        self.assertEqual(cm.exception.gate, "cli-identity")
+
+    def test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential(self):
+        spec, _lay = self.judge()
+        out = self.rig.tmp / "wired.json"
+        boom = mock.Mock(side_effect=AssertionError("a credential was looked up"))
+        with mock.patch.object(ae, "real_credentials", boom), mock.patch.object(px, "GhAuthToken", boom), mock.patch.object(d, "PIN_CLI", spec.cli_pin):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = ae.main(["probe-judge", "--bundle", str(spec.bundle), "--out", str(out), "--cli", str(spec.cli)])
+        self.assertEqual(rc, 0, buf.getvalue())
+        self.assertEqual(json.loads(buf.getvalue())["status"], "probed")
+        self.assertEqual(json.loads(out.read_text())["qualification"]["qualified"], True)
+        boom.assert_not_called()
+
+
+def seatbelt_q(p) -> str:
+    return '"' + os.path.realpath(str(p)).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 if __name__ == "__main__":

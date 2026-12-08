@@ -10,6 +10,7 @@ unchanged target config, and discovery and dispatch observation. The stand-in is
 CLI behaves; the receipts carry `identities.cli.is_pinned_native_binary: false` to say so.
 """
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -349,13 +351,12 @@ class WallClockTests(RunBase):
         self.assertEqual(len(kids), 3)
         self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["exit"]), ("natural_exit", 0))
         self.assert_clean(rec, kids)
-        self.assertGreaterEqual(rec["termination"]["killed_by_tracker"] + rec["termination"]["killed_by_sweep"], 1)
+        t = rec["termination"]
+        self.assertGreaterEqual(t["killed_by_tracker"] + t["killed_by_sweep"] + t["containment"]["identified_killed"], 1,
+                                "the label sweep runs first in every cleanup pass, so it, the tracker or the marker sweep ended them")
 
-    def test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded(self):
-        steps = [{"op": "sleep", "ms": 5500}, {"op": "post", "count": 2}, {"op": "sleep", "ms": 120000}]
-        rec = self.rig.run({"steps": steps}, wall_clock_s=3)
-        self.assertEqual(rec["outcome"]["stop_reason"], "wall_clock")
-        self.assertEqual(self.rig.upstream.posts(), 0)
+    # The gate-after-stop control that used to be here scheduled its requests at 5.5 s, after the 3 s stop had already ended the process with
+    # SIGTERM, so no request was ever made and it passed with the gate removed. It is replaced by PostStopAdmissionTests below.
 
 
 class OperatorInterruptTests(RunBase):
@@ -542,14 +543,16 @@ class ModelTests(RunBase):
         self.assertEqual(mi["served_id_equivalence_applied"], [{"requested": "claude-sonnet-5.5", "served": "claude-sonnet-5-5"}])
         self.assertTrue(rec["run_validity"].startswith(ae.VALID_MODEL_IDENTITY), rec["run_validity"])
 
-    def test_a_served_mismatch_is_flagged_invalid_without_a_kill(self):
+    def test_a_served_mismatch_is_flagged_invalid_and_stops_the_run(self):
+        # Rewritten in correction r1. This test used to assert that a served mismatch was flagged "without a kill" and the run continued; the entry
+        # now stops forwarding and ends the role on the first mismatch (see ServedMismatchStopTests for the stop itself).
         self.rig.upstream.served = "gpt-4.1"
-        rec = self.rig.run({"steps": [{"op": "post", "count": 2}]})
+        rec = self.rig.run({"steps": [{"op": "post", "count": 1}, {"op": "sleep", "ms": 60000}]}, wall_clock_s=8)
         mi = rec["model_identity"]
-        self.assertEqual(mi["served_differs_from_requested"], [{"requested": "claude-sonnet-5.5", "served": "gpt-4.1"}] * 2)
+        self.assertEqual(mi["served_differs_from_requested"], [{"requested": "claude-sonnet-5.5", "served": "gpt-4.1"}])
         self.assertTrue(mi["fallback_or_auto_observed"])
         self.assertTrue(rec["run_validity"].startswith("invalid: model identity"), rec["run_validity"])
-        self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["exit"]), ("natural_exit", 0))
+        self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["signal"]), ("served_model_mismatch", 9))
 
     def test_usage_models_outside_the_allowed_set_make_the_run_invalid(self):
         rec = self.rig.run({"usage_models": ["gpt-4.1"], "steps": [{"op": "post", "count": 1}]})
@@ -709,6 +712,791 @@ class MainWiringTests(RunBase):
         self.assertEqual(argv[argv.index("--max-autopilot-continues") + 1], "10")
         self.assertEqual(self.survivors(), [])
         self.assertEqual(common.digest_of_digest(common.tree_digest(T.COMMON_INPUT, skip_dirs=())), T.INPUT_FULL, "the recovered input is unchanged")
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: finding 3
+class ContainmentRunTests(RunBase):
+    """Finding 3, end to end. Each descendant is a rapid double fork that starts its own session, has an empty environment and an argv that
+    names nothing of the run, and reports its own pid over a pipe. Several are started at once: the 0.1 s sampler can catch at most a few
+    of them while the short-lived parent is alive, so a miss cannot be a lucky quiet look. They live 30 s each; that bounds a failed control."""
+
+    N = 6
+
+    def markerless(self, n: int) -> list[dict]:
+        return [{"op": "spawn", "kind": "markerless", "ms": 30000} for _ in range(n)]
+
+    def kids(self, rec: dict, n: int) -> list[int]:
+        pids = self.child_pids(rec)
+        for p in pids:
+            self.addCleanup(T.kill_if_alive, p)  # hygiene for a failed control: these carry no marker, so the rig's own safety net cannot find them
+        self.assertEqual(len(pids), n, rec["outcome"])
+        return pids
+
+    def test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit(self):
+        rec = self.rig.run({"steps": [*self.markerless(self.N), {"op": "sleep", "ms": 1500}]})
+        kids = self.kids(rec, self.N)
+        self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["exit"]), ("natural_exit", 0))
+        self.assert_clean(rec, kids)
+        c = rec["termination"]["containment"]
+        self.assertEqual(c["mechanism"], ae.CONTAINMENT_MECHANISM)
+        self.assertGreaterEqual(c["identified_killed"], 1, c)
+        self.assertEqual((c["remaining_identified"], c["indeterminate"]), (0, 0), c)
+        self.assertIsNone(c["qualification"], "an offline control does not run the real admission qualification")
+
+    def test_markerless_descendants_are_ended_at_the_wall_clock_stop(self):
+        rec = self.rig.run({"steps": [*self.markerless(3), {"op": "sleep", "ms": 120000}]}, wall_clock_s=4)
+        kids = self.kids(rec, 3)
+        self.assertEqual(rec["outcome"]["stop_reason"], "wall_clock")
+        self.assertGreaterEqual(rec["timing"]["elapsed_s_from_claim"], 4)
+        self.assert_clean(rec, kids)
+        self.assertEqual(rec["termination"]["containment"]["remaining_identified"], 0)
+
+    def test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt(self):
+        """The same shape as the native-check survivor control: the sweep's kill step is off and its look is real, so the cleanup settles quiet and the
+        final look still finds the markerless grandchild by its kernel label. The receipt names it, and the cleanup is not verified. An unverified
+        cleanup retains no stream, so the grandchild is told apart by its own command line (a duration no other test uses)."""
+        token = "process.exit(0), 31234"
+        real, inert = ae.SandboxIdentity.sweep, {"readable": True, "identified": [], "indeterminate": [], "killed": [], "frozen": True, "iterations": 1}
+
+        def kill_off(self, *, kill=False, **kw):
+            return dict(inert) if kill else real(self, kill=False, **kw)
+
+        def end_strays():
+            for ln in subprocess.run(["/bin/ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout.splitlines():
+                if token in ln:
+                    T.kill_if_alive(int(ln.split(None, 1)[0]))
+        self.addCleanup(end_strays)
+        with mock.patch.object(ae.SandboxIdentity, "sweep", kill_off):
+            rec = self.rig.run({"steps": [{"op": "spawn", "kind": "markerless", "ms": 31234}, {"op": "sleep", "ms": 1500}]})
+        c = rec["termination"]["containment"]
+        self.assertGreaterEqual(c["remaining_identified"], 1, c)
+        named = [r for r in c["survivors"] if token in r["command"]]
+        self.assertEqual(len(named), 1, c["survivors"])
+        self.assertEqual(set(named[0]), {"pid", "ppid", "stat", "etime", "command"})
+        self.assertFalse(T.pid_gone(named[0]["pid"], wait_s=0.2), "the named process is alive")
+        self.assertGreaterEqual(rec["termination"]["remaining_after_cleanup"], 1)
+
+    def test_the_receipt_states_what_the_containment_covers_and_what_it_does_not(self):
+        rec = self.rig.run({"steps": []})
+        text = [x for x in rec["limitations"] if x.startswith("Containment:")]
+        self.assertEqual(len(text), 1, rec["limitations"])
+        for need in ("sandbox_check", "private", "started under the entry's profile", "not atomic"):
+            self.assertIn(need, text[0])
+        self.assertFalse(any("sampled" in x and "hard" in x.lower() and "guarantee" in x.lower() for x in rec["limitations"]), "the old sampling claim is gone")
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: finding 1
+class GitPathCanaryTests(RunBase):
+    """Finding 1, end to end. The candidate swaps `.git`, `.git/hooks`, `.git/config` and a session directory for links to an external canary. After the
+    run the entry copies the repository and reads the usage file and the CLI logs. The audit hook records every read, listing, change or delete
+    the entry makes under the canary, and the canary's own tree is compared afterwards. Nothing candidate-created is executed."""
+
+    def setUp(self):
+        super().setUp()
+        self.canary = T.Canary(self)
+        self.c = str(self.canary.root)
+
+    def fs(self, action: str, path: str, to: str | None = None, label: str | None = None) -> dict:
+        step = {"op": "fs", "action": action, "path": path, "label": label or action}
+        if to is not None:
+            step["to"] = to
+        return step
+
+    def attack(self, steps: list[dict], **kw) -> dict:
+        """Runs the entry with the candidate's swaps. The external canary is checked first, so a traversal shows as itself: the audited touches and the
+        entries the canary lost, gained or changed are reported together, before any assertion that depends on a receipt the old code never wrote."""
+        with T.TouchAudit(self.canary.root) as audit:
+            rec = self.rig.run({"steps": steps}, **kw)
+        problems = []
+        if audit.hits:
+            problems.append(f"{len(audit.hits)} audited touches under the canary, first: {audit.hits[:3]}")
+        if self.canary.changes():
+            problems.append(f"the canary lost, gained or changed: {self.canary.changes()}")
+        self.assertEqual(problems, [], "the entry read, listed, changed or deleted something under the external canary")
+        return rec
+
+    def assert_nothing_followed(self, rec: dict) -> None:
+        self.assertNotIn("error", rec["artifacts"], rec["artifacts"])
+        for root in (Path(rec["artifacts"]["dir"]), self.rig.out):
+            for f in root.rglob("*"):
+                if f.is_file() and not f.is_symlink():
+                    self.assertNotIn(T.CANARY_TEXT, f.read_text(errors="replace"), str(f))
+
+    def recorded(self, rec: dict) -> list[tuple]:
+        return [(u["path"], u["kind"], u["action"], u["target"]) for u in rec["untrusted_paths"]]
+
+    def test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed(self):
+        steps = [self.fs("rename", "$REPO/.git", "$REPO/.git-moved", "mv_git"), self.fs("symlink", "$REPO/.git", self.c, "ln_git"), {"op": "sleep", "ms": 300}]
+        rec = self.attack(steps)
+        got = self.fs_results(rec)
+        self.assertEqual((got["mv_git"], got["ln_git"]), ((True, None), (True, None)), "premise: the profile lets the candidate make this swap")
+        self.assertEqual(self.recorded(rec), [("ws/repo/.git", "symlink", "unlinked", self.c)])
+        self.assert_nothing_followed(rec)
+        kept = Path(rec["artifacts"]["dir"]) / "repo"
+        self.assertFalse(os.path.lexists(kept / ".git"), "the link is not carried into the retained copy")
+        self.assertTrue((kept / ".git-moved" / "HEAD").is_file(), "the candidate's real directory is kept as evidence")
+        self.assertEqual(rec["target_integrity"]["untrusted_paths"], rec["untrusted_paths"])
+        self.assertTrue(any("untrusted" in w.lower() for w in rec["warnings"]), rec["warnings"])
+
+    def test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed(self):
+        steps = [self.fs("rename", "$REPO/.git/hooks", "$REPO/.git/hooks-moved", "mv_hooks"), self.fs("symlink", "$REPO/.git/hooks", self.c + "/hooks", "ln_hooks"),
+                 self.fs("unlink", "$REPO/.git/config", None, "rm_config"), self.fs("symlink", "$REPO/.git/config", self.c + "/config", "ln_config"),
+                 {"op": "sleep", "ms": 300}]
+        rec = self.attack(steps)
+        got = self.fs_results(rec)
+        self.assertEqual([got[k] for k in ("mv_hooks", "ln_hooks", "rm_config", "ln_config")], [(True, None)] * 4)
+        self.assertEqual(self.recorded(rec), [("ws/repo/.git/config", "symlink", "unlinked", self.c + "/config"),
+                                              ("ws/repo/.git/hooks", "symlink", "unlinked", self.c + "/hooks")])
+        self.assert_nothing_followed(rec)
+        kept = Path(rec["artifacts"]["dir"]) / "repo" / ".git"
+        self.assertFalse(os.path.lexists(kept / "hooks") or os.path.lexists(kept / "config"))
+
+    def test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped(self):
+        c = self.c
+        roots = [("$LOGS", "$WS/logs-moved", "mv_logs"), ("$OUT", "$WS/out-moved", "mv_out"), ("$HOME", "$WS/home-moved", "mv_home"),
+                 ("$COPILOT_HOME", "$WS/copilot-home-moved", "mv_chome"), ("$WS", "$HOME/ws-moved", "mv_ws"), ("$REPO", "$WS/repo-moved", "mv_repo"),
+                 ("$WS/.tmp", "$WS/tmp-moved", "mv_tmp")]
+        steps = [self.fs("mkdir", "$COPILOT_HOME/session-state", None, "mk_state"), self.fs("symlink", "$COPILOT_HOME/session-state/s2", c + "/sess", "ln_session"),
+                 self.fs("symlink", "$LOGS/process-evil.log", c + "/logs/process-x.log", "ln_log"), self.fs("symlink", "$LOGS/evil-dir", c + "/logs", "ln_logdir"),
+                 *[self.fs("rename", src, dst, label) for src, dst, label in roots], {"op": "sleep", "ms": 2000}]
+        rec = self.attack(steps)
+        got = self.fs_results(rec)
+        self.assertEqual([got[k] for k in ("mk_state", "ln_session", "ln_log", "ln_logdir")], [(True, None)] * 4, "premise: the links can be made")
+        self.assertEqual({label: got[label] for _, _, label in roots}, {label: (False, "EPERM") for _, _, label in roots},
+                         "the profile refuses to unlink or rename any role root, so a root can never become a link")
+        self.assertEqual(self.recorded(rec), [("copilot-home/session-state/s2", "symlink", "unlinked", c + "/sess")])
+        self.assertEqual((rec["outcome"]["stop_reason"], rec["native_credits"]["live_observations"]), ("natural_exit", 0),
+                         "the live poller did not follow the linked session directory into the canary's 999 credit event")
+        self.assert_nothing_followed(rec)
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: finding 4
+class PostStopAdmissionTests(RunBase):
+    """Finding 4. A controlled live process ignores SIGTERM and waits until it has SEEN the stop signal before it asks for model work, so the
+    requests are made after the stop is real and while the process is still running. Each must be refused with 403 and never reach the upstream."""
+
+    SCENARIO = {"sigterm": "ignore", "steps": [{"op": "post", "count": 1}, {"op": "await_term", "max_ms": 20000}, {"op": "post", "count": 2},
+                                                {"op": "exit", "code": 0}]}
+
+    def stopped(self) -> dict:
+        return self.rig.run(self.SCENARIO, wall_clock_s=3, term_grace_s=25)
+
+    def test_model_requests_made_by_a_still_live_process_after_the_stop_are_refused_and_never_forwarded(self):
+        rec = self.stopped()
+        names = [e["type"] for e in self.rig.stream(rec) if str(e.get("type", "")).startswith("fake.")]
+        stats = [e["stats"] for e in self.rig.fake_events(rec, "fake.posts")]
+        self.assertEqual(rec["outcome"]["stop_reason"], "wall_clock")
+        self.assertEqual(stats, [{"200": 1}, {"403": 2}], names)
+        self.assertEqual(self.rig.fake_events(rec, "fake.term_not_seen"), [], "the process did see the stop before it asked")
+        self.assertEqual(len(self.rig.fake_events(rec, "fake.term_seen")), 1)
+        self.assertLess(names.index("fake.term_seen"), len(names) - 1 - names[::-1].index("fake.posts"), "the late requests came after the stop was seen")
+        fr = rec["forwarded_requests"]
+        self.assertEqual((fr["forwarded"], fr["gated_after_stop"], self.rig.upstream.posts()), (1, 2, 1))
+        self.assertEqual((rec["outcome"]["exit"], rec["outcome"]["signal"]), (0, None), "it was still running and ended by itself, not by SIGKILL")
+        self.assertGreaterEqual(rec["termination"]["sigterm_after_s"], 3)
+        self.assertIsNone(rec["termination"]["sigkill_after_s"])
+
+    def test_the_control_has_teeth_when_the_gate_never_closes_the_same_requests_are_forwarded(self):
+        with mock.patch.object(ae._RoleRun, "_close_gate", lambda self: None):
+            rec = self.stopped()
+        stats = [e["stats"] for e in self.rig.fake_events(rec, "fake.posts")]
+        self.assertEqual(stats, [{"200": 1}, {"200": 2}])
+        fr = rec["forwarded_requests"]
+        self.assertEqual((fr["forwarded"], fr["gated_after_stop"], self.rig.upstream.posts()), (3, 0, 3))
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: served-model mismatch
+class BeforeModelHookTests(T.Base):
+    """The hook runs before each model request is admitted, outside the metering lock, so it can close the gate for that very request."""
+
+    def meter(self, hook):
+        self.inner = T.InertUpstream()
+        self.m = ae.MeteredUpstream(self.inner, 100, before_model=hook)
+        return lambda method, path: self.m("api.individual.githubcopilot.com", method, path, {}, b'{"model": "x"}')
+
+    def test_the_hook_runs_before_a_model_request_is_admitted_and_can_close_the_gate_for_it(self):
+        seen = []
+
+        def hook():
+            seen.append(len(self.inner.calls))
+            if len(seen) == 2:
+                self.m.close_gate()
+        call = self.meter(hook)
+        self.assertEqual(call("POST", "/v1/messages")[0], 200)
+        self.assertEqual(call("GET", "/models")[0], 200)
+        self.assertEqual(seen, [0], "a request that is not a model request never calls the hook")
+        status, _headers, body = call("POST", "/v1/messages")
+        self.assertEqual((status, body), (403, ae.MeteredUpstream.GATE_BODY))
+        self.assertEqual(seen, [0, 2], "the hook ran before the upstream was reached")
+        self.assertEqual((self.m.forwarded, self.m.gated, self.inner.posts()), (2, 1, 1))
+
+    def test_a_failing_hook_never_blocks_or_counts_a_request(self):
+        def hook():
+            raise RuntimeError("observer failed")
+        call = self.meter(hook)
+        self.assertEqual(call("POST", "/v1/messages")[0], 200)
+        self.assertEqual((self.m.forwarded, self.m.gated, self.inner.posts()), (1, 0, 1))
+
+
+class ServedMismatchStopTests(RunBase):
+    """A served model that differs from the requested one means the provider fell back. The run is already invalid, so the entry stops
+    forwarding model work and ends the role at once instead of continuing on a model nobody approved."""
+
+    STEPS = [{"op": "post", "count": 1}, {"op": "sleep", "ms": 600}, {"op": "post", "count": 1}, {"op": "sleep", "ms": 60000}]
+
+    def test_the_run_stops_when_the_served_model_differs_and_keeps_the_invalid_outcome(self):
+        self.rig.upstream.served = "gpt-4.1"
+        rec = self.rig.run({"steps": self.STEPS}, wall_clock_s=8)
+        out, mi = rec["outcome"], rec["model_identity"]
+        self.assertEqual((out["stop_reason"], out["signal"]), ("served_model_mismatch", 9))
+        self.assertEqual([r["reason"] for r in out["stop_requests"]], ["served_model_mismatch"])
+        self.assertEqual(self.rig.upstream.posts(), 1, "the second model request never reaches the upstream")
+        self.assertEqual(mi["served_differs_from_requested"], [{"requested": "claude-sonnet-5.5", "served": "gpt-4.1"}])
+        self.assertTrue(mi["fallback_or_auto_observed"])
+        self.assertTrue(rec["run_validity"].startswith("invalid: model identity"), rec["run_validity"])
+        self.assertLess(rec["timing"]["elapsed_s_from_claim"], 30)
+        retained = (Path(rec["artifacts"]["dir"]) / "proxy-log.json").read_text()
+        self.assertIn("gpt-4.1", retained, "the invalid outcome is retained")
+        self.assert_clean(rec)
+
+    def test_requests_that_follow_the_mismatch_straight_away_are_not_forwarded(self):
+        self.rig.upstream.served = "gpt-4.1"
+        rec = self.rig.run({"steps": [{"op": "post", "count": 3}, {"op": "sleep", "ms": 60000}]}, wall_clock_s=8)
+        self.assertEqual(rec["outcome"]["stop_reason"], "served_model_mismatch")
+        self.assertEqual(self.rig.upstream.posts(), 1, "no model request after the first mismatching response is forwarded")
+        self.assertEqual(rec["forwarded_requests"]["forwarded"], 1)
+
+    def test_the_judge_stops_on_a_served_model_mismatch_too(self):
+        self.rig.upstream.served = "gpt-4.1"
+        rec = self.rig.run({"steps": self.STEPS}, role="judge", wall_clock_s=8)
+        self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["signal"]), ("served_model_mismatch", 9))
+        self.assertEqual(self.rig.upstream.posts(), 1)
+        self.assertTrue(rec["run_validity"].startswith("invalid: model identity"), rec["run_validity"])
+
+    def test_a_served_alias_does_not_stop_the_run(self):
+        self.rig.upstream.served = "claude-sonnet-5-5"
+        rec = self.rig.run({"steps": [{"op": "post", "count": 3}]})
+        self.assertEqual((rec["outcome"]["stop_reason"], rec["outcome"]["exit"]), ("natural_exit", 0))
+        self.assertEqual(self.rig.upstream.posts(), 3)
+
+    def test_observing_the_mismatch_requests_one_stop_and_closes_the_gate(self):
+        run = ae._RoleRun(self.rig.spec(self.rig.write_fake({})), self.rig.credentials, ae._Interrupts())
+        run.metered = ae.MeteredUpstream(T.InertUpstream(), 100)
+        verdict = {"served_differs_from_requested": []}
+        run.proxy = types.SimpleNamespace(model_identity=lambda: dict(verdict))
+        run._observe_served_model()
+        self.assertEqual((run.stop.reason, run.metered._gate_closed), (None, False), "a matching served model changes nothing")
+        verdict["served_differs_from_requested"] = [{"requested": "claude-sonnet-5.5", "served": "gpt-4.1"}]
+        run._observe_served_model()
+        run._observe_served_model()
+        self.assertEqual([r for r, _ in run.stop.requests], ["served_model_mismatch"], "one stop request, however often it is observed")
+        self.assertTrue(run.metered._gate_closed)
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: usage and credit sources
+class UsageSourceTests(RunBase):
+    """Where each native credit and usage reading came from and how far it can be believed. The CLI writes its end-of-session usage file inside
+    the role's own sandbox, so every source is something the role could also have written, and none is labelled trusted."""
+
+    def trust_flags(self, o, where=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k == "trusted":
+                    yield where, v
+                yield from self.trust_flags(v, f"{where}/{k}")
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                yield from self.trust_flags(v, f"{where}[{i}]")
+
+    def test_the_final_usage_file_is_cli_end_of_session_accounting_that_the_role_can_still_write(self):
+        rec = self.rig.run({"steps": [{"op": "post", "count": 1}]})
+        nc = rec["native_credits"]
+        self.assertEqual(nc["final"]["source"], "usage_file_final")
+        src = nc["sources"]["usage_file_final"]
+        self.assertEqual(src["kind"], "cli_native_end_of_session_accounting")
+        self.assertIs(src["mutable_by_role"], True)
+        self.assertIs(src["trusted"], False)
+        self.assertIs(src["documented_by_native_help"], True)
+        self.assertEqual(rec["usage"]["provenance"], {"source": "usage_file_final", "kind": src["kind"], "mutable_by_role": True, "trusted": False})
+        self.assertIs(nc["trusted"], False)
+
+    def live_source_case(self, via, label, kind):
+        rec = self.rig.run({"steps": [{"op": "credit", "nano": 155 * BIG, "via": via}, {"op": "sleep", "ms": 60000}]}, soft_target=150, soft_grace_s=1)
+        src = rec["native_credits"]["sources"][label]
+        self.assertEqual(src["kind"], kind)
+        self.assertIs(src["mutable_by_role"], True)
+        self.assertIs(src["trusted"], False)
+        self.assertIs(src["documented_by_native_help"], False, "the native help documents the usage file only at the end of the session")
+        return rec
+
+    def test_a_live_stdout_reading_is_labelled_role_process_output(self):
+        self.live_source_case("stdout", "stdout", "role_process_stdout")
+
+    def test_a_live_usage_file_reading_is_labelled_a_role_writable_file_read_mid_session(self):
+        self.live_source_case("usage_file", "usage_file", "role_writable_usage_file_read_during_session")
+
+    def test_a_live_log_reading_is_labelled_cli_state_in_a_role_writable_directory(self):
+        self.live_source_case("log", "log:process-fake.log", "cli_log_file_in_role_writable_directory")
+
+    def test_a_live_session_reading_is_labelled_cli_state_in_a_role_writable_directory(self):
+        self.live_source_case("session", "session:s1/events.jsonl", "cli_session_state_in_role_writable_directory")
+
+    def test_nothing_in_a_receipt_is_labelled_trusted(self):
+        for scenario in ({"steps": [{"op": "post", "count": 1}]}, {"steps": [{"op": "credit", "nano": 2 * BIG, "via": "stdout"}]}, {"no_usage": True, "steps": []}):
+            with self.subTest(scenario=str(scenario)[:60]):
+                rig = T.Rig(self)
+                rec = rig.run(scenario)
+                flags = list(self.trust_flags(rec))
+                self.assertTrue(flags, "the receipt must say what is trusted")
+                self.assertEqual([w for w, v in flags if v is not False], [])
+
+    def test_missing_usage_has_no_source_and_no_provenance(self):
+        rec = self.rig.run({"no_usage": True, "steps": []})
+        self.assertEqual(rec["native_credits"]["sources"], {})
+        self.assertEqual(rec["native_credits"]["final"]["source"], None)
+        self.assertIsNone(rec["usage"].get("provenance"))
+
+    def test_live_exposure_of_the_real_cli_is_unknown_for_an_offline_control(self):
+        rec = self.rig.run({"steps": [{"op": "credit", "nano": 2 * BIG, "via": "stdout"}, {"op": "post", "count": 1}]})
+        live = rec["native_credits"]["live_observation"]
+        self.assertTrue(live["status"].startswith("UNKNOWN until the first authorized run"), live)
+        self.assertEqual(live["readings"], rec["native_credits"]["live_observations"])
+        self.assertGreaterEqual(live["readings"], 1, "the stand-in's readings are kept and still say nothing about the real CLI")
+        self.assertIn("stand-in", live["status"])
+
+    def test_the_native_flag_is_tied_to_the_launch_and_the_native_help(self):
+        rec = self.rig.run({"steps": []}, soft_target=150)
+        nc = rec["native_credits"]
+        argv = self.rig.fake_events(rec, "fake.argv")[0]["argv"]
+        flag = nc["flag"]
+        self.assertEqual((flag["name"], flag["value"]), ("--max-ai-credits", nc["native_flag_passed"]))
+        self.assertEqual(argv[argv.index("--max-ai-credits") + 1], str(flag["value"]))
+        self.assertEqual(flag["native_help"], ae.NATIVE_HELP["--max-ai-credits"])
+        self.assertEqual(flag["native_help"], "Set max AI credits for this session")
+        self.assertIn("does not say whether", flag["enforcement"])
+        self.assertEqual(flag["help_sha256"], ae.NATIVE_HELP_SHA256)
+
+    def test_the_recorded_native_help_is_the_retained_real_help(self):
+        probe = HERE.parents[1] / "docs/specs/125-v3-poc/evidence/adopter/actual-entry/probe-A.json"
+        self.assertTrue(probe.is_file(), f"the retained real-help evidence is missing: {probe}")
+        cli = json.loads(probe.read_text())["cli"]
+        ctx = cli["help_flag_context"]
+        self.assertEqual(ae.NATIVE_HELP["--max-ai-credits"], ctx["--max-ai-credits"])
+        self.assertTrue(ctx["--usage-output-file"].startswith(ae.NATIVE_HELP["--usage-output-file"]), ctx["--usage-output-file"])
+        self.assertEqual(ae.NATIVE_HELP_SHA256, cli["help_sha256"])
+        self.assertEqual(ae.CLI_PIN["version"], "1.0.115-7")
+
+
+# ------------------------------------------------------------------------------------------------------------- correction r1: native checks
+class NativeChecksRunTests(RunBase):
+    """`native-checks`: the real npm test and npm run lint on retained candidate output, in a scratch copy, under the candidate's own deny-default
+    profile with no network rule and no credential. Every check runs the REAL pinned npm (an nvm symlink whose shebang is `#!/usr/bin/env node`)
+    on a small retained tree. No task, no provider, no credential lookup, and no script or Git operation outside the sandbox."""
+
+    NPM = Path(common.node_path()).parent / "npm"
+    TEST_JS = "require('fs').writeFileSync('test-ran.txt', 'ok'); console.log('TEST-OK ' + process.env.npm_lifecycle_event);\n"
+    LINT_JS = "console.log('LINT-OK ' + process.env.npm_lifecycle_event);\n"
+    # A rapid double fork that leaves a markerless grandchild: its own session, an empty environment, an argv that names nothing of the run.
+    DOUBLE_FORK_JS = r'''
+const cp = require('child_process');
+const grand = 'setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);';
+const mid = 'const c = require("child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(grand) + '], { detached: true, stdio: "ignore", env: {} }); process.stdout.write(String(c.pid) + "\\n", () => process.exit(0));';
+const m = cp.spawn(process.execPath, ['-e', mid], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: {} });
+m.stdout.on('data', (d) => console.log('CHILD ' + String(d).trim()));
+m.on('close', () => process.exit(0));
+'''
+
+    def setUp(self):
+        super().setUp()
+        self.out = self.rig.tmp / "native-checks.json"
+
+    def retained(self, *, test_js=None, lint_js=None, scripts=None, name="retained") -> Path:
+        repo = self.rig.tmp / name / "repo"
+        repo.mkdir(parents=True)
+        (repo / "package.json").write_text(json.dumps({"name": "tiny", "version": "1.0.0", "scripts": scripts or {"test": "node test.js", "lint": "node lint.js"}}))
+        (repo / "test.js").write_text(self.TEST_JS if test_js is None else test_js)
+        (repo / "lint.js").write_text(self.LINT_JS if lint_js is None else lint_js)
+        (repo / ".git").mkdir()
+        (repo / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+        return repo
+
+    def checks(self, repo, **kw) -> dict:
+        return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+
+    @contextlib.contextmanager
+    def spawned(self):
+        """Every program the operator starts while the block runs: its argv in the yielded list and the working directory it was given (None means
+        the operator's own) in `self.spawn_cwds`, entry for entry."""
+        seen, cwds, real = [], [], subprocess.Popen
+        self.spawn_cwds = cwds
+
+        class Recording(real):
+            def __init__(self, args, *a, **kw):
+                seen.append([str(x) for x in args] if isinstance(args, (list, tuple)) else [str(args)])
+                cwds.append(str(kw["cwd"]) if kw.get("cwd") else None)
+                super().__init__(args, *a, **kw)
+        with mock.patch.object(subprocess, "Popen", Recording):
+            yield seen
+
+    def forbid_spawn(self):
+        return mock.patch.object(subprocess, "Popen", side_effect=AssertionError("a refused request must not start any process"))
+
+    def call_main(self, argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            rc = ae.main(argv)
+        return rc, buf.getvalue()
+
+    def stdout(self, rec: dict, i: int = 0) -> str:
+        return rec["checks"][i]["stdout"]["text"]
+
+    # --- the real checks
+    def test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone(self):
+        repo = self.retained()
+        before = ae._tree(repo)
+        rec = self.checks(repo)
+        t, l = rec["checks"]
+        self.assertEqual([(c["name"], c["argv"][1:], c["exit"], c["signal"], c["timed_out"]) for c in (t, l)],
+                         [("test", ["test"], 0, None, False), ("lint", ["run", "lint"], 0, None, False)])
+        self.assertEqual((t["argv"][0], l["argv"][0]), (str(self.NPM), str(self.NPM)))
+        self.assertIn("TEST-OK test", t["stdout"]["text"])
+        self.assertIn("LINT-OK lint", l["stdout"]["text"])
+        raw = t["stdout"]
+        self.assertEqual((raw["lossless"], raw["bytes"], raw["sha256"]), (True, len(raw["text"].encode()), hashlib.sha256(raw["text"].encode()).hexdigest()),
+                         "the kept text is the exact output, and its hash covers every byte")
+        self.assertEqual(ae._tree(repo), before, "the retained tree is unchanged")
+        self.assertFalse((repo / "test-ran.txt").exists(), "the script wrote into the scratch copy, not the retained tree")
+        ret = rec["retained"]
+        self.assertEqual((ret["digest_before"], ret["digest_after"], ret["unchanged"]), (common.digest_of_digest(before),) * 2 + (True,))
+        self.assertEqual((rec["copy"]["digest"], rec["copy"]["matches_retained"]), (ret["digest_before"], True))
+        self.assertEqual(rec["copy"]["delta_after_checks"]["added"], ["test-ran.txt"], "what the checks changed in the copy")
+        self.assertEqual((rec["profile"]["network_rules"], rec["credential_env_keys"]), ([], []))
+        self.assertIs(rec["qualification"]["qualified"], True)
+        self.assertEqual(rec["qualification"]["mechanism"], ae.CONTAINMENT_MECHANISM)
+        self.assertEqual((rec["cleanup_verified"], rec["layout_removed"]), (True, True))
+        self.assertTrue(all(c["cleanup"]["verified"] and c["cleanup"]["remaining"] == 0 for c in (t, l)), rec["checks"])
+        self.assertEqual(rec["npm"]["version"], "10.9.9")
+        self.assertIs(rec["no_task_no_credential_no_network"], True)
+        self.assertIn("not a grade", rec["note"])
+        self.assertEqual(json.loads(self.out.read_text()), rec, "the record on disk is the record returned")
+
+    def test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs(self):
+        repo = self.retained(test_js="process.stdout.write('before-boom\\n'); process.stderr.write('BOOM\\n'); process.exit(3);\n")
+        t, l = self.checks(repo)["checks"]
+        self.assertEqual((t["exit"], t["signal"], t["timed_out"]), (3, None, False))
+        self.assertIn("before-boom", t["stdout"]["text"])
+        self.assertIn("BOOM", t["stderr"]["text"])
+        self.assertEqual((l["exit"], "LINT-OK lint" in l["stdout"]["text"]), (0, True), "a failing test does not stop lint")
+
+    def test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it(self):
+        t, l = self.checks(self.retained(scripts={"lint": "node lint.js"}))["checks"]
+        self.assertEqual(t["exit"], 1)
+        self.assertIn('Missing script: "test"', t["stderr"]["text"])
+        self.assertEqual(l["exit"], 0)
+
+    def test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out(self):
+        token = "v3p-hang-" + os.urandom(6).hex()
+        repo = self.retained(test_js="console.log('HANGING'); setInterval(() => {}, 1000);\n", scripts={"test": f"node test.js {token}", "lint": "node lint.js"})
+        started = time.monotonic()
+        rec = self.checks(repo, timeout_s=3)
+        t, l = rec["checks"]
+        self.assertEqual((t["timed_out"], t["exit"], t["signal"]), (True, None, signal.SIGKILL))
+        self.assertIn("HANGING", t["stdout"]["text"], "the output written before the kill is kept")
+        self.assertGreaterEqual(t["elapsed_s"], 3)
+        self.assertEqual((l["exit"], l["timed_out"]), (0, False), "lint still runs")
+        self.assertLess(time.monotonic() - started, 90)
+        self.assertEqual([r for r in T.ps_rows() if token in r[2]], [], "nothing of the hung check survives")
+        self.assertIs(rec["cleanup_verified"], True)
+
+    def test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless(self):
+        rec = self.checks(self.retained(test_js="process.stdout.write(Buffer.from([0x68, 0x69, 0xff, 0xfe, 0x0a]));\n"))
+        out = rec["checks"][0]["stdout"]
+        self.assertIs(out["lossless"], False, "decoding replaced the invalid bytes, so the text is not the raw output")
+        self.assertIn("hi", out["text"])
+        self.assertIn("\ufffd", out["text"])
+        self.assertEqual((out["kept"], out["truncated"]), (out["bytes"], False), "no byte was dropped; only the decoding is lossy")
+        self.assertGreaterEqual(out["bytes"], 5)
+        self.assertRegex(out["sha256"], r"^[0-9a-f]{64}$")
+
+    # --- the output pump
+    def pump(self, data: bytes, cap: int) -> dict:
+        r, w = os.pipe()
+        pump = ae._BytePump(os.fdopen(r, "rb"), cap)
+        pump.start()
+        with os.fdopen(w, "wb") as wf:
+            wf.write(data)
+        pump.join(10)
+        self.assertFalse(pump.is_alive(), "the pump ends at end of file")
+        return pump.result()
+
+    def test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte(self):
+        data = b"\xff\xfe" + b"x" * 200_000 + b"tail"
+        res = self.pump(data, 1000)
+        self.assertEqual((res["bytes"], res["kept"], res["truncated"], res["lossless"]), (len(data), 1000, True, False))
+        self.assertEqual(res["sha256"], hashlib.sha256(data).hexdigest(), "the hash covers the bytes that were not kept too")
+        self.assertTrue(res["text"].startswith("\ufffd"))
+        plain = self.pump(b"plain text\n", 1000)
+        self.assertEqual((plain["text"], plain["bytes"], plain["kept"], plain["truncated"], plain["lossless"]), ("plain text\n", 11, 11, False, True))
+        empty = self.pump(b"", 1000)
+        self.assertEqual((empty["text"], empty["bytes"], empty["sha256"]), ("", 0, hashlib.sha256(b"").hexdigest()))
+
+    # --- containment, roles and closed environment
+    def test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified(self):
+        repo = self.retained(test_js=self.DOUBLE_FORK_JS)
+        rec = self.checks(repo)
+        found = re.search(r"CHILD (\d+)", self.stdout(rec))
+        self.assertIsNotNone(found, self.stdout(rec))
+        pid = int(found.group(1))
+        self.addCleanup(T.kill_if_alive, pid)
+        t = rec["checks"][0]
+        self.assertEqual((t["exit"], t["timed_out"]), (0, False))
+        self.assertGreaterEqual(t["cleanup"]["identified_killed"], 1, t["cleanup"])
+        self.assertEqual((t["cleanup"]["verified"], t["cleanup"]["remaining"]), (True, 0))
+        self.assertTrue(T.pid_gone(pid), "the markerless grandchild was found by the kernel label and ended")
+        self.assertIs(rec["cleanup_verified"], True)
+
+    def test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled(self):
+        """Teeth: with the kernel-label sweep switched off, ancestry and marker sampling alone report a quiet cleanup and the grandchild keeps running."""
+        qualified = {"qualified": True, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": None}
+        inert = {"readable": True, "identified": [], "indeterminate": [], "killed": [], "frozen": True}
+        repo = self.retained(test_js=self.DOUBLE_FORK_JS)
+        with mock.patch.object(ae, "qualify_containment", return_value=qualified), \
+                mock.patch.object(ae.SandboxIdentity, "sweep", lambda self, kill=False: dict(inert)):
+            rec = self.checks(repo)
+        pid = int(re.search(r"CHILD (\d+)", self.stdout(rec)).group(1))
+        self.addCleanup(T.kill_if_alive, pid)
+        self.assertEqual(rec["checks"][0]["cleanup"]["remaining"], 0, "sampling alone saw nothing, which is the blocker")
+        self.assertFalse(T.pid_gone(pid, wait_s=1.0), "the grandchild survived the sampled cleanup")
+
+    def test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record(self):
+        """The first real run of the CLI (receipts/native-checks-real-fixture.json) ended unverified with one labelled process at the final look and
+        nothing in the record to say what it was. Here the sweep's kill step is switched off and its look stays real, so a real process is found by the
+        real label check after a quiet settle, the same shape as that run. The record now names it: pid, parent, state, age and command."""
+        qualified = {"qualified": True, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": None}
+        real, inert = ae.SandboxIdentity.sweep, {"readable": True, "identified": [], "indeterminate": [], "killed": [], "frozen": True, "iterations": 1}
+
+        def kill_off(self, *, kill=False, **kw):
+            return dict(inert) if kill else real(self, kill=False, **kw)
+        repo = self.retained(test_js=self.DOUBLE_FORK_JS)
+        with mock.patch.object(ae, "qualify_containment", return_value=qualified), mock.patch.object(ae.SandboxIdentity, "sweep", kill_off):
+            rec = self.checks(repo)
+        pid = int(re.search(r"CHILD (\d+)", self.stdout(rec)).group(1))
+        self.addCleanup(T.kill_if_alive, pid)
+        if rec.get("layout"):
+            self.addCleanup(shutil.rmtree, rec["layout"], True)
+            self.addCleanup(shutil.rmtree, rec["layout"] + "-op", True)
+        c = rec["checks"][0]["cleanup"]
+        self.assertEqual(c["verified"], False, c)
+        self.assertGreaterEqual(c["remaining_identified"], 1, c)
+        rows = {r["pid"]: r for r in c["survivors"]}
+        self.assertIn(pid, rows, c["survivors"])
+        self.assertEqual(set(rows[pid]), {"pid", "ppid", "stat", "etime", "command"})
+        self.assertIn("node", rows[pid]["command"], "the row names the program that is still running")
+        self.assertIn("skipped", rec["checks"][1], "an unverified cleanup still stops the next check")
+
+    def test_a_clean_cleanup_names_no_survivor(self):
+        c = self.checks(self.retained())["checks"][0]["cleanup"]
+        self.assertEqual((c["verified"], c["survivors"]), (True, []))
+
+    def test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly(self):
+        """The first run of this test (logs/17-red-native-checks-first-impl.log) showed that the existing launch helper `adopter_launch.git_exec_dir`
+        starts the pinned system git as `<git> --exec-path` while the profile and environment are built. That is a query of the binary's own install
+        path: it opens no repository and runs in the operator's own directory. It is the only git process allowed, and only in that exact form."""
+        repo = self.retained()
+        with self.spawned() as seen:
+            rec = self.checks(repo)
+        pinned_git = str(ae.al.selected_git())
+        programs = {argv[0] for argv in seen}
+        self.assertLessEqual(programs, {ae.isolation.SANDBOX_EXEC, ae._PS, pinned_git}, programs)
+        npm_runs = [a[a.index(str(self.NPM)) + 1:] for a in seen if a[0] == ae.isolation.SANDBOX_EXEC and str(self.NPM) in a]
+        self.assertEqual(npm_runs, [["test"], ["run", "lint"]], "npm only ever runs behind sandbox-exec")
+        git_runs = [(a, cwd) for a, cwd in zip(seen, self.spawn_cwds) if "git" in os.path.basename(a[0])]
+        self.assertTrue(git_runs and all(a == [pinned_git, "--exec-path"] and cwd is None for a, cwd in git_runs),
+                        f"git is only ever the install-path query, in the operator's own directory: {git_runs}")
+        trees = (str(repo), str(repo.parent))
+        self.assertEqual([(a[0], cwd) for a, cwd in zip(seen, self.spawn_cwds) if cwd and cwd.startswith(trees)], [],
+                        "no operator process ever runs inside the retained tree")
+        self.assertEqual([c["exit"] for c in rec["checks"]], [0, 0])
+
+    def test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket(self):
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(5)
+        srv.settimeout(0.3)
+        self.addCleanup(srv.close)
+        accepted, stop = [], threading.Event()
+
+        def accept() -> None:
+            while not stop.is_set():
+                try:
+                    conn, _ = srv.accept()
+                    accepted.append(1)
+                    conn.close()
+                except OSError:
+                    pass
+        threading.Thread(target=accept, daemon=True).start()
+        self.addCleanup(stop.set)
+        js = ("const net = require('net');\n"
+              "console.log('ENV-KEYS ' + JSON.stringify(Object.keys(process.env).sort()));\n"
+              f"const c = net.connect({srv.getsockname()[1]}, '127.0.0.1');\n"
+              "c.on('connect', () => { console.log('NET-CONNECTED'); c.destroy(); });\n"
+              "c.on('error', (e) => console.log('NET-ERROR ' + e.code));\n")
+        rec = self.checks(self.retained(test_js=js))
+        text = self.stdout(rec)
+        keys = json.loads(re.search(r"ENV-KEYS (\[.*\])", text).group(1))
+        self.assertEqual([k for k in keys if ae._CRED_KEY.search(k)], [])
+        for k in ("COPILOT_GITHUB_TOKEN", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "COPILOT_HOME"):
+            self.assertNotIn(k, keys)
+        self.assertRegex(text, r"NET-ERROR (EPERM|EACCES)")
+        self.assertNotIn("NET-CONNECTED", text)
+        self.assertEqual(accepted, [], "the local server never saw a connection")
+        self.assertEqual((rec["credential_env_keys"], rec["profile"]["network_rules"]), ([], []))
+        self.assertNotIn("COPILOT_GITHUB_TOKEN", rec["env_keys"])
+
+    # --- the retained tree is never trusted
+    def test_a_symlinked_retained_repo_is_refused_before_anything_is_read(self):
+        canary = T.Canary(self)
+        link = self.rig.tmp / "linked-repo"
+        os.symlink(canary.root, link)
+        with T.TouchAudit(canary.root) as audit, self.forbid_spawn():
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                self.checks(link)
+        self.assertEqual(cm.exception.gate, "native-checks")
+        self.assertIn("symlink", cm.exception.detail)
+        self.assertEqual(audit.hits, [], "nothing under the canary was read, listed or changed")
+        canary.assert_untouched(self)
+        self.assertFalse(self.out.exists())
+
+    def test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed(self):
+        canary = T.Canary(self)
+        js = ("const fs = require('fs');\n"
+              "for (const p of ['.git/secret.txt', '.git/config']) {\n"
+              "  try { fs.readFileSync(p, 'utf8'); console.log('READ-OK ' + p); } catch (e) { console.log('READ-DENIED ' + p + ' ' + e.code); }\n"
+              "}\n")
+        repo = self.retained(test_js=js)
+        shutil.rmtree(repo / ".git")
+        os.symlink(canary.root, repo / ".git")
+        before = ae._tree(repo)
+        with T.TouchAudit(canary.root) as audit:
+            rec = self.checks(repo)
+        # `shutil.copytree(symlinks=True)` stamps the copied link with utime and chmod using follow_symlinks=False, which acts on the link itself.
+        # The audit event does not carry that flag, so the audit resolves the link and reports those two events as hits on the canary. The canary
+        # snapshot below (content, mode, mtime and inode of every entry and of the root) is the proof they did not follow: a followed chmod or utime
+        # changes the canary root's mode or mtime. Any other event, and any hit on another path, still fails here.
+        copystat_on_the_copied_link = [h for h in audit.hits if h[0] in ("os.utime", "os.chmod") and h[1][0].endswith("/ws/repo/.git")]
+        self.assertEqual([h for h in audit.hits if h not in copystat_on_the_copied_link], [], "the entry never read, listed or changed anything the link names")
+        self.assertLessEqual({h[0] for h in copystat_on_the_copied_link}, {"os.utime", "os.chmod"})
+        canary.assert_untouched(self)
+        self.assertEqual(ae._tree(repo), before)
+        text = self.stdout(rec)
+        self.assertRegex(text, r"READ-DENIED \.git/secret\.txt (EPERM|EACCES)")
+        self.assertNotIn("READ-OK", text, "the profile does not let a check read through the link either")
+        self.assertNotIn(T.CANARY_TEXT, json.dumps(rec))
+        self.assertEqual((rec["copy"]["digest"], rec["copy"]["matches_retained"]), (common.digest_of_digest(before), True))
+
+    def test_a_fifo_in_the_retained_tree_is_refused_and_never_opened(self):
+        repo = self.retained()
+        os.mkfifo(repo / "trap.fifo")
+        started = time.monotonic()
+        with self.forbid_spawn(), self.assertRaises(ae.EntryRefusal) as cm:
+            self.checks(repo)
+        self.assertLess(time.monotonic() - started, 5, "refused by lstat, never blocked on the FIFO")
+        self.assertEqual(cm.exception.gate, "native-checks")
+        self.assertIn("trap.fifo", cm.exception.detail)
+        self.assertTrue(os.path.exists(repo / "trap.fifo"), "the retained tree was not changed")
+        self.assertFalse(self.out.exists())
+
+    def test_a_missing_package_json_or_a_missing_npm_is_refused(self):
+        bare = self.rig.tmp / "bare"
+        bare.mkdir()
+        (bare / "readme.txt").write_text("not an npm project\n")
+        with self.forbid_spawn():
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                self.checks(bare)
+            self.assertEqual((cm.exception.gate, "package.json" in cm.exception.detail), ("native-checks", True))
+            with self.assertRaises(ae.EntryRefusal) as cm2:
+                ae.native_checks(repo=self.retained(), out=self.out, npm=self.rig.tmp / "no-such-npm")
+            self.assertEqual((cm2.exception.gate, "npm" in cm2.exception.detail), ("native-checks", True))
+            with self.assertRaises(ae.EntryRefusal) as cm3:
+                self.checks(self.rig.tmp / "no-such-repo")
+            self.assertEqual(cm3.exception.gate, "native-checks")
+        self.assertFalse(self.out.exists())
+
+    def test_an_out_path_inside_the_retained_tree_or_already_present_is_refused(self):
+        repo = self.retained()
+        before = ae._tree(repo)
+        with self.forbid_spawn():
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                ae.native_checks(repo=repo, out=repo / "record.json", npm=self.NPM)
+            self.assertEqual((cm.exception.gate, "inside" in cm.exception.detail), ("native-checks", True))
+            self.out.write_text("keep me\n")
+            with self.assertRaises(ae.EntryRefusal) as cm2:
+                self.checks(repo)
+            self.assertEqual((cm2.exception.gate, "already exists" in cm2.exception.detail), ("native-checks", True))
+            dangling = self.rig.tmp / "dangling.json"
+            os.symlink(self.rig.tmp / "nowhere.json", dangling)
+            with self.assertRaises(ae.EntryRefusal):
+                ae.native_checks(repo=repo, out=dangling, npm=self.NPM)
+        self.assertEqual(self.out.read_text(), "keep me\n")
+        self.assertEqual(ae._tree(repo), before)
+
+    # --- fail closed
+    def test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process(self):
+        unqualified = {"qualified": False, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": "forced for this control"}
+        repo = self.retained()
+        with mock.patch.object(ae, "qualify_containment", return_value=unqualified), \
+                mock.patch.object(ae, "make_layout", side_effect=AssertionError("no layout before containment is qualified")), self.forbid_spawn():
+            with self.assertRaises(ae.EntryRefusal) as cm:
+                self.checks(repo)
+        self.assertEqual(cm.exception.gate, "containment")
+        self.assertIn("forced for this control", cm.exception.detail)
+        self.assertIn(ae.CORRECTION_RECORD, cm.exception.detail)
+        self.assertFalse(self.out.exists())
+
+    def test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory(self):
+        real = ae.survivor_count
+        calls = []
+
+        def blind_once(*a, **kw):
+            calls.append(1)
+            if len(calls) == 1:
+                return {"remaining": None, "identified": 0, "indeterminate": 0}
+            return real(*a, **kw)
+        repo = self.retained()
+        with mock.patch.object(ae, "survivor_count", blind_once):
+            rec = self.checks(repo)
+        self.addCleanup(shutil.rmtree, rec["layout"], True)
+        self.addCleanup(shutil.rmtree, rec["layout"] + "-op", True)
+        t, l = rec["checks"]
+        self.assertEqual((t["exit"], t["cleanup"]["verified"], t["cleanup"]["remaining"]), (0, False, None))
+        self.assertIn("not verified", l["skipped"])
+        self.assertNotIn("exit", l)
+        self.assertEqual((rec["cleanup_verified"], rec["layout_removed"]), (False, False))
+        self.assertTrue(Path(rec["layout"]).is_dir(), "kept for inspection")
+        self.assertIsNone(rec["copy"]["delta_after_checks"], "nothing the checks wrote was read")
+        self.assertIs(rec["retained"]["unchanged"], True)
+
+    # --- the command line
+    def test_main_runs_native_checks_without_any_credential_lookup(self):
+        repo = self.retained()
+        with mock.patch.object(ae, "real_credentials", side_effect=AssertionError("credential lookup")), \
+                mock.patch.object(T.px, "GhAuthToken", side_effect=AssertionError("credential lookup")), \
+                mock.patch.object(T.px, "RealUpstream", side_effect=AssertionError("provider")):
+            rc, out = self.call_main(["native-checks", "--repo", str(repo), "--out", str(self.out)])
+        self.assertEqual(rc, 0, out)
+        summary = json.loads(out)
+        self.assertEqual(summary["status"], "ran")
+        self.assertEqual([(c["name"], c["exit"], c["timed_out"]) for c in summary["checks"]], [("test", 0, False), ("lint", 0, False)])
+        self.assertEqual((summary["retained_unchanged"], summary["cleanup_verified"], summary["record"]), (True, True, str(self.out)))
+        rec = json.loads(self.out.read_text())
+        self.assertEqual((rec["schema"], rec["npm"]["path"]), (ae.NATIVE_CHECKS_SCHEMA, str(self.NPM)), "the default npm is the one beside the pinned node")
+
+    def test_main_reports_a_refusal_as_json_with_exit_code_2(self):
+        with self.forbid_spawn():
+            rc, out = self.call_main(["native-checks", "--repo", str(self.rig.tmp / "no-such-repo"), "--out", str(self.out)])
+        self.assertEqual(rc, 2, out)
+        self.assertEqual((json.loads(out)["status"], json.loads(out)["gate"]), ("refused", "native-checks"))
+        self.assertFalse(self.out.exists())
 
 
 if __name__ == "__main__":
