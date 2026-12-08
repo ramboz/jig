@@ -1,0 +1,10 @@
+start 2026-12-07T23:54:44Z
+test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded (test_adopter_execution_runs.WallClockTests.test_the_gate_closes_at_the_stop_so_late_model_requests_are_not_forwarded) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 5.525s
+
+OK
+gate disabled; old test passed = True (a pass means the test cannot detect a missing gate)
+exit 0
+end 2026-12-07T23:54:50Z

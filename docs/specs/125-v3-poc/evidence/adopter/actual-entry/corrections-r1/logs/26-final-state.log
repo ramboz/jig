@@ -1,0 +1,54 @@
+# final state of the tree the final test runs used (2026-12-08T02:15:41Z)
+HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+branch adopter-trial-execution
+
+## backend and historical files: diff lines against HEAD (each must be 0)
+experiments/v3-poc/c3_driver.py                  0
+experiments/v3-poc/c3_proxy.py                   0
+experiments/v3-poc/c3_profile.py                 0
+experiments/v3-poc/adopter_launch.py             0
+experiments/v3-poc/isolation.py                  0
+experiments/v3-poc/seatbelt.py                   0
+experiments/v3-poc/common.py                     0
+experiments/v3-poc/lib/seatbelt_base.sb          0
+experiments/v3-poc/test_q5_driver.py             0
+experiments/v3-poc/test_adopter_launch.py        0
+docs/conventions.md                              0
+docs/memory                                      0
+
+## the same files against the code increment 571a555dc08cda1f8368e9992c2d63b56e50d1ba (each must be 0)
+experiments/v3-poc/c3_driver.py                  0
+experiments/v3-poc/c3_proxy.py                   0
+experiments/v3-poc/c3_profile.py                 0
+experiments/v3-poc/adopter_launch.py             0
+experiments/v3-poc/isolation.py                  0
+experiments/v3-poc/seatbelt.py                   0
+experiments/v3-poc/common.py                     0
+experiments/v3-poc/lib/seatbelt_base.sb          0
+
+## changed tracked files against HEAD
+ experiments/v3-poc/adopter_execution.py           | 1376 +++++++++++++++++++--
+ experiments/v3-poc/test_adopter_execution.py      |  942 +++++++++++++-
+ experiments/v3-poc/test_adopter_execution_runs.py |  808 +++++++++++-
+ 3 files changed, 2991 insertions(+), 135 deletions(-)
+
+## untracked (not ignored) before commit
+ M experiments/v3-poc/adopter_execution.py
+ M experiments/v3-poc/test_adopter_execution.py
+ M experiments/v3-poc/test_adopter_execution_runs.py
+?? docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/
+
+## module and test hashes
+35d8db6ed85727c2dbb57f4a8fafe3b6bda011baf3cd4a7db2e42bfffafb3c06  experiments/v3-poc/adopter_execution.py
+69b0964713bfdbced76b03cd8c88daa42804f5594002847c7935a5a4c5537397  experiments/v3-poc/test_adopter_execution.py
+31dd0d8edb288d980495251eb9b03c20dd84aefbc32e89c90e61c7b5894af903  experiments/v3-poc/test_adopter_execution_runs.py
+    3094 experiments/v3-poc/adopter_execution.py
+    2271 experiments/v3-poc/test_adopter_execution.py
+    1503 experiments/v3-poc/test_adopter_execution_runs.py
+    6868 total
+
+## toolchain
+Python 3.14.0
+v22.23.5
+10.9.9
+ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5  /Users/ramboz/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot

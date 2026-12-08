@@ -1,0 +1,279 @@
+test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it (test_adopter_execution.JudgeQualificationTests.test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it) ... ERROR
+test_a_complete_record_is_made_without_any_task_credential_or_network (test_adopter_execution.JudgeQualificationTests.test_a_complete_record_is_made_without_any_task_credential_or_network) ... ERROR
+test_a_failed_judge_qualification_refuses_before_any_claim_or_credential (test_adopter_execution.JudgeQualificationTests.test_a_failed_judge_qualification_refuses_before_any_claim_or_credential) ... FAIL
+test_a_judge_profile_with_extra_exec_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_judge_profile_with_extra_exec_is_refused) ... ERROR
+test_a_judge_that_could_write_the_out_directory_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_judge_that_could_write_the_out_directory_is_refused) ... ERROR
+test_a_missing_bundle_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_missing_bundle_is_refused) ... ERROR
+test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed (test_adopter_execution.JudgeQualificationTests.test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed) ... ERROR
+test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused) ... ERROR
+test_an_enabled_skill_the_judge_would_load_is_refused (test_adopter_execution.JudgeQualificationTests.test_an_enabled_skill_the_judge_would_load_is_refused) ... ERROR
+test_builtin_skills_are_disabled_in_the_judge_home_before_launch (test_adopter_execution.JudgeQualificationTests.test_builtin_skills_are_disabled_in_the_judge_home_before_launch) ... ERROR
+test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it (test_adopter_execution.JudgeQualificationTests.test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it) ... ERROR
+test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind (test_adopter_execution.JudgeQualificationTests.test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind) ... ERROR
+test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag (test_adopter_execution.JudgeQualificationTests.test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag) ... ERROR
+test_strict_refuses_a_required_flag_the_help_does_not_list (test_adopter_execution.JudgeQualificationTests.test_strict_refuses_a_required_flag_the_help_does_not_list) ... ERROR
+test_strict_refuses_a_version_that_is_not_the_pinned_one (test_adopter_execution.JudgeQualificationTests.test_strict_refuses_a_version_that_is_not_the_pinned_one) ... ERROR
+test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side (test_adopter_execution.JudgeQualificationTests.test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side) ... ERROR
+test_the_out_directory_is_probed_when_it_exists (test_adopter_execution.JudgeQualificationTests.test_the_out_directory_is_probed_when_it_exists) ... ERROR
+test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential (test_adopter_execution.JudgeQualificationTests.test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential) ... usage: adopter_execution.py [-h] {prepare,probe,candidate,judge} ...
+adopter_execution.py: error: argument cmd: invalid choice: 'probe-judge' (choose from prepare, probe, candidate, judge)
+ERROR
+test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused (test_adopter_execution.JudgeQualificationTests.test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused) ... ERROR
+test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials (test_adopter_execution.JudgeQualificationTests.test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials) ... FAIL
+test_default_paths_are_the_recovered_locations (test_adopter_execution.ConstantTests.test_default_paths_are_the_recovered_locations) ... ok
+test_hard_and_soft_limits_are_the_owner_numbers (test_adopter_execution.ConstantTests.test_hard_and_soft_limits_are_the_owner_numbers) ... ok
+test_historical_h02_approval_and_defaults_are_not_reused (test_adopter_execution.ConstantTests.test_historical_h02_approval_and_defaults_are_not_reused) ... ok
+test_limits_block_states_hard_and_soft_limits (test_adopter_execution.ConstantTests.test_limits_block_states_hard_and_soft_limits) ... ok
+test_parser_has_no_limit_digest_or_model_override (test_adopter_execution.ConstantTests.test_parser_has_no_limit_digest_or_model_override) ... FAIL
+test_pins_match_the_recovered_identities_and_the_backend (test_adopter_execution.ConstantTests.test_pins_match_the_recovered_identities_and_the_backend) ... ok
+
+======================================================================
+ERROR: test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it (test_adopter_execution.JudgeQualificationTests.test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2149, in test_a_bundle_with_a_fifo_is_refused_before_anything_reads_it
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_complete_record_is_made_without_any_task_credential_or_network (test_adopter_execution.JudgeQualificationTests.test_a_complete_record_is_made_without_any_task_credential_or_network)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2016, in test_a_complete_record_is_made_without_any_task_credential_or_network
+    rec = ae.qualify_judge(spec, lay, strict=False)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_judge_profile_with_extra_exec_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_judge_profile_with_extra_exec_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2128, in test_a_judge_profile_with_extra_exec_is_refused
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_judge_that_could_write_the_out_directory_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_judge_that_could_write_the_out_directory_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2104, in test_a_judge_that_could_write_the_out_directory_is_refused
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_missing_bundle_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_missing_bundle_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2156, in test_a_missing_bundle_is_refused
+    self.assertEqual(self.refused(spec, lay, strict=False).gate, "bundle")
+                     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed (test_adopter_execution.JudgeQualificationTests.test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2088, in test_a_profile_that_leaves_the_bundle_writable_is_refused_and_the_probe_file_is_removed
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused (test_adopter_execution.JudgeQualificationTests.test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2096, in test_a_profile_that_lets_the_judge_read_the_operator_side_is_refused
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_an_enabled_skill_the_judge_would_load_is_refused (test_adopter_execution.JudgeQualificationTests.test_an_enabled_skill_the_judge_would_load_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2142, in test_an_enabled_skill_the_judge_would_load_is_refused
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_builtin_skills_are_disabled_in_the_judge_home_before_launch (test_adopter_execution.JudgeQualificationTests.test_builtin_skills_are_disabled_in_the_judge_home_before_launch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2134, in test_builtin_skills_are_disabled_in_the_judge_home_before_launch
+    rec = ae.qualify_judge(spec, lay, strict=False)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it (test_adopter_execution.JudgeQualificationTests.test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2190, in test_probe_judge_refuses_a_cli_that_is_not_the_pinned_binary_and_records_it
+    ae.probe_judge(cli=Path(spec.cli), cli_pin={"sha256": "0" * 64, "version": "x"}, bundle=Path(spec.bundle), out=out)
+    ^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'probe_judge'
+
+======================================================================
+ERROR: test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind (test_adopter_execution.JudgeQualificationTests.test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2178, in test_probe_judge_writes_a_provider_free_record_and_leaves_nothing_behind
+    rec = ae.probe_judge(cli=Path(spec.cli), cli_pin=spec.cli_pin, bundle=Path(spec.bundle), out=out)
+          ^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'probe_judge'
+
+======================================================================
+ERROR: test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag (test_adopter_execution.JudgeQualificationTests.test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2035, in test_strict_qualification_passes_with_the_pinned_version_and_every_required_flag
+    rec = ae.qualify_judge(spec, lay, strict=True)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_strict_refuses_a_required_flag_the_help_does_not_list (test_adopter_execution.JudgeQualificationTests.test_strict_refuses_a_required_flag_the_help_does_not_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2041, in test_strict_refuses_a_required_flag_the_help_does_not_list
+    e = self.refused(spec, lay, strict=True)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_strict_refuses_a_version_that_is_not_the_pinned_one (test_adopter_execution.JudgeQualificationTests.test_strict_refuses_a_version_that_is_not_the_pinned_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2051, in test_strict_refuses_a_version_that_is_not_the_pinned_one
+    e = self.refused(spec, lay, strict=True)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2011, in refused
+    ae.qualify_judge(spec, lay, **kw)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side (test_adopter_execution.JudgeQualificationTests.test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2060, in test_the_kernel_shows_a_read_only_bundle_and_an_unreachable_operator_side
+    rec = ae.qualify_judge(spec, lay, strict=False)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_the_out_directory_is_probed_when_it_exists (test_adopter_execution.JudgeQualificationTests.test_the_out_directory_is_probed_when_it_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2074, in test_the_out_directory_is_probed_when_it_exists
+    rec = ae.qualify_judge(spec, lay, strict=False)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+ERROR: test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential (test_adopter_execution.JudgeQualificationTests.test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2040, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2272, in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2247, in consume_positionals
+    take_action(action, args)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2101, in take_action
+    argument_values = self._get_values(action, argument_strings)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2627, in _get_values
+    self._check_value(action, value[0])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2689, in _check_value
+    raise ArgumentError(action, msg % args)
+argparse.ArgumentError: argument cmd: invalid choice: 'probe-judge' (choose from prepare, probe, candidate, judge)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2200, in test_the_probe_judge_subcommand_is_wired_and_never_looks_up_a_credential
+    rc = ae.main(["probe-judge", "--bundle", str(spec.bundle), "--out", str(out), "--cli", str(spec.cli)])
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 2516, in main
+    args = build_parser().parse_args(argv)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2001, in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2011, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2042, in _parse_known_args2
+    self.error(str(err))
+    ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2771, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/argparse.py", line 2758, in exit
+    _sys.exit(status)
+    ~~~~~~~~~^^^^^^^^
+SystemExit: 2
+
+======================================================================
+ERROR: test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused (test_adopter_execution.JudgeQualificationTests.test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2110, in test_the_role_shape_is_recorded_and_a_judge_that_may_do_more_than_read_is_refused
+    shape = ae.qualify_judge(spec, lay, strict=False)["role_shape"]
+            ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'qualify_judge'
+
+======================================================================
+FAIL: test_a_failed_judge_qualification_refuses_before_any_claim_or_credential (test_adopter_execution.JudgeQualificationTests.test_a_failed_judge_qualification_refuses_before_any_claim_or_credential)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2170, in test_a_failed_judge_qualification_refuses_before_any_claim_or_credential
+    with self.assertRaises(ae.EntryRefusal) as cm:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: EntryRefusal not raised
+
+======================================================================
+FAIL: test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials (test_adopter_execution.JudgeQualificationTests.test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2161, in test_the_run_stage_qualifies_the_judge_before_the_claim_and_before_credentials
+    self.assertIn("judge-qualification", seq)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'judge-qualification' not found in ['identity', 'claim', 'credentials', 'proxy', 'spawn', 'cleanup', 'receipt']
+
+======================================================================
+FAIL: test_parser_has_no_limit_digest_or_model_override (test_adopter_execution.ConstantTests.test_parser_has_no_limit_digest_or_model_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 698, in test_parser_has_no_limit_digest_or_model_override
+    self.assertEqual(set(subs), {"prepare", "probe", "probe-judge", "native-checks", "candidate", "judge"})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the second set but not the first:
+'probe-judge'
+'native-checks'
+
+----------------------------------------------------------------------
+Ran 26 tests in 8.014s
+
+FAILED (failures=3, errors=18)

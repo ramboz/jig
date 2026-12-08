@@ -1,0 +1,53 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution.NativeProfileTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:16:51Z
+test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access (test_adopter_execution.NativeProfileTests.test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access) ... FAIL
+test_real_npm_run_lint_runs_under_the_actual_candidate_profile (test_adopter_execution.NativeProfileTests.test_real_npm_run_lint_runs_under_the_actual_candidate_profile) ... FAIL
+test_real_npm_test_runs_under_the_actual_candidate_profile (test_adopter_execution.NativeProfileTests.test_real_npm_test_runs_under_the_actual_candidate_profile) ... FAIL
+test_the_pinned_npm_is_the_real_one_with_an_env_shebang (test_adopter_execution.NativeProfileTests.test_the_pinned_npm_is_the_real_one_with_an_env_shebang) ... ok
+
+======================================================================
+FAIL: test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access (test_adopter_execution.NativeProfileTests.test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1970, in test_env_is_the_only_exec_the_correction_adds_and_it_adds_no_network_or_credential_access
+    self.assertIn('(allow file-read* process-exec* (literal "/usr/bin/env"))', profile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '(allow file-read* process-exec* (literal "/usr/bin/env"))' not found in '(version 1)\n;; v3-poc Seatbelt base (spec 125-01a, owner decision A): DENY BY DEFAULT.\n;; Shared by the worker profile (isolation.py) and the Chrome/grader profile (lib/cdp.mjs).\n;; Derived with an allow-with-report run read back from the unified log and checked by drop-one runs\n;; (isolation_minimality.py, receipt isolation-minimality.json; README "Isolation"). Not every allow is\n;; individually load-bearing for every consumer: /dev/null write and `signal self` are housekeeping that Chrome\'s\n;; bare start does not exercise (listed as `redundant` in that receipt); the worker side is pinned by controls.\n;; Everything not allowed is refused.\n(deny default)\n;; system runtime, read-only: dyld/libSystem/frameworks, locale/zoneinfo data, the root vnode itself\n(allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (subpath "/usr/share") (literal "/dev/null"))\n(allow file-write* (literal "/dev/null"))\n(allow sysctl-read)\n(allow process-fork)\n(allow signal (target self))\n\n(allow file-read-metadata (literal "/private/tmp/v3p-adopter-candidate-0ux8f39u/ws") (literal "/private/tmp/v3p-adopter-candidate-0ux8f39u") (literal "/private/tmp") (literal "/private") (literal "/tmp") (literal "/Users/ramboz/.nvm/versions/node/v22.23.5") (literal "/Users/ramboz/.nvm/versions/node") (literal "/Users/ramboz/.nvm/versions") (literal "/Users/ramboz/.nvm") (literal "/Users/ramboz") (literal "/Users") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0") (literal "/opt/homebrew/Cellar/python@3.14") (literal "/opt/homebrew/Cellar") (literal "/opt/homebrew") (literal "/opt") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin") (literal "/Library/Developer/CommandLineTools/usr/libexec/git-core") (literal "/Library/Developer/CommandLineTools/usr/libexec") (literal "/Library/Developer/CommandLineTools/usr") (literal "/Library/Developer/CommandLineTools") (literal "/Library/Developer") (literal "/Library") (literal "/private/tmp/v3p-aetest-9we8btue/snap") (literal "/private/tmp/v3p-aetest-9we8btue") (literal "/private/tmp/v3p-adopter-candidate-0ux8f39u/trust") (literal "/bin/sh") (literal "/bin") (literal "/bin/bash") (literal "/bin/cat") (literal "/usr/bin/openssl") (literal "/usr/bin") (literal "/usr") (literal "/private/tmp/v3p-aetest-9we8btue/fake-cli-1") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14") (literal "/Library/Developer/CommandLineTools/usr/bin/git") (literal "/Library/Developer/CommandLineTools/usr/bin") (literal "/usr/bin/mkfifo") (literal "/private/etc/ssl/openssl.cnf") (literal "/private/etc/ssl") (literal "/private/etc") (literal "/etc"))\n\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/ws"))\n(allow file-read* process-exec* (subpath "/Users/ramboz/.nvm/versions/node/v22.23.5"))\n(allow file-read* process-exec* (subpath "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14"))\n(allow file-read* process-exec* (subpath "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin"))\n(allow file-read* process-exec* (subpath "/Library/Developer/CommandLineTools/usr/libexec/git-core"))\n(allow file-read* (subpath "/private/tmp/v3p-aetest-9we8btue/snap"))\n(allow file-read* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/trust"))\n(allow signal (target children))  ; the worker stops the helper it spawned\n(allow file-read* (literal "/private/var/select/sh"))\n(allow file-read* (literal "/private/etc/ssl/openssl.cnf"))  ; openssl default config (helper cert minting)\n(allow file-read* process-exec* (literal "/bin/sh"))\n(allow file-read* process-exec* (literal "/bin/bash"))\n(allow file-read* process-exec* (literal "/bin/cat"))\n(allow file-read* process-exec* (literal "/usr/bin/openssl"))\n(allow file-read* process-exec* (literal "/private/tmp/v3p-aetest-9we8btue/fake-cli-1"))\n(allow file-read* process-exec* (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14"))\n(allow file-read* process-exec* (literal "/Library/Developer/CommandLineTools/usr/bin/git"))\n(allow file-read* process-exec* (literal "/usr/bin/mkfifo"))\n(allow network-outbound (remote ip "localhost:4567"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/home"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/copilot-home"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/logs"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/out"))\n(allow process-exec* (subpath "/private/tmp/v3p-adopter-candidate-0ux8f39u/ws/repo/node_modules"))\n(allow mach-lookup (global-name "com.apple.trustd.agent"))\n(allow mach-lookup (global-name "com.apple.SecurityServer"))\n'
+
+======================================================================
+FAIL: test_real_npm_run_lint_runs_under_the_actual_candidate_profile (test_adopter_execution.NativeProfileTests.test_real_npm_run_lint_runs_under_the_actual_candidate_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1966, in test_real_npm_run_lint_runs_under_the_actual_candidate_profile
+    self.assertEqual((r.returncode, "LINT-OK lint" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (71, False) != (0, True)
+
+First differing element 0:
+71
+0
+
+- (71, False)
++ (0, True) : rc=71 out='' err="sandbox-exec: execvp() of '/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm' failed: Operation not permitted\n"
+
+======================================================================
+FAIL: test_real_npm_test_runs_under_the_actual_candidate_profile (test_adopter_execution.NativeProfileTests.test_real_npm_test_runs_under_the_actual_candidate_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1961, in test_real_npm_test_runs_under_the_actual_candidate_profile
+    self.assertEqual((r.returncode, "TEST-OK test" in r.stdout), (0, True), f"rc={r.returncode} out={r.stdout[-300:]!r} err={r.stderr[-300:]!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (71, False) != (0, True)
+
+First differing element 0:
+71
+0
+
+- (71, False)
++ (0, True) : rc=71 out='' err="sandbox-exec: execvp() of '/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm' failed: Operation not permitted\n"
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.457s
+
+FAILED (failures=3)

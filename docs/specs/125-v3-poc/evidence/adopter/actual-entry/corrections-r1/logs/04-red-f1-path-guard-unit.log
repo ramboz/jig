@@ -1,0 +1,139 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution.PathGuardTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:17:01Z
+test_a_clean_layout_is_left_alone_and_nothing_is_recorded (test_adopter_execution.PathGuardTests.test_a_clean_layout_is_left_alone_and_nothing_is_recorded) ... ERROR
+test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread) ... ERROR
+test_a_gitlink_file_is_recorded_and_left_in_place (test_adopter_execution.PathGuardTests.test_a_gitlink_file_is_recorded_and_left_in_place) ... ERROR
+test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept (test_adopter_execution.PathGuardTests.test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept) ... ERROR
+test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread) ... ERROR
+test_a_link_to_a_link_to_the_canary_is_removed_without_following_either (test_adopter_execution.PathGuardTests.test_a_link_to_a_link_to_the_canary_is_removed_without_following_either) ... ERROR
+test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed (test_adopter_execution.PathGuardTests.test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed) ... ERROR
+test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread) ... ERROR
+test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded (test_adopter_execution.PathGuardTests.test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded) ... ERROR
+test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root (test_adopter_execution.PathGuardTests.test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root) ... FAIL
+test_the_judge_layout_is_guarded_the_same_way (test_adopter_execution.PathGuardTests.test_the_judge_layout_is_guarded_the_same_way) ... ERROR
+
+======================================================================
+ERROR: test_a_clean_layout_is_left_alone_and_nothing_is_recorded (test_adopter_execution.PathGuardTests.test_a_clean_layout_is_left_alone_and_nothing_is_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1813, in test_a_clean_layout_is_left_alone_and_nothing_is_recorded
+    self.assertEqual(self.guard(), [])
+                     ~~~~~~~~~~^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1820, in test_a_git_directory_replaced_by_a_link_is_recorded_and_removed_unread
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_gitlink_file_is_recorded_and_left_in_place (test_adopter_execution.PathGuardTests.test_a_gitlink_file_is_recorded_and_left_in_place)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1858, in test_a_gitlink_file_is_recorded_and_left_in_place
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept (test_adopter_execution.PathGuardTests.test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1850, in test_a_hook_entry_that_is_a_link_is_recorded_and_removed_and_real_hooks_are_kept
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1841, in test_a_hooks_directory_or_a_config_file_that_is_a_link_is_recorded_and_removed_unread
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_link_to_a_link_to_the_canary_is_removed_without_following_either (test_adopter_execution.PathGuardTests.test_a_link_to_a_link_to_the_canary_is_removed_without_following_either)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1831, in test_a_link_to_a_link_to_the_canary_is_removed_without_following_either
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed (test_adopter_execution.PathGuardTests.test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1867, in test_a_swapped_role_root_is_recorded_replaced_by_an_empty_directory_and_never_followed
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread (test_adopter_execution.PathGuardTests.test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1887, in test_a_swapped_session_state_directory_or_session_is_recorded_and_removed_unread
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded (test_adopter_execution.PathGuardTests.test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1877, in test_a_swapped_workspace_root_is_replaced_and_the_missing_repository_is_recorded
+    recs = self.guard()
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+ERROR: test_the_judge_layout_is_guarded_the_same_way (test_adopter_execution.PathGuardTests.test_the_judge_layout_is_guarded_the_same_way)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1900, in test_the_judge_layout_is_guarded_the_same_way
+    recs = self.guard("judge", lay)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1803, in guard
+    recs = ae.guard_untrusted_paths(lay or self.lay, role)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'guard_untrusted_paths'
+
+======================================================================
+FAIL: test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root (test_adopter_execution.PathGuardTests.test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1907, in test_the_candidate_profile_refuses_to_unlink_or_rename_any_role_root
+    self.assertIn(f'(deny file-write-unlink (literal "{os.path.realpath(p)}"))', profile, p.name)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '(deny file-write-unlink (literal "/private/tmp/v3p-adopter-candidate-fmrbv53y/home"))' not found in '(version 1)\n;; v3-poc Seatbelt base (spec 125-01a, owner decision A): DENY BY DEFAULT.\n;; Shared by the worker profile (isolation.py) and the Chrome/grader profile (lib/cdp.mjs).\n;; Derived with an allow-with-report run read back from the unified log and checked by drop-one runs\n;; (isolation_minimality.py, receipt isolation-minimality.json; README "Isolation"). Not every allow is\n;; individually load-bearing for every consumer: /dev/null write and `signal self` are housekeeping that Chrome\'s\n;; bare start does not exercise (listed as `redundant` in that receipt); the worker side is pinned by controls.\n;; Everything not allowed is refused.\n(deny default)\n;; system runtime, read-only: dyld/libSystem/frameworks, locale/zoneinfo data, the root vnode itself\n(allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (subpath "/usr/share") (literal "/dev/null"))\n(allow file-write* (literal "/dev/null"))\n(allow sysctl-read)\n(allow process-fork)\n(allow signal (target self))\n\n(allow file-read-metadata (literal "/private/tmp/v3p-adopter-candidate-fmrbv53y/ws") (literal "/private/tmp/v3p-adopter-candidate-fmrbv53y") (literal "/private/tmp") (literal "/private") (literal "/tmp") (literal "/Users/ramboz/.nvm/versions/node/v22.23.5") (literal "/Users/ramboz/.nvm/versions/node") (literal "/Users/ramboz/.nvm/versions") (literal "/Users/ramboz/.nvm") (literal "/Users/ramboz") (literal "/Users") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0") (literal "/opt/homebrew/Cellar/python@3.14") (literal "/opt/homebrew/Cellar") (literal "/opt/homebrew") (literal "/opt") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin") (literal "/Library/Developer/CommandLineTools/usr/libexec/git-core") (literal "/Library/Developer/CommandLineTools/usr/libexec") (literal "/Library/Developer/CommandLineTools/usr") (literal "/Library/Developer/CommandLineTools") (literal "/Library/Developer") (literal "/Library") (literal "/private/tmp/v3p-aetest-lyn435hk/snap") (literal "/private/tmp/v3p-aetest-lyn435hk") (literal "/private/tmp/v3p-adopter-candidate-fmrbv53y/trust") (literal "/bin/sh") (literal "/bin") (literal "/bin/bash") (literal "/bin/cat") (literal "/usr/bin/openssl") (literal "/usr/bin") (literal "/usr") (literal "/private/tmp/v3p-aetest-lyn435hk/fake-cli-1") (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14") (literal "/Library/Developer/CommandLineTools/usr/bin/git") (literal "/Library/Developer/CommandLineTools/usr/bin") (literal "/usr/bin/mkfifo") (literal "/private/etc/ssl/openssl.cnf") (literal "/private/etc/ssl") (literal "/private/etc") (literal "/etc"))\n\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/ws"))\n(allow file-read* process-exec* (subpath "/Users/ramboz/.nvm/versions/node/v22.23.5"))\n(allow file-read* process-exec* (subpath "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14"))\n(allow file-read* process-exec* (subpath "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin"))\n(allow file-read* process-exec* (subpath "/Library/Developer/CommandLineTools/usr/libexec/git-core"))\n(allow file-read* (subpath "/private/tmp/v3p-aetest-lyn435hk/snap"))\n(allow file-read* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/trust"))\n(allow signal (target children))  ; the worker stops the helper it spawned\n(allow file-read* (literal "/private/var/select/sh"))\n(allow file-read* (literal "/private/etc/ssl/openssl.cnf"))  ; openssl default config (helper cert minting)\n(allow file-read* process-exec* (literal "/bin/sh"))\n(allow file-read* process-exec* (literal "/bin/bash"))\n(allow file-read* process-exec* (literal "/bin/cat"))\n(allow file-read* process-exec* (literal "/usr/bin/openssl"))\n(allow file-read* process-exec* (literal "/private/tmp/v3p-aetest-lyn435hk/fake-cli-1"))\n(allow file-read* process-exec* (literal "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14"))\n(allow file-read* process-exec* (literal "/Library/Developer/CommandLineTools/usr/bin/git"))\n(allow file-read* process-exec* (literal "/usr/bin/mkfifo"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/home"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/copilot-home"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/logs"))\n(allow file-read* file-write* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/out"))\n(allow process-exec* (subpath "/private/tmp/v3p-adopter-candidate-fmrbv53y/ws/repo/node_modules"))\n(allow mach-lookup (global-name "com.apple.trustd.agent"))\n(allow mach-lookup (global-name "com.apple.SecurityServer"))\n' : home
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.479s
+
+FAILED (failures=1, errors=10)

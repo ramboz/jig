@@ -1,0 +1,69 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution_runs.GitPathCanaryTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:17:11Z
+test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed) ... ERROR
+test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed) ... ERROR
+test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped (test_adopter_execution_runs.GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped) ... ERROR
+
+======================================================================
+ERROR: test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 796, in test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed
+    self.assertEqual(self.recorded(rec), [("ws/repo/.git", "symlink", "unlinked", self.c)])
+                     ~~~~~~~~~~~~~^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 789, in recorded
+    return [(u["path"], u["kind"], u["action"], u["target"]) for u in rec["untrusted_paths"]]
+                                                                      ~~~^^^^^^^^^^^^^^^^^^^
+KeyError: 'untrusted_paths'
+
+======================================================================
+ERROR: test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 809, in test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed
+    got = self.fs_results(rec)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 60, in fs_results
+    return {e["label"]: (e["ok"], e["err"]) for e in self.rig.fake_events(rec, "fake.fs")}
+                                                     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 402, in fake_events
+    return [e for e in self.stream(rec) if e.get("type") == typ]
+                       ~~~~~~~~~~~^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 394, in stream
+    for ln in p.read_text().splitlines():
+              ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 792, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 776, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/v3p-aetest-cxjmibmm/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/stream.jsonl'
+
+======================================================================
+ERROR: test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped (test_adopter_execution_runs.GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 826, in test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped
+    got = self.fs_results(rec)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 60, in fs_results
+    return {e["label"]: (e["ok"], e["err"]) for e in self.rig.fake_events(rec, "fake.fs")}
+                                                     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 402, in fake_events
+    return [e for e in self.stream(rec) if e.get("type") == typ]
+                       ~~~~~~~~~~~^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 394, in stream
+    for ln in p.read_text().splitlines():
+              ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 792, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 776, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/v3p-aetest-iei6hh3y/retain/offline-control-candidate-A-test_a_session_directory_link_is_not_read_while_the_run_is_l/stream.jsonl'
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.567s
+
+FAILED (errors=3)

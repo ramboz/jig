@@ -1,0 +1,21 @@
+{
+  "archive": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/logs/whitespace-raw-logs.tar",
+  "archive_bytes": 30720,
+  "archive_sha256": "409366234a09e050f0d6421437c4de8274300675aefcacc102590340408e4527",
+  "format": "uncompressed ustar, mtime 0, members stored byte-for-byte",
+  "reason": "one line in each log ends with a space, which git diff --check rejects",
+  "members": [
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/logs/08-red-served-mismatch-and-usage-sources.log",
+      "member": "08-red-served-mismatch-and-usage-sources.log",
+      "bytes": 19237,
+      "sha256": "b2e164a002f1a5145ee1cb8ccb4205fa520a442e9e57df857b3b148d0b48343e"
+    },
+    {
+      "original_path": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/logs/22-feasibility-probes-rerun.log",
+      "member": "22-feasibility-probes-rerun.log",
+      "bytes": 2381,
+      "sha256": "76120ea23e05ebf61098d5feaa4dd9ef4d007e267b0eb49139b47838541f28d0"
+    }
+  ]
+}

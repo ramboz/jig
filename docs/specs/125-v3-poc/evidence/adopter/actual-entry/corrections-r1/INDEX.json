@@ -1,0 +1,294 @@
+{
+ "schema": "adopter-corrections-index/1",
+ "about": "Bytes and sha256 of every retained file in corrections-r1 except this index. Raw logs are the test runner's and the CLI's own output, unedited. The two raw logs inside logs/whitespace-raw-logs.tar are listed under archived_members with the sha256 of their original bytes.",
+ "base_head": "041d1e44982267e285ddbfb1a05e7d00a03c7244",
+ "code_increment": "571a555dc08cda1f8368e9992c2d63b56e50d1ba",
+ "generated_utc": "2026-12-08T02:33:08Z",
+ "counts": {
+  "(top)": 2,
+  "logs": 31,
+  "probes": 14,
+  "receipts": 6
+ },
+ "archived_members": [
+  {
+   "path": "logs/08-red-served-mismatch-and-usage-sources.log",
+   "bytes": 19237,
+   "sha256": "b2e164a002f1a5145ee1cb8ccb4205fa520a442e9e57df857b3b148d0b48343e",
+   "stored_in": "logs/whitespace-raw-logs.tar"
+  },
+  {
+   "path": "logs/22-feasibility-probes-rerun.log",
+   "bytes": 2381,
+   "sha256": "76120ea23e05ebf61098d5feaa4dd9ef4d007e267b0eb49139b47838541f28d0",
+   "stored_in": "logs/whitespace-raw-logs.tar"
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "bytes": 25003,
+   "sha256": "9496d837e07e29f8d7297fef42c38e6f3fa4dfdfc328549a32606731ab7228a8"
+  },
+  {
+   "path": "SELECTORS.md",
+   "bytes": 3941,
+   "sha256": "2798da948f8592530e742cace4ffff9433640a80cde31082822bb972ab264131"
+  },
+  {
+   "path": "logs/01-old-gate-test-vacuity.log",
+   "bytes": 447,
+   "sha256": "dd10659e9d637d8b453d14bdf39f0de397700ea31a9a50b712243cf7e2e0a02d"
+  },
+  {
+   "path": "logs/02-red-f4-post-stop-admission.log",
+   "bytes": 904,
+   "sha256": "f35cf94a779d9aef33feef12f67fc9875d93a4f5e3125aa40927f8294c4ea6d6"
+  },
+  {
+   "path": "logs/03-red-f2-native-profile.log",
+   "bytes": 9481,
+   "sha256": "313a33b69ae746dbee6c9ba9e3c31bd2b5ee7d20707527d4d2440135424ebba6"
+  },
+  {
+   "path": "logs/04-red-f1-path-guard-unit.log",
+   "bytes": 17729,
+   "sha256": "5d0b62bb9097a65ef50a43994b6efdc42a5127c2571587bd788e343a8da48b00"
+  },
+  {
+   "path": "logs/05-red-f1-git-canary-e2e.log",
+   "bytes": 6655,
+   "sha256": "04b54d9bf9e57eef5853724adfabbdce2804cb967f1fe1ebb2cc27dafea762a0"
+  },
+  {
+   "path": "logs/05b-red-f1-git-canary-e2e-canary-first.log",
+   "bytes": 7524,
+   "sha256": "a5e307a2e492c6a1675fba7c4c0558789e02b30df869c4e75998d2f3e19de626"
+  },
+  {
+   "path": "logs/06-red-f3-containment-e2e.log",
+   "bytes": 6137,
+   "sha256": "9d3ff58edb710e92a6ced200edce1badfa7314163a45e1b63a21b0fb4b8c6374"
+  },
+  {
+   "path": "logs/07-red-f3-identity-and-admission-unit.log",
+   "bytes": 15387,
+   "sha256": "eab272791ff2dec0ae7ffa7705b591a3a9e90a4a592db64eb316f5fe044a5a54"
+  },
+  {
+   "path": "logs/09-green-served-mismatch-and-usage-sources.log",
+   "bytes": 4241,
+   "sha256": "341f25a1189b102f5355f7605691583db96758510a1f5983524d9e1d08a31ac2"
+  },
+  {
+   "path": "logs/10-red-judge-qualification.log",
+   "bytes": 24748,
+   "sha256": "2662455415e3ecc39c96394199479eb67c3d809bcaa37d0fbbd0f944cc26b636"
+  },
+  {
+   "path": "logs/11-green-judge-qualification.log",
+   "bytes": 4752,
+   "sha256": "6275707178f32389309c056b21295421ebf0749f37cee09a4440a0197799822b"
+  },
+  {
+   "path": "logs/12-real-probe-judge-stdout.log",
+   "bytes": 240,
+   "sha256": "da72afce7df3b65c8d29234e0ff16c0817bd268907b37ef609be685a97e171b8"
+  },
+  {
+   "path": "logs/13-red-judge-relative-paths-and-vacuous-denial.log",
+   "bytes": 3867,
+   "sha256": "c71c5dfd04e3d60e52d44a3b1ae999210879e66557c47bed3e0824303da70dd4"
+  },
+  {
+   "path": "logs/13b-red-judge-relative-out-mutation.log",
+   "bytes": 1754,
+   "sha256": "c33ed87c51816aef6d27d6aae70515dec39c888e10910e9111cf63275124471b"
+  },
+  {
+   "path": "logs/14-green-judge-qualification-after-paths-fix.log",
+   "bytes": 6042,
+   "sha256": "d78eafa82d6de274432ef36dfbc2164f2b7bc128c2c359cec61e15d56eec5e83"
+  },
+  {
+   "path": "logs/15-real-probe-judge-2-stdout.log",
+   "bytes": 242,
+   "sha256": "f747a666f601476d49a06e6d75f12fdc30178e33765c8922e3529fe99ad4b95a"
+  },
+  {
+   "path": "logs/16-red-native-checks.log",
+   "bytes": 22470,
+   "sha256": "383cf4e67250346a6af2a924ce5a946fe049c5f0a4324e23a0e36f173cd33375"
+  },
+  {
+   "path": "logs/17-green-native-checks.log",
+   "bytes": 4224,
+   "sha256": "06cf4be3398ed3cac262734d52c83ee1dd8e2c1bf3d35c8585e2d256a25b2418"
+  },
+  {
+   "path": "logs/17-red-native-checks-first-impl.log",
+   "bytes": 7161,
+   "sha256": "99ee6870d7c3a676e1d0dfda592c7f4bd9eada7c3c95b760896e6d4878a544b1"
+  },
+  {
+   "path": "logs/18-real-native-checks-fixture-stdout.log",
+   "bytes": 622,
+   "sha256": "2d5c9bb94a42ea731f162b651456598a0a4ed7c9c8f8321b3ec5eaeb1c7a6250"
+  },
+  {
+   "path": "logs/19-green-survivor-diagnostics.log",
+   "bytes": 918,
+   "sha256": "4068530387bb0487f0998f9220f273c9dfe7e2c4a0c7b310704d909aaddbdc76"
+  },
+  {
+   "path": "logs/19-red-survivor-diagnostics.log",
+   "bytes": 3263,
+   "sha256": "af6bbceeca96109007d2e0bda08dc4466d4fc9a187879502f8a15ab365a03826"
+  },
+  {
+   "path": "logs/20-real-native-checks-fixture-2-stdout.log",
+   "bytes": 542,
+   "sha256": "850c4ca8a0fa9d9bf3a6666e08d75b3922860d1339d5f5e5426d694e587444c9"
+  },
+  {
+   "path": "logs/21-real-native-checks-target-stdout.log",
+   "bytes": 543,
+   "sha256": "45329fece09969feb9798d56a11eeb077f2addd7d0d90c0fbb32bf94da4a2f0e"
+  },
+  {
+   "path": "logs/23-diagnosis-native-cli-batch.log",
+   "bytes": 41742,
+   "sha256": "76b1fb2d07d7a381561fcc6d231f1268597912bf69515044d6d68980e7b5708d"
+  },
+  {
+   "path": "logs/24-required-42-test-selector.log",
+   "bytes": 5685,
+   "sha256": "a36b69a135cd03f655fd53f4462eb7976ef8036c393401ce45b2854b70415581"
+  },
+  {
+   "path": "logs/25-full-pattern-final.log",
+   "bytes": 40641,
+   "sha256": "15fe71f93a16d11fa54799263087b3cc3d6b45c6d3e6bcd498bd55f3e4724877"
+  },
+  {
+   "path": "logs/26-final-state.log",
+   "bytes": 2635,
+   "sha256": "dbe40ce8b00f129dec86c6e779406a38efc2a2ad4683c23bc7f27299f7b87627"
+  },
+  {
+   "path": "logs/27-real-probe-judge-3-stdout.log",
+   "bytes": 242,
+   "sha256": "453a8cd9551e50d29261c5abb2afac849a5df1febbaaadca17893c61bd574638"
+  },
+  {
+   "path": "logs/whitespace-raw-logs.map.json",
+   "bytes": 1030,
+   "sha256": "a4b1c90b0461b23bd12800f11b0042fa69a221b184158dda2d39aaf7529240d4"
+  },
+  {
+   "path": "logs/whitespace-raw-logs.tar",
+   "bytes": 30720,
+   "sha256": "409366234a09e050f0d6421437c4de8274300675aefcacc102590340408e4527"
+  },
+  {
+   "path": "probes/dbg1_identity_fixture_defect.py",
+   "bytes": 1745,
+   "sha256": "4beb6666897d7520e438df0e2bed413f75d030f685100b0d477db24e93f48dd3"
+  },
+  {
+   "path": "probes/diag_native_cli.py",
+   "bytes": 1631,
+   "sha256": "a19c57e708e87fe0bc532b906851055ebae53b4be80fc15c5e06e91c0b554069"
+  },
+  {
+   "path": "probes/diag_native_cli_batch.py",
+   "bytes": 1817,
+   "sha256": "57ea2b7b5abb71a169983bbb7e3fabc1f06273f4a0200b90b70f5c619ba1b5a4"
+  },
+  {
+   "path": "probes/native-fixture/lint.js",
+   "bytes": 403,
+   "sha256": "ef358ca63b3162a68de0543ae8bb668a9a74c412933524b978394ec1ef6de3e3"
+  },
+  {
+   "path": "probes/native-fixture/package.json",
+   "bytes": 154,
+   "sha256": "c264fd7cea1535741c1d3f1bccb06fb7383887ac21d05613384b7e8b61199e98"
+  },
+  {
+   "path": "probes/native-fixture/test.js",
+   "bytes": 307,
+   "sha256": "9155585b70dd9e7167b517a87d9d1a8e1c934a8a7a7205691611b8179bc608d8"
+  },
+  {
+   "path": "probes/p1_path_filter_literal_paths.py",
+   "bytes": 1448,
+   "sha256": "884fd8ea4b5fac72251484cb003765587b09b75df8db0f070369c72971f68c0d"
+  },
+  {
+   "path": "probes/p2_is_sandboxed_and_path_variadic.py",
+   "bytes": 1539,
+   "sha256": "3a38c9699c830250fe2f563f3e5b246308f2d96486cfb31a69bbc67af958ca99"
+  },
+  {
+   "path": "probes/p5_path_filter_real_files.py",
+   "bytes": 1443,
+   "sha256": "a7f9850822ea9fb8c376fcbf77785a120f3df6a45384e4abb4aea16f4f7623ba"
+  },
+  {
+   "path": "probes/p6_mach_lookup_global_name_label.py",
+   "bytes": 1399,
+   "sha256": "16afc45153bab2844879f43bc6073f13fc2b2db85400b18465eeb4a33569118c"
+  },
+  {
+   "path": "probes/p7_markerless_double_fork_setsid_clean_env_keeps_label.py",
+   "bytes": 2088,
+   "sha256": "4e1a8922448cc762a77dc470906e506fb2dc66ef4c2e549042d7b77e0458ea43"
+  },
+  {
+   "path": "probes/p8_full_process_scan_cost.py",
+   "bytes": 920,
+   "sha256": "ea3a775ed2093db06b2739fd79ec95412b21c67586e02193f190c48965f6d0fc"
+  },
+  {
+   "path": "probes/p9_stacked_second_sandbox_cannot_hide_the_label.py",
+   "bytes": 2455,
+   "sha256": "5b21f36ace6c2965cef7c1299105eb3a36e1f0888c91da1cab09cf3e9e04e55c"
+  },
+  {
+   "path": "probes/vacuity_old_gate_test.py",
+   "bytes": 1123,
+   "sha256": "f7761803fa55332a4a4da8b3d33fbe711c164443c6baa4b9b98444f840ca5b5c"
+  },
+  {
+   "path": "receipts/native-checks-real-fixture-2.json",
+   "bytes": 5294,
+   "sha256": "bde5abf7d8d30851992557f7310e2d4a504d6df48ae4a5958922747acb1c036b"
+  },
+  {
+   "path": "receipts/native-checks-real-fixture.json",
+   "bytes": 4283,
+   "sha256": "13a3ee4e9fbb0930f30cd180d60e08c04f3f08d99a73e44731eb0dd8c8e88862"
+  },
+  {
+   "path": "receipts/native-checks-real-target.json",
+   "bytes": 5268,
+   "sha256": "1c25e7e10c17f2cd14e07904396e9321a481b0d9492f2a58c5cd73ae929e5d48"
+  },
+  {
+   "path": "receipts/probe-judge-real-2.json",
+   "bytes": 8298,
+   "sha256": "53f8c934d1cfac5234f03b43b3d586004a40f0a2c04bb9ed9c1d8cf00e01d0d9"
+  },
+  {
+   "path": "receipts/probe-judge-real-3.json",
+   "bytes": 8298,
+   "sha256": "23b138b1684acd76afd6f4fed88fc7c41fe3dff4ea8d63b2da9188bcfc125d97"
+  },
+  {
+   "path": "receipts/probe-judge-real.json",
+   "bytes": 8045,
+   "sha256": "6b805536ff92ed07416e071230399fcdfd66baa65ce1e6493aea4d1850421d03"
+  }
+ ]
+}

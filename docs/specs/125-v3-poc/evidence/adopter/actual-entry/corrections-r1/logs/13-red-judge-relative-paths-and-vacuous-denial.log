@@ -1,0 +1,46 @@
+test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path (test_adopter_execution.JudgeQualificationTests.test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path) ... FAIL
+test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused (test_adopter_execution.JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused) ... ok
+test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory (test_adopter_execution.JudgeQualificationTests.test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory) ... FAIL
+test_the_probe_judge_subcommand_resolves_a_relative_bundle_and_out_path (test_adopter_execution.JudgeQualificationTests.test_the_probe_judge_subcommand_resolves_a_relative_bundle_and_out_path) ... ok
+test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path (test_adopter_execution.JudgeQualificationTests.test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path) ... FAIL
+
+======================================================================
+FAIL: test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path (test_adopter_execution.JudgeQualificationTests.test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2105, in test_a_denied_write_probe_needs_a_permission_error_and_not_a_missing_path
+    self.assertEqual((missing["created"], missing["denied"]), (False, False), "a missing directory is not a denial")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (False, True) != (False, False)
+
+First differing element 1:
+True
+False
+
+- (False, True)
++ (False, False) : a missing directory is not a denial
+
+======================================================================
+FAIL: test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory (test_adopter_execution.JudgeQualificationTests.test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2123, in test_a_relative_bundle_path_is_refused_because_the_cli_would_resolve_it_in_its_own_directory
+    e = self.refused(spec, lay, strict=False)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2010, in refused
+    with self.assertRaises(ae.EntryRefusal) as cm:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: EntryRefusal not raised
+
+======================================================================
+FAIL: test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path (test_adopter_execution.JudgeQualificationTests.test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2141, in test_a_real_judge_spec_carries_the_bundle_as_an_absolute_path
+    self.assertTrue(Path(spec.bundle).is_absolute(), spec.bundle)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : rel/bundle
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.626s
+
+FAILED (failures=3)

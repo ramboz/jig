@@ -1,0 +1,8 @@
+{
+  "status": "probed",
+  "role": "judge",
+  "record": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/receipts/probe-judge-real-3.json",
+  "qualified": true,
+  "strict": true,
+  "no_task_no_credential_no_network": true
+}

@@ -1,0 +1,39 @@
+test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record (test_adopter_execution_runs.NativeChecksRunTests.test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record)
+The first real run of the CLI (receipts/native-checks-real-fixture.json) ended unverified with one labelled process at the final look and ... ERROR
+test_a_clean_cleanup_names_no_survivor (test_adopter_execution_runs.NativeChecksRunTests.test_a_clean_cleanup_names_no_survivor) ... ERROR
+test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt (test_adopter_execution_runs.ContainmentRunTests.test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt)
+The same shape as the native-check survivor control: the sweep's kill step is off and its look is real, so the cleanup settles quiet and the ... ERROR
+
+======================================================================
+ERROR: test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record (test_adopter_execution_runs.NativeChecksRunTests.test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record)
+The first real run of the CLI (receipts/native-checks-real-fixture.json) ended unverified with one labelled process at the final look and
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1291, in test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_record
+    rows = {r["pid"]: r for r in c["survivors"]}
+                                 ~^^^^^^^^^^^^^
+KeyError: 'survivors'
+
+======================================================================
+ERROR: test_a_clean_cleanup_names_no_survivor (test_adopter_execution_runs.NativeChecksRunTests.test_a_clean_cleanup_names_no_survivor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1299, in test_a_clean_cleanup_names_no_survivor
+    self.assertEqual((c["verified"], c["survivors"]), (True, []))
+                                     ~^^^^^^^^^^^^^
+KeyError: 'survivors'
+
+======================================================================
+ERROR: test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt (test_adopter_execution_runs.ContainmentRunTests.test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt)
+The same shape as the native-check survivor control: the sweep's kill step is off and its look is real, so the cleanup settles quiet and the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 773, in test_a_labelled_survivor_found_at_the_final_look_is_named_in_the_receipt
+    named = [r for r in c["survivors"] if token in r["command"]]
+                        ~^^^^^^^^^^^^^
+KeyError: 'survivors'
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.302s
+
+FAILED (errors=3)

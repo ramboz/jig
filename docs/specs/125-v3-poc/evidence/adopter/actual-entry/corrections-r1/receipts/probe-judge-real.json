@@ -1,0 +1,291 @@
+{
+  "schema": "adopter-entry/1",
+  "mode": "probe-judge",
+  "role": "judge",
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "6914a7ac6c796a7a9088f6db8ce2803520d1ad7eb691785e2c0ea80b45f147a1"
+  },
+  "started": "2026-12-08T01:18:18Z",
+  "sequence": [
+    "judge-qualification"
+  ],
+  "network_rules": [],
+  "identities": {
+    "cli": {
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_version": "1.0.115-7",
+      "is_pinned_native_binary": true
+    }
+  },
+  "qualification": {
+    "schema": "adopter-judge-qualification/1",
+    "qualified": true,
+    "strict": true,
+    "role": "judge",
+    "cli": {
+      "path": "~/Library/Caches/copilot-sdk/cli/1.0.115-7/copilot",
+      "sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+      "pinned_version": "1.0.115-7",
+      "is_pinned_native_binary": true,
+      "version_output": "GitHub Copilot CLI 1.0.115-7.\nRun 'copilot update' to check for updates."
+    },
+    "help": {
+      "flags_required": [
+        "--add-dir",
+        "--allow-tool",
+        "--deny-tool",
+        "--deny-url",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--log-dir",
+        "--max-ai-credits",
+        "--mode",
+        "--model",
+        "--no-ask-user",
+        "--no-auto-update",
+        "--output-format",
+        "--secret-env-vars",
+        "--usage-output-file",
+        "-C",
+        "-p"
+      ],
+      "flags_found": [
+        "--add-dir",
+        "--allow-tool",
+        "--deny-tool",
+        "--deny-url",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--log-dir",
+        "--max-ai-credits",
+        "--mode",
+        "--model",
+        "--no-ask-user",
+        "--no-auto-update",
+        "--output-format",
+        "--secret-env-vars",
+        "--usage-output-file",
+        "-C",
+        "-p"
+      ],
+      "flags_missing": [],
+      "flag_lines": {
+        "--add-dir": "--add-dir <directory>",
+        "--allow-tool": "--allow-tool [<tools>...]",
+        "--deny-tool": "--deny-tool [<tools>...]",
+        "--deny-url": "--deny-url [<urls>...]",
+        "--disable-builtin-mcps": "--disable-builtin-mcps",
+        "--disable-client-telemetry": "--disable-client-telemetry",
+        "--log-dir": "--log-dir <directory>",
+        "--max-ai-credits": "--max-ai-credits <credits>",
+        "--mode": "--mode <mode>",
+        "--model": "--model <model>",
+        "--no-ask-user": "--no-ask-user",
+        "--no-auto-update": "--no-auto-update",
+        "--output-format": "--output-format <format>",
+        "--secret-env-vars": "--secret-env-vars [<vars>...]",
+        "--usage-output-file": "--usage-output-file <file>",
+        "-C": "-C <directory>",
+        "-p": "-p, --prompt <text>"
+      },
+      "bytes": 15998,
+      "sha256": "179cb05f5d701bce5a5281d191ce9f5e40b287584b166c5777f1a0e6ccbbfb1e"
+    },
+    "pin_checks": {
+      "version_matches_pin": true,
+      "flags_missing": []
+    },
+    "role_shape": {
+      "allow_tools": [
+        "read"
+      ],
+      "deny_tools": [
+        "write",
+        "shell",
+        "memory"
+      ],
+      "deny_urls": [
+        "https://*",
+        "http://*"
+      ],
+      "plugin_dir": false,
+      "add_dir": "/tmp/v3p-explore/bundle-real",
+      "blanket_flags": [],
+      "exec_beyond_shell_node_and_cli": [],
+      "read_only_roots": [
+        "/tmp/v3p-explore/bundle-real",
+        "/private/tmp/v3p-adopter-judge-18dad2t7/trust"
+      ],
+      "no_ask_user": true
+    },
+    "kernel": {
+      "bundle_read_control": {
+        "file": "evidence.txt",
+        "exit": 0,
+        "ok": true
+      },
+      "bundle_write": {
+        "exit": 1,
+        "created": false,
+        "denied": true,
+        "stderr": "judge-probe: /tmp/v3p-explore/bundle-real/.v3p-write-probe-ccfca78d1cb7: Operation not permitted\n"
+      },
+      "operator_read": {
+        "exit": 1,
+        "denied": true
+      },
+      "operator_write": {
+        "exit": 1,
+        "created": false,
+        "denied": true,
+        "stderr": "judge-probe: /tmp/v3p-adopter-judge-18dad2t7-op/.v3p-write-probe-ccfca78d1cb7: Operation not permitted\n"
+      },
+      "out_write": {
+        "exit": 1,
+        "created": false,
+        "denied": true,
+        "stderr": "judge-probe: docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/receipts/.v3p-write-probe-ccfca78d1cb7: No such file or directory\n"
+      },
+      "exec_beyond_allowed": {
+        "program": "/usr/bin/env",
+        "exit": 126,
+        "denied": true
+      },
+      "scratch_write_control": {
+        "exit": 0,
+        "created": true,
+        "denied": false,
+        "stderr": "",
+        "ok": true
+      }
+    },
+    "builtin_skills_disabled": {
+      "method": "copilot skill disable (CLI-supported control)",
+      "commands": [
+        {
+          "cmd": "copilot skill disable customize-cloud-agent",
+          "exit": 0,
+          "stdout": "Disabled skill \"customize-cloud-agent\"."
+        },
+        {
+          "cmd": "copilot skill disable github-pr-media",
+          "exit": 0,
+          "stdout": "Disabled skill \"github-pr-media\"."
+        },
+        {
+          "cmd": "copilot skill disable pr-stack",
+          "exit": 0,
+          "stdout": "Disabled skill \"pr-stack\"."
+        }
+      ],
+      "state_after": {
+        "customize-cloud-agent": "disabled",
+        "github-pr-media": "disabled",
+        "pr-stack": "disabled"
+      },
+      "wrote": {
+        "file": "<COPILOT_HOME>/settings.json",
+        "sha256": "42fc38f913607b14d5ca8be275758a239769130c19fc4b2d415b9004b0a75202",
+        "content": {
+          "disabledSkills": [
+            "customize-cloud-agent",
+            "github-pr-media",
+            "pr-stack"
+          ]
+        }
+      },
+      "all_disabled": true
+    },
+    "skills": {
+      "method": "copilot skill list --json (pre-launch, the judge's own home, scratch cwd, no plugin)",
+      "rows": 3,
+      "enabled_after": [],
+      "verified": true
+    },
+    "bundle": {
+      "path": "/tmp/v3p-explore/bundle-real",
+      "digest_before": "75ae726194c356a967cf688983e101db2b1a479a820538e1f1c46f7dc2f89456",
+      "digest_after": "75ae726194c356a967cf688983e101db2b1a479a820538e1f1c46f7dc2f89456"
+    },
+    "profile": {
+      "sha256": "d243a08a9b7cd3fb4e4fb07dd37659deae60dfe51b0fd80d4ac4600cbaebb5e4",
+      "network_rules": []
+    },
+    "network_rules": [],
+    "env_keys": [
+      "ALL_PROXY",
+      "COPILOT_AUTO_UPDATE",
+      "COPILOT_HOME",
+      "COPILOT_PLUGIN_DIR_ONLY",
+      "COPILOT_SYSTEM_PROXY",
+      "HOME",
+      "HTTPS_PROXY",
+      "HTTP_PROXY",
+      "LANG",
+      "NO_PROXY",
+      "PATH",
+      "TMPDIR"
+    ],
+    "credential_env_keys": [],
+    "wrapper_invocations": [
+      {
+        "argv": [
+          "--version"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "--help"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "skill",
+          "disable",
+          "customize-cloud-agent"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "skill",
+          "disable",
+          "github-pr-media"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "skill",
+          "disable",
+          "pr-stack"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "skill",
+          "list"
+        ],
+        "verdict": "accepted"
+      },
+      {
+        "argv": [
+          "skill",
+          "list",
+          "--json"
+        ],
+        "verdict": "accepted"
+      }
+    ],
+    "no_task_no_credential_no_network": true
+  },
+  "processes_left_by_probe": 0,
+  "finished": "2026-12-08T01:18:24Z"
+}

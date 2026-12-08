@@ -1,0 +1,163 @@
+{
+  "schema": "adopter-native-checks/1",
+  "mode": "native-checks",
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "fd6bee9a0d4967253e65bdfe04bd264c94a6ec1f115e49e709627a1eb9ff4210"
+  },
+  "started": "2026-12-08T02:01:33Z",
+  "npm": {
+    "path": "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+    "realpath": "/Users/ramboz/.nvm/versions/node/v22.23.5/lib/node_modules/npm/bin/npm-cli.js",
+    "sha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7",
+    "version": "10.9.9"
+  },
+  "qualification": {
+    "qualified": true,
+    "mechanism": "seatbelt-label: every process started under the run's Seatbelt profile inherits a per-run mach-lookup grant; the operator asks the kernel which pids hold it (libsystem sandbox_check), then freezes and kills them",
+    "checks": {
+      "descendant_reparented": true,
+      "descendant_markerless": true,
+      "descendant_identified": true,
+      "operator_not_identified": true,
+      "dead_pid_not_identified": true,
+      "sweep_killed_it": true,
+      "nothing_identified_afterwards": true
+    },
+    "reason": null,
+    "stacking_attempt_rc": -1
+  },
+  "timeout_s": 600,
+  "keep_bytes": 8000000,
+  "checks": [
+    {
+      "name": "test",
+      "argv": [
+        "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+        "test"
+      ],
+      "exit": 127,
+      "signal": null,
+      "timed_out": false,
+      "elapsed_s": 0.238,
+      "stdout": {
+        "text": "\n> airlockjs@0.8.0 test\n> vitest run\n\n",
+        "bytes": 38,
+        "kept": 38,
+        "sha256": "d07e650627ad8a92b5eac882e2f08f61b1b981286ed698764faf65d666b61987",
+        "truncated": false,
+        "lossless": true
+      },
+      "stderr": {
+        "text": "sh: vitest: command not found\n",
+        "bytes": 30,
+        "kept": 30,
+        "sha256": "42711f60be299a05a3cc74b79f2d8ab99710e4fcf66b1b26f932c45e02fab79d",
+        "truncated": false,
+        "lossless": true
+      },
+      "cleanup": {
+        "verified": true,
+        "group_gone": true,
+        "remaining": 0,
+        "swept": 0,
+        "passes": 2,
+        "pipes_drained": true,
+        "identified_killed": 0,
+        "remaining_identified": 0,
+        "indeterminate": 0,
+        "survivors": []
+      }
+    },
+    {
+      "name": "lint",
+      "argv": [
+        "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+        "run",
+        "lint"
+      ],
+      "exit": 127,
+      "signal": null,
+      "timed_out": false,
+      "elapsed_s": 0.186,
+      "stdout": {
+        "text": "\n> airlockjs@0.8.0 lint\n> eslint .\n\n",
+        "bytes": 36,
+        "kept": 36,
+        "sha256": "5819c3cb7759e1ce16fddb7c96c94895728120a5e60f72f329944148a11342d1",
+        "truncated": false,
+        "lossless": true
+      },
+      "stderr": {
+        "text": "sh: eslint: command not found\n",
+        "bytes": 30,
+        "kept": 30,
+        "sha256": "fbcc6c260be1b99ab370f9ec725c129b357a0a16d979336a085c165df11f7a79",
+        "truncated": false,
+        "lossless": true
+      },
+      "cleanup": {
+        "verified": true,
+        "group_gone": true,
+        "remaining": 0,
+        "swept": 0,
+        "passes": 2,
+        "pipes_drained": true,
+        "identified_killed": 0,
+        "remaining_identified": 0,
+        "indeterminate": 0,
+        "survivors": []
+      }
+    }
+  ],
+  "retained": {
+    "path": "/Users/ramboz/.copilot/session-state/01ea9e50-be5c-4ae4-b639-fca54b7ac689/files/adopter-scratch/common-input",
+    "digest_before": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+    "digest_after": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+    "unchanged": true
+  },
+  "copy": {
+    "digest": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+    "matches_retained": true,
+    "delta_after_checks": {
+      "added": [],
+      "removed": [],
+      "modified": [],
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "modified": 0
+      },
+      "listed_at_most": 50
+    }
+  },
+  "profile": {
+    "sha256": "1c2ab9bc38c1003bb4c1f64113d382975f2553ffe030d788bc6f261fcdc6a9b9",
+    "network_rules": [],
+    "kind": "the candidate's deny-default profile, built without a proxy port"
+  },
+  "env_keys": [
+    "CI",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_EXEC_PATH",
+    "HOME",
+    "LANG",
+    "PATH",
+    "TMPDIR",
+    "npm_config_audit",
+    "npm_config_fund",
+    "npm_config_update_notifier"
+  ],
+  "credential_env_keys": [],
+  "cleanup_verified": true,
+  "layout_removed": true,
+  "no_task_no_credential_no_network": true,
+  "finished": "2026-12-08T02:01:37Z",
+  "note": "What npm test and npm run lint returned in a scratch copy of the retained output, under the candidate's own deny-default profile with no network rule and no credential. It is not a grade, a review verdict or a comparison result.",
+  "limitations": [
+    "The checks ran in a scratch copy, so a check that depends on its own path can differ from a run in place.",
+    "With no network, a check that needs the network fails here by design.",
+    "Containment covers processes started under the profile; see docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/README.md for what it does not cover."
+  ]
+}

@@ -1,0 +1,18 @@
+test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused (test_adopter_execution.JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_so_a_widened_profile_is_still_refused) ... ok
+test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial (test_adopter_execution.JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial) ... ERROR
+
+======================================================================
+ERROR: test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial (test_adopter_execution.JudgeQualificationTests.test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 2131, in test_a_relative_out_directory_is_probed_by_its_real_path_and_shows_a_real_denial
+    k = ae.qualify_judge(spec, lay, strict=False)["kernel"]["out_write"]
+        ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 1689, in qualify_judge
+    raise EntryRefusal("judge-qualification", "; ".join(problems))
+adopter_execution.EntryRefusal: judge-qualification: the write probe for the receipt output directory could not show a denial: it failed without a permission error ('judge-probe: out/.v3p-write-probe-4a787a43e0e0: No such file or directory')
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.021s
+
+FAILED (errors=1)

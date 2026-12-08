@@ -1,0 +1,44 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution_runs.ContainmentRunTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:18:39Z
+test_markerless_descendants_are_ended_at_the_wall_clock_stop (test_adopter_execution_runs.ContainmentRunTests.test_markerless_descendants_are_ended_at_the_wall_clock_stop) ... FAIL
+test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit (test_adopter_execution_runs.ContainmentRunTests.test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit) ... FAIL
+test_the_receipt_states_what_the_containment_covers_and_what_it_does_not (test_adopter_execution_runs.ContainmentRunTests.test_the_receipt_states_what_the_containment_covers_and_what_it_does_not) ... FAIL
+
+======================================================================
+FAIL: test_markerless_descendants_are_ended_at_the_wall_clock_stop (test_adopter_execution_runs.ContainmentRunTests.test_markerless_descendants_are_ended_at_the_wall_clock_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 745, in test_markerless_descendants_are_ended_at_the_wall_clock_stop
+    self.assert_clean(rec, kids)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 56, in assert_clean
+    self.fail(f"pid {p} survived the run: {seen[:200]!r}; termination={rec['termination']}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: pid 93134 survived the run: '93134     1 Ss   /Users/ramboz/.nvm/versions/node/v22.23.5/bin/node -e setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);'; termination={'group_gone': True, 'tracked_processes': 1, 'killed_by_tracker': 0, 'killed_by_sweep': 0, 'remaining_after_cleanup': 0, 'process_table_unreadable': False, 'process_table_read_failures': 0, 'cleanup_passes': 2, 'output_pipes_drained': True, 'sigterm_after_s': 4.068, 'sigkill_after_s': None, 'method': 'SIGTERM to the process group, SIGKILL after the grace; after exit every tracked descendant and every process naming the run directory is SIGKILLed', 'layout_removed_after_receipt': True}
+
+======================================================================
+FAIL: test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit (test_adopter_execution_runs.ContainmentRunTests.test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 733, in test_markerless_rapid_double_fork_descendants_are_ended_after_a_natural_exit
+    self.assert_clean(rec, kids)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 56, in assert_clean
+    self.fail(f"pid {p} survived the run: {seen[:200]!r}; termination={rec['termination']}")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: pid 94922 survived the run: '94922     1 Ss   /Users/ramboz/.nvm/versions/node/v22.23.5/bin/node -e setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);'; termination={'group_gone': True, 'tracked_processes': 1, 'killed_by_tracker': 0, 'killed_by_sweep': 0, 'remaining_after_cleanup': 0, 'process_table_unreadable': False, 'process_table_read_failures': 0, 'cleanup_passes': 2, 'output_pipes_drained': True, 'sigterm_after_s': None, 'sigkill_after_s': None, 'method': 'SIGTERM to the process group, SIGKILL after the grace; after exit every tracked descendant and every process naming the run directory is SIGKILLed', 'layout_removed_after_receipt': True}
+
+======================================================================
+FAIL: test_the_receipt_states_what_the_containment_covers_and_what_it_does_not (test_adopter_execution_runs.ContainmentRunTests.test_the_receipt_states_what_the_containment_covers_and_what_it_does_not)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 751, in test_the_receipt_states_what_the_containment_covers_and_what_it_does_not
+    self.assertEqual(len(text), 1, rec["limitations"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : ['Native credits are a soft target. The entry stops new work when it observes the target, but requests already in flight can add an unknown amount, and local termination cannot bound charges the provider has already incurred.', "Live credit observation depends on what the host writes to stdout, its log directory and its session state while it runs. If it writes none, the stop relies on the CLI's own --max-ai-credits flag, the 100 request cap and the 1800 second stop.", 'usage.json is written by the CLI inside the sandbox. It is evidence, not trusted accounting.', 'A descendant that detaches, is never seen by the process table sampler and never names the run directory can escape the sweep.', 'Hosted preparation and reviewer cost is not measured here and is recorded as null, not zero.', 'node_modules is not digested per run, and retention copies it.', 'A served model that differs from the requested model is flagged in the receipt. It does not stop the run.', "The receipt records observations. It does not grade, verify or score the candidate's work."]
+
+----------------------------------------------------------------------
+Ran 3 tests in 20.464s
+
+FAILED (failures=3)

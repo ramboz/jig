@@ -1,0 +1,75 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution_runs.GitPathCanaryTests
+# second red run: the canary and audit check now come first in attack() (the first red run, log 05, stopped at the missing receipt key before it reported the traversal)
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:18:10Z
+test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed) ... FAIL
+test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed) ... FAIL
+test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped (test_adopter_execution_runs.GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped) ... FAIL
+
+======================================================================
+FAIL: test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 799, in test_a_git_directory_swapped_for_a_link_to_external_content_is_never_followed
+    rec = self.attack(steps)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 784, in attack
+    self.assertEqual(problems, [], "the entry read, listed, changed or deleted something under the external canary")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ["9 audited touches under the canary, firs[566 chars]t']"] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+"9 audited touches under the canary, first: [('os.utime', ['/private/tmp/v3p-aetest-sw9k9bk0/retain/offline-control-candidate-A-test_a_git_directory_swapped_for_a_link_to_external_content_/repo/.git']), ('os.chmod', ['/private/tmp/v3p-aetest-sw9k9bk0/retain/offline-control-candidate-A-test_a_git_directory_swapped_for_a_link_to_external_content_/repo/.git']), ('os.scandir', ['/private/tmp/v3p-aetest-sw9k9bk0/retain/offline-control-candidate-A-test_a_git_directory_swapped_for_a_link_to_external_content_/repo/.git/hooks'])]"
+
+Diff is 660 characters long. Set self.maxDiff to None to see it. : the entry read, listed, changed or deleted something under the external canary
+
+======================================================================
+FAIL: test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed (test_adopter_execution_runs.GitPathCanaryTests.test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 814, in test_a_hooks_directory_and_a_config_file_swapped_for_links_are_never_followed
+    rec = self.attack(steps)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 784, in attack
+    self.assertEqual(problems, [], "the entry read, listed, changed or deleted something under the external canary")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ["7 audited touches under the canary, firs[494 chars]])]"] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+"7 audited touches under the canary, first: [('os.utime', ['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/config']), ('os.chmod', ['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/config']), ('os.utime', ['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/hooks'])]"
+
++ []
+- ["7 audited touches under the canary, first: [('os.utime', "
+-  "['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/config']), "
+-  "('os.chmod', "
+-  "['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/config']), "
+-  "('os.utime', "
+-  "['/private/tmp/v3p-aetest-woys1f4e/retain/offline-control-candidate-A-test_a_hooks_directory_and_a_config_file_swapped_for_links_a/repo/.git/hooks'])]"] : the entry read, listed, changed or deleted something under the external canary
+
+======================================================================
+FAIL: test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped (test_adopter_execution_runs.GitPathCanaryTests.test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 831, in test_a_session_directory_link_is_not_read_while_the_run_is_live_and_the_roots_cannot_be_swapped
+    rec = self.attack(steps)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 784, in attack
+    self.assertEqual(problems, [], "the entry read, listed, changed or deleted something under the external canary")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ["4 audited touches under the canary, firs[306 chars]])]"] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+"4 audited touches under the canary, first: [('open', ['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl']), ('open', ['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl']), ('open', ['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl'])]"
+
++ []
+- ["4 audited touches under the canary, first: [('open', "
+-  "['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl']), "
+-  "('open', "
+-  "['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl']), "
+-  "('open', "
+-  "['/private/tmp/v3p-adopter-candidate-f453gy4i/copilot-home/session-state/s2/events.jsonl'])]"] : the entry read, listed, changed or deleted something under the external canary
+
+----------------------------------------------------------------------
+Ran 3 tests in 11.336s
+
+FAILED (failures=3)

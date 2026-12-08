@@ -1,0 +1,21 @@
+{
+  "status": "ran",
+  "record": "docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/receipts/native-checks-real-fixture-2.json",
+  "retained_unchanged": true,
+  "cleanup_verified": true,
+  "checks": [
+    {
+      "name": "test",
+      "exit": 0,
+      "timed_out": false,
+      "skipped": null
+    },
+    {
+      "name": "lint",
+      "exit": 0,
+      "timed_out": false,
+      "skipped": null
+    }
+  ],
+  "note": "Exit codes are what npm returned. A record is not a grade, and the end-to-end comparison is not complete."
+}

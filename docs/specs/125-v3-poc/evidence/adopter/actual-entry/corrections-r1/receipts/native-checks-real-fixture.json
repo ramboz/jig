@@ -1,0 +1,122 @@
+{
+  "schema": "adopter-native-checks/1",
+  "mode": "native-checks",
+  "entry_module": {
+    "path": "experiments/v3-poc/adopter_execution.py",
+    "sha256": "5e8306c9212682f29d4381e647f2ec0945bd2cd20d271ff0df9f2a1110d99167"
+  },
+  "started": "2026-12-08T01:47:57Z",
+  "npm": {
+    "path": "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+    "realpath": "/Users/ramboz/.nvm/versions/node/v22.23.5/lib/node_modules/npm/bin/npm-cli.js",
+    "sha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7",
+    "version": "10.9.9"
+  },
+  "qualification": {
+    "qualified": true,
+    "mechanism": "seatbelt-label: every process started under the run's Seatbelt profile inherits a per-run mach-lookup grant; the operator asks the kernel which pids hold it (libsystem sandbox_check), then freezes and kills them",
+    "checks": {
+      "descendant_reparented": true,
+      "descendant_markerless": true,
+      "descendant_identified": true,
+      "operator_not_identified": true,
+      "dead_pid_not_identified": true,
+      "sweep_killed_it": true,
+      "nothing_identified_afterwards": true
+    },
+    "reason": null,
+    "stacking_attempt_rc": -1
+  },
+  "timeout_s": 600,
+  "keep_bytes": 8000000,
+  "checks": [
+    {
+      "name": "test",
+      "argv": [
+        "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+        "test"
+      ],
+      "exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "elapsed_s": 0.348,
+      "stdout": {
+        "text": "\n> native-checks-fixture@1.0.0 test\n> node test.js\n\nTEST-OK event=test cwd=/private/tmp/v3p-adopter-candidate-_cv1g800/ws/repo\n",
+        "bytes": 127,
+        "kept": 127,
+        "sha256": "f8851872d4061ed3b6da20c57a84d906c2ec153a24c013fcdcb0ee1a2cd29ae6",
+        "truncated": false,
+        "lossless": true
+      },
+      "stderr": {
+        "text": "",
+        "bytes": 0,
+        "kept": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truncated": false,
+        "lossless": true
+      },
+      "cleanup": {
+        "verified": false,
+        "group_gone": true,
+        "remaining": 1,
+        "swept": 0,
+        "passes": 2,
+        "pipes_drained": true,
+        "identified_killed": 0,
+        "remaining_identified": 1,
+        "indeterminate": 0
+      }
+    },
+    {
+      "name": "lint",
+      "argv": [
+        "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+        "run",
+        "lint"
+      ],
+      "skipped": "the previous check's cleanup was not verified, so nothing more was run"
+    }
+  ],
+  "retained": {
+    "path": "/tmp/v3p-explore/native-fixture/repo",
+    "digest_before": "4eba2adcb2a1a4169def9c8021dedcf21fe570135132f359e609a67225d65572",
+    "digest_after": "4eba2adcb2a1a4169def9c8021dedcf21fe570135132f359e609a67225d65572",
+    "unchanged": true
+  },
+  "copy": {
+    "digest": "4eba2adcb2a1a4169def9c8021dedcf21fe570135132f359e609a67225d65572",
+    "matches_retained": true,
+    "delta_after_checks": null
+  },
+  "profile": {
+    "sha256": "05ffcbdf487b474fa5eee41b164e9aeb959fe4570808937099936b09c2fb749b",
+    "network_rules": [],
+    "kind": "the candidate's deny-default profile, built without a proxy port"
+  },
+  "env_keys": [
+    "CI",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_EXEC_PATH",
+    "HOME",
+    "LANG",
+    "PATH",
+    "TMPDIR",
+    "npm_config_audit",
+    "npm_config_fund",
+    "npm_config_update_notifier"
+  ],
+  "credential_env_keys": [],
+  "cleanup_verified": false,
+  "layout_removed": false,
+  "no_task_no_credential_no_network": true,
+  "finished": "2026-12-08T01:47:58Z",
+  "note": "What npm test and npm run lint returned in a scratch copy of the retained output, under the candidate's own deny-default profile with no network rule and no credential. It is not a grade, a review verdict or a comparison result.",
+  "limitations": [
+    "The checks ran in a scratch copy, so a check that depends on its own path can differ from a run in place.",
+    "With no network, a check that needs the network fails here by design.",
+    "Containment covers processes started under the profile; see docs/specs/125-v3-poc/evidence/adopter/actual-entry/corrections-r1/README.md for what it does not cover."
+  ],
+  "layout": "/private/tmp/v3p-adopter-candidate-_cv1g800"
+}

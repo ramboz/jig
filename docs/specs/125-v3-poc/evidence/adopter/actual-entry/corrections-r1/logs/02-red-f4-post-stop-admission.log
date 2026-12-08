@@ -1,0 +1,10 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution_runs.PostStopAdmissionTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:16:33Z
+test_model_requests_made_by_a_still_live_process_after_the_stop_are_refused_and_never_forwarded (test_adopter_execution_runs.PostStopAdmissionTests.test_model_requests_made_by_a_still_live_process_after_the_stop_are_refused_and_never_forwarded) ... ok
+test_the_control_has_teeth_when_the_gate_never_closes_the_same_requests_are_forwarded (test_adopter_execution_runs.PostStopAdmissionTests.test_the_control_has_teeth_when_the_gate_never_closes_the_same_requests_are_forwarded) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 10.563s
+
+OK

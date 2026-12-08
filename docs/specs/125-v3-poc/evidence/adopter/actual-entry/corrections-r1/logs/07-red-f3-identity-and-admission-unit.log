@@ -1,0 +1,162 @@
+# selector: PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_execution.SandboxIdentityTests test_adopter_execution.RealAdmissionContainmentTests
+# module under test: UNCHANGED adopter_execution.py sha256 3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b; HEAD 041d1e44982267e285ddbfb1a05e7d00a03c7244
+# started 2026-12-08T00:19:09Z
+test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label (test_adopter_execution.SandboxIdentityTests.test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label) ... ERROR
+test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup (test_adopter_execution.SandboxIdentityTests.test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup) ... ERROR
+test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label (test_adopter_execution.SandboxIdentityTests.test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label) ... ERROR
+test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed (test_adopter_execution.SandboxIdentityTests.test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed) ... ERROR
+test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill (test_adopter_execution.SandboxIdentityTests.test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill) ... ERROR
+test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong (test_adopter_execution.SandboxIdentityTests.test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong) ... ERROR
+test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running (test_adopter_execution.SandboxIdentityTests.test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running) ... ERROR
+test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified (test_adopter_execution.SandboxIdentityTests.test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified) ... ERROR
+test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile (test_adopter_execution.SandboxIdentityTests.test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile) ... ERROR
+test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process (test_adopter_execution.SandboxIdentityTests.test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process) ... ERROR
+test_a_changed_constant_is_refused_before_qualification_is_paid_for (test_adopter_execution.RealAdmissionContainmentTests.test_a_changed_constant_is_refused_before_qualification_is_paid_for) ... ERROR
+test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate (test_adopter_execution.RealAdmissionContainmentTests.test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate) ... ERROR
+test_offline_controls_do_not_depend_on_the_real_admission_gate (test_adopter_execution.RealAdmissionContainmentTests.test_offline_controls_do_not_depend_on_the_real_admission_gate) ... ERROR
+test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified (test_adopter_execution.RealAdmissionContainmentTests.test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified) ... ERROR
+
+======================================================================
+ERROR: test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label (test_adopter_execution.SandboxIdentityTests.test_a_confined_process_cannot_stack_a_profile_that_would_hide_the_label)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup (test_adopter_execution.SandboxIdentityTests.test_a_fork_storm_is_frozen_to_a_fixed_point_and_nothing_survives_the_settled_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label (test_adopter_execution.SandboxIdentityTests.test_a_markerless_rapid_double_fork_descendant_is_missed_by_the_marker_sweep_and_found_by_the_label)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed (test_adopter_execution.SandboxIdentityTests.test_a_pid_that_stops_carrying_the_label_before_the_kill_is_never_killed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill (test_adopter_execution.SandboxIdentityTests.test_an_unreadable_table_or_a_blind_check_is_never_a_quiet_pass_and_never_a_kill)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong (test_adopter_execution.SandboxIdentityTests.test_qualification_passes_on_this_host_and_fails_closed_when_the_mechanism_is_blind_or_wrong)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running (test_adopter_execution.SandboxIdentityTests.test_the_marker_and_ancestry_cleanup_alone_reports_quiet_and_leaves_the_markerless_descendant_running)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified (test_adopter_execution.SandboxIdentityTests.test_the_operator_an_unrelated_process_and_another_runs_label_are_never_identified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile (test_adopter_execution.SandboxIdentityTests.test_the_rule_is_one_random_mach_lookup_grant_and_changes_nothing_else_in_the_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process (test_adopter_execution.SandboxIdentityTests.test_the_sweep_freezes_and_kills_it_and_the_label_goes_with_the_process)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1588, in setUp
+    self.identity = ae.SandboxIdentity()
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'SandboxIdentity'
+
+======================================================================
+ERROR: test_a_changed_constant_is_refused_before_qualification_is_paid_for (test_adopter_execution.RealAdmissionContainmentTests.test_a_changed_constant_is_refused_before_qualification_is_paid_for)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1775, in test_a_changed_constant_is_refused_before_qualification_is_paid_for
+    with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("must not run")) as q:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1503, in __enter__
+    original, local = self.get_original()
+                      ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1473, in get_original
+    raise AttributeError(
+        "%s does not have the attribute %r" % (target, name)
+    )
+AttributeError: <module 'adopter_execution' from '/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py'> does not have the attribute 'qualify_containment'
+
+======================================================================
+ERROR: test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate (test_adopter_execution.RealAdmissionContainmentTests.test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1768, in test_a_qualified_mechanism_lets_real_admission_continue_to_the_next_gate
+    with mock.patch.object(ae, "qualify_containment", return_value={"qualified": True, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {}, "reason": None}):
+                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'CONTAINMENT_MECHANISM'
+
+======================================================================
+ERROR: test_offline_controls_do_not_depend_on_the_real_admission_gate (test_adopter_execution.RealAdmissionContainmentTests.test_offline_controls_do_not_depend_on_the_real_admission_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1782, in test_offline_controls_do_not_depend_on_the_real_admission_gate
+    with mock.patch.object(ae, "qualify_containment", side_effect=AssertionError("offline controls never run the real admission gate")) as q:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1503, in __enter__
+    original, local = self.get_original()
+                      ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1473, in get_original
+    raise AttributeError(
+        "%s does not have the attribute %r" % (target, name)
+    )
+AttributeError: <module 'adopter_execution' from '/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py'> does not have the attribute 'qualify_containment'
+
+======================================================================
+ERROR: test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified (test_adopter_execution.RealAdmissionContainmentTests.test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution.py", line 1755, in test_real_admission_refuses_before_claim_and_credentials_when_containment_is_not_qualified
+    blocked = {"qualified": False, "mechanism": ae.CONTAINMENT_MECHANISM, "checks": {"descendant_identified": False}, "reason": "forced for the control"}
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'CONTAINMENT_MECHANISM'
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.208s
+
+FAILED (errors=14)

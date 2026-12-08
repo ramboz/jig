@@ -1,0 +1,243 @@
+test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out (test_adopter_execution_runs.NativeChecksRunTests.test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out) ... ERROR
+test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs (test_adopter_execution_runs.NativeChecksRunTests.test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs) ... ERROR
+test_a_fifo_in_the_retained_tree_is_refused_and_never_opened (test_adopter_execution_runs.NativeChecksRunTests.test_a_fifo_in_the_retained_tree_is_refused_and_never_opened) ... ERROR
+test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed (test_adopter_execution_runs.NativeChecksRunTests.test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed) ... ERROR
+test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified (test_adopter_execution_runs.NativeChecksRunTests.test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified) ... ERROR
+test_a_missing_package_json_or_a_missing_npm_is_refused (test_adopter_execution_runs.NativeChecksRunTests.test_a_missing_package_json_or_a_missing_npm_is_refused) ... ERROR
+test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it (test_adopter_execution_runs.NativeChecksRunTests.test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it) ... ERROR
+test_a_symlinked_retained_repo_is_refused_before_anything_is_read (test_adopter_execution_runs.NativeChecksRunTests.test_a_symlinked_retained_repo_is_refused_before_anything_is_read) ... ERROR
+test_an_out_path_inside_the_retained_tree_or_already_present_is_refused (test_adopter_execution_runs.NativeChecksRunTests.test_an_out_path_inside_the_retained_tree_or_already_present_is_refused) ... ERROR
+test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory (test_adopter_execution_runs.NativeChecksRunTests.test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory) ... ERROR
+test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process (test_adopter_execution_runs.NativeChecksRunTests.test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process) ... ERROR
+test_main_reports_a_refusal_as_json_with_exit_code_2 (test_adopter_execution_runs.NativeChecksRunTests.test_main_reports_a_refusal_as_json_with_exit_code_2) ... ERROR
+test_main_runs_native_checks_without_any_credential_lookup (test_adopter_execution_runs.NativeChecksRunTests.test_main_runs_native_checks_without_any_credential_lookup) ... ERROR
+test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly (test_adopter_execution_runs.NativeChecksRunTests.test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly) ... ERROR
+test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless (test_adopter_execution_runs.NativeChecksRunTests.test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless) ... ERROR
+test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone (test_adopter_execution_runs.NativeChecksRunTests.test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone) ... ERROR
+test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte (test_adopter_execution_runs.NativeChecksRunTests.test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte) ... ERROR
+test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled (test_adopter_execution_runs.NativeChecksRunTests.test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled)
+Teeth: with the kernel-label sweep switched off, ancestry and marker sampling alone report a quiet cleanup and the grandchild keeps running. ... ERROR
+test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket (test_adopter_execution_runs.NativeChecksRunTests.test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket) ... ERROR
+
+======================================================================
+ERROR: test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out (test_adopter_execution_runs.NativeChecksRunTests.test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1173, in test_a_check_that_outlives_its_timeout_is_killed_and_recorded_as_timed_out
+    rec = self.checks(repo, timeout_s=3)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs (test_adopter_execution_runs.NativeChecksRunTests.test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1157, in test_a_failing_test_script_keeps_its_exit_code_and_output_and_lint_still_runs
+    t, l = self.checks(repo)["checks"]
+           ~~~~~~~~~~~^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_fifo_in_the_retained_tree_is_refused_and_never_opened (test_adopter_execution_runs.NativeChecksRunTests.test_a_fifo_in_the_retained_tree_is_refused_and_never_opened)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1329, in test_a_fifo_in_the_retained_tree_is_refused_and_never_opened
+    self.checks(repo)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed (test_adopter_execution_runs.NativeChecksRunTests.test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1314, in test_a_git_directory_link_inside_the_retained_tree_is_copied_as_a_link_and_never_followed
+    rec = self.checks(repo)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified (test_adopter_execution_runs.NativeChecksRunTests.test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1218, in test_a_markerless_double_fork_left_by_a_script_is_ended_and_the_cleanup_is_verified
+    rec = self.checks(repo)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_missing_package_json_or_a_missing_npm_is_refused (test_adopter_execution_runs.NativeChecksRunTests.test_a_missing_package_json_or_a_missing_npm_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1342, in test_a_missing_package_json_or_a_missing_npm_is_refused
+    self.checks(bare)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it (test_adopter_execution_runs.NativeChecksRunTests.test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1164, in test_a_retained_tree_without_a_test_script_is_reported_as_npm_reports_it
+    t, l = self.checks(self.retained(scripts={"lint": "node lint.js"}))["checks"]
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_a_symlinked_retained_repo_is_refused_before_anything_is_read (test_adopter_execution_runs.NativeChecksRunTests.test_a_symlinked_retained_repo_is_refused_before_anything_is_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1296, in test_a_symlinked_retained_repo_is_refused_before_anything_is_read
+    self.checks(link)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_an_out_path_inside_the_retained_tree_or_already_present_is_refused (test_adopter_execution_runs.NativeChecksRunTests.test_an_out_path_inside_the_retained_tree_or_already_present_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1357, in test_an_out_path_inside_the_retained_tree_or_already_present_is_refused
+    ae.native_checks(repo=repo, out=repo / "record.json", npm=self.NPM)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory (test_adopter_execution_runs.NativeChecksRunTests.test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1384, in test_an_unverified_cleanup_skips_the_next_check_and_keeps_the_scratch_directory
+    real = ae.survivor_count
+           ^^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'survivor_count'
+
+======================================================================
+ERROR: test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process (test_adopter_execution_runs.NativeChecksRunTests.test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1377, in test_containment_that_cannot_be_qualified_refuses_before_any_layout_or_process
+    self.checks(repo)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_main_reports_a_refusal_as_json_with_exit_code_2 (test_adopter_execution_runs.NativeChecksRunTests.test_main_reports_a_refusal_as_json_with_exit_code_2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1423, in test_main_reports_a_refusal_as_json_with_exit_code_2
+    rc, out = self.call_main(["native-checks", "--repo", str(self.rig.tmp / "no-such-repo"), "--out", str(self.out)])
+              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1119, in call_main
+    rc = ae.main(argv)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 2839, in main
+    return _cmd_native_checks(args)
+           ^^^^^^^^^^^^^^^^^^
+NameError: name '_cmd_native_checks' is not defined
+
+======================================================================
+ERROR: test_main_runs_native_checks_without_any_credential_lookup (test_adopter_execution_runs.NativeChecksRunTests.test_main_runs_native_checks_without_any_credential_lookup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1412, in test_main_runs_native_checks_without_any_credential_lookup
+    rc, out = self.call_main(["native-checks", "--repo", str(repo), "--out", str(self.out)])
+              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1119, in call_main
+    rc = ae.main(argv)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py", line 2839, in main
+    return _cmd_native_checks(args)
+           ^^^^^^^^^^^^^^^^^^
+NameError: name '_cmd_native_checks' is not defined
+
+======================================================================
+ERROR: test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly (test_adopter_execution_runs.NativeChecksRunTests.test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1246, in test_only_sandbox_exec_and_ps_are_started_and_never_npm_or_git_directly
+    rec = self.checks(repo)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless (test_adopter_execution_runs.NativeChecksRunTests.test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1184, in test_output_that_is_not_utf8_is_kept_and_flagged_as_not_lossless
+    rec = self.checks(self.retained(test_js="process.stdout.write(Buffer.from([0x68, 0x69, 0xff, 0xfe, 0x0a]));\n"))
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone (test_adopter_execution_runs.NativeChecksRunTests.test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1129, in test_real_npm_test_and_lint_run_on_a_scratch_copy_and_leave_the_retained_tree_alone
+    rec = self.checks(repo)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte (test_adopter_execution_runs.NativeChecksRunTests.test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1206, in test_the_byte_pump_keeps_the_head_and_counts_and_hashes_every_byte
+    res = self.pump(data, 1000)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1196, in pump
+    pump = ae._BytePump(os.fdopen(r, "rb"), cap)
+           ^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute '_BytePump'
+
+======================================================================
+ERROR: test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled (test_adopter_execution_runs.NativeChecksRunTests.test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled)
+Teeth: with the kernel-label sweep switched off, ancestry and marker sampling alone report a quiet cleanup and the grandchild keeps running.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1237, in test_the_same_script_leaves_its_descendant_alive_when_the_label_sweep_is_disabled
+    rec = self.checks(repo)
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+======================================================================
+ERROR: test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket (test_adopter_execution_runs.NativeChecksRunTests.test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1277, in test_the_scripts_see_no_credential_no_proxy_and_cannot_open_a_local_socket
+    rec = self.checks(self.retained(test_js=js))
+  File "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/test_adopter_execution_runs.py", line 1099, in checks
+    return ae.native_checks(repo=repo, out=self.out, npm=self.NPM, **kw)
+           ^^^^^^^^^^^^^^^^
+AttributeError: module 'adopter_execution' has no attribute 'native_checks'
+
+----------------------------------------------------------------------
+Ran 19 tests in 4.623s
+
+FAILED (errors=19)

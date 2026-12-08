@@ -4,14 +4,22 @@ Offline only. No model call, no credential lookup, no provider request, no candi
 
 The end-to-end comparison is not complete. The real CLI has never run a task under this entry, so the first real launch will be the first time this profile, the proxy and the real CLI meet. Fresh independent review of the entry (S2) has not happened. Nothing here edits a historical 125-03 record, a frozen profile, the target input, `docs/conventions.md` or any H04 material.
 
+## Correction round 1 (December 7, 2026, PT)
+
+Fresh independent compliance round 1 on `571a555` found four blockers ([`reviews/compliance-r1.md`](reviews/compliance-r1.md)). A correction round fixed them test-first and closed four interfaces that this manifest lists as open. The record, the red and green logs, the probes and the real taskless receipts are in [`corrections-r1/README.md`](corrections-r1/README.md). Where this manifest and that README disagree, the README is current. The text below is the original round and stays as written. Bracketed notes mark what the correction changed.
+
+- Final tree: 220 adopter tests OK (119 below), the 42-test selector OK with none skipped, 0 diff lines in the backend files. The module and both test files changed, so the line counts and hashes under "What is here" describe the earlier tree.
+- Still true: no candidate or judge has run, the real CLI has never run a task under the entry, nothing made a provider call or looked up a credential, and hosted preparation and review cost is `null`. Fresh compliance round 2, craft review and architecture review have not run.
+
 ## What is here
 
-- `experiments/v3-poc/adopter_execution.py` (1960 lines, sha256 `3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b`): the entry. `test_adopter_execution.py` (1337 lines, 71 tests, sha256 `d39ff913...78d2b`) and `test_adopter_execution_runs.py` (715 lines, 48 tests, sha256 `d88ddfa5...0873f`) are its controls.
+- `experiments/v3-poc/adopter_execution.py` (1960 lines, sha256 `3681bdc292a7be14d958616a1a7ea288f4d784857b9b4876f6b7aaac8d88140b`): the entry. `test_adopter_execution.py` (1337 lines, 71 tests, sha256 `d39ff913...78d2b`) and `test_adopter_execution_runs.py` (715 lines, 48 tests, sha256 `d88ddfa5...0873f`) are its controls. [Correction round 1 changed all three files. The current line counts, test counts and hashes are in `corrections-r1/README.md`.]
 - `probe-A.json`, `probe-B.json`: the real provider-free probe per arm, run on the final module. `superseded/` keeps five earlier probe records (reasons below).
 - `real-input-actual-profile.json`: the entry's candidate profile run for real on the real common input and both real frozen snapshots.
 - `offline-control-receipts/` (45 receipts) with `receipts-index.json` (bytes and sha256 per file), and `offline-control-summary.json` from `summarize_offline_receipts.py` (11 mechanical checks, all pass).
 - `logs/` (17 numbered run logs and 21 flake-loop logs) with `logs-index.json`. The `.log` files are tracked with `git add -f` because the operator's global ignore hides them, as in `../launch-repair/`. Nothing in `logs/` failed `git diff --cached --check`, so no archive was needed.
-- `cli-help.txt`: `--help` of `prepare`, `probe`, `candidate` and `judge`.
+- `cli-help.txt`: `--help` of `prepare`, `probe`, `candidate` and `judge`. [Correction round 1 adds `probe-judge` and `native-checks`.]
+- `corrections-r1/`: the correction round. `README.md` (record), `SELECTORS.md`, 31 raw logs (two stored byte for byte in `logs/whitespace-raw-logs.tar` because a line in each ends with a space), 6 real taskless receipts, the feasibility probes and `INDEX.json` (bytes and sha256 of every file).
 
 ## Commands and results (final tree)
 
@@ -20,6 +28,8 @@ The end-to-end comparison is not complete. The real CLI has never run a task und
 | 1 | `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'` | 23:00:05 to 23:03:42 | 119 OK in 215.7 s (71 + 48), 0 ResourceWarnings | `logs/15` |
 | 2 | `V3POC_A_SNAPSHOT=<effective-waddle .cache/jig-plugin-d80803ea045b> PYTHONPATH=experiments/v3-poc python3 -B -m unittest -v test_adopter_launch test_q5_driver.Launch test_q5_driver.Snapshot test_q5_driver.Identity test_q5_driver.EndpointScope test_q5_driver.Parsing test_q5_driver.Proxy` | 23:03:51 to 23:04:03 | 42 OK, none skipped | `logs/16` |
 | 3 | `cd experiments/v3-poc && V3POC_ENTRY_RECEIPTS=<dir> python3 -B -m unittest -v test_adopter_execution.RealInputTests test_adopter_execution_runs` | 23:04:07 to 23:07:38 | 53 OK in 210.3 s (5 real-input + 48 end-to-end), 0 skipped, 46 JSON records saved | `logs/17` |
+
+These three commands ran on the tree before correction round 1. The correction round re-ran commands 1 and 2 on its final tree: 220 OK and 42 OK with none skipped (`corrections-r1/logs/25` and `24`).
 
 Command 3 is a separate run of 53 of command 1's 119 tests with receipt saving turned on. The pre-run record in `tasks.md` said the receipts would come from command 1. They did not, because command 1 runs without the environment variable. The first attempt at command 3 failed on a usage error (`-v` placed before `discover`, exit 2, no test ran, `logs/09`). The corrected attempt is `logs/10` (48 OK) and the final one is `logs/17`.
 
@@ -59,10 +69,10 @@ The five files in `superseded/` were replaced for these reasons: `probe-A.1-help
 45 receipts, 44 started (the 45th injects a `RuntimeError` after the claim: it started nothing and still wrote a receipt). Stop reasons: natural_exit 26, soft_target 6, wall_clock 6, request_cap 2, model_violation 2, operator_interrupt 2, none 1. All receipts name the module sha256 above. The 11 checks in `offline-control-summary.json` pass: no fake credential in any receipt, no result or grade key, hosted cost `null` everywhere, never more than 100 forwarded requests, every started role cleaned up and verified (except the control that makes `ps` unreadable on purpose, which reports itself unverified), and target config unchanged (except the control that edits it on purpose).
 
 - Request cap. 100 requests end naturally. A 101st model request and a 101st non-model request are each refused locally, never sent, and stop the role (`RequestCapTests`, three receipts: forwarded 100, refused 1).
-- Wall clock. The stop covers the process, a same-group descendant, a double-forked descendant and a `setsid` descendant that holds the output pipe. A process that ignores SIGTERM is killed after the grace. The model gate closes at the stop. These controls use shortened clocks (3, 4, 60 and 120 s). The real 1800 s is pinned in real mode by constants and by two tests (`test_main_reaches_the_supervised_run_with_the_owner_limits`, and the receipt `ReceiptTests.test_the_owner_numbers_flow_into_the_actual_run_by_default`, which shows 1800).
+- Wall clock. The stop covers the process, a same-group descendant, a double-forked descendant and a `setsid` descendant that holds the output pipe. A process that ignores SIGTERM is killed after the grace. The model gate closes at the stop. [Correction round 1: the test behind that sentence passed with the gate disabled. A real post-stop admission control now backs it.] These controls use shortened clocks (3, 4, 60 and 120 s). The real 1800 s is pinned in real mode by constants and by two tests (`test_main_reaches_the_supervised_run_with_the_owner_limits`, and the receipt `ReceiptTests.test_the_owner_numbers_flow_into_the_actual_run_by_default`, which shows 1800).
 - Soft target. The target is observed on stdout, in the usage file, in a CLI log directory and in a session event log (155 and 161 credits against 150, judge 21 against 20). In the combined control an earlier spend of 200 plus the 20-credit judge reserve leaves an effective target of 100, the control reads 105, and the receipt keeps overrun 5. New work stops and the final usage and the overrun are kept. A run with no live exposure says so (`live_credit_observations` 0). Missing usage with no observation leaves the final credits `null` (unknown).
-- Models. A request for the wrong model is refused and kills the run. A served alias is accepted. A served mismatch is flagged invalid without a kill. Usage models outside the allowed set make the run invalid.
-- Closed roles. Environment is the closed set even with ambient credentials. Filesystem boundaries hold. Network is closed except the proxy port. A FIFO or link left by the role cannot hang or leak through the operator's reads. Runtime roles run and everything else is denied.
+- Models. A request for the wrong model is refused and kills the run. A served alias is accepted. A served mismatch is flagged invalid without a kill. [Superseded by correction round 1: a served mismatch now closes the gate and stops the run, and the invalid outcome is kept.] Usage models outside the allowed set make the run invalid.
+- Closed roles. Environment is the closed set even with ambient credentials. Filesystem boundaries hold. Network is closed except the proxy port. A FIFO or link left by the role cannot hang or leak through the operator's reads. [Correction round 1: this did not hold for a `.git` link or a swapped role root, which the operator's retention followed. Fixed and shown with an external canary, see finding 1.] Runtime roles run and everything else is denied.
 - Discovery and dispatch. Recorded when the stream exposes them. A discovery violation is an observation and never kills the run. No exposure is `unknown`, never zero and never "neither".
 - Judge. Read-only over its bundle, 20-credit target, and the target follows the combined remainder.
 
@@ -74,27 +84,27 @@ These receipts show how the entry behaves around a stand-in. They say nothing ab
 
 ## Native interface
 
-One module, `python3 -B experiments/v3-poc/adopter_execution.py <prepare|probe|candidate|judge> ...`. Exit 0 ran, exit 2 refused (JSON `{"status":"refused","gate":...}`, nothing created), exit 3 for a role that was not started after the claim or a `prepare` copy that is not usable.
+One module, `python3 -B experiments/v3-poc/adopter_execution.py <prepare|probe|candidate|judge> ...`. [Correction round 1 adds `probe-judge` and `native-checks`.] Exit 0 ran, exit 2 refused (JSON `{"status":"refused","gate":...}`, nothing created), exit 3 for a role that was not started after the claim or a `prepare` copy that is not usable.
 
 - `prepare --dest <new dir> [--src] [--npm] [--out]`: copies the pinned common input and runs `npm ci` in a closed environment against the public registry. It needs the network and has not been run here.
 - `probe --arm A|B --out <record file>`: the provider-free discovery probe above.
 - `candidate --arm A|B --prereg <json> --out <dir> --i-have-owner-approval tasks.md#current-work-owner-approved-soft-stop-execution-december-7-2026-1122-pt --expected-login <gh login> [--input <prepared copy>] [--snapshot] [--retain] [--cli] [--spent-so-far N]`
 - `judge --bundle <read-only dir> --prompt-file <file> --prereg <json> --out <dir> ...` with the same approval, login, retain, cli and spend options. Candidates and the judge share one `--out`: claims and receipts live there, and the judge gate reads both candidate receipts from it.
 - Preregistration JSON: `{"order": ["A","B"] (a permutation), "candidate": {"model", "reasoning_effort", "max_autopilot_continues" (1 to 100)}, "judge": {the same, plus "prompt_sha256"}}`. The command line has no option for a limit, a digest, a model or a mode.
-- Gates, in order: approval reference, login, preregistration, arm order (candidate) or both candidate receipts and the judge prompt hash (judge), spend. A claim file is created once per role (`O_EXCL`). Only after that does the factory from `real_credentials` look up the operator's `gh` token, exactly once. `main` hands the factory over uncalled.
+- Gates, in order: approval reference, login, preregistration, arm order (candidate) or both candidate receipts and the judge prompt hash (judge), spend. A claim file is created once per role (`O_EXCL`). Only after that does the factory from `real_credentials` look up the operator's `gh` token, exactly once. `main` hands the factory over uncalled. [Correction round 1 adds two gates before the claim: `containment` (a live qualification of the hard stop) and, for the judge, `judge-qualification`.]
 - Request text: plan.md line 45, verbatim, 330 bytes, sha256 `f57230c90289f3173b2a707ebac873e99e32b3d057f55023821f7db601610e11`, identical in both arms.
 - `--spent-so-far` states native credits already used when a receipt cannot say. A claim with no receipt counts as unknown spend and demands it. The candidate keeps a 20-credit reserve for the judge.
 
 ## Not exercised, and limits
 
 - The real CLI has never run `-p` under this entry, so the credit stop's live source, the native `--max-ai-credits` semantics, the real stream's dispatch and discovery events, and the served-model field are all unobserved. Only offline stand-in streams exercised them.
-- `prepare` (public registry, `npm ci`) was not run. Tests use a stub npm. Candidate runs need a prepared input with `node_modules`. A `native-checks` command is not wired.
-- The real credential path (`GhAuthToken`, real upstream, identity check) runs only with patched seams. The judge has no pre-launch pin and no probe, and its tool-deny semantics are unverified.
-- A descendant that detaches, is never sampled and never names the run directory can escape the sweep. The two-pass settle loop narrows the window and does not close it.
+- `prepare` (public registry, `npm ci`) was not run. Tests use a stub npm. Candidate runs need a prepared input with `node_modules`. A `native-checks` command is not wired. [Correction round 1 wires `native-checks`. `prepare` is still not run.]
+- The real credential path (`GhAuthToken`, real upstream, identity check) runs only with patched seams. The judge has no pre-launch pin and no probe, and its tool-deny semantics are unverified. [Correction round 1 adds a judge pre-launch pin and `probe-judge`. The CLI's own tool-deny behavior is still unobserved.]
+- A descendant that detaches, is never sampled and never names the run directory can escape the sweep. The two-pass settle loop narrows the window and does not close it. [Superseded by correction round 1: a kernel label now identifies such a descendant. `corrections-r1/README.md` lists what the label still does not cover.]
 - If the entry process itself is SIGKILLed, the role loses its bridge and cannot spend more, but its processes keep running and no receipt is written.
 - Local termination cannot bound charges already incurred, and requests in flight at a stop add an unknown amount. The owner accepts that. No guaranteed maximum credit cost exists.
-- `usage.json` is written by the CLI inside the sandbox and is evidence, not trusted accounting. A served mismatch is flagged, not stopped. `node_modules` is not digested per run.
-- The module is large (1960 lines plus 2052 lines of tests) and calls two backend underscore helpers (`d._tree_hash`, `d._iso`). Whether it is the smallest workable entry is a review question.
+- `usage.json` is written by the CLI inside the sandbox and is evidence, not trusted accounting. A served mismatch is flagged, not stopped. `node_modules` is not digested per run. [Correction round 1: a served mismatch now stops the run, and each usage source carries a label that says the role can write it.]
+- The module is large (1960 lines plus 2052 lines of tests) and calls two backend underscore helpers (`d._tree_hash`, `d._iso`). Whether it is the smallest workable entry is a review question. [After correction round 1: 3094 lines plus 3774 lines of tests.]
 
 ## How this was written
 

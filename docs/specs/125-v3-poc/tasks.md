@@ -68,8 +68,8 @@ outcome below describe the preceding checkpoint and retain its evidence.
 | ID | Owner and bounded work | State | Check / continuation |
 |---|---|---|---|
 | S0 | Sol/default coordinator, session `6000dffc-06ed-4080-a88f-d1b66b9b834a`, branch `adopter-trial-execution`: verify the recorded policy and restart point before dispatch | complete before implementation dispatch | Clean worktree at `defe86e5fd486ed9f5786ff546e3efe1e72d4a94`; both required commits are ancestors. Local and live `v3-poc` equal `7cc97e7b2487256e305f134ef5b662345ff6cc41`, observed December 7, 2026. Commands: `git status --short`; `git rev-parse HEAD`; `git merge-base --is-ancestor <required-commit> HEAD`; `gh api repos/ramboz/jig/git/ref/heads/v3-poc --jq '.object.sha'`. No main merge. |
-| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | implemented and tested offline; results are in the S1 execution record below; no candidate or judge started, the real CLI has not run a task, and S2 review has not run | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. Actual: 119 tests, then 42, then 53 (see the record). |
-| S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | compliance round 1 needs changes on `571a555`; no paid task has started | Fresh Sol/default verdict: `evidence/adopter/actual-entry/reviews/compliance-r1.md`. Correct candidate-created Git symlinks before trusted operations, actual npm authority, and detached-descendant termination; retain the failed evidence. Craft and architecture remain required after the corrected compliance pass. |
+| S1 | Same coordinator assigns one Sonnet 5.5/default implementation context, `adopter-entry`, in this isolated worktree: build the smallest real adopter entry by reusing the qualified backend, with native soft-stop observation and hard request/time controls | implemented and tested offline; results are in the S1 execution record below; correction round 1 after compliance round 1 is in the S1/S2 correction record below; no candidate or judge started, the real CLI has not run a task, and fresh S2 review of the corrected entry has not run | Planned focused selector: `python3 -B -m unittest discover -s experiments/v3-poc -p 'test_adopter_execution*.py'`, followed by the recorded 42-test launch/default selector and affected proxy controls. Record actual filenames and resolved commands before use if existing patterns support a smaller implementation. No empty discovery pass. Actual: 119 tests, then 42, then 53 (see the record). Correction round 1: 220 tests OK, then 42 OK with none skipped (see the correction record). |
+| S2 | Same execution coordinator: exercise offline actual-entry controls and assign fresh Sol/default independent compliance and craft review, plus architecture review for the changed execution boundary | compliance round 1 needs changes on `571a555`; correction round 1 implemented and tested offline (S1/S2 correction record below); fresh compliance round 2, craft review and architecture review have not run; no paid task has started | Fresh Sol/default verdict: `evidence/adopter/actual-entry/reviews/compliance-r1.md`. Correct candidate-created Git symlinks before trusted operations, actual npm authority, and detached-descendant termination; retain the failed evidence. Craft and architecture remain required after the corrected compliance pass. The review file lists a fourth blocker, a vacuous wall-clock gate test. Correction record: [corrections-r1/README.md](evidence/adopter/actual-entry/corrections-r1/README.md). |
 | S3 | Same execution coordinator: preregister order, model/settings, exact input/runtime/launcher identities and native-check commands, then run one same-model A/B pair | gated by S1-S2 | Record resolved paid commands before invocation. Randomize order once before either arm; one pair is not counterbalanced. No smoke, retry, extra variant or task rewording. Retain capped/failed/partial outcomes and actual cost/time; stop issuing new work on observed applicable soft targets. |
 | S4 | Same execution coordinator: run one fresh independent judge under the approved 20-credit soft target, with evaluator separation | follows the retained candidate outcomes and applicable remaining controls | Record the judge model/settings, read-only evaluation inputs, resolved command, native usage and grade once. A correct small-task result is not downgraded for skipping jig. Report workflow exposure separately as neither/A only/B only/both only when observed; unrun is not neither. |
 | S5 | Same execution coordinator: reconcile, persist actual results and hand off a scoped commit for guarded publication | follows executed work or a genuine new blocker | `python3 -B scripts/spec_lint.py --strict docs/specs/125-v3-poc/spec.md`; `python3 -B skills/spec-workflow/workflow.py check-board .`; `git diff --check 7cc97e7b2487256e305f134ef5b662345ff6cc41 HEAD .`; narrow real execution tests, full frozen-digest and prior-evidence preservation checks. Recheck live `v3-poc` before publication; do not overwrite a moved tip. |
@@ -233,6 +233,122 @@ branch, and no other branch is used.
     real credential lookup, native live credit exposure, and judge tool-deny
     semantics. S2 fresh reviews have not run. The end-to-end comparison is
     not complete.
+
+#### S1/S2 correction record, round 1 (adopter-entry, December 7, 2026)
+
+Written after the work. The full account, every raw red and green log, the
+probes and the real taskless receipts are in
+[corrections-r1/README.md](evidence/adopter/actual-entry/corrections-r1/README.md).
+Base: `adopter-trial-execution` at `041d1e44982267e285ddbfb1a05e7d00a03c7244`,
+code increment `571a555dc08cda1f8368e9992c2d63b56e50d1ba`. The first fresh
+independent compliance pass found four blockers
+([compliance-r1.md](evidence/adopter/actual-entry/reviews/compliance-r1.md)).
+The first Sonnet context ran in sync mode and the runtime rejected
+`write_agent` for it, so a background Sonnet context replaced it for the same
+task. That is a recorded tooling deviation. No extra candidate or parallel
+implementation ran. The focused selectors were recorded before the first new
+test ran ([SELECTORS.md](evidence/adopter/actual-entry/corrections-r1/SELECTORS.md)).
+The entry changed in `adopter_execution.py` and its two test files only. No
+backend file, frozen profile, target input, historical 125-03 record,
+`docs/conventions.md` or `docs/memory/` changed.
+
+- **Blocker 1, Git links.** The operator's retention followed a
+  candidate-created `.git` link. A guard now runs after a verified cleanup
+  and before any trusted read, copy, strip or delete. It uses `lstat` only,
+  unlinks a link unread, replaces a swapped role root with an empty directory
+  and records each action. The profile refuses to unlink or rename a role
+  root, reads of role-written files are descriptor based with `O_NOFOLLOW`,
+  and an unverified cleanup skips retention. An external canary (a hooks
+  directory, a config, a secret, a log directory with a FIFO and a link, a
+  999-credit session file and a usage file) shows 0 audited touches and an
+  unchanged snapshot. Red: `logs/04` (11 tests), `logs/05b`. Green:
+  `PathGuardTests` 11, `GitPathCanaryTests` 3.
+- **Blocker 2, npm.** The entry adds `/usr/bin/env` to the candidate's native
+  exec list (`ENTRY_NATIVE_EXEC`) and leaves the backend list alone. Real
+  `npm test` and `npm run lint` run under the actual candidate profile with no
+  network and no credential. Red: `logs/03` (exit 71, `execvp()` of npm
+  refused). Green: `NativeProfileTests` 4.
+- **Blocker 3, hard stop.** Sampled ancestry and markers cannot see a rapid
+  double fork that calls `setsid`, empties its environment and execs a command
+  that names nothing of the run. Log `06` shows the old cleanup reporting 0
+  remaining while such a process ran with ppid 1. The existing Seatbelt
+  backend gives every process under the run's profile a kernel credential.
+  The profile now grants one random `mach-lookup` name, and the operator asks
+  libsystem `sandbox_check` about each pid. A pid is the run's only when the
+  grant is allowed and a never-granted decoy is denied. The label survives
+  fork, `setsid`, reparenting, a clean environment and exec. A confined
+  process cannot stack a profile that hides it. At the stop the cleanup
+  freezes, re-checks and kills each labelled pid. It is called verified only
+  after two quiet passes and a final look that finds none. Real admission
+  first runs a live markerless double-fork qualification. If that fails, it
+  refuses with gate `containment` before the claim, any credential lookup and
+  any provider start. Red: `logs/06` (3 tests, 3 failures), `logs/07` (14
+  errors). Green: `SandboxIdentityTests` 10, `RealAdmissionContainmentTests` 4,
+  `ContainmentRunTests` 4. The markerless controls start 6 descendants after a
+  natural exit and 3 at a 4 second wall-clock stop, each living 30 seconds.
+  No fixture was slowed and no assertion was weakened.
+- **Blocker 4, gate test.** The old test passed with the gate disabled
+  (`probes/vacuity_old_gate_test.py`, `logs/01`). It is replaced by a live
+  process that ignores SIGTERM, waits until it has seen the stop and then asks
+  for model work. The late requests must get 403 and never reach the
+  upstream. A teeth test removes the gate and shows the same requests reach
+  the upstream. The new control passed on the unchanged module (`logs/02`), so
+  the old test was the defect. Green: `PostStopAdmissionTests` 2.
+- **Interfaces closed.** (a) `native-checks --repo <retained repo> --out
+  <new record>` runs `npm test` and `npm run lint` behind `sandbox-exec` in the
+  candidate profile with no network and no credential, keeps raw exits and
+  both streams, starts no script or Git directly, and checks the retained tree
+  digest before and after (`NativeChecksRunTests` 21). (b) `probe-judge
+  --bundle <dir> --out <record>` qualifies the judge binary (sha256, version,
+  help, 17 of 17 flags), role shape, a bundle the kernel refuses to write and
+  the pre-launch skill list. The real `judge` command runs it at gate
+  `judge-qualification` before the claim (`JudgeQualificationTests` 26). (c) A
+  served-model mismatch closes the gate for that request, stops the role with
+  a hard stop and keeps the invalid outcome (`BeforeModelHookTests` 2,
+  `ServedMismatchStopTests` 5). (d) Each credit reading carries a source
+  label. The final usage file is CLI-native end-of-session accounting. Live
+  usage files, stdout, logs and session state are labelled role-writable. No
+  label says trusted. `--max-ai-credits` is tied to the real native help
+  ("Set max AI credits for this session"), which does not say whether it is a
+  hard stop, so the entry states no enforcement (`UsageSourceTests` 10).
+- **Real taskless runs** (no task, no credential, no network rule).
+  `probe-judge` on a scratch bundle, three runs. The first run's `out_write`
+  denial was vacuous (a relative path produced a missing-directory error that
+  was counted as a denial). That was fixed test-first and the receipt is kept
+  as superseded. The final run: qualified, 17 of 17 flags, 15998-byte help
+  with sha256 `179cb05f...ccbbfb1e`, 0 processes left, bundle digest
+  unchanged. `native-checks` on a fixture and on the canonical target. Fixture
+  run 1 ended `ran-unverified` (one labelled process at the final look, lint
+  skipped). Fixture run 2: test 0, lint 0, retained digest unchanged. Target:
+  127 for both checks because the unprepared target has no `node_modules`,
+  digest `0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a`
+  unchanged. Run 1 is unexplained. 0 of 45 retained re-runs reproduced it,
+  the fail-safe held, and the survivor diagnostics now name any recurrence.
+- **Results on the final tree.** `python3 -B -m unittest discover -s
+  experiments/v3-poc -p 'test_adopter_execution*.py'`: 220 tests OK in
+  387.066 s (119 at HEAD, 126 in the first file and 94 in the second). The
+  recorded 42-test selector: 42 OK in 14.987 s, none skipped. 0 diff lines in
+  `c3_driver.py`, `c3_proxy.py`, `c3_profile.py`, `adopter_launch.py`,
+  `isolation.py`, `seatbelt.py`, `common.py`, `lib/seatbelt_base.sb`,
+  `test_q5_driver.py` and `test_adopter_launch.py`, against HEAD and against
+  `571a555d`. The 196-test legacy suite still has 36 missing-H02-cache
+  errors and is not reported green.
+- **Known gaps.** The real CLI has never run a task under this entry. Live
+  credits, dispatch and discovery events, the served-model field and
+  `--max-ai-credits` enforcement are UNKNOWN until the first authorized run.
+  `prepare` has not run, so no prepared input with `node_modules` exists here.
+  Only processes started under the entry's profile carry the label.
+  `sandbox_check` is a private libsystem symbol, so admission qualifies it live
+  every time. If the entry process itself is SIGKILLed, the role's processes
+  keep running and no receipt is written. Soft credit targets keep an unknown
+  in-flight overshoot and no guaranteed maximum, which the owner accepted.
+  The `ran-unverified` one-off above is unexplained.
+- **State.** Implemented and tested offline. No candidate or judge has run, no
+  provider call or credential lookup has happened, and hosted preparation and
+  review cost stays `null`. Fresh Sol/default compliance round 2, craft review
+  and architecture review of the corrected entry have not run, and no review
+  box is ticked. S3 has not started. The end-to-end comparison is not
+  complete.
 
 ### Current work: approved launch repair (December 7, 2026, 08:04 PT)
 

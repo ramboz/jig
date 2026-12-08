@@ -39,6 +39,22 @@ paid smoke is part of this increment. The real CLI has never run a task under
 the entry, fresh review has not run, and the end-to-end comparison is not
 complete.
 
+**Correction round 1 (December 7, 2026).** Fresh compliance round 1 found four
+blockers in the entry. The correction fixed them test-first in the same three
+files and closed four interfaces that the record above lists as open: a
+`native-checks` command, a judge pre-launch qualification, a stop on a
+served-model mismatch and labelled usage sources. The 1800-second stop now ends
+every process that carries the run's kernel label. Real admission refuses
+before the claim, any credential lookup and any provider start unless a live
+containment qualification passes. Final tree: 220 adopter tests OK, the
+42-test selector OK with none skipped, and 0 diff lines in the backend files.
+The account is in the
+[S1/S2 correction record](tasks.md#s1s2-correction-record-round-1-adopter-entry-december-7-2026)
+and [corrections-r1/README.md](evidence/adopter/actual-entry/corrections-r1/README.md).
+No candidate or judge has run. Fresh compliance round 2, craft review and
+architecture review have not run, and the end-to-end comparison is not
+complete.
+
 **Why.** H02 fixed the task in both arms, but neither arm used jig skills, so nothing causal follows. H04 stays stopped: its target tree shadows both runtimes. This section proposes one realistic task in a separate repo, to see whether a thinner jig gets used and what it costs. The tradeoff: one pair is cheap and real, but it cannot support a causal or adoption claim. It is not an H04 receipt and does not tick 125-03, whose criteria stay open and unchanged. Treat any conflict as a prospective follow-on.
 
 **Target.** [ramboz/airlockjs](https://github.com/ramboz/airlockjs) (public, JavaScript), default branch `main`, pin `d2fc4b74adc7807ec2b49128fd010dabd63a2649`. Static source (read-only `gh`, UNINDEXED) confirms the gap at the pin. Native reproduction and baseline were not run.
