@@ -1,0 +1,198 @@
+{
+  "schema": "adopter-single-pair-outcome/1",
+  "recorded_at": "2026-12-08T05:51:59.185969+00:00",
+  "status": "blocked",
+  "comparison_completed": false,
+  "primary_blocker": {
+    "kind": "upstream_authorization",
+    "phase": "native model-catalog loading",
+    "http_status": 403,
+    "message": "Access denied by policy settings",
+    "detail": "unauthorized: not authorized to use this Copilot feature",
+    "request_id": "48A5:120EE2:EDDD3B:10A9F50:6B1798EF",
+    "settings_reference": "https://github.com/settings/copilot",
+    "cause_limit": "The response does not distinguish subscription, organization policy or credential entitlement. No account switch, credential replacement, policy bypass or paid retry was attempted."
+  },
+  "preregistration_commit": "a1461f143e482e51ecfa9a25b614d848dd143808",
+  "preregistration_sha256": "a26489c397a978568fc1e7c1b79c4017c9d7e7138f0064b150730da33294f202",
+  "A": {
+    "native_start_consumed": true,
+    "outcome": {
+      "exit": 1,
+      "signal": null,
+      "stop_reason": "natural_exit",
+      "not_started": false,
+      "stop_requests": [],
+      "completion_claim": {
+        "text": null,
+        "raw_sha256": null,
+        "event_type": null,
+        "completion_claim_source": null,
+        "reason": "no session.task_complete summary and no non-empty assistant message in the JSONL stream",
+        "cli_reported_success": null,
+        "note": "The CLI's own completion claim, quoted as reported. It is not a verified result and nobody has graded it."
+      }
+    },
+    "run_validity": "invalid: no model request reached the proxy",
+    "timing": {
+      "claimed_at": "2026-12-08T05:43:08Z",
+      "claimed_epoch": 1796708588.218254,
+      "deadline_epoch": 1796710388.218254,
+      "spawned_epoch": 1796708588.7814999,
+      "ended_epoch": 1796708591.796514,
+      "wall_clock_s_limit": 1800,
+      "elapsed_s_from_claim": 3.578,
+      "elapsed_s_from_spawn": 3.015
+    },
+    "forwarded_requests": {
+      "unit": "requests the proxy would send upstream, model and non-model, counted before sending",
+      "cap": 100,
+      "forwarded": 5,
+      "refused_over_cap": 0,
+      "gated_after_stop": 0,
+      "cap_reached": false,
+      "note": "A request past the cap is refused locally, never sent, and stops the role. The operator identity check before the claim-anchored run is not counted."
+    },
+    "model_requests": 0,
+    "requested_models": [],
+    "served_models": [],
+    "final_native_credits": {
+      "credits": 0.0,
+      "source": "usage_file_final",
+      "observed_at": "2026-12-08T05:43:12Z"
+    },
+    "native_usage_provenance": {
+      "source": "usage_file_final",
+      "kind": "cli_native_end_of_session_accounting",
+      "mutable_by_role": true,
+      "trusted": false
+    },
+    "live_credit_observations": 0,
+    "overrun_as_recorded": {
+      "credits": -150.0,
+      "exceeded": false
+    },
+    "source_delta": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "target_config_changed": [],
+    "cleanup_verified": true,
+    "quality_grade": null,
+    "workflow_exposure": null
+  },
+  "B": {
+    "native_start_consumed": false,
+    "status": "not_started",
+    "native_credits": null,
+    "quality_grade": null,
+    "workflow_exposure": null,
+    "reason": "The same registered identity was denied access upstream. Do not retry or bypass an authorization denial, and do not spend a second arm to repeat it."
+  },
+  "judge": {
+    "native_start_consumed": false,
+    "status": "not_started",
+    "native_credits": null,
+    "quality_grade": null,
+    "reason": "No completed pair; B has no started receipt. The judge gate is not met, and the same upstream authorization is denied. No hosted judge substituted."
+  },
+  "pair_workflow_exposure_classification": null,
+  "pair_workflow_exposure_reason": "No candidate model ran or exposed a workflow dispatch. Unrun or unobserved is not neither.",
+  "reported_A_native_credits": 0.0,
+  "reported_A_native_credit_source": "usage_file_final / totalNanoAiu=0, observed after exit at 2026-12-08T05:43:12Z",
+  "authenticated_billing_total": null,
+  "hosted_preparation_and_review_credits": null,
+  "native_validation": {
+    "status": "failed",
+    "checks": [
+      {
+        "name": "test",
+        "argv": [
+          "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+          "test"
+        ],
+        "exit": 1,
+        "signal": null,
+        "timed_out": false,
+        "elapsed_s": 7.472,
+        "cleanup_verified": true,
+        "streams": {
+          "stdout": {
+            "bytes": 21056,
+            "kept": 21056,
+            "sha256": "155ffe70b18484a7e456d622ec26606a7eaaf30f45b60f1624f0e4d9fb952c78",
+            "truncated": false,
+            "lossless": true
+          },
+          "stderr": {
+            "bytes": 84430,
+            "kept": 84430,
+            "sha256": "f69079badc7b73c23647a3dd8251eff59f6d9976414c14a0f2d8fb0dd5793b1d",
+            "truncated": false,
+            "lossless": true
+          }
+        }
+      },
+      {
+        "name": "lint",
+        "argv": [
+          "/Users/ramboz/.nvm/versions/node/v22.23.5/bin/npm",
+          "run",
+          "lint"
+        ],
+        "exit": 0,
+        "signal": null,
+        "timed_out": false,
+        "elapsed_s": 2.328,
+        "cleanup_verified": true,
+        "streams": {
+          "stdout": {
+            "bytes": 36,
+            "kept": 36,
+            "sha256": "5819c3cb7759e1ce16fddb7c96c94895728120a5e60f72f329944148a11342d1",
+            "truncated": false,
+            "lossless": true
+          },
+          "stderr": {
+            "bytes": 0,
+            "kept": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "truncated": false,
+            "lossless": true
+          }
+        }
+      }
+    ],
+    "test_counts": {
+      "failed": 1,
+      "passed": 2560,
+      "skipped": 5,
+      "test_files_failed": 1,
+      "test_files_passed": 138
+    },
+    "retained_input_unchanged": true,
+    "no_task_no_credential_no_network": true,
+    "failure": {
+      "test": "test/dist-build-publish.test.js:288",
+      "assertion": "expected 'origin' not to be 'origin'",
+      "observed_context": "error: No such remote 'origin'",
+      "classification": "retention/validation Git metadata difference, not a candidate regression",
+      "evidence": "The controller deliberately strips .git/config into inert git-evidence/config.txt during retention. A had no model request, no source/config delta and an empty patch. The test expects the original origin remote; it is absent in the retained validation copy.",
+      "root_cause_limit": "No validation retry, config restoration, test weakening or runner repair was performed; the failure remains an open harness limitation."
+    }
+  },
+  "post_identities": "post-A-identities.json",
+  "retained_source_location": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained/candidate-A",
+  "archive": {
+    "file": "native-A-retained.tar.gz",
+    "sha256": "c013dd4c84bec6b1a3d31d3cae985e1f8b26cac032e6f75c1e24c60c3f980c8f",
+    "bytes": 7529884,
+    "regular_files_verified_byte_for_byte": 1401,
+    "exclusions": [
+      "native-output/retained/candidate-A/repo/node_modules"
+    ],
+    "exclusion_note": "Only dependency node_modules trees are omitted from this archive. They remain in the retained session tree. All retained source, Git evidence, raw redacted CLI logs, proxy log, streams, usage, claims and native-check receipts are archived losslessly."
+  },
+  "interpretation": "One failed native A start, no candidate model result and no pair. No quality, causal, v3, adoption or spec-driven-development benefit claim. Accepted soft spending targets are not the blocker. Frozen profiles, task bytes, source pin, H04 STOP and historical records remain unchanged."
+}

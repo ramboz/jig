@@ -1,0 +1,8 @@
+Error: Access denied by policy settings (Request ID: 48A5:120EE2:EDDD3B:10A9F50:6B1798EF)
+
+Your Copilot CLI policy setting may be preventing access. This can happen when:
+  • Your organization has restricted Copilot access
+  • Your Copilot subscription does not include this feature
+  • Required policies have not been enabled by your administrator
+
+To resolve this, visit your Copilot settings: https://github.com/settings/copilot

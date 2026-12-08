@@ -1,0 +1,16 @@
+{
+  "schema": "adopter-native-stop/1",
+  "recorded_at": "2026-12-08T05:51:59.185969+00:00",
+  "status": "STOP",
+  "reason": "new upstream model-catalog authorization denial; no B/judge admission and no retry",
+  "evidence": "outcome.json",
+  "supersedes_historical_stop": false,
+  "soft_spending_policy_remains_accepted": true,
+  "claims": {
+    "A": true,
+    "B": false,
+    "judge": false
+  },
+  "source_and_logs_preserved": true,
+  "native_grading_performed": false
+}

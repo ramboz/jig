@@ -1,0 +1,15 @@
+{
+  "recorded_before_invocation_at": "2026-12-08T05:47:14.547594+00:00",
+  "command": [
+    "/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+    "-B",
+    "/Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/experiments/v3-poc/adopter_execution.py",
+    "native-checks",
+    "--repo",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/retained/candidate-A/repo",
+    "--out",
+    "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-native-pair-2026-12-07/candidate-A.native-checks.json"
+  ],
+  "purpose": "No-credential/no-network validation of the immutable failed-start A tree, not a model retry or a quality grade",
+  "upstream_authorization_blocker": "HTTP403 Access denied by policy settings; no further provider work is attempted"
+}

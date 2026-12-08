@@ -4,6 +4,14 @@ This is a draft handoff, not a runnable harness. Start from [tasks.md](tasks.md)
 Owner gates there apply even when a command can technically be invoked.
 The [research record](../../research/R-001-v3-poc.md) contains source limits.
 
+**Current adopter outcome.** The single native A start was blocked by HTTP 403,
+"Access denied by policy settings", during model-catalog loading. No candidate
+model request ran. B and the native judge were not started; no pair or grade
+exists and no retry is authorized. The source, native usage report and failed
+retained-output validation are preserved in
+[trial results](evidence/adopter/trial-2026-12-07/RESULTS.md). The accepted soft
+credit policy is not the blocker. Earlier checkpoints below remain history.
+
 ## Adopter-repository experiment (PROPOSED, December 7, 2026)
 
 **Execution status (December 7, 2026, 11:22 PT).** The owner has accepted a

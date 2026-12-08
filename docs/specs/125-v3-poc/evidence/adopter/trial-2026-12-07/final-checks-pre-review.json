@@ -1,0 +1,176 @@
+{
+  "observed_at": "2026-12-08T05:56:57.161565+00:00",
+  "checked_revision": "a1461f143e482e51ecfa9a25b614d848dd143808",
+  "status": "final validation before outcome commit and reconciliation review",
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "scripts/spec_lint.py",
+        "--strict",
+        "docs/specs/125-v3-poc/spec.md"
+      ],
+      "started_at": "2026-12-08T05:56:54.575478+00:00",
+      "finished_at": "2026-12-08T05:56:54.829846+00:00",
+      "exit": 0,
+      "stdout": "## Spec lint: docs/specs/125-v3-poc/spec.md\n\n### Slice 125-01 -- trusted-h02-replay\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-02 -- thin-h02-comparison\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-03 -- case-family-expansion\n\n\u2713 No AC contradictions detected.\n\n### Slice 125-04 -- pilot-decision-report\n\n\u2713 No AC contradictions detected.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "skills/spec-workflow/workflow.py",
+        "check-board",
+        "."
+      ],
+      "started_at": "2026-12-08T05:56:54.829867+00:00",
+      "finished_at": "2026-12-08T05:56:55.594174+00:00",
+      "exit": 0,
+      "stdout": "spec board: clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+        "HEAD",
+        "."
+      ],
+      "started_at": "2026-12-08T05:56:55.594191+00:00",
+      "finished_at": "2026-12-08T05:56:55.701948+00:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-08T05:56:55.701963+00:00",
+      "finished_at": "2026-12-08T05:56:55.731449+00:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "uvx",
+        "--offline",
+        "--from",
+        "ruff==0.15.16",
+        "ruff",
+        "check",
+        "experiments/v3-poc/adopter_execution.py",
+        "experiments/v3-poc/test_adopter_execution.py",
+        "experiments/v3-poc/test_adopter_execution_runs.py"
+      ],
+      "started_at": "2026-12-08T05:56:55.731461+00:00",
+      "finished_at": "2026-12-08T05:56:55.865754+00:00",
+      "exit": 0,
+      "stdout": "All checks passed!\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "uvx",
+        "--offline",
+        "--from",
+        "ruff==0.15.16",
+        "ruff",
+        "format",
+        "--check",
+        "experiments/v3-poc/adopter_execution.py",
+        "experiments/v3-poc/test_adopter_execution.py",
+        "experiments/v3-poc/test_adopter_execution_runs.py"
+      ],
+      "started_at": "2026-12-08T05:56:55.865773+00:00",
+      "finished_at": "2026-12-08T05:56:55.917281+00:00",
+      "exit": 0,
+      "stdout": "3 files already formatted\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "skills/memory-sync/memory.py",
+        "summary",
+        "."
+      ],
+      "started_at": "2026-12-08T05:56:55.917294+00:00",
+      "finished_at": "2026-12-08T05:56:56.217671+00:00",
+      "exit": 0,
+      "stdout": "# Memory Summary\n\n- glossary entries: **46**\n- learnings entries: **78**\n- inbox items: **62**\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "skills/memory-sync/memory.py",
+        "team-check",
+        "."
+      ],
+      "started_at": "2026-12-08T05:56:56.217684+00:00",
+      "finished_at": "2026-12-08T05:56:56.539827+00:00",
+      "exit": 0,
+      "stdout": "team-check: opt-out marker /Users/ramboz/Projects/misc/jig/.worktrees/expert-carnival/.jig/no-people-md present \u2014 no nudge.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "gh",
+        "api",
+        "repos/ramboz/jig/git/ref/heads/v3-poc",
+        "--jq",
+        ".object.sha"
+      ],
+      "started_at": "2026-12-08T05:56:56.539841+00:00",
+      "finished_at": "2026-12-08T05:56:57.142154+00:00",
+      "exit": 0,
+      "stdout": "7cc97e7b2487256e305f134ef5b662345ff6cc41\n",
+      "stderr": ""
+    }
+  ],
+  "current_source_hashes_match_preregistered_source": {
+    "experiments/v3-poc/adopter_execution.py": true,
+    "experiments/v3-poc/adopter_launch.py": true,
+    "experiments/v3-poc/c3_driver.py": true,
+    "experiments/v3-poc/c3_proxy.py": true,
+    "experiments/v3-poc/c3_profile.py": true,
+    "experiments/v3-poc/isolation.py": true,
+    "experiments/v3-poc/seatbelt.py": true,
+    "experiments/v3-poc/common.py": true,
+    "experiments/v3-poc/test_adopter_execution.py": true,
+    "experiments/v3-poc/test_adopter_execution_runs.py": true
+  },
+  "current_source_test_evidence": {
+    "file": "docs/specs/125-v3-poc/evidence/adopter/preparation-2026-12-07/adopter-final-270-tests.txt",
+    "sha256": "98995c3120a506cf2d8051fea8f7b7899fe5aedc2a019e6fdfb40609eb346d45",
+    "tests": 270,
+    "seconds": 398.917,
+    "summary": "OK, no skipped controls",
+    "rerun_after_docs_only_changes": false
+  },
+  "committed_scope": {
+    "changed_paths": 237,
+    "unexpected_paths": [],
+    "historical_records_and_existing_evidence_unchanged": true
+  },
+  "live_v3_poc": {
+    "sha": "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+    "published_checkpoint": "7cc97e7b2487256e305f134ef5b662345ff6cc41",
+    "unchanged_since_restart": true,
+    "read_only": true,
+    "push_or_merge_performed": false
+  },
+  "native_validation_failure_preserved": "candidate-A.native-checks.json; test exit1, lint exit0. These final repository checks do not clear it.",
+  "memory_sync_disposition": "No new memory entry: findings are scoped to this unpublished attempt and retained in RESULTS/tasks. No new term or settled non-spec product decision.",
+  "hosted_usage": null
+}

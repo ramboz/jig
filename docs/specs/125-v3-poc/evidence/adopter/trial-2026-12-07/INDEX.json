@@ -1,0 +1,83 @@
+{
+  "observed_at": "2026-12-08T05:56:57.174363+00:00",
+  "archive_verified": true,
+  "archive_regular_files_verified": 1401,
+  "files": [
+    {
+      "file": "RESULTS.md",
+      "bytes": 6291,
+      "sha256": "035b3977a0f56bbd1a7932730b4238adb60caedf430e069a106877ce995fdc61"
+    },
+    {
+      "file": "STOP.json",
+      "bytes": 472,
+      "sha256": "3d3be4a3c954a06fb7df0c9095cce36621c0e5f30ab66aa072a55cd74ebe7ac0"
+    },
+    {
+      "file": "candidate-A-native-checks-command.json",
+      "bytes": 900,
+      "sha256": "0de3666eec3ad043c9375544ea3d2a400ccd083be9cf74bc434322afb9f12441"
+    },
+    {
+      "file": "candidate-A.native-checks.json",
+      "bytes": 139511,
+      "sha256": "2eac8f0e7f64556002c5c81976c9bce52a1e05d82cf702627b1355a18eb8b856"
+    },
+    {
+      "file": "candidate-A.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "candidate-A.receipt.json",
+      "bytes": 31441,
+      "sha256": "e8d10956348699b41e954c23c0cbbfc1225d17def99439187b0c593e4852490c"
+    },
+    {
+      "file": "candidate-A.stderr.txt",
+      "bytes": 438,
+      "sha256": "f70cb282e01dacf9a0ca7291dc496160d5a2de65103bc2a008f476ccdcae3956"
+    },
+    {
+      "file": "final-checks-pre-review.json",
+      "bytes": 5806,
+      "sha256": "442809ecc1cd9ee9b6b9c3b702495f7a9078ccb9a2d24c1d3afecfe722b9b2d9"
+    },
+    {
+      "file": "judge-prompt.txt",
+      "bytes": 2418,
+      "sha256": "32f83d668118bd0c665cfd2fade440dc5cd3b9641173bdc3faa581142ea82da5"
+    },
+    {
+      "file": "native-A-retained.tar.gz",
+      "bytes": 7529884,
+      "sha256": "c013dd4c84bec6b1a3d31d3cae985e1f8b26cac032e6f75c1e24c60c3f980c8f"
+    },
+    {
+      "file": "outcome.json",
+      "bytes": 7895,
+      "sha256": "2508466d540846f08b3007d640b3afdfc1fa86f6756cc75433052854e1ac62c3"
+    },
+    {
+      "file": "post-A-identities.json",
+      "bytes": 2447,
+      "sha256": "62473ecb7f58220d9a9e8a3b7c445ab273dc7f45b6b488edb52b4344a014c60d"
+    },
+    {
+      "file": "pre-start-identities.json",
+      "bytes": 4922,
+      "sha256": "89503b40d2bf78a9efac26af36c600266723205677c2cefcf4171a9206329077"
+    },
+    {
+      "file": "preregistration.json",
+      "bytes": 11344,
+      "sha256": "a26489c397a978568fc1e7c1b79c4017c9d7e7138f0064b150730da33294f202"
+    },
+    {
+      "file": "randomization.json",
+      "bytes": 369,
+      "sha256": "16c1cf77ed008a0d8203c1a0e2187db7bca9f0c5bbf25127c991c368c44d05a2"
+    }
+  ],
+  "hosted_usage": null
+}

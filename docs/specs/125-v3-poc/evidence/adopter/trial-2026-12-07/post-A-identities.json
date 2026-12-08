@@ -1,0 +1,60 @@
+{
+  "observed_at": "2026-12-08T05:47:28.621892+00:00",
+  "phase": "after the single A authorization failure; B and judge not started",
+  "inputs": [
+    {
+      "name": "prepared-common",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-prepared-common",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "full_unchanged": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "A",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-A",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "full_unchanged": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "B",
+      "path": "/Users/ramboz/.copilot/session-state/5a2f340f-d804-4ef2-bac0-6984b78b6af1/files/adopter-input-B",
+      "full_git_and_dependencies_sha256": "3692c5e29c317df95aaeb4021d8af71efd90b15fbecfbdf0977dc068a2d1b0d5",
+      "without_node_modules_sha256": "0b051e22d4500d0041c43fe03e19a56e716a362cd90a58243eab88b6a6efef0a",
+      "full_unchanged": true,
+      "source_unchanged": true
+    }
+  ],
+  "frozen_snapshots": {
+    "A": {
+      "sha256": "d80803ea045b02555defeb4c12c4ab4fb99962bda6a9fc3745bba571eca822fd",
+      "unchanged": true
+    },
+    "B": {
+      "sha256": "d0a21391e934a96cbe1b9a271ae1eda4b3d1cd6a37140c59b329e5a367df43dc",
+      "unchanged": true
+    }
+  },
+  "source_code_unchanged": {
+    "experiments/v3-poc/adopter_execution.py": true,
+    "experiments/v3-poc/adopter_launch.py": true,
+    "experiments/v3-poc/c3_driver.py": true,
+    "experiments/v3-poc/c3_proxy.py": true,
+    "experiments/v3-poc/c3_profile.py": true,
+    "experiments/v3-poc/isolation.py": true,
+    "experiments/v3-poc/seatbelt.py": true,
+    "experiments/v3-poc/common.py": true,
+    "experiments/v3-poc/test_adopter_execution.py": true,
+    "experiments/v3-poc/test_adopter_execution_runs.py": true
+  },
+  "cli_sha256": "ca37905c33aee9f84593a1832f25437ed1794bf7f6eabe8a235a0c566ca340c5",
+  "cli_unchanged": true,
+  "claims": {
+    "A": true,
+    "B": false,
+    "judge": false
+  },
+  "no_native_retry": true
+}
