@@ -1579,3 +1579,12 @@ Record what the consumer needs (the high-confidence entries plus a count), and
 leave the raw inventory in the sidecar it came from. Then check that the
 sidecar is really private on every path: scaffolded projects lacked the ignore
 rule, and the `config` branch never consumed it.
+
+Bug 047: a translation layer that degrades to an empty input fails open
+silently, and for an enforcing gate that is a security hole, not a no-op. The
+Copilot adapter was built against the documented flat `toolName`/`toolArgs`
+shape; the real CLI batches preToolUse as `toolCalls[{id,name,args}]` and names
+create/edit content `file_text`/`new_str`, so every enforcing hook saw nothing
+and allowed. Validate a host adapter against the payload the host actually
+sends (session events), not just its docs, and have enforcing mode deny when it
+cannot identify the call it was given.
