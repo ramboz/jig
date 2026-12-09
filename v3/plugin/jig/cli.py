@@ -38,7 +38,7 @@ def main(argv: list[str]) -> int:
     if a.cmd == "hook":
         return hook.main(a.event, PLUGIN_ROOT)
     if a.cmd == "lint":
-        found = spec.lint(a.paths or ["docs/specs"])
+        found = spec.lint(a.paths or (["docs/specs"] if os.path.isdir("docs/specs") else []))
         print("\n".join(found))
         return 1 if found else 0
     if a.cmd == "status":

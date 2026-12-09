@@ -205,6 +205,10 @@ class Lint(FeatureRepo):
         self.set_slice(1, "x", body="---\nstatus: ready\n---\n\n## Acceptance Criteria\n\nTBD\n\n## DoD\n\n1. done\n")
         self.assertRule(self.lint(), "LINT_NO_ACS")
 
+    def test_no_specs_folder_by_default_passes(self):
+        self.g("rm", "-rq", "docs")
+        self.assertEqual(self.lint().returncode, 0)
+
     def test_missing_explicit_path_is_a_finding(self):
         self.assertRule(self.lint("no/such/path"), "LINT_MISSING")
 
