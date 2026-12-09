@@ -433,7 +433,7 @@ def main(argv: list) -> int:
             )).encode("utf-8")
         )
         return 2
-    result = None
+    result: Optional[subprocess.CompletedProcess] = None
     try:
         for item in payloads:
             result = subprocess.run(
@@ -453,6 +453,9 @@ def main(argv: list) -> int:
         )
         return 2
 
+    if result is None:
+        # No payloads: nothing to run, nothing to deny.
+        return 0
     if result.returncode == 0:
         if result.stdout:
             sys.stdout.buffer.write(result.stdout)
