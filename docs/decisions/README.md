@@ -70,6 +70,7 @@
 - [ADR-0067: Genesis spec 000 and a stub-free seed](adr-0067-genesis-spec-zero.md) — The worked example `scaffold-init` seeds moves to a genesis spec `000-adopt-jig` with no placeholder spec, so a project's own first spec is `001` instead of `003`. (2026-10-26, Accepted)
 - [ADR-0068: The custom test command is the runner extension point](adr-0068-no-per-framework-runner-adapters.md) — jig does not add a built-in test-runner adapter for Gradle or for any other framework it does not use itself; a project on another stack connects its tests through `.jig/test-command`, and that command's exit code now follows the same three-state contract as `tdd.py`: only exit 1 is a failing test. (2026-11-20, Accepted)
 - [ADR-0069: Owner review: a human-attested pass in the REVIEWED evidence set](adr-0069-owner-review-human-attested-evidence.md) — GitHub issue 254 (`ramboz/jig`) reports a slice that implemented three UX decisions taken on paper. (2026-11-25, Accepted)
+- [ADR-0075: v3 proof of concept — go/no-go](adr-0075-v3-poc-go-no-go.md) — Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance bars and kill criteria fixed before any scored run. (2026-12-09, Proposed)
 
 ## Lightweight decisions
 

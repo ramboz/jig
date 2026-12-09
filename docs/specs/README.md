@@ -362,7 +362,7 @@
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 132-01 — Bug-fix path on v3 | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 132-02 — Feature path on v3 | **DONE** |  |
-| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | READY_FOR_IMPLEMENTATION |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | IN_PROGRESS (r1-132-03-comparison-runs) |  |
 
 ## Deferred slices
 

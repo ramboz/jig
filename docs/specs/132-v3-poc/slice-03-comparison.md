@@ -251,9 +251,35 @@ not run; Q1 pending. Evidence repo `jig-stage1-evidence` at `16a1b3c`:
   arm-guess question appended. SHAs are masked in the independent re-run text
   (v3 starts on different commits). A leakage grep found no jig, trailer,
   spec/bug-path or SHA strings; arm names appear only in the guess question.
-  Judges were not run.
+  Judges were not run at this point; see the judging phase below.
 
-**Outcome:** _Set at DONE: `ADR-NNNN created` and/or `abandoned (reason)`._
+**Judging phase (J1).** Evidence repo `jig-stage1-evidence` at `df4375c`:
+`JUDGE-s3.md` (unblinded verdicts, Q1, blinding check, per-bar table and kill
+criteria) and `judged-s3/` (16 verdicts, saved before the label key was opened).
+
+- **Judges.** 16 fresh, blinded, read-only Opus 5.5 agents, one per packet: 12
+  pairs and 4 lite singles. Each got only its packet and its rubric excerpt
+  (protocol + task items). Judge cost is unknown, not zero.
+- **Q1 pass.** Every item was met by every candidate, in all three arms: bugs
+  4/3/5/3, f1 9/9, f2 10/10. Critical misses: 0 for both v2 and v3. v3 trails v2
+  on 0 tasks (gap 0.0). The summed feature per-rep gap is 0. Lite (reporting
+  only): 4/4 runs, every item met.
+- **Blinding check.** Pair guesses were right on 10/12 (bugs 6/8, features 4/4),
+  mostly from test breadth. In 8/12 pairs the judges called v2's tests broader,
+  which the rubric does not score. 4/4 lite packets were named v3-lite, but every
+  lite judge said the diff cannot tell v3 from v3-lite.
+- **Bars.** Q1, E1, A1a, P1 (with named risks), C1, C2 and C3 pass. Row L: not
+  shown. No kill criterion tripped.
+- **Disclosed.** The doctest re-run hits a relative-import harness error for both
+  arms; judges read the doctests from the diff. Some bug re-runs print "main is
+  HEAD". The bug3 rubric names `recipes.py`, but the fix is in `more.py`.
+- **J1 worktree base.** The worktree was first created on the wrong base
+  (`cef0de4e`). It was moved onto `v3-poc` `a152b4d1` before any edit.
+- **Decision.** Go, drafted as Proposed in
+  [ADR-0075](../../decisions/adr-0075-v3-poc-go-no-go.md). It carries
+  disclosures (a)–(g) and the risks the owner must accept.
+
+**Outcome:** ADR-0075 created
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
