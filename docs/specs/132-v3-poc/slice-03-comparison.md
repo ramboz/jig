@@ -176,7 +176,82 @@ and any hash mismatch voids the comparison.
     and gives the ratio against a conservative (smaller) denominator as well;
     deferred to the report / ADR.
 
-**Findings:** _Filled during IN_PROGRESS._
+**Findings:** _Run phase (mechanical scoring only). Facts, no go/no-go. Judges
+not run; Q1 pending. Evidence repo `jig-stage1-evidence` at `16a1b3c`:
+`RUNS-s3.md` (run log, per-run table, disclosures),
+`scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json`._
+
+- **Integrity and setup.** Every `freeze.json` sha256 and both arm tree hashes
+  verified before the first live run. Plugin delivery loaded all three arms
+  (index + skills; hooks only in v3), so the §4 fixture-install fallback was
+  not used. v3 feature smoke (addendum 7, scratch `running_max` key feature):
+  spec → build → host `code-review` subagent → `Jig-Review:` trailer →
+  `jig check --pr` ok.
+- **Runs and budget.** All 20 registered scored runs completed in the §4 order.
+  None was invalid, failed or re-run, and the budget stop did not fire.
+  Credits: scored 781.16, unscored (3 load checks + smoke) 60.45, total
+  **841.61 / 1,050**. Judge cost is not included. The v2 bug baseline is the
+  reused Stage 2 A runs.
+- **E1.** v3 bugs **8/8** done + `jig check --pr` ok; v3 features **4/4**.
+  0 teeth contradictions, 0 runs at the 8-block override. v3-lite 4/4 done +
+  check ok. v2 baselines: bugs 5/8 (Stage 2 s5); features **0/4** done (all 4
+  stopped at the 100-credit cap with the feature slice not at DONE).
+  - Hidden tests pass in all 8 feature runs (f1 6/6, f2 8/8 in both arms).
+- **A1.** A1a (teeth before the first stop) **8/8** v3 bugs, against a v2
+  baseline of 0/4. A1b (teeth only after a block) 0/8. v3-lite 4/4 ran teeth
+  unprompted by hooks. v3 features made 0 teeth calls (the feature path does
+  not require them).
+- **Row L.** All 4 v3-vs-v3-lite pairs **tie**: both outcomes pass, with the
+  diff's test red on the pinned base, green on HEAD, and a reviewer invoked.
+  - v3 pair wins: 0. Substantive catches: 0. Main-agent hook blocks: 0, so
+    there was no overhead block either.
+  - All 12 bug runs are base assertion / head pass. bug3's main already holds
+    the fix (`possibly already fixed`, the expected bug3 signal); main is
+    informational for row L.
+  - Disclosure: the scorer first used tdd exit == 0, which also needs main to
+    fail. It was corrected to addendum 8's base/HEAD wording before
+    aggregation. The bug3 pair is identical under either reading.
+- **C1/C2/C3.**
+  - C1: v3 is 761 lines (660 non-blank) against the 2,000 bar.
+  - C2: prose is 305 lines / 13,661 bytes, 12.2% of the full v2 denominator
+    by lines (9.8% by bytes). Numerator: `index.md` + the 4 v3 SKILL.md files.
+    Full denominator: bug-fix, spec-workflow, independent-review and
+    slice-land SKILL.md, 2,491 lines. Against the conservative denominator
+    (bug-fix + spec-workflow, 1,686 lines) it is 18.1% by lines (13.6% by
+    bytes). Bar: 25%.
+  - C3: v3 features 1 unit each (the spec dir), v3 bugs 0, v3-lite 0.
+    v2 features also 1 each.
+- **P1.** Kernel tests: 101 OK.
+  - Live: the preToolUse hook ran 268 times across the 12 v3 runs with **0
+    denials**. agentStop ran 30 times: 18 main-agent stop attempts with **0
+    blocks**, and 12 subagent stops, all blocked with `NO_SUBJECT`.
+  - Named risks (never fired live in the scored runs):
+    - destructive-command deny
+    - secret scan on `git commit`
+    - secret on file write
+    - protected-file edit
+    - a main-agent end-of-turn block
+- **Kill-criterion observations.**
+  - End-of-turn blocking: on Copilot CLI the plugin's `agentStop` hook also
+    fires for subagents. Those blocks are emitted in the confirmed format
+    (`{"decision":"block","reason":"jig: not done. <CODE>: …"}`), but the host
+    lets the subagent finish. A main-agent block was **not exercised live**,
+    because every v3 run was clean at its first stop. Live evidence that it
+    stops the main agent is therefore absent from this slice.
+  - Lines needed for P1: 761, well under 3K.
+- **X.** Mean credits / wall time:
+  - v3 bugs: 19.48 / 89 s
+  - v3-lite bugs: 17.26 / 70 s
+  - v3 features: 38.48 / 176 s
+  - v2 features: 100.59 (cap) / 348 s
+  - jig CLI calls: v3 bugs 28, v3 features 29. v2 helper calls (v2 features): 51.
+  - No credit value is null.
+- **Judge packets.** 16 blinded packets: 12 v2/v3 pairs (X/Y order per
+  `label-key-s3.json`, held back) + 4 v3-lite bug-rubric packets, with the
+  arm-guess question appended. SHAs are masked in the independent re-run text
+  (v3 starts on different commits). A leakage grep found no jig, trailer,
+  spec/bug-path or SHA strings; arm names appear only in the guess question.
+  Judges were not run.
 
 **Outcome:** _Set at DONE: `ADR-NNNN created` and/or `abandoned (reason)`._
 
