@@ -360,9 +360,9 @@
 | [123-custom-test-command-contract](123-custom-test-command-contract/spec.md) | 123-02 — dead-end-policy-recipe | **DONE** | Built-in runner list is closed (pytest, vitest, jest, node); no per-framework adapters. No-runner `detect`/`run` end with a hint line of at most 300 characters (`bug.py` quotes it). `skills/tdd-loop/test-command-recipes.md` holds ONE Gradle wrapper example (header counts of the first `<testsuite>` per report; stub-tested only, not real Gradle); not a catalogue. JUnit-XML reader demand-gated in refinement-todo. |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-01 — owner-review pass | **DONE** |  |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
-| [132-v3-poc](132-v3-poc/spec.md) | 132-01 — Bug-fix path on v3 | READY_FOR_REVIEW (v3-poc) |  |
-| [132-v3-poc](132-v3-poc/spec.md) | 132-02 — Feature path on v3 | READY_FOR_REVIEW (v3-poc) |  |
-| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | READY_FOR_REVIEW (v3-poc) |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 132-01 — Bug-fix path on v3 | READY_FOR_IMPLEMENTATION |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 132-02 — Feature path on v3 | READY_FOR_IMPLEMENTATION |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | READY_FOR_IMPLEMENTATION |  |
 
 ## Deferred slices
 

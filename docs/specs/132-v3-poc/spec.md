@@ -219,11 +219,11 @@ feed the `fix` skill.
 ## Open owner decisions
 
 1. **CI teeth job** — **decided yes** (2026-12-09).
-2. **Branch reset** — **approved and done** (2026-12-09).
+2. **Branch reset** — **approved** (2026-12-09); archive tag pushed, the force-push is run by the owner.
 3. **Accept the named risks:** concurrency guards removed (only already-merged work is
    caught); the owner-review reopen rule dropped; review stays attested; per-slice
-   review is advisory (only one review per PR, at HEAD, is checked). Open; needed
-   before the go/no-go ADR.
+   review is advisory (only one review per PR, at HEAD, is checked). **Accepted**
+   with the owner's spec approval (2026-12-09).
 4. **Scored-run budget** (cumulative stop at 1,050 credits, including the 4-run
    ablation arm, plus unknown build and judge
    cost). Open; needed before 132-03 runs.

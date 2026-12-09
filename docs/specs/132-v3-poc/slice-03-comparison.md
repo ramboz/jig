@@ -1,9 +1,8 @@
 ---
-status: READY_FOR_REVIEW
+status: READY_FOR_IMPLEMENTATION
 kind: spike
 dependencies: [132-01, 132-02]
 last_verified:
-claimed_by: v3-poc
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
