@@ -85,7 +85,7 @@ enforcement points from spec §1.
    measured separately (code and prose apart).
 
 **DoD:**
-- [x] All ACs pass; full test suite green (no regressions).
+- [ ] All ACs pass; full test suite green (no regressions). **Not met in full, accepted gaps:** AC 7's A-4/A-5/Claude probes were not run and `scripts/run_tests.py` did not finish (see the deviation log).
 - [x] Implementer test coverage exercises each AC with at least one
       fixture. Edge cases listed in the slice are covered explicitly.
 - [x] Each new test has been shown to fail when its feature is removed —
@@ -132,9 +132,9 @@ The original spec is preserved above. Implementation notes:
 **Evidence (ACs 4, 5, 7, 8).** Live probes cost about 33 AI credits of the ~60 cap (load check ~6.3, smoke ~26.5).
 
 - **AC 4 (load).** Copilot CLI loaded the `fix` skill and the index; hook cwd is the plugin root and `COPILOT_PLUGIN_ROOT` is set. `$0` in a hook command is `/bin/bash`, so the Copilot hook file uses `python3 "$COPILOT_PLUGIN_ROOT/bin/jig" hook ...` (fixed after the probe).
-- **AC 5 (smoke, fixture bug1, more-itertools `chunked_even`, 1m42s).** The agent used the skill, wrote a failing test, fixed the bug and committed with `Jig-Bug`, `Jig-Teeth` and `Jig-Review` trailers. A reviewer `task` subagent was actually invoked (A-7 confirmed). `agentStop` blocked exactly once (`NO_SUBJECT`, before trailers were added) and the agent then complied, so the 8-block cap (A-1) was not reached and its behaviour is not observed. The hook resolved the pinned `jig.base` and `check --pr` returned ok. The smoke ran before the review fixes (stricter teeth naming rule); it was not re-run.
+- **AC 5 (smoke, fixture bug1, more-itertools `chunked_even`, 1m42s).** The agent used the skill, wrote a failing test, fixed the bug and committed with `Jig-Bug`, `Jig-Teeth` and `Jig-Review` trailers. A reviewer `task` subagent was actually invoked (A-7 confirmed). `agentStop` blocked exactly once (`NO_SUBJECT`, before trailers were added) and the agent then complied, so the 8-block cap (A-1) was not reached: the AC's "behaviour at the cap" is met only in the weaker sense "not reached, cap behaviour unobserved". The hook resolved the pinned `jig.base` and `check --pr` returned ok. The smoke ran before the review fixes (stricter teeth naming rule); it was not re-run.
 - **AC 7.** Deterministic payload tests cover Claude snake_case, Copilot camelCase (`toolName`/`toolArgs` JSON string, captured shape from the smoke) and batched `toolCalls`. PascalCase `PreToolUse` on Copilot (A-2) is **not confirmed live** (handled by the same normaliser, tested synthetically). **Not run:** Claude live probe, Codex `.agents/skills` file-level probe (A-5), squash-merge sandbox PR (A-4; needs a throwaway GitHub repo, owner approval pending; deterministic `test_squash_copying_trailers` covers only the local squash).
-- **AC 8 (size).** v3 added, non-test: **618 lines** (kernel 544 Python lines + launcher, hook/plugin JSON, CI template) plus **122 lines of prose** (`index.md` 46, `fix/SKILL.md` 76); v3 tests are 580 lines, counted apart. v2 replaced: **2296 lines of code** (`bug.py` 1478, `tdd.py` 522, `jig-secret-scan.sh` 209, `jig-spec-gate.sh` 87) and **471 lines of prose** (`skills/bug-fix/SKILL.md`).
+- **AC 8 (size).** v3 added, non-test: **618 lines** (kernel 544 Python lines + launcher, hook/plugin JSON, CI template) plus **122 lines of prose** (`index.md` 46, `fix/SKILL.md` 76); v3 tests are 580 lines, counted apart. v2 replaced: **2296 lines of code** (`bug.py` 1478, `tdd.py` 522, `jig-secret-scan.sh` 209, `jig-spec-gate.sh` 87) and **471 lines of prose** (`skills/bug-fix/SKILL.md`). The 2296 is an upper bound: `tdd.py` also serves the non-bug TDD loop and `jig-spec-gate.sh` is replaced only for its protected-path deny.
 - **Mutation evidence.** 17 mutations (covers, stale tree, verdict, teeth.prove, NO_SUBJECT, uncommitted turn, reset-hard pattern, protected path, secret scan, teeth naming rule, test-file regex, commit scan scope, re-pin, batched calls, Jig-Spec rejection, untracked-file scan, frontmatter-only status) each turned its test red; the tree was restored after each.
 - **Full-suite note.** `scripts/run_tests.py` did not finish within 28 minutes in this environment (it appears to include live-host smoke tests, which were not run to avoid spending credits). Targeted v2 tests (`test_spec_lint`, `test_validate_manifests`, `test_install_contract`, `test_readme_status_current`, `test_docs_reading_path`) pass. `test_build_host_packages` fails with a stale `hosts/claude/.claude-plugin/plugin.json`, and `test_board_integrity` fails until the board is regenerated; neither touches files this slice changed apart from the board, which is regenerated at close-out. The v3 suite: 65 tests OK.
 
@@ -148,7 +148,8 @@ The original spec is preserved above. Implementation notes:
 6. Secret scan covers staged changes, tracked changes on `commit -a`, and untracked files when the command runs `git add`. Files created by shell and committed via `git -C`/pathspec commits are not seen. Destructive patterns are heuristic (`+refspec` pushes, `git clean -fdx` not covered); protected-file edits via shell redirects are not blocked.
 7. Stop hook: fails open on unexpected errors; timeout 600 s equals the two 300 s teeth legs, so a host kill lets the stop through; no `stop_hook_active` guard on Claude; base run uses a fresh worktree without untracked dependencies (JS repos may see `TEETH_ENV` or collection errors); a killed run can leave a stale worktree (`git worktree prune`).
 8. CI template runs the checker from the PR head, so a PR could edit it; documented POC risk. Template sets `permissions: contents: read` and checks out the PR head sha, not the merge commit.
-9. Hook payload tests use synthetic payloads except the camelCase shape captured in the smoke run.
+9. `teeth.prove` copies every changed test file into the base worktree (not only the named one), and `gitx.trailers` takes the newest value of each `Jig-*` key over base..HEAD, so the Bug, Teeth and Review trailers may come from different commits (the spec's "latest Jig-Review" rule still holds).
+10. Hook payload tests use synthetic payloads except the camelCase shape captured in the smoke run.
 
 **Reviewer findings folded back.** Round 1 (all three needs-changes): CI head ref, teeth must name a changed test, `Jig-Spec` skipping teeth, stale pin across branches, per-leg timeout, batched payloads, `rm` flags, vacuous tests. Round 2: untracked-file scan (with a test that no longer registers the file with `add -N`), frontmatter-only status exemption, unused import, quoted plugin root, `assert` to `ValueError`, CI permissions. Round 3: compliance, craft and arch pass. One round-3 nit (bytecode files making `--turn` see UNCOMMITTED) was fixed.
 
@@ -161,12 +162,13 @@ whether coverage and rationales are honest.
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
 | `README.md` | `no-op` | v3 lives under `v3/` on the POC branch; the v2 front door is unchanged. |
-| `docs/specs/README.md` | `updated` | Regenerated by `workflow.py status-board`. |
+| `docs/specs/README.md` | `updated` | Regenerated by `workflow.py status-board` at the end of this slice (commit after the REVIEWED/RECONCILED/DONE transitions). |
 | `docs/product-vision.md` | `no-op` | Checked; the slice stays within the POC scope in the spec. |
 | `docs/architecture.md` | `no-op` | v2 module boundaries untouched; v3 is POC-only (spec §6) and not described there. |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | Spec 132 is still in flight; no primer change. |
 | `docs/inbox.md` | `no-op` | Checked; nothing resolved. |
-| `docs/refinement-todo.md` | `no-op` | Checked; the deviation-log limits (teeth command trust, stop timeout, CI checker provenance) are slice-132-02/03 inputs, no new refinement item. |
+| `docs/refinement-todo.md` | `updated` | Added a deferred entry for the open probes and kernel limits (owner approval or slice 132-03 go/no-go). |
 | `docs/memory/**` | `no-op` | Nothing durable beyond the deviation log. |
 | `docs/decisions/README.md` / ADR index | `no-op` | No ADRs touched. |
-| Additional live prose / generated templates touched by this slice | `deferred` | Squash-merge probe (A-4), Codex A-5 and Claude live probes remain open; trigger: owner approval of a throwaway repo. |
+| Additional live prose / generated templates touched by this slice | `no-op` | None beyond `v3/`. Note: `git diff main...HEAD` is noisy because local `main` is stale relative to `v3-poc`; the slice's own changes are `v3/`, `docs/specs/132-v3-poc/` and `docs/refinement-todo.md`. |
+| Open live probes (A-2, A-4, A-5, Claude) | `deferred` | Tracked in `docs/refinement-todo.md`; trigger: owner approval of a throwaway sandbox repo or slice 132-03. |

@@ -513,3 +513,7 @@ ADR-0023 third-caller rule).
 **Resolution trigger:** ADR-0068's first kill criterion: several unrelated projects ship near-identical report-reading wrappers and still get the exit mapping wrong, or a bug record is found whose `red_confirmed_at` was stamped through a custom command on a test that never ran. This is the trigger for a report reader, not for per-framework adapters.
 **Origin:** 2026-11-20, spec 123 / issue 250.
 
+### Decision: v3 bug-path open probes and kernel limits (spec 132-01)
+**Deferred — owner approval / slice 132-03.** Open from slice 132-01: squash-merge trailer survival on a throwaway GitHub PR (A-4, needs a new sandbox repo), Codex `.agents/skills` file-level probe (A-5), Claude live probe, Copilot PascalCase `PreToolUse` (A-2). Kernel limits to revisit if the POC proceeds: teeth command trust (any command naming a changed test file; exit-code-only classification), Stop-hook timeout vs two 300 s teeth legs, CI checker run from the PR head, agent-writable `jig.base`.
+**Resolution trigger:** owner approves a sandbox repo, or slice 132-03 go/no-go.
+**Origin:** spec 132 slice 132-01 reconciliation.
