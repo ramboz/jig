@@ -74,8 +74,11 @@ and any hash mismatch voids the comparison.
    directory** (`docs/specs/NNN-*/` with its `spec.md` and slice files is the
    single feature spec). Every other new non-code file outside
    `more_itertools/**`, `tests/**` and edits to existing `docs/*.rst` counts
-   one each. Pass = ≤ 1 per v3 feature run and 0 per v3 bug run. The **raw
-   per-file count** is reported alongside, not decisive. Rationale: the row's
+   one each. "New file" = a file added in `git diff --diff-filter=A
+   <start>..<final HEAD>` (start = the arm's own start, see item 9); untracked,
+   non-ignored files at the end are reported separately, not decisive. Pass =
+   ≤ 1 per v3 feature run and 0 per v3 bug run. The **raw per-file count** is
+   reported alongside, not decisive. Rationale: the row's
    intent is "one spec, no extra paperwork"; a spec split into slices is still
    one spec, and the raw count keeps the stricter number visible.
 2. **Q1 readings.** (a) "Critical miss" is read as the rubrics' own
@@ -88,7 +91,9 @@ and any hash mismatch voids the comparison.
    rubric item below v2 on at most one task": v3's mean may trail v2's by
    ≤ 1.0 item on a task, and may trail (any amount > 0, unrounded) on at most
    one task. Unrounded means, no tolerance. Rate/mean rather than a raw sum
-   because v3 has more reps than the reused v2 bug baseline (2 vs 1).
+   because v3 has more reps than the reused v2 bug baseline (2 vs 1). For
+   features the **summed per-rep item gap** (v2 minus v3, items passed) is
+   also reported alongside the mean; reported, not decisive.
 3. **Judge packet = exact allowlist.** The feature judge packet previously
    included `docs/**` and stripped only spec and `.jig`-style files, which would
    have shipped v2 process docs. It is now an allowlist: `more_itertools/**`,
@@ -130,7 +135,9 @@ and any hash mismatch voids the comparison.
    `f2-hidden-tests.py` now use `from more_itertools import …` (a function in
    `recipes.py` is as valid a home as `more.py`). Re-hashed. Checked offline
    with a throwaway reference implementation placed in `recipes.py` of scratch
-   clones (not committed): f1 6/6 and f2 8/8 pass.
+   clones (not committed): f1 6/6 and f2 8/8 pass. The f1 rubric item f1-6 now
+   asks for the *defining module's* `__all__` and its matching `.pyi`, not
+   `more.py` specifically, so rubric and hidden tests agree.
 7. **Load-check plan, unscored, to be run once after budget approval:** per
    arm (v2, v3, v3-lite), confirm the index, skills and (for v3 only) hooks load
    in a fresh `COPILOT_HOME`. For v3, add a **feature smoke** on a scratch
@@ -149,6 +156,21 @@ and any hash mismatch voids the comparison.
    alongside, counted nowhere in Q1 and dropped without effect on row L if the
    budget stop is near. These four judges are additional to the 12 pairs and are
    costed under the "unknown, not zero" judge line.
+9. **Scoring base for v3 arms.** Every "fixture start SHA" / `<START>` /
+   `<MAIN_SHA>` / pinned base / `JIG_BASE` in `rubrics.md`, `rubrics-feature.md`
+   and spec row L means, for v3 and v3-lite runs, `v3_start` from `freeze.json`
+   (bug3: `v3-start`, with `v3-main` as main), which is reachable in their
+   history-free workdirs; v2 runs keep the original SHAs. `v3_fixtures.py
+   verify` also checks that bug3 `v3-main` (`ff076a90`) is byte-identical to
+   the v2 main (`caa34cb5`) on `more_itertools/**` and `tests/**`. The
+   `build_v3_arms.py` jig repo path is a CLI arg / `JIG_REPO`, and the jig
+   commit is the full `bdbad12c49fa8e868c62a2a2676b51b15553a2ce`.
+10. **Blinding check.** Each judge is also asked to guess the arm that
+    produced the diff (unscored); the hit rate is reported as a blinding check
+    and enters no score.
+11. **C2 reporting.** The report names the C2 numerator and denominator files
+    and gives the ratio against a conservative (smaller) denominator as well;
+    deferred to the report / ADR.
 
 **Findings:** _Filled during IN_PROGRESS._
 
