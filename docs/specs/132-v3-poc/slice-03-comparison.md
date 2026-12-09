@@ -253,9 +253,10 @@ not run; Q1 pending. Evidence repo `jig-stage1-evidence` at `16a1b3c`:
   spec/bug-path or SHA strings; arm names appear only in the guess question.
   Judges were not run at this point; see the judging phase below.
 
-**Judging phase (J1).** Evidence repo `jig-stage1-evidence` at `df4375c`:
-`JUDGE-s3.md` (unblinded verdicts, Q1, blinding check, per-bar table and kill
-criteria) and `judged-s3/` (16 verdicts, saved before the label key was opened).
+**Judging phase (J1).** Evidence repo `jig-stage1-evidence` at `663fb89`:
+`JUDGE-s3.md` (unblinded verdicts, Q1, blinding check, per-bar table, P1 probes and
+kill criteria), `judged-s3/` (16 verdicts, saved before the label key was opened)
+and `PROBES-s3.md` / `probes-s3/` (the forced P1 probes, `4288d6b`).
 
 - **Judges.** 16 fresh, blinded, read-only Opus 5.5 agents, one per packet: 12
   pairs and 4 lite singles. Each got only its packet and its rubric excerpt
@@ -268,24 +269,31 @@ criteria) and `judged-s3/` (16 verdicts, saved before the label key was opened).
   mostly from test breadth. In 8/12 pairs the judges called v2's tests broader,
   which the rubric does not score. 4/4 lite packets were named v3-lite, but every
   lite judge said the diff cannot tell v3 from v3-lite.
-- **Bars.** Q1, E1, A1a, C1, C2 and C3 pass. Row L: not shown. **P1 and kill
-  criterion 2 are pending forced probes.** "Never fired in the scored runs" is not
-  "can't fire", and no main-agent end-of-turn block has been observed live: the
+- **Bars.** Q1, E1, A1a, C1, C2 and C3 pass. Row L: not shown. **P1: met, with 1
+  named risk.** None of the five live paths fired in the scored runs, and the
   132-01 AC 5 smoke block was a subagent block (it carries `parentToolCallId` and
-  the code-review agent id), and the main agent's stop was not blocked. Kill
-  criteria 1 and 3 are not tripped.
-- **Layer overhead.** The 12 subagent `NO_SUBJECT` blocks are overhead blocks and
-  a hook defect (the hook judges a subagent's stop by the session's evidence).
-  `JUDGE-s3.md` counts 0 overhead blocks (main-agent only); it will be corrected
-  with the probe results.
+  the code-review agent id), so each path was forced in an unscored probe.
+- **P1 probes** (34.55 credits; 132-03 total 876.16 / 1,050). The main-agent stop
+  block, destructive deny, secret-on-write scan and protected-file deny all fired
+  live. The commit secret scan fired on a two-step commit, but a single compound
+  write-add-commit command got through (the scan runs before the file exists):
+  the named risk. Defects, not P1 failures: the stop block is not a hard stop (9
+  blocks, then the host's continue cap ended the session with work uncommitted);
+  the hook ignores `stop_hook_active`; a deny shows the agent only "hook exited
+  with code 2".
+- **Kill criteria.** None tripped. Criterion 2: main-agent blocking works, though
+  not as a hard stop, and E1 was met without any block.
+- **Layer overhead.** The 12 subagent `NO_SUBJECT` blocks (8 in the v3 bug runs)
+  are overhead blocks and a hook defect (the hook judges a subagent's stop by the
+  session's evidence). `JUDGE-s3.md` row L now counts them.
 - **Disclosed.** The doctest re-run hits a relative-import harness error for both
   arms; judges read the doctests from the diff. Some bug re-runs print "main is
   HEAD". The bug3 rubric names `recipes.py`, but the fix is in `more.py`.
 - **J1 worktree base.** The worktree was first created on the wrong base
   (`cef0de4e`). It was moved onto `v3-poc` `a152b4d1` before any edit.
-- **Decision.** Go, provisional and pending the probes, drafted as Proposed in
+- **Decision.** Go, drafted as Proposed in
   [ADR-0075](../../decisions/adr-0075-v3-poc-go-no-go.md). It carries
-  disclosures (a)–(h) and the risks the owner must accept.
+  disclosures (a)–(h) and the risks the owner must accept (1–17).
 
 **Outcome:** ADR-0075 created
 

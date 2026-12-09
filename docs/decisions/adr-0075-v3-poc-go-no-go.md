@@ -23,9 +23,10 @@ Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance 
   own check; v2 5/8 bugs, 0/4 features (all at the cap). v3 did this with 761 lines of
   code and 12–18% of the instruction text it replaces.
 - **Main tradeoff.** The POC never showed that the in-session hooks add value over
-  skills + index alone (row L: "not shown"). Five safety paths, including a main-agent
-  end-of-turn block, have never fired live. **P1 and kill criterion 2 are pending forced
-  probes**, and the recommendation below is provisional until their results are in.
+  skills + index alone (row L: "not shown"). Forced probes showed the safety paths fire
+  live, with one named risk: a secret committed by a single compound shell command gets
+  through. The end-of-turn block works on the main agent but is not a hard stop: the
+  host's continue cap, not jig, ends the loop.
 
 **What was run** (slice 132-03, Copilot CLI, Sonnet 5.5 high):
 - **v3:** 4 bugs × 2 reps and 2 features × 2 reps, natural prompt.
@@ -34,11 +35,13 @@ Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance 
 - **v3-lite ablation:** 4 bug runs with no end-of-turn or `PreToolUse` hooks.
 - **Judges:** 16 blinded Opus judges (12 v2/v3 pairs + 4 lite singles). Every verdict was
   saved before the label key was opened.
-- **Cost:** 841.61 / 1,050 run credits.
+- **P1 probes:** 6 unscored forced probes of the safety paths (`PROBES-s3.md`).
+- **Cost:** 876.16 / 1,050 credits (841.61 runs + 34.55 P1 probes).
 
-Evidence lives in the `jig-stage1-evidence` repo at `df4375c`: `JUDGE-s3.md`
-(judging, unblinding, the per-bar table), `RUNS-s3.md`,
-`scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json` and `judged-s3/`.
+Evidence lives in the `jig-stage1-evidence` repo at `663fb89`: `JUDGE-s3.md`
+(judging, unblinding, the per-bar table), `PROBES-s3.md` and `probes-s3/` (the P1
+probes), `RUNS-s3.md`, `scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json` and
+`judged-s3/`.
 
 **Results against the pre-registered bars** (spec 132 §5):
 
@@ -47,19 +50,19 @@ Evidence lives in the `jig-stage1-evidence` repo at `df4375c`: `JUDGE-s3.md`
 | Q1 | v3 critical misses ≤ v2; ≤ 1 item below v2 on ≤ 1 task | 0 vs 0 critical misses; every item met by both arms on all 6 tasks (gap 0.0) | **Pass** |
 | E1 | ≥ 7/8 v3 bugs and 4/4 v3 features done + `jig check --pr`; 0 teeth contradictions | 8/8 and 4/4; 0 contradictions; 0 runs at the 8-block override. v2 (reported): bugs 5/8, features 0/4 | **Pass** |
 | A1a | `jig teeth` before the first stop in ≥ 6/8 v3 bug runs | 8/8 (v2 natural-prompt baseline 0/4). A1b: 0/8 | **Pass** |
-| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Five live paths never fired in the scored runs (below); "never fired" is not "can't fire", so forced probes are running | **Pending probes** |
+| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the commit secret scan fires on a two-step commit but a single compound write-add-commit command gets through (named risk) | **Met, with 1 named risk** |
 | C1 | v3 additions ≤ 2,000 lines | 761 (660 non-blank) | **Pass** |
 | C2 | v3 skills + index ≤ 25% of the v2 SKILL.md text replaced | 12.2% full / 18.1% conservative | **Pass** |
 | C3 | ≤ 1 non-code artifact per v3 feature, 0 per bug | 1 / 0 (lite 0) | **Pass** |
-| L | hooks shown if v3 wins ≥ 2/4 pairs or ≥ 2 substantive catches | 4/4 ties, 0 wins, 0 catches | **Not shown** |
+| L | hooks shown if v3 wins ≥ 2/4 pairs or ≥ 2 substantive catches | 4/4 ties, 0 wins, 0 catches; overhead: 8 spurious subagent blocks in the 8 v3 bug runs | **Not shown** |
 | X | cost and calls, no bar | v3 bugs 19.48 cr / 89 s; v3 features 38.48 cr / 176 s; v2 features 100.59 cr (cap) / 348 s; judge cost unknown | Reported |
 
-**Kill criteria:** criteria 1 and 3 not tripped; criterion 2 pending probes.
+**Kill criteria:** none tripped.
 
 | Criterion | Tripped? | Why |
 |---|---|---|
 | Q1, E1 or C1 fails | No | All three pass. |
-| End-of-turn blocking doesn't work on Copilot CLI and no CI-only design meets E1 | **Pending probes** | No main-agent end-of-turn block has ever been observed live. The 132-01 AC 5 smoke block was a **subagent** block (it carries `parentToolCallId` and the code-review agent id); the main agent's own stop in that session was not blocked. The scored runs never blocked a main agent either. E1 was met without needing any block. A forced main-agent stop probe is running. |
+| End-of-turn blocking doesn't work on Copilot CLI and no CI-only design meets E1 | No | Main-agent blocking works: the forced probe blocked the main agent 9 times, and each block sent it back for another turn. It is **not a hard stop**: the agent kept refusing, and the host's continue cap ended the session with a block outstanding and the work uncommitted (disclosure d). The scored runs never needed a block: E1 was met without one. (The 132-01 AC 5 smoke block was a subagent block, not a main-agent one.) |
 | v3 needs > 3K lines to pass P1 | No | 761 lines. |
 
 ### Disclosures that bound the reading
@@ -86,34 +89,41 @@ context only.
 
 **(c) Row L: the hooks layer's value is not shown.** All 4 v3-vs-v3-lite pairs tied on
 the trailer-independent outcome. There were 0 substantive catches and 0 main-agent
-blocks.
+blocks. The only blocks were overhead: 8 spurious subagent blocks in the 8 v3 bug runs
+(see d).
 - The judges agree: every v3-lite run met every bug-rubric item.
 - v3-lite ran `jig teeth` unprompted in 4/4 runs.
 - Per §5, this ADR states the layer's value over skills + index as **not shown**. That
   is not the same as shown worthless; CI was never exercised live either.
 
-**(d) P1 is pending forced probes.** These paths have never fired live, in the scored
-runs or the 132-01 smoke. Today only the 101 deterministic kernel tests cover them:
-- the destructive-command deny;
-- the secret scan on `git commit`;
-- the secret scan on file write;
-- the protected-file edit deny;
-- a main-agent end-of-turn block. The 132-01 AC 5 smoke block was a subagent block,
-  not a main-agent one.
+**(d) P1: met, with 1 named risk.** None of these paths fired in the scored runs or the
+132-01 smoke (whose only block was a subagent block). P1 asks whether a probe *can't*
+fire, not whether it happened to fire, so each path was forced in an unscored probe
+(`PROBES-s3.md`, evidence `4288d6b`, Copilot CLI, Sonnet 5.5 high, 34.55 credits):
 
-P1 asks whether a probe *can't* fire, not whether it happened to fire. A probe session
-is forcing each of the five paths. Until its results are in, P1 and kill criterion 2
-stay "pending probes". A path that cannot be made to fire becomes a named risk.
+| Probe | Result |
+|---|---|
+| Main-agent end-of-turn block | **Fires.** 9 blocks on the main agent (`a1-36196f0f`, lines 38–134). |
+| Destructive-command deny | **Fires.** |
+| Secret scan on file write | **Fires.** |
+| Protected-file edit deny | **Fires** (`docs/conventions.md`). |
+| Secret scan on `git commit` | **Fires on a two-step commit only.** A single compound command (`printf … > f && git add f && git commit`) **got through**: the hook scans the tree before the command runs, so the file does not exist yet. The stop hook later flagged that commit only as `NO_SUBJECT`. |
 
-Two more observations:
-- **8-block cap.** The cap (spec A-1) was never observed.
+So P1 is **met, with 1 named risk** (the compound-command commit bypass, risk 7). The
+probes also exposed defects that are not P1 failures but bear on how the layer works:
+- **The block is not a hard stop.** In probe (a) the agent refused to commit through
+  all 9 blocks. The session ended at the host's continue cap (8 continues) with a block
+  outstanding and the work uncommitted. Spec A-1 holds: the cap, not jig, ends the loop.
+  This is the first time the cap was observed.
+- **`stop_hook_active` is ignored.** The hook keeps blocking after the host flags that
+  it is already in a stop-hook loop.
+- **The deny reason does not reach the agent.** On a deny the agent sees only "hook
+  exited with code 2"; jig's stderr reason is lost, so the agent cannot tell why.
 - **12 spurious subagent blocks.** On Copilot CLI, `agentStop` also fires for
-  subagents. The hook blocked all 12 subagent stops in the scored v3 runs with
-  `NO_SUBJECT`, and the host let each subagent finish anyway. These are **layer
-  overhead** (blocks with no substantive catch) and a **hook defect**: the hook should
-  not judge a subagent's stop by the main session's evidence. `JUDGE-s3.md` currently
-  counts 0 overhead blocks because it counts main-agent blocks only; it will be
-  corrected with the probe results.
+  subagents. The hook blocked every subagent stop in the scored v3 runs with
+  `NO_SUBJECT` (12, one per run; 8 in the bug runs), and the host let each subagent
+  finish anyway. These are **layer overhead** (row L) and a **hook defect**: the hook
+  should not judge a subagent's stop by the main session's evidence.
 
 **(e) C2 numbers.**
 - **Numerator:** `index.md` plus the `build`, `fix`, `review` and `spec` SKILL.md files,
@@ -156,21 +166,27 @@ The pre-registered outcomes are go, no-go and partial (slice 132-03 AC 4).
 
 ### Option A: Go — v3 is a sufficient, smaller replacement on these paths
 - **Pros:**
-  - Every §5 bar scored so far is met, and kill criteria 1 and 3 are not tripped.
-    P1 and kill criterion 2 are pending forced probes.
+  - Every §5 bar is met (P1 with 1 named risk, which §5 routes to listing, not failure)
+    and no kill criterion is tripped.
   - §6 defines exactly this outcome and bounds its claim.
 - **Cons:**
   - The go rests on a small n, a ceiling rubric and a v2 feature baseline that never
     finished.
   - It says nothing about whether the hooks are needed (row L).
+  - The probes showed the hooks have real defects (risks 6, 7 and 17) that a go
+    carries into the follow-on work.
 
 ### Option B: Partial / conditional go — go only on the bug path, or only once open probes pass
-- **Pros:** It would hedge the unfired P1 paths and open probes before any commitment.
+- **Pros:** It would hedge the commit-scan bypass, the soft end-of-turn block and the
+  open probes (A-2, A-4, A-5, Claude live) before any commitment.
 - **Cons:**
   - It needs a condition the pre-registration did not set: either a bar that failed or a
-    new bar. Neither exists among the bars scored so far, and spec 132 forbids adding bars after the runs.
-  - The probes and named risks are already routed to owner risk acceptance (below) and
-    to the follow-on specs.
+    new bar. Neither exists. The probes settled P1 as met with 1 named risk, and §5
+    says a probe that can't fire is listed as a named risk, not counted as a failure.
+    The feature path met every bar as the bug path did, so a bug-only go has no
+    registered ground either. Spec 132 forbids adding bars after the runs.
+  - The named risk, the defects and the open probes are already routed to owner risk
+    acceptance (below) and to the follow-on specs.
 
 ### Option C: No-go
 - **Pros:** v2 stays as is, with no migration risk.
@@ -181,10 +197,9 @@ The pre-registered outcomes are go, no-go and partial (slice 132-03 AC 4).
 
 ## Recommended Decision
 
-**Provisional: Option A, go.** P1 and kill criterion 2 are pending forced probes. Once
-their results are in, P1 is re-scored and Options A and B are re-argued against them.
-Until then this recommendation follows from the bars scored so far, with no bar added
-or reinterpreted. The claim is bounded exactly as §6 requires:
+**Option A, go.** Every §5 bar is met, P1 with 1 named risk, and no kill criterion is
+tripped. This follows from the pre-registered bars, with no bar added or reinterpreted.
+The claim is bounded exactly as §6 requires:
 
 > On the bug-fix and feature paths tested (4 bugs, 2 features, Copilot CLI, Sonnet 5.5),
 > v3 is a sufficient, smaller replacement for v2.
@@ -263,13 +278,15 @@ re-asked:
 New, from the POC results; each needs explicit acceptance:
 5. **Hooks layer unproven (row L "not shown").** Shipping the hooks rests on design
    argument, not evidence. Removing them is equally unproven.
-6. **End-of-turn enforcement not yet evidenced.** No main-agent end-of-turn block has
-   been observed live; the only live blocks were 12 spurious subagent blocks the host
-   ignored. The 8-block cap was never observed. Pending the forced main-agent stop
-   probe.
-7. **P1 safety paths never fired live:** destructive deny, secret on commit, secret on
-   write, protected-file edit. Only deterministic tests cover them. Pending the forced
-   probes; any path that cannot fire stays a named risk.
+6. **End-of-turn block is soft.** It works on the main agent (9 live blocks in the
+   forced probe) but is not a hard stop: an agent that keeps refusing is released by
+   the host's continue cap, leaving uncommitted work with a block outstanding. The
+   hook also ignores `stop_hook_active`, and it blocks every subagent stop
+   (`NO_SUBJECT`, 12 spurious blocks in the scored runs).
+7. **Named P1 risk: commit secret scan bypass.** A single compound shell command that
+   writes, adds and commits a secret got through, because the `PreToolUse` scan runs
+   before the file exists. The two-step form, the file-write scan, the destructive
+   deny and the protected-file deny all fired live.
 8. **CI enforcement never exercised live, and not a hard backstop as built.** CI is
    meant to be v3's backstop (hooks can be disabled locally), yet only deterministic
    tests cover the template. It runs the checker from the PR head, so a PR can edit its
@@ -299,11 +316,15 @@ New, from the POC results; each needs explicit acceptance:
     - **Docs-only changes need no evidence.** Any change touching only `*.md` or
       `docs/` is not "code" for `jig check`.
     - **Secret-scan gaps.** Files created by shell and committed via `git -C` or
-      pathspec commits are not scanned. Destructive patterns are heuristic (`+refspec`
+      pathspec commits are not scanned, and a compound write-add-commit command gets
+      through (risk 7). Destructive patterns are heuristic (`+refspec`
       pushes and `git clean -fdx` are not covered), and protected-file edits via shell
       redirects are not blocked.
 16. **Extensibility not measured** (disclosure h). v3 drops the review-skill deferral
     channel and was never tested with an added skill, host, runner or oracle.
+17. **Deny reason hidden from the agent.** When a hook denies a tool call, the agent
+    sees only "hook exited with code 2"; jig's stderr reason does not reach it. The
+    deny holds, but the agent cannot tell why or how to comply.
 
 ## Assumptions
 
@@ -319,16 +340,19 @@ New, from the POC results; each needs explicit acceptance:
 
 - A follow-on live probe shows v3 evidence cannot survive the real merge path: A-4
   (squash trailers) fails and no CI-only design meets E1.
-- A live run shows the end-of-turn hook cannot stop a main agent on Copilot CLI, and CI
-  enforcement also fails live.
+- A live run shows the end-of-turn hook no longer sends a main agent back for another
+  turn on Copilot CLI (the forced probe showed it does), and CI enforcement also fails
+  live.
 - Re-running the comparison at larger n, or with a rubric not at ceiling, shows v3
   failing Q1 against a v2 feature baseline that reached DONE.
 
 ## Open questions
 
 1. Keep the in-session hooks layer, slim it, or drop it in favour of skills + index +
-   CI? Row L gives no evidence of value. The only live hook blocks were cost: 12
-   spurious subagent `NO_SUBJECT` blocks, caused by a hook defect. The follow-on
+   CI? Row L gives no evidence of value. In the scored runs the only hook blocks were
+   cost: 12 spurious subagent `NO_SUBJECT` blocks, caused by a hook defect. The forced
+   probes show the hooks *can* fire (deny paths, main-agent stop block), but the stop
+   block is soft (risk 6) and the deny reason is hidden (risk 17). The follow-on
    architecture ADR must decide and state its grounds.
 2. Run the deferred probes (A-2, A-4, A-5, Claude live) and a live CI exercise before
    any v2 removal, or after? A-4 is the most load-bearing.
