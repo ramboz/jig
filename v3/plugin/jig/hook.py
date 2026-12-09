@@ -88,6 +88,17 @@ def _one(data: dict) -> str | None:
             if rule:
                 return f"Blocked commit: staged changes contain a secret ({rule}). Remove it; use an env var."
         return None
+    if name == "apply_patch":  # Codex: the patch text rides in tool_input.command
+        patch = str(args.get("command") or "")
+        paths = re.findall(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", patch, re.M)
+        for path in (a or b for a, b in paths):
+            if _rel(path.strip(), cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
+                return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
+        added = "\n".join(l[1:] for l in patch.splitlines() if l.startswith("+"))
+        rule = scan_text(added, paths[0][0] or paths[0][1] if paths else "")
+        if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+            return f"Blocked patch: contains a secret ({rule}). Use an env var or a *.example file."
+        return None
     if name in WRITE_TOOLS:
         path = str(args.get("file_path") or args.get("path") or "")
         if path and _rel(path, cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
@@ -166,14 +177,47 @@ def session_start(data: dict, plugin_root: Path) -> dict:
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": index}}
 
 
+MAX_STOP_BLOCKS = 3  # consecutive blocks in one stop loop before jig lets the agent stop and leaves it to jig check / CI
+
+
+def _counter(cwd: str) -> Path | None:
+    gd = git(cwd, "rev-parse", "--absolute-git-dir")
+    return Path(gd) / "jig-stop-blocks" if gd else None
+
+
+def _blocks_so_far(f: Path | None, active: bool) -> int:
+    """Consecutive blocks in this stop loop; a fresh turn (stop_hook_active false) starts over."""
+    try:
+        return int(f.read_text()) if f and active else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _record_blocks(f: Path | None, n: int | None) -> None:
+    try:
+        if f and n is not None:
+            f.write_text(str(n))
+        elif f and f.exists():
+            f.unlink()
+    except OSError:
+        pass
+
+
 def stop(data: dict) -> dict | None:
     cwd = data.get("cwd") or os.getcwd()
+    f = _counter(cwd)
     try:
         check(cwd, "turn")
     except Block as b:
+        n = _blocks_so_far(f, bool(data.get("stop_hook_active")))
+        if n >= MAX_STOP_BLOCKS:
+            _record_blocks(f, None)
+            return {"systemMessage": f"jig: still not done after {MAX_STOP_BLOCKS} attempts, so jig is letting this stop. {b}. jig check and CI will fail until it is fixed."}
+        _record_blocks(f, n + 1)
         return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
     except Exception:
         return None
+    _record_blocks(f, None)
     return None
 
 

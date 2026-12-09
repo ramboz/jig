@@ -101,6 +101,17 @@ class Denies(Repo):
         self.assertEqual(ok.returncode, 0)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "docs/other.md", "x")).returncode, 0)
 
+    def test_codex_apply_patch_is_checked(self):
+        def patch(path, line, verb="Add"):
+            return payload(cwd=self.dir, tool_name="apply_patch", tool_input={
+                "command": f"*** Begin Patch\n*** {verb} File: {path}\n+{line}\n*** End Patch"})
+        self.assertEqual(self.pre(patch("cfg.py", AWS)).returncode, 2)
+        self.assertEqual(self.pre(patch("cfg.py", "x = 1")).returncode, 0)
+        self.assertEqual(self.pre(patch("docs/conventions.md", "hi", "Update")).returncode, 2)
+        move = payload(cwd=self.dir, tool_name="apply_patch", tool_input={
+            "command": "*** Begin Patch\n*** Update File: a.md\n*** Move to: docs/conventions.md\n*** End Patch"})
+        self.assertEqual(self.pre(move).returncode, 2)
+
     def test_batched_tool_calls_are_each_checked(self):
         body = payload(cwd=self.dir, toolCalls=[
             {"toolName": "bash", "toolArgs": json.dumps({"command": "ls"})},
@@ -157,6 +168,19 @@ class SessionAndStop(Repo):
         out = json.loads(r.stdout)
         self.assertEqual(out["decision"], "block")
         self.assertIn("NO_SUBJECT", out["reason"])
+
+    def test_stop_stops_blocking_a_loop_the_agent_will_not_resolve(self):
+        self.commit_fix()
+        first = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
+        self.assertEqual(first["decision"], "block")
+        for _ in range(2):
+            again = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
+            self.assertEqual(again["decision"], "block")
+        last = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
+        self.assertNotIn("decision", last)
+        self.assertIn("NO_SUBJECT", last["systemMessage"])
+        fresh = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
+        self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
 
     def test_stop_allows_proven_work_and_no_code(self):
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
