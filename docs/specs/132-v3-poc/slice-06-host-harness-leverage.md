@@ -56,7 +56,7 @@ Adopted: `spec` skill plan-mode step, `review` skill native-reviewer and side-ra
 `index.md` long-loop condition. `v3/plugin` delta for 06: +10 lines in three markdown
 files (with 05: 1118 → 1175). No safeguard removed.
 
-**Outcome:** Delegation limited to judgment-layer features; deterministic hooks kept.
+**Outcome:** Delegation limited to judgment-layer features; deterministic hooks kept. Slice 06 replaced no safeguard, and the `v3/plugin` tree grew by 10 lines (it did not shrink).
 
 **DoD:**
 

@@ -24,6 +24,7 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:
   check:
+    name: jig-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import subprocess
 
 from . import teeth
 from .gitx import NoBase, changed_files, git, is_code, resolve_base, trailer_values, trailers
@@ -58,15 +59,33 @@ def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
 
 
 def _added_by_path(patch: str) -> dict[str, str]:
-    """Added lines of a unified diff, grouped by new path."""
+    """Added lines of a unified diff, grouped by new path.
+
+    `+++ ` is a file header only between `diff --git` and that file's first `@@`;
+    anywhere else it is just an added line that starts with `++ `.
+    """
     out: dict[str, list[str]] = {}
-    path = ""
+    path, header = "", False
     for line in patch.splitlines():
-        if line.startswith("+++ "):
-            path = line[4:].removeprefix("b/")
-        elif line.startswith("+"):
+        if line.startswith("diff --git "):
+            header = True
+        elif header and line.startswith("+++ "):
+            path = line[4:].split("\t")[0].removeprefix("b/")
+        elif line.startswith("@@"):
+            header = False
+        elif not header and line.startswith("+"):
             out.setdefault(path, []).append(line[1:])
     return {p: "\n".join(v) for p, v in out.items()}
+
+
+def _patch(repo: str, *args: str) -> str:
+    """A diff as text with every file treated as text. A file git calls binary (a
+    `-diff` attribute, a NUL byte) must not hide what was committed. NULs are dropped
+    so UTF-16 content scans as the ASCII it spells; other bytes decode lossily."""
+    r = subprocess.run(["git", "-C", repo, *args], capture_output=True)
+    if r.returncode != 0:
+        return ""
+    return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
 
 
 def _committed_secret(repo: str, base: str) -> str | None:
@@ -75,12 +94,15 @@ def _committed_secret(repo: str, base: str) -> str | None:
     Deterministic backstop for the pre-execution commit scan, which cannot see a
     file the same command creates, `git -C`, pathspec forms or anything else a
     shell command can do before it commits. Scans every commit's added lines (so a
-    secret removed in a later commit is still caught: it stays in history) and the
-    net diff (so merge results are covered).
+    secret removed in a later commit is still caught: it stays in history, and merge
+    commits are diffed against each parent) and the net diff (so merge results are
+    covered). Content is scanned as text even if git would call it binary; a binary
+    blob with no readable secret pattern passes, since there is nothing to match.
     """
-    for patch in (git(repo, "log", "-p", "-U0", "--no-textconv", "--format=", f"{base}..HEAD"),
-                  git(repo, "diff", "-U0", "--no-textconv", base, "HEAD")):
-        for path, text in _added_by_path(patch or "").items():
+    flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text")
+    for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
+                  _patch(repo, "diff", *flags, base, "HEAD")):
+        for path, text in _added_by_path(patch).items():
             rule = scan_text(text, path)
             if rule:
                 return f"{rule} in {path}"

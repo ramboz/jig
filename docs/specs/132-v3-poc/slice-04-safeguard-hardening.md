@@ -1,9 +1,9 @@
 ---
-status: IN_PROGRESS
+status: DONE
 kind: spike
 dependencies: [132-03]
 last_verified:
-claimed_by: v3-safeguard-hardening-132-04
+claimed_by:
 ---
 
 ## Slice 132-04 — Safeguard hardening (secret scan and CI gate)
@@ -50,7 +50,7 @@ the command runs, so any file created in the same command is invisible, and
 shell parsing can never be complete. Scanning what was actually committed at
 Stop and in CI is deterministic and form-agnostic. Cost: the secret is already
 in local history when caught; the Stop message tells the agent to rewrite it
-(`git reset --soft <base>`), and CI blocks a push that still has it.
+(`git reset --soft <base>`), and CI blocks the merge of a PR that still has it.
 
 **Live probes (PROBES-s4.md, evidence repo):** compound commit and
 `git -C` compound commit were allowed pre-exec, then blocked at Stop with a
@@ -65,3 +65,14 @@ unit-tested only. About 24 of 60 credits used.
 and a PR that deletes or edits the workflow YAML itself.
 
 Review (Opus) fixes applied: lint runs before check in CI; short-option clusters (`-qm`, `-mwip`) are not pathspecs. Accepted: the PR-mode secret scan has no override, so a heuristic false positive in history needs a history rewrite (named risk).
+
+**Outcome:** Conditions 1 and 2 of the owner's conditional go are built: committed secrets
+are caught at Stop and in CI, and CI runs the checker from the base. Residuals stay named
+above and in ADR-0075 risks 7, 8 and 15. A later cross-review reopened the scan's
+binary-file, `+++`-line and merge-commit gaps; they are closed in the follow-up fix commit.
+
+**DoD:**
+
+- [x] Acceptance criteria met with evidence (local tests and live probes above).
+- [x] `python3 -m unittest discover -s v3/tests -q` passes.
+- [x] `check-board` clean.

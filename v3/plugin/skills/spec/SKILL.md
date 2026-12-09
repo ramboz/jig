@@ -43,9 +43,11 @@ or `done` (built and reviewed). Only the `build` skill sets `done`.
    Each item is one observable behaviour that a test can check ("1. `--limit 0` prints
    nothing and exits 0"). Include the awkward cases: empty input, bad input, existing
    behaviour that must not change.
-6. Run `<jig> lint`. It exits 0 or names the file and rule that is wrong. Fix and rerun.
-7. In plan mode (Claude, Copilot, Codex), present the spec as the plan and write the files
-   once the owner approves it; approval there counts as the owner's approval.
+6. In plan mode (Claude, Copilot, Codex), present the spec as the plan and write the files
+   only once the owner approves it. Only the owner's own approval counts, not an
+   autopilot or coordinator auto-approval.
+7. Run `<jig> lint` once the files are written (it cannot run in plan mode). It exits 0
+   or names the file and rule that is wrong. Fix and rerun.
 8. Set `status: ready`. If the owner must approve first, ask once and wait.
 
 ## Rules

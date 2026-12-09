@@ -21,6 +21,9 @@ class Workflow(unittest.TestCase):
             self.assertTrue(c.strip('"').startswith(".jig-base/"), c)
         self.assertNotIn("run: python3 v3/", STEPS)
 
+    def test_required_check_name_matches_the_documented_one(self):
+        self.assertIn("    name: jig-check\n", STEPS)
+
     def test_lint_runs_before_the_check_that_executes_pr_code(self):
         self.assertLess(STEPS.index("jig lint"), STEPS.index("jig check --pr"))
 
@@ -30,7 +33,7 @@ class Workflow(unittest.TestCase):
 
     def test_codeowners_template_covers_the_gate_files(self):
         owners = (V3 / "ci" / "CODEOWNERS.example").read_text()
-        for path in (".github/workflows/jig-check.yml", "/v3/plugin/"):
+        for path in ("/.github/workflows/ ", "/v3/plugin/"):
             self.assertIn(path, owners)
 
 

@@ -1,6 +1,6 @@
 # Copy into .github/CODEOWNERS and enable "Require review from Code Owners" plus a
 # required `jig-check` status check on the protected branch. These are the files a PR
 # could edit to weaken its own gate; changes need an owner's approval.
-/.github/workflows/jig-check.yml  @OWNER
+/.github/workflows/               @OWNER
 /.github/CODEOWNERS               @OWNER
 /v3/plugin/                       @OWNER

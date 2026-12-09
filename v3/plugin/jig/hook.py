@@ -213,7 +213,7 @@ def stop(data: dict) -> dict | None:
         check(cwd, "turn")
     except Block as b:
         n = _blocks_so_far(f, bool(data.get("stop_hook_active")))
-        if n >= MAX_STOP_BLOCKS:
+        if n >= MAX_STOP_BLOCKS and b.code != "SECRET_COMMITTED":  # a leaked secret is never released
             _record_blocks(f, None)
             return {"systemMessage": f"jig: still not done after {MAX_STOP_BLOCKS} attempts, so jig is letting this stop. {b}. jig check and CI will fail until it is fixed."}
         _record_blocks(f, n + 1)

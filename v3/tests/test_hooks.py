@@ -188,6 +188,14 @@ class SessionAndStop(Repo):
         fresh = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
         self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
 
+    def test_stop_never_releases_a_committed_secret(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        for _ in range(6):
+            r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True), env={"JIG_BASE": self.root})
+            self.assertEqual(json.loads(r.stdout)["decision"], "block")
+
     def test_stop_allows_proven_work_and_no_code(self):
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
         self.good_fix()

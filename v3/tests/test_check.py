@@ -44,6 +44,39 @@ class CommittedSecrets(CheckBase):
         self.leak("docs/creds.env.example")
         self.ok()
 
+    def test_binary_attribute_does_not_hide_a_secret(self):
+        self.write("docs/.gitattributes", "*.txt -diff\n")
+        self.leak("docs/creds.txt")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_utf16_secret_blocks(self):
+        self.write("docs/creds.txt", "")
+        with open(self.dir + "/docs/creds.txt", "wb") as f:
+            f.write(f"AWS_ACCESS_KEY_ID={AWS}\n".encode("utf-16"))
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_plus_plus_line_cannot_borrow_an_exempt_path(self):
+        self.leak("docs/notes.txt", "++ x.example\n" + f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_secret_in_a_merge_commit_blocks(self):
+        self.g("checkout", "-q", "main")
+        self.g("checkout", "-qb", "side")
+        self.write("side.txt", "x\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: side")
+        self.g("checkout", "-q", "fix")
+        self.write("other.txt", "y\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: other")
+        self.g("merge", "-q", "--no-ff", "--no-commit", "side")
+        self.write("docs/creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "merge side")
+        self.blocked("SECRET_COMMITTED", env={"JIG_BASE": self.root})
+
     def test_turn_override_does_not_apply_to_pr(self):
         self.leak("docs/creds.txt")  # docs are not code, so only the secret layer can object
         self.assertEqual(self.jig("check", "--turn", env={"JIG_SECRET_SCAN_APPROVED": "1"}).returncode, 0)

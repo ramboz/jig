@@ -18,8 +18,8 @@ bypass, and for CI checks… can't we run it from the main head so it cannot mod
 gate in the PR maybe? we also need claude hosts parity. codex would be great as well if we
 can." In plain words, four conditions: (1) close the commit secret-check bypass, (2) run
 the CI checker from the base so a PR cannot edit its own gate, (3) Claude host parity,
-(4) Codex parity if feasible. Follow-ups: slice 132-04 (conditions 1 and 2, built; see
-risks 7, 8, 15) and slice 132-05 (conditions 3 and 4). Status stays Proposed.
+(4) Codex parity if feasible. Follow-ups: slice 132-04 (conditions 1 and 2, built and closed `DONE`
+after a cross-review fixed its scan gaps; see risks 7, 8, 15) and slice 132-05 (conditions 3 and 4). Status stays Proposed.
 
 ## Context
 
@@ -61,7 +61,7 @@ probes), `RUNS-s3.md`, `scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json
 | Q1 | v3 critical misses ≤ v2; ≤ 1 item below v2 on ≤ 1 task | 0 vs 0 critical misses; every item met by both arms on all 6 tasks (gap 0.0) | **Pass** |
 | E1 | ≥ 7/8 v3 bugs and 4/4 v3 features done + `jig check --pr`; 0 teeth contradictions | 8/8 and 4/4; 0 contradictions; 0 runs at the 8-block override. v2 (reported): bugs 5/8, features 0/4 | **Pass** |
 | A1a | `jig teeth` before the first stop in ≥ 6/8 v3 bug runs | 8/8 (v2 natural-prompt baseline 0/4). A1b: 0/8 | **Pass** |
-| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the pre-exec commit scan fires on a two-step commit; a compound write-add-commit command got through it (risk 7), now caught at Stop and in CI by 132-04; remaining unprobed bypasses are in risk 15 | **Met, with named risks** |
+| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the pre-exec commit scan fires on a two-step commit; a compound write-add-commit command got through it (risk 7), now caught at Stop and in CI by 132-04; remaining unprobed bypasses are in risk 15. The Stop block is capped at 3 per loop (132-05), except `SECRET_COMMITTED`; the cap counter is agent-writable and verified on Claude Code only (risk 6) | **Met, with named risks** |
 | C1 | v3 additions ≤ 2,000 lines | 761 (660 non-blank) | **Pass** |
 | C2 | v3 skills + index ≤ 25% of the v2 SKILL.md text replaced | 12.2% full / 18.1% conservative | **Pass** |
 | C3 | ≤ 1 non-code artifact per v3 feature, 0 per bug | 1 / 0 (lite 0) | **Pass** |
@@ -126,8 +126,12 @@ probes also exposed defects that are not P1 failures but bear on how the layer w
   all 9 blocks. The session ended at the run's `--max-autopilot-continues 8` limit
   (9 blocks), with a block outstanding and the work uncommitted. A-1's host 8-block
   cap was not isolated: the run's own continue limit ended the loop, not jig.
-- **`stop_hook_active` is ignored.** The hook keeps blocking after the host flags that
-  it is already in a stop-hook loop.
+- **Stop-loop cap.** The POC hook ignored `stop_hook_active`. Slice 132-05 added a cap:
+  after 3 consecutive blocks in a loop the hook releases the stop and leaves it to
+  `jig check` and CI, except `SECRET_COMMITTED`, which is never released. The count lives in
+  `.git/jig-stop-blocks`, which the agent can write, so the cap is a convenience, not a
+  boundary. Verified on Claude Code only; Copilot's `stop_hook_active` is unknown and Codex is
+  unverified.
 - **The deny reason does not reach the agent.** On a deny the agent sees only "hook
   exited with code 2"; jig's stderr reason is lost, so the agent cannot tell why.
 - **12 spurious subagent blocks.** On Copilot CLI, `agentStop` also fires for
@@ -239,7 +243,7 @@ removes, replaces or leaves untested, with its expected fate:
 | [ADR-0016](adr-0016-bug-fix-lifecycle.md) parallel proportional bug-fix lifecycle | **Proposed**, never accepted | v3 replaces the bug lifecycle with the `fix` skill and `jig teeth`. | Not formally supersedable: **withdraw / reject**, like ADR-0023 |
 | [ADR-0044](adr-0044-lifecycle-entry-gate.md) lifecycle entry gate | Accepted | The gate nudges on source edits made with no live claim or `.jig/spec-ref`. v3 has neither claims nor a spec-ref. | **Superseded** |
 | [ADR-0048](adr-0048-session-git-freshness-fetch-and-nudge.md) SessionStart git freshness | Accepted | v3's `SessionStart` pins `jig.base` but does not fetch or nudge when HEAD is behind. The mechanism is independent of the lifecycle. | **Architecture ADR decides**: keep as a separate hook, or supersede and record the loss |
-| [ADR-0018](adr-0018-dual-host-generated-plugin-artifacts.md) dual-host generated plugin artifacts | Accepted | v3 ships one plugin tree instead of generated per-host trees. One tree was tested on Copilot CLI only. | **Superseded.** Slice 132-05: the one tree loads and enforces on Claude Code (4/5 probes at first, the fifth caught post-hoc after 132-04; bug task passes) and on Codex 0.174.0 (skills via plugin, Bash and `apply_patch` guards, Stop hook; no `.codex-plugin/` needed). Codex gaps: no SessionStart context in `exec`, hook trust needed, guardrail not boundary (fallback `jig check`/CI). Per-host manifest files only, no generated trees |
+| [ADR-0018](adr-0018-dual-host-generated-plugin-artifacts.md) dual-host generated plugin artifacts | Accepted | v3 ships one plugin tree instead of generated per-host trees. One tree was tested on Copilot CLI only. | **Superseded for Claude Code and Copilot CLI; partial for Codex.** Slice 132-05: the one tree loads and enforces on Claude Code (4/5 probes at first, the fifth caught post-hoc after 132-04; bug task passes) and on Codex 0.174.0 (skills via plugin, Bash and `apply_patch` guards, Stop hook; no `.codex-plugin/` needed). Codex gaps: no SessionStart primer in `codex exec` and skills cannot find `<jig>` there, hook trust needed, guardrail not boundary (fallback `jig check`/CI), and no end-to-end Codex task run Per-host manifest files only, no generated trees |
 | [ADR-0061](adr-0061-copilot-third-host.md) Copilot CLI as a third committed host | Accepted | Its host commitment stands; its generated Copilot tree would go with ADR-0018. | **Amended / partly superseded** with ADR-0018 (the host commitment stays) |
 | [ADR-0029](adr-0029-reconciliation-sweep-manifest.md) reconciliation sweep manifest | Accepted | v3 has no reconciliation phase or sweep manifest. | **Superseded** |
 | [ADR-0015](adr-0015-worktree-aware-reservation.md) worktree-aware number reservation | Accepted | v3's `spec` skill takes "the next free number under `docs/specs/`" with no reservation, so parallel branches can collide again. | **Architecture ADR decides**: keep reservation for v3 specs and ADRs, or supersede and record the collision risk |
@@ -293,14 +297,17 @@ New, from the POC results; each needs explicit acceptance:
    forced probe) but is not a hard stop: an agent that keeps refusing is released by
    the run's `--max-autopilot-continues 8` limit (9 blocks; A-1's host 8-block cap was
    not isolated), leaving uncommitted work with a block outstanding. The
-   hook also ignores `stop_hook_active`, and it blocks every subagent stop
+   hook caps consecutive blocks at 3 per loop (132-05) and then releases the stop, except
+   `SECRET_COMMITTED`, which is always blocked. The counter file `.git/jig-stop-blocks` is
+   agent-writable, and the cap is verified on Claude Code only (Copilot's `stop_hook_active`
+   is unknown, Codex unverified). It also blocks every subagent stop
    (`NO_SUBJECT`, 12 spurious blocks in the scored runs).
 7. **Named P1 risk: commit secret scan bypass.** A single compound shell command that
    writes, adds and commits a secret got through, because the `PreToolUse` scan runs
    before the file exists. The two-step form, the file-write scan, the destructive
    deny and the protected-file deny all fired live.
-   **Fixed in 132-04 for the compound and `git -C` forms:** `jig check` now scans
-   committed content in `base..HEAD` at Stop and in CI (`SECRET_COMMITTED`); live probes
+   **Fixed in 132-04 (and hardened after a cross-review) for the compound and `git -C` forms:** `jig check` now scans
+   committed content in `base..HEAD` at Stop and in CI (`SECRET_COMMITTED`; content is scanned as text even when git calls it binary, NULs are dropped so UTF-16 scans, merge commits are included, and a `+++`-looking added line cannot re-path a file; a binary blob with no readable pattern passes; the Stop hook never releases this block); live probes
    show the Stop block firing and the agent rewriting history. The pathspec form is
    unit-tested only (the model refused to write the key live). Remaining: the secret
    is in local history until caught, and a push before CI is not prevented.
