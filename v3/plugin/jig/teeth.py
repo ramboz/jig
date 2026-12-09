@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import shlex
 import shutil
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -24,7 +25,8 @@ TEST_FILE_RE = re.compile(
 def run_leg(cwd: Path, argv: list[str]) -> str:
     """pass | assertion | collection-error | no-tests | env"""
     try:
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300,
+                           env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})  # keep the tree clean for --turn
     except (OSError, subprocess.TimeoutExpired):
         return "env"
     text = r.stdout + r.stderr
