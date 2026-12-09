@@ -268,16 +268,24 @@ criteria) and `judged-s3/` (16 verdicts, saved before the label key was opened).
   mostly from test breadth. In 8/12 pairs the judges called v2's tests broader,
   which the rubric does not score. 4/4 lite packets were named v3-lite, but every
   lite judge said the diff cannot tell v3 from v3-lite.
-- **Bars.** Q1, E1, A1a, P1 (with named risks), C1, C2 and C3 pass. Row L: not
-  shown. No kill criterion tripped.
+- **Bars.** Q1, E1, A1a, C1, C2 and C3 pass. Row L: not shown. **P1 and kill
+  criterion 2 are pending forced probes.** "Never fired in the scored runs" is not
+  "can't fire", and no main-agent end-of-turn block has been observed live: the
+  132-01 AC 5 smoke block was a subagent block (it carries `parentToolCallId` and
+  the code-review agent id), and the main agent's stop was not blocked. Kill
+  criteria 1 and 3 are not tripped.
+- **Layer overhead.** The 12 subagent `NO_SUBJECT` blocks are overhead blocks and
+  a hook defect (the hook judges a subagent's stop by the session's evidence).
+  `JUDGE-s3.md` counts 0 overhead blocks (main-agent only); it will be corrected
+  with the probe results.
 - **Disclosed.** The doctest re-run hits a relative-import harness error for both
   arms; judges read the doctests from the diff. Some bug re-runs print "main is
   HEAD". The bug3 rubric names `recipes.py`, but the fix is in `more.py`.
 - **J1 worktree base.** The worktree was first created on the wrong base
   (`cef0de4e`). It was moved onto `v3-poc` `a152b4d1` before any edit.
-- **Decision.** Go, drafted as Proposed in
+- **Decision.** Go, provisional and pending the probes, drafted as Proposed in
   [ADR-0075](../../decisions/adr-0075-v3-poc-go-no-go.md). It carries
-  disclosures (a)–(g) and the risks the owner must accept.
+  disclosures (a)–(h) and the risks the owner must accept.
 
 **Outcome:** ADR-0075 created
 
