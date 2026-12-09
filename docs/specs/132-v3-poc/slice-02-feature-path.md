@@ -35,9 +35,12 @@ skills plus `jig lint` and `jig status`.
 3. **`jig status` derives the board.** It prints each spec and slice
    status from the files and trailers, and writes nothing.
 4. **`done` needs evidence.** `jig check --pr` exits non-zero when a slice
-   that became `done` in this PR (merge-base..HEAD) lacks a `Jig-Spec:`
-   trailer or a passing, tree-bound `Jig-Review:` trailer, and 0 when they
-   exist. Slices already `done` at the merge-base are not re-checked (a
+   that became `done` in this PR (base..HEAD) lacks a `Jig-Spec:` trailer,
+   or is not in the `covers:` list of the latest passing `Jig-Review:`
+   bound to the HEAD tree, and 0 when both hold. A seeded test builds and
+   reviews two slices in turn in one PR: the honest flow (final review at
+   HEAD covering both) exits 0; editing an AC after the review makes it
+   stale, while flipping a `status:` line does not. Slices already `done` at the merge-base are not re-checked (a
    test covers a squash-landed earlier slice). No `Jig-Teeth:` is required
    for feature slices (spec §1, feature TDD is attested); the `build` skill
    still drives red → green.

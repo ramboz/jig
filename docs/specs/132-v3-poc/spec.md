@@ -63,7 +63,7 @@ Codex parity or the add-on skills.
 | **Add-on skills** (opt-in, prose only) | vision, reframe, analyze, clarify, contracts, explain, arch/security/pr review baselines | Same skills, off the core path and without helpers |
 | **Kernel** (`jig` CLI, Python stdlib, one package, target ≤ 1.5K non-test lines) | `jig teeth` (red on base by assertion, green on HEAD, fresh-main verdict; ported from `tdd.py --base`) · `jig check` (trailers present and well-formed; teeth re-executed in CI) · `jig scan` (secret patterns; ported from `jig-secret-scan`) · `jig lint` (spec/slice structure) · `jig status` (board printed from files, never stored) | `workflow.py`, `review.py`, `bug.py`, `land.py`, `_common/*`, state files, the stored board |
 | **Enforcement points** | End-of-turn hook (Claude `Stop`, Copilot `agentStop`) runs `jig check --turn`: code changes without valid evidence block the stop and the agent gets another turn. **Bounded:** after 8 consecutive blocks Copilot ends the turn anyway, a timed-out hook lets it end, and repo hooks need workspace trust and can be disabled. `PreToolUse` deny runs `jig scan`, the destructive-command floor and the protected-path deny. A required CI check runs `jig check --pr` and re-runs teeth; it is the only hard backstop. No `commit-msg` hook (it would duplicate CI). | Agent-called gates in `transition`, the entry gate, 16 hook scripts |
-| **State** | Trailers: `Jig-Spec: NNN-NN` or `Jig-Bug: <ref>`, `Jig-Teeth: …` (printed by `jig teeth`), `Jig-Review: <verdict> tree:<tree-sha> <reviewer>`. **Review is bound to a tree, not a commit:** `jig check` rejects a non-`pass` or `escalate` verdict, and rejects the review unless the reviewed tree equals the HEAD tree apart from spec-status files (`docs/specs/**`). The normal flow is commit → review → `git commit --amend` to add the trailer; amend and squash keep the tree, and any later code change makes the review stale. Checked on the PR head before merge; squash merges must copy trailers into the squash body (probed in 132-01). Spec files carry `draft` / `ready` / `done`; `jig check --pr` verifies evidence only for slices that became `done` in this PR (merge-base..HEAD), so slices landed earlier are not re-checked. | 9-state lifecycle, `claimed_by`, `refs/claims`, `reviews/*.md` verdict files, bug records, status board file |
+| **State** | Trailers: `Jig-Spec: NNN-NN` or `Jig-Bug: <ref>`, `Jig-Teeth: …` (printed by `jig teeth`), `Jig-Review: <verdict> tree:<tree-sha> <reviewer> covers:<id>[,<id>…]`. **Review is bound to a tree, not a commit:** `jig check` rejects a non-`pass` or `escalate` verdict, and rejects the review unless the reviewed tree equals the HEAD tree apart from `status:` frontmatter lines in spec/slice files (any other spec edit, e.g. to ACs, makes it stale). **One checked review per PR:** the latest `Jig-Review:` must bind the HEAD tree and its `covers:` must list every slice (or the bug) that became `done` in the PR; per-slice reviews during the build are encouraged by the skills but not checked. The normal flow is commit → review → `git commit --amend` to add the trailer; amend keeps the tree, and any later code change makes the review stale. **Base** for teeth and for "in this PR": `JIG_BASE` if set (the harness sets it to the pinned fixture commit), else the merge-base with `@{upstream}` or `origin/<default>`; in CI, the PR base ref. If no base resolves, `jig check` fails closed and names `JIG_BASE`. Checked on the PR head before merge; squash merges must copy trailers into the squash body (probed in 132-01). Spec files carry `draft` / `ready` / `done`; `jig check --pr` verifies evidence only for slices that became `done` in this PR (merge-base..HEAD), so slices landed earlier are not re-checked. | 9-state lifecycle, `claimed_by`, `refs/claims`, `reviews/*.md` verdict files, bug records, status board file |
 | **Packaging** | One source tree shipped as **one plugin** (skills + plugin hooks). Plugin hooks stay eligible under strict managed settings. Copilot's PascalCase `PreToolUse` gets Claude-format payloads, to be verified (the bug 047 lesson); any payload shim counts in C1. Codex reads `.agents/skills` (probe only). | 3 generated host trees (410 files under `hosts/`) and the build/drift scripts |
 | **Host owns** | Orchestration and subagents, sessions/worktrees (Copilot app sessions, PRs), code review UI, memory, usage/telemetry | Claims/reservation stack, session-plan, telemetry/usage/skill-trace/context-check hooks |
 
@@ -143,7 +143,7 @@ credits):
 - **Features (decisive for quality):** 2 tasks × 2 arms × 2 reps = 8 runs. v2 gets
   the explicit prompt ("Use the spec-workflow skill to …"); v3 the natural prompt.
   Disclosed; it favours v2.
-- **Ablation (does the enforcement layer earn its place?):** a third arm, "v3-lite":
+- **Ablation (do the in-session hooks earn their place?):** a third arm, "v3-lite":
   the same index and skills with `jig` available as a command, but no end-of-turn or
   `PreToolUse` hooks and no CI feedback. 4 bugs × 1 rep = 4 runs, natural prompt,
   scored post hoc with `jig check --pr`, A1a and the bug rubric. This is the owner's
@@ -169,7 +169,7 @@ Scored runs need a separate owner budget approval.
 | C1 | Code (measured on the tree) | Everything v3 adds (kernel + hook scripts + shims + CI/plugin templates, non-test) ≤ 2,000 lines. The v2 code it replaces is measured separately at POC start (code and prose reported apart). |
 | C2 | Instruction text | v3 skills + index for these workflows ≤ 25% of the v2 SKILL.md text they replace |
 | C3 | Artifacts per task | v3 ≤ 1 non-code artifact per task (the spec file for features; none for bugs) |
-| L | Enforcement-layer value (ablation) | No pass bar; pre-registered reading. The hooks + CI layer is **shown to earn its place** if v3 beats v3-lite on E1 by ≥ 2 of 4 bug runs, **or** v3's A1b count plus CI teeth contradictions (each a case the layer caught) is ≥ 2. Otherwise the go/no-go ADR must say the layer's value over skills + index is **not shown**, and recommend the lighter form or a further test. |
+| L | Hooks-layer value (ablation) | No pass bar; pre-registered reading. **Paired** per bug: v3 rep 1 vs the v3-lite run (4 pairs). Outcome per run, independent of trailers: the evaluator re-runs the diff's new or changed test itself against the pinned base (red on base by assertion, green on HEAD) **and** the transcript shows a reviewer was actually invoked. Each v3 hook block is classified by cause: **substantive** (no `jig teeth` run, teeth red or contradicted, no review performed) or **overhead** (format, sequencing, stale tree); only substantive blocks that led to a fixed outcome count as catches. The hooks layer is **shown to earn its place** if v3 wins ≥ 2 of 4 pairs on the trailer-independent outcome, **or** there are ≥ 2 substantive catches across the 8 v3 bug runs. Overhead blocks are reported as layer cost. Otherwise the ADR says the layer's value over skills + index is **not shown**. CI's value is not tested live (Risks); it rests on deterministic tests and teeth contradictions. |
 | X | Cost, wall time, kernel/helper calls | Reported, no bar. Unknown usage is null, not savings. |
 
 **Kill criteria** (stop and report; don't tune and re-run):
@@ -183,7 +183,7 @@ Scored runs need a separate owner budget approval.
 A top-level `v3/` directory on branch `v3-poc`, so v2 stays intact for comparison.
 Not merged to `main`. The go/no-go ADR's claim is bounded by what was measured: a go
 means "v3 is a sufficient, smaller replacement for v2 on these paths", and whether the
-enforcement layer is needed is decided by row L, not assumed. After a go, the release
+in-session hooks are needed is decided by row L, not assumed (CI is not exercised live). After a go, the release
 plan's scopes 4–5 become new specs and an architecture ADR decides what v3 supersedes (ADRs 0014, 0023, 0037, 0045 and 0058
 are the expected candidates). Draft spec 131 / ADR-0074 (reduced bug-fix workflow,
 unmerged branch `spec-reduced-bug-fix-workflow`) is superseded by this spec; its ideas
@@ -205,10 +205,13 @@ feed the `fix` skill.
   Probed on a throwaway sandbox PR in 132-01.
 - **A-5.** Codex reads `.agents/skills` from cwd up to the repo root. Codex docs via
   web search, 2026-12-09; file-level check only, no live run.
-- **A-7.** Binding review to a tree hash (not a commit SHA) survives the normal
-  amend and squash flows, and an agent can follow commit → review → amend without
-  extra stop-hook blocks. Deterministic tests in 132-01 (amend, squash, later code
-  change); the live smoke run records the actual sequence.
+- **A-7.** Binding review to a tree hash (not a commit SHA) survives the normal amend
+  flow, and an agent can follow commit → review → amend without extra stop-hook
+  blocks. A squash commit's tree equals the PR head tree only when the branch is up
+  to date with base, so the binding is checked on the PR head before merge only;
+  no post-merge re-check on `main`. Deterministic tests in 132-01 (amend, squash of
+  an up-to-date branch, later code change) and 132-02 (two slices in one PR); the
+  live smoke run records the actual sequence and whether a reviewer actually ran.
 - **A-6.** Stage 2 A runs on build 6ec0d264 are a valid v2 bug baseline for v3 runs
   made later on the same fixtures and model. Disclosed as reused.
 
@@ -242,6 +245,12 @@ feed the `fix` skill.
   are frozen (hashes recorded) before any run.
 - **CI enforcement is not exercised live in the POC.** Runs score `jig check --pr`
   locally on run outputs; the CI template is covered only by deterministic tests.
+- **Tree-bound review costs a re-review after updating from main.** A merge or rebase
+  from main changes the tree, so the review goes stale and must be redone. Not hit in
+  the POC; a real cost under "require branches up to date", for the ADR to weigh.
+- **The tree check does not prove a review ran.** An agent can write a trailer for
+  HEAD's tree without reviewing; review stays attested (§1). The smoke run and row L
+  record whether a reviewer was actually invoked.
 
 ## Alignment review (2026-12-09)
 
@@ -269,6 +278,15 @@ three **needs-changes**, all findings applied before re-review:
 - 132-03: a v3-vs-v2 comparison cannot show the hooks + CI layer is needed over
   skills + index. Fixed: v3-lite ablation arm, row L with a pre-registered reading,
   ADR claim bounded; primer confound and rubric bias disclosed; v2 E1 measure stated.
+
+Round 2 (re-review of the same reviewers): 132-01 **pass** with notes (base resolution
+outside a PR; re-review cost after updating from main; tree check doesn't prove a
+review ran). 132-02 and 132-03 **needs-changes**: tree binding broke multi-slice PRs and
+excluded all of `docs/specs/**` (ACs could change after review); row L would count
+trailer-ritual blocks as catches and compared unequal arm sizes. Fixed: base resolution
+rule (`JIG_BASE`, fail closed); one checked review per PR with `covers:`; only
+`status:` lines excluded; row L paired, trailer-independent outcome, blocks classified
+substantive vs overhead, scoped to hooks; A-7 limited to pre-merge.
 
 ## Decomposition
 

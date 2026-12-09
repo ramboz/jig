@@ -34,7 +34,8 @@ enforcement points from spec §1.
 **Acceptance Criteria:**
 
 1. **`jig teeth` proves teeth.** On a fixture bug, `jig teeth --base <sha>
-   -- <test>` (base defaults to the merge-base with the target branch) exits 0 and prints a `Jig-Teeth:` trailer only when the new
+   -- <test>` (base resolved per spec §1: `JIG_BASE`, else merge-base with
+   upstream/default, else fail closed) exits 0 and prints a `Jig-Teeth:` trailer only when the new
    test fails on base by assertion and passes on HEAD. It exits non-zero
    for a vacuous test (passes on base) and for an import-error "red".
 2. **`jig check` refuses unproven work.** `jig check --turn` and
@@ -46,7 +47,10 @@ enforcement points from spec §1.
    or `escalate` verdict; a review whose `tree:` differs from the HEAD tree
    outside `docs/specs/**` (a later code commit). They exit 0 for a
    correctly trailered fix, including after `git commit --amend` adds the
-   trailer and after a squash that copies the trailers (A-7).
+   trailer, after a squash of an up-to-date branch that copies the trailers
+   (A-7), and when the agent committed directly on the default branch with
+   `JIG_BASE` set. With no resolvable base they fail closed, naming
+   `JIG_BASE`.
 3. **`PreToolUse` denies unsafe writes.** The plugin's `PreToolUse` hook
    denies a secret in a write or commit (`jig scan`), a destructive
    command, and an edit to a protected rules file; each with a seeded-fault
@@ -60,7 +64,7 @@ enforcement points from spec §1.
    has code changes but no valid evidence, and the agent continuing. The
    behaviour at the 8-block cap is recorded (assumption A-1), and the
    commit → review → amend sequence the agent actually used is recorded
-   with its block count (A-7).
+   with its block count and whether a reviewer was actually invoked (A-7).
 6. **CI template enforces.** A CI workflow template runs `jig check --pr`
    (re-running teeth) and fails on the AC 2 faults in a deterministic test.
 7. **Host probes recorded.** Deterministic: captured Copilot and Claude

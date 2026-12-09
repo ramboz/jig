@@ -18,8 +18,8 @@ last_verified:
 
 **Question:** Does v3 meet thresholds Q1, E1, A1, P1 and C1–C3 (spec §5)
 against v2 on the pre-registered bug and feature tasks, without tripping a
-kill criterion? And, from the v3-lite ablation (row L), does the hooks + CI
-enforcement layer add value over skills + index alone?
+kill criterion? And, from the v3-lite ablation (row L), do the in-session
+hooks add value over skills + index alone? (CI is not exercised live.)
 
 **Time-box:** POC window Dec 10–19, 2026, and a cumulative stop of 1,050
 credits for live runs (checked between runs). Owner budget approval is
@@ -47,7 +47,9 @@ against the fixed thresholds and draft a go/no-go architecture ADR
    scoring is final.
 3. **Scored against fixed bars.** A report states pass/fail for Q1, E1,
    A1a (A1b reported separately), P1, C1, C2 and C3 from the recorded
-   evidence, applies row L's pre-registered reading, reports X with
+   evidence, applies row L's pre-registered reading (paired pairs,
+   trailer-independent outcome, each hook block classified substantive or
+   overhead), reports X with
    unknowns as null, and lists each kill
    criterion as tripped or not. No threshold is changed after runs start.
 4. **Go/no-go ADR drafted.** A Proposed ADR (next free number) states go,
@@ -55,7 +57,7 @@ against the fixed thresholds and draft a go/no-go architecture ADR
    0014, 0023, 0037, 0045, 0058) it would supersede and which named risks
    the owner must accept (spec "Open owner decisions" 3). Its claim is
    bounded to "sufficient, smaller replacement on these paths"; whether
-   the enforcement layer is needed is stated from row L, including "not
+   the in-session hooks are needed is stated from row L, including "not
    shown" if L's reading is not met.
 
 **Findings:** _Filled during IN_PROGRESS._
