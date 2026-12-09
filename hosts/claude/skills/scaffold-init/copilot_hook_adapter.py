@@ -29,6 +29,15 @@ for the child process from `workingDirectory`, invokes the target script
 with the re-shaped JSON on stdin, and transparently forwards its
 stdout/stderr/exit code.
 
+Bug 047: Copilot CLI 1.0.123 sends preToolUse BATCHED
+(`{sessionId, cwd, toolCalls:[{id,name,args}]}`); postToolUse stays flat.
+Both shapes are accepted; each call is translated and run, and enforcing mode
+denies if ANY call is denied (same deny body + non-zero exit as a single call;
+no batch-specific output shape is documented in the GitHub hooks reference —
+observed input only). `cwd` is accepted beside `workingDirectory`, and Copilot
+arg names are mapped to the Claude names the scripts read (`file_text` ->
+`content`, `new_str` -> `new_string`, `old_str` -> `old_string`).
+
 Field mapping (grounded in `copilot-sdk/types.d.ts` `BaseHookInput` /
 `PreToolUseHookInput` / `PostToolUseHookInput`, and the shipped `app.js`
 built-in file-tool argument schemas):
@@ -199,62 +208,123 @@ _COPILOT_TO_CLAUDE_TOOL_NAME = {
 }
 
 
-def translate_payload(raw: bytes, claude_event: str) -> bytes:
-    """Return the re-shaped, snake_case JSON (as bytes) jig's hook scripts
-    expect, translated from Copilot's camelCase stdin JSON. On ANY error,
-    returns `raw` unchanged (fail-open — see the module docstring)."""
+# Copilot's built-in file tools name their content arguments differently from
+# the Claude tools jig's shared scripts read (`Write.content`,
+# `Edit.new_string`). Bug 047: without this the secret scan sees empty content.
+_COPILOT_TO_CLAUDE_ARG_NAME = {
+    "file_text": "content",
+    "new_str": "new_string",
+    "old_str": "old_string",
+}
+
+
+def _translate_one(payload: dict, claude_event: str) -> dict:
+    """Translate one flat Copilot payload (a single tool call) to the
+    Claude-shaped dict the shared hook scripts read."""
+    out: dict = {"hook_event_name": claude_event}
+
+    if "sessionId" in payload:
+        out["session_id"] = payload["sessionId"]
+
+    if "toolName" in payload:
+        tool_name = payload["toolName"]
+        out["tool_name"] = _COPILOT_TO_CLAUDE_TOOL_NAME.get(tool_name, tool_name)
+
+    tool_args = payload.get("toolArgs")
+    if isinstance(tool_args, str):
+        try:
+            tool_args = json.loads(tool_args)
+        except ValueError:
+            tool_args = None
+    if isinstance(tool_args, dict):
+        tool_input = dict(tool_args)
+        if "path" in tool_args:
+            tool_input["file_path"] = tool_args["path"]
+        for copilot_key, claude_key in _COPILOT_TO_CLAUDE_ARG_NAME.items():
+            # Copilot's own name wins: a benign `content` must not shadow a
+            # secret-bearing `file_text` the scanner would otherwise miss.
+            if copilot_key in tool_args:
+                tool_input[claude_key] = tool_args[copilot_key]
+        out["tool_input"] = tool_input
+
+    if "source" in payload:
+        out["source"] = payload["source"]
+
+    # userPromptSubmitted supplies `prompt` (SDK UserPromptSubmittedHookInput);
+    # jig's prompt-consuming hooks (jig-memory-scan, jig-decision-inflight) read
+    # `data['prompt']`. Without this they saw only the base fields and degraded
+    # to a silent no-op (113-06 craft review).
+    if "prompt" in payload:
+        out["prompt"] = payload["prompt"]
+
+    # When AgentStop supplies transcriptPath, shared advisory hooks accept
+    # only bounded JSONL conversation records from this path; unknown shapes
+    # remain an honest no-op.
+    if "transcriptPath" in payload:
+        out["transcript_path"] = payload["transcriptPath"]
+
+    return out
+
+
+def translate_payloads(raw: bytes, claude_event: str) -> list:
+    """Return one re-shaped payload (bytes) per tool call. A batched
+    preToolUse payload (`toolCalls: [{id, name, args}]`, bug 047) yields one
+    entry per call; the older flat `toolName`/`toolArgs` shape yields one.
+    A `toolCalls` that is present but unusable (empty, not a list, or holding
+    a malformed entry) yields `[None]`: enforcing mode denies on it rather
+    than letting an unidentifiable call through. On any other error (e.g. not
+    JSON), returns `[raw]` unchanged (fail-open — see the module docstring)."""
     try:
         payload = json.loads(raw.decode("utf-8") or "{}")
         if not isinstance(payload, dict):
-            return raw
-
-        out: dict = {"hook_event_name": claude_event}
-
-        if "sessionId" in payload:
-            out["session_id"] = payload["sessionId"]
-
-        if "toolName" in payload:
-            tool_name = payload["toolName"]
-            out["tool_name"] = _COPILOT_TO_CLAUDE_TOOL_NAME.get(tool_name, tool_name)
-
-        tool_args = payload.get("toolArgs")
-        if isinstance(tool_args, dict):
-            tool_input = dict(tool_args)
-            if "path" in tool_args:
-                tool_input["file_path"] = tool_args["path"]
-            out["tool_input"] = tool_input
-
-        if "source" in payload:
-            out["source"] = payload["source"]
-
-        # userPromptSubmitted supplies `prompt` (SDK UserPromptSubmittedHookInput);
-        # jig's prompt-consuming hooks (jig-memory-scan, jig-decision-inflight) read
-        # `data['prompt']`. Without this they saw only the base fields and degraded
-        # to a silent no-op (113-06 craft review).
-        if "prompt" in payload:
-            out["prompt"] = payload["prompt"]
-
-        # When AgentStop supplies transcriptPath, shared advisory hooks accept
-        # only bounded JSONL conversation records from this path; unknown shapes
-        # remain an honest no-op.
-        if "transcriptPath" in payload:
-            out["transcript_path"] = payload["transcriptPath"]
-
-        return json.dumps(out).encode("utf-8")
+            return [raw]
+        if "toolCalls" in payload:
+            calls = payload["toolCalls"]
+            if not isinstance(calls, list) or not calls:
+                return [None]
+            base = {k: v for k, v in payload.items() if k != "toolCalls"}
+            out = []
+            for call in calls:
+                if not isinstance(call, dict):
+                    return [None]
+                item = dict(base)
+                item["toolName"] = call.get("name")
+                item["toolArgs"] = call.get("args")
+                try:
+                    out.append(
+                        json.dumps(_translate_one(item, claude_event)).encode("utf-8")
+                    )
+                except Exception:
+                    return [None]
+            return out
+        return [json.dumps(_translate_one(payload, claude_event)).encode("utf-8")]
     except Exception:
-        return raw
+        return [raw]
+
+
+def translate_payload(raw: bytes, claude_event: str) -> bytes:
+    """Single-payload form of `translate_payloads`: only the FIRST tool call
+    of a batch (advisory use); enforcing mode must use `translate_payloads`."""
+    first = translate_payloads(raw, claude_event)[0]
+    return raw if first is None else first
 
 
 def project_dir_from_payload(raw: bytes) -> Optional[str]:
-    """Return `workingDirectory` from the raw Copilot payload, or `None` on
+    """Return `workingDirectory` (or `cwd`, which the CLI actually sends —
+    bug 047) from the raw Copilot payload, or `None` on
     any error or absence — the caller falls back to leaving
     `CLAUDE_PROJECT_DIR` as this process already has it (or unset, which
     jig's scripts' own `os.environ.get('CLAUDE_PROJECT_DIR', '.')` then
     defaults to their CWD, exactly as today)."""
     try:
         payload = json.loads(raw.decode("utf-8") or "{}")
-        working_dir = payload.get("workingDirectory") if isinstance(payload, dict) else None
-        return working_dir if isinstance(working_dir, str) and working_dir else None
+        if not isinstance(payload, dict):
+            return None
+        for key in ("workingDirectory", "cwd"):
+            value = payload.get(key)
+            if isinstance(value, str) and value:
+                return value
+        return None
     except Exception:
         return None
 
@@ -297,7 +367,9 @@ def main(argv: list) -> int:
     claude_event, script_path = args[0], args[1]
 
     raw = sys.stdin.buffer.read()
-    translated = translate_payload(raw, claude_event)
+    payloads = translate_payloads(raw, claude_event)
+    # Advisory mode inspects only the first call of a batch.
+    translated = raw if payloads[0] is None else payloads[0]
 
     env = dict(os.environ)
     working_dir = project_dir_from_payload(raw)
@@ -352,11 +424,24 @@ def main(argv: list) -> int:
     # Enforcing mode (113-05): preserve the child's exit code so a blocking
     # gate's `exit 2` actually reaches Copilot as a deny — see the module
     # docstring's "Enforcing mode" section for the full contract.
-    try:
-        result = subprocess.run(
-            [_interpreter_for(script_path), script_path], input=translated, env=env,
-            capture_output=True,
+    # Bug 047: a batched payload carries several tool calls; the hook runs once
+    # per call and ANY non-zero exit denies the whole batch.
+    if any(item is None for item in payloads):
+        sys.stdout.buffer.write(
+            json.dumps(_deny_response(
+                "jig enforcing hook adapter: unusable toolCalls payload"
+            )).encode("utf-8")
         )
+        return 2
+    result: Optional[subprocess.CompletedProcess] = None
+    try:
+        for item in payloads:
+            result = subprocess.run(
+                [_interpreter_for(script_path), script_path], input=item, env=env,
+                capture_output=True,
+            )
+            if result.returncode != 0:
+                break
     except Exception as exc:
         sys.stderr.write(
             f"copilot_hook_adapter: enforcing hook failed to spawn "
@@ -368,6 +453,9 @@ def main(argv: list) -> int:
         )
         return 2
 
+    if result is None:
+        # No payloads: nothing to run, nothing to deny.
+        return 0
     if result.returncode == 0:
         if result.stdout:
             sys.stdout.buffer.write(result.stdout)
