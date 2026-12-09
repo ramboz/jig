@@ -1,8 +1,9 @@
 ---
-status: DRAFT
+status: READY_FOR_REVIEW
 dependencies: []
 last_verified:
 arch_review: true
+claimed_by: v3-poc
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
