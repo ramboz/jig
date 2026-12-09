@@ -132,7 +132,7 @@ def stop(data: dict) -> dict | None:
     try:
         check(cwd, "turn")
     except Block as b:
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix skill)."}
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
     except Exception:
         return None
     return None

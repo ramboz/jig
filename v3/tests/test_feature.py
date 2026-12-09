@@ -1,0 +1,292 @@
+"""Slice 132-02: the feature path (jig check on done slices, jig lint, jig status)."""
+import hashlib
+import os
+import unittest
+from pathlib import Path
+
+from support import V3, Repo
+
+SLICE = "---\nstatus: {status}\n---\n\n## Slice {sid} — {name}\n\n**Acceptance Criteria:**\n\n1. It works.\n2. It is tested.\n"
+SPEC = "---\nstatus: ready\n---\n\n# Spec 001: demo\n\n## Slices\n\n- slice-01-a.md\n- slice-02-b.md\n"
+
+
+class FeatureRepo(Repo):
+    """main holds a two-slice spec (both `ready`); branch `fix` is checked out."""
+
+    def setUp(self):
+        super().setUp()
+        self.g("checkout", "-q", "main")
+        self.spec_dir = "docs/specs/001-demo"
+        self.write(f"{self.spec_dir}/spec.md", SPEC)
+        for n, name in ((1, "a"), (2, "b")):
+            self.set_slice(n, "ready")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: add spec")
+        self.root = self.sha()
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--ff-only", "main")
+
+    def slice_path(self, n):
+        return f"{self.spec_dir}/slice-0{n}-{'ab'[n - 1]}.md"
+
+    def set_slice(self, n, status, body=None):
+        text = body or SLICE.format(status=status, sid=f"001-0{n}", name="ab"[n - 1])
+        self.write(self.slice_path(n), text)
+
+    def build(self, n, trailer=True, done=True, code=True):
+        """One commit that implements slice n and (optionally) flips it to done."""
+        if code:
+            self.write(f"feat{n}.py", f"def f{n}():\n    return {n}\n")
+        if done:
+            self.set_slice(n, "done")
+        self.g("add", "-A")
+        msg = f"feat: slice {n}"
+        if trailer:
+            msg += f"\n\nJig-Spec: 001-0{n}"
+        self.g("commit", "-qm", msg)
+
+    def review(self, covers="001-01,001-02", verdict="pass", tree=None):
+        msg = self.g("log", "-1", "--format=%B").rstrip("\n")
+        line = f"Jig-Review: {verdict} tree:{tree or self.tree()} opus covers:{covers}"
+        sep = "\n" if "\nJig-" in msg else "\n\n"  # extend the existing trailer paragraph
+        self.g("commit", "-q", "--amend", "-m", msg + sep + line)
+
+    def commit_files(self, msg, **files):
+        for rel, text in files.items():
+            self.write(rel.replace("__", "/"), text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+
+    def blocked(self, code, **kw):
+        for mode in ("--turn", "--pr"):
+            with self.subTest(mode=mode):
+                self.assertBlocked(self.jig("check", mode, **kw), code)
+
+    def ok(self, **kw):
+        for mode in ("--turn", "--pr"):
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode, **kw)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class DoneNeedsEvidence(FeatureRepo):
+    def test_two_slices_built_and_reviewed_in_turn(self):
+        self.build(1)
+        self.review("001-01")  # per-slice review during the build is advisory
+        self.build(2)
+        self.review("001-01,001-02")
+        self.ok()  # no Jig-Teeth anywhere: feature TDD is attested
+
+    def test_done_without_spec_trailer(self):
+        self.build(1, trailer=False)
+        self.blocked("NO_SUBJECT")
+
+    def test_docs_only_done_flip_still_needs_evidence(self):
+        self.build(1, trailer=False, code=False)
+        self.blocked("NO_SUBJECT")
+
+    def test_done_slice_not_named_by_any_spec_trailer(self):
+        self.build(1)
+        self.build(2, trailer=False)
+        self.review()
+        self.blocked("NO_SUBJECT")
+
+    def test_spec_trailer_naming_no_slice(self):
+        self.write("feat.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: x\n\nJig-Spec: 999-01")
+        self.review("999-01")
+        self.blocked("NO_SUBJECT")
+
+    def test_missing_review(self):
+        self.build(1)
+        self.blocked("REVIEW_MISSING")
+
+    def test_review_not_covering_every_done_slice(self):
+        self.build(1)
+        self.build(2)
+        self.review("001-02")
+        self.blocked("REVIEW_COVERS")
+
+    def test_non_pass_verdict(self):
+        self.build(1)
+        self.review("001-01", verdict="escalate")
+        self.blocked("REVIEW_VERDICT")
+
+    def test_review_before_second_slice_is_stale(self):
+        self.build(1)
+        self.review("001-01,001-02")
+        self.build(2)
+        self.blocked("REVIEW_STALE")
+
+    def test_ac_edit_after_review_is_stale(self):
+        self.build(1)
+        self.review("001-01")
+        self.commit_files("docs: edit ac", **{self.slice_path(1).replace("/", "__"): SLICE.format(
+            status="done", sid="001-01", name="a").replace("It works.", "It works well.")})
+        self.blocked("REVIEW_STALE")
+
+    def test_status_flip_after_review_is_fine(self):
+        self.build(1, done=False)
+        self.review("001-01")
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: mark done\n\nJig-Spec: 001-01")
+        self.ok()
+
+    def test_slice_done_at_merge_base_is_not_rechecked(self):
+        # An earlier slice landed (squashed, no trailers) before this PR branched.
+        self.g("checkout", "-q", "main")
+        self.set_slice(1, "done")
+        self.write("feat1.py", "def f1():\n    return 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1 (squash)")
+        self.root = self.sha()
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--ff-only", "main")
+        # touching the already-done slice's file must not make it a new flip
+        self.set_slice(1, "done", body=SLICE.format(status="done", sid="001-01", name="a").replace("works", "works fine"))
+        self.build(2)
+        self.review("001-02")
+        self.ok()
+
+    def test_code_with_spec_trailer_but_no_review(self):
+        self.build(1, done=False)
+        self.blocked("REVIEW_MISSING")
+
+    def test_untrailered_code_is_refused_even_without_a_done_flip(self):
+        self.build(1, trailer=False, done=False)
+        self.blocked("NO_SUBJECT")
+
+    def test_bug_path_unchanged_by_spec_trailer_elsewhere(self):
+        # Jig-Spec does not buy a bug fix out of teeth: the bug trailer still demands it.
+        self.commit_files("fix: y\n\nJig-Bug: B1", **{"bugfix.py": "y = 1\n"})
+        self.assertBlocked(self.jig("check", "--pr"), "TEETH_MISSING")
+
+
+class Lint(FeatureRepo):
+    def lint(self, *paths):
+        return self.jig("lint", *paths)
+
+    def assertRule(self, r, rule):
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(rule, r.stdout + r.stderr)
+
+    def test_well_formed_spec_passes(self):
+        r = self.lint()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_nothing_to_lint_passes(self):
+        self.g("checkout", "-q", "main")
+        self.g("rm", "-rq", "docs/specs/001-demo")
+        self.assertEqual(self.lint().returncode, 0)
+
+    def test_bad_status_value(self):
+        self.set_slice(1, "IN_PROGRESS")
+        self.assertRule(self.lint(), "LINT_STATUS")
+
+    def test_missing_status(self):
+        self.set_slice(1, "x", body="---\nowner: me\n---\n\n## Slice\n\n**Acceptance Criteria:**\n\n1. a\n")
+        self.assertRule(self.lint(), "LINT_STATUS")
+
+    def test_missing_frontmatter(self):
+        self.set_slice(1, "x", body="## Slice\n\n**Acceptance Criteria:**\n\n1. a\n")
+        self.assertRule(self.lint(), "LINT_FRONTMATTER")
+
+    def test_slice_without_acceptance_criteria(self):
+        self.set_slice(1, "x", body="---\nstatus: ready\n---\n\n## Slice\n\nJust prose.\n")
+        self.assertRule(self.lint(), "LINT_NO_ACS")
+
+    def test_acceptance_heading_without_items(self):
+        self.set_slice(1, "x", body="---\nstatus: ready\n---\n\n## Acceptance Criteria\n\nTBD\n")
+        self.assertRule(self.lint(), "LINT_NO_ACS")
+
+    def test_acceptance_criteria_as_heading_section_pass(self):
+        self.set_slice(1, "x", body="---\nstatus: draft\n---\n\n## Acceptance Criteria\n\n1. a\n2. b\n")
+        self.assertEqual(self.lint().returncode, 0)
+
+    def test_spec_without_slices(self):
+        self.write("docs/specs/002-empty/spec.md", SPEC)
+        self.assertRule(self.lint(), "LINT_NO_SLICES")
+
+    def test_names_the_file(self):
+        self.set_slice(2, "bogus")
+        self.assertIn("slice-02-b.md", self.lint().stdout)
+
+    def test_explicit_path_limits_scope(self):
+        self.set_slice(2, "bogus")
+        self.assertEqual(self.lint(f"{self.spec_dir}/slice-01-a.md").returncode, 0)
+        self.assertRule(self.lint(f"{self.spec_dir}/slice-02-b.md"), "LINT_STATUS")
+
+
+def snapshot(root):
+    h = hashlib.sha256()
+    for p in sorted(Path(root).rglob("*")):
+        if p.is_file():
+            h.update(str(p.relative_to(root)).encode() + p.read_bytes())
+    return h.hexdigest()
+
+
+class Status(FeatureRepo):
+    def test_prints_spec_and_slices_from_files_and_trailers(self):
+        self.build(1)
+        self.review("001-01")
+        out = self.jig("status").stdout
+        self.assertIn("001-demo", out)
+        row1 = next(l for l in out.splitlines() if "001-01" in l)
+        row2 = next(l for l in out.splitlines() if "001-02" in l)
+        self.assertIn("done", row1)
+        self.assertIn("spec-trailer", row1)
+        self.assertIn("reviewed:pass", row1)
+        self.assertIn("ready", row2)
+        self.assertNotIn("reviewed", row2)
+
+    def test_writes_nothing(self):
+        self.build(1)
+        self.review("001-01")
+        before = (snapshot(self.dir), self.g("for-each-ref"), self.g("status", "--porcelain"))
+        self.assertEqual(self.jig("status").returncode, 0)
+        self.assertEqual(before, (snapshot(self.dir), self.g("for-each-ref"), self.g("status", "--porcelain")))
+
+    def test_no_specs(self):
+        self.g("checkout", "-q", "main")
+        self.g("rm", "-rq", "docs/specs/001-demo")
+        r = self.jig("status")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("no specs", r.stdout)
+
+
+class Shipped(unittest.TestCase):
+    SKILLS = ("spec", "build", "review", "fix")
+
+    def skill(self, name):
+        return V3 / "plugin" / "skills" / name / "SKILL.md"
+
+    def test_skills_exist_short_and_discoverable(self):
+        for name in self.SKILLS:
+            with self.subTest(skill=name):
+                text = self.skill(name).read_text()
+                self.assertLessEqual(len(text.splitlines()), 150)
+                head = text.split("---")[1]
+                self.assertIn(f"name: {name}", head)
+                self.assertIn("description:", head)
+
+    def test_index_names_every_skill_and_the_feature_trailers(self):
+        index = (V3 / "plugin" / "index.md").read_text()
+        for name in self.SKILLS:
+            with self.subTest(skill=name):
+                self.assertIn(f"`{name}` skill", index)
+        for token in ("Jig-Spec:", "Jig-Review:", "<jig> lint", "<jig> status"):
+            self.assertIn(token, index)
+
+    def test_review_skill_records_the_trailer_and_uses_the_host_reviewer(self):
+        text = self.skill("review").read_text()
+        self.assertIn("Jig-Review:", text)
+        self.assertIn("code-review", text)
+
+    def test_ci_template_lints_specs(self):
+        self.assertIn("bin/jig\" lint", (V3 / "ci" / "jig-check.yml").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,4 @@
-"""jig command line: teeth | check | scan | hook."""
+"""jig command line: teeth | check | scan | lint | status | hook."""
 from __future__ import annotations
 
 import argparse
@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import hook, teeth
+from . import hook, spec, status, teeth
 from .check import check
 from .gitx import NoBase, resolve_base
 from .reasons import REASONS, Block
@@ -28,12 +28,22 @@ def main(argv: list[str]) -> int:
     c.add_argument("--base-ref")
     s = sub.add_parser("scan")
     s.add_argument("path", nargs="?")
+    ln = sub.add_parser("lint")
+    ln.add_argument("paths", nargs="*")
+    sub.add_parser("status")
     h = sub.add_parser("hook")
     h.add_argument("event", choices=["session-start", "pre-tool-use", "stop"])
     a = p.parse_args(argv)
 
     if a.cmd == "hook":
         return hook.main(a.event, PLUGIN_ROOT)
+    if a.cmd == "lint":
+        found = spec.lint(a.paths or ["docs/specs"])
+        print("\n".join(found))
+        return 1 if found else 0
+    if a.cmd == "status":
+        sys.stdout.write(status.render("."))
+        return 0
     if a.cmd == "scan":
         text = Path(a.path).read_text() if a.path else sys.stdin.read()
         rule = scan_text(text, a.path or "")

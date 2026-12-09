@@ -143,7 +143,7 @@ class Acceptances(CheckBase):
         self.g("commit", "-qm", "docs: tweak")
         self.ok()
 
-    def test_jig_spec_subject_is_not_accepted_yet(self):
+    def test_jig_spec_naming_no_slice_file_is_no_subject(self):
         self.commit_fix()
         self.amend_trailers(["Jig-Spec: 132-01", f"Jig-Review: pass tree:{self.tree()} opus covers:132-01"])
         self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")

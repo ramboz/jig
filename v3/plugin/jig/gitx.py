@@ -65,3 +65,14 @@ def changed_files(cwd: str, base: str) -> list[str]:
 
 def is_code(path: str) -> bool:
     return not path.endswith(".md") and not path.startswith("docs/")
+
+
+def trailer_values(cwd: str, base: str, key: str) -> list[str]:
+    """Every value of one trailer key over base..HEAD, newest first, comma-split."""
+    out = git(cwd, "log", "--format=%(trailers:only,unfold)%x00", f"{base}..HEAD") or ""
+    vals: list[str] = []
+    for line in out.replace("\x00", "\n").splitlines():
+        m = re.match(rf"{re.escape(key)}:\s*(.*)$", line.strip())
+        if m:
+            vals += [v.strip() for v in m.group(1).split(",") if v.strip()]
+    return vals

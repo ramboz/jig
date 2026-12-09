@@ -23,3 +23,5 @@ jobs:
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: python3 "${JIG_PLUGIN:-v3/plugin}/bin/jig" check --pr
+      - name: jig lint
+        run: python3 "${JIG_PLUGIN:-v3/plugin}/bin/jig" lint

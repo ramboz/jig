@@ -1,7 +1,8 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 dependencies: [132-01]
 last_verified:
+claimed_by: v3-feature-path-132-02
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on

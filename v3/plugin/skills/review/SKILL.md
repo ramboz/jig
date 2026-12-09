@@ -1,0 +1,60 @@
+---
+name: review
+description: Get a fresh-context review of finished work against its spec or bug report and record the verdict. Use before marking a slice done or finishing a fix, or when the user says "review this", "check this against the spec". Produces the `Jig-Review:` trailer that `jig check` requires.
+---
+
+# Review the work
+
+The reviewer must not be you. Start a fresh reviewer: the host's `code-review` agent
+(Copilot) or a new subagent with no access to this conversation (Claude). Give it only
+the prompt below; the point is that it did not watch you build.
+`<jig>` is the jig command from the session context.
+
+## 1. Commit first
+
+Commit all code. The review binds to the commit's tree, so uncommitted work cannot be
+covered. Do not edit code after the review.
+
+## 2. Reviewer prompt
+
+Fill in the angle brackets and send it as-is.
+
+```
+You are an independent reviewer. You did not write this change. Do not edit files.
+Review the committed diff <base>..HEAD in this repository against:
+  <paths of the slice files, or the bug report text>
+Check, in order:
+1. Each acceptance criterion (or the reported behaviour): is it met by the code, and
+   is there a test that would fail if it were not? Cite file:line.
+2. Behaviour the spec forbids or does not mention that the diff adds or changes.
+3. Tests that pass without checking anything (no assertion, mock of the thing under
+   test, always-true condition). Name them.
+4. Existing behaviour broken. Run the test suite yourself.
+Reply with one line first: `pass` or `fail`. Then findings, each tagged blocker or nit
+with file:line. `pass` means no blockers. Be specific; do not praise.
+```
+
+## 3. Act on the reply
+
+- `fail`, or any blocker: fix, commit, run a new fresh review. Never argue a blocker
+  away or re-ask until it says pass.
+- Nits: fix the cheap ones; mention the rest in the commit message.
+
+## 4. Record the verdict
+
+Add one trailer to the last commit (same last paragraph as the other `Jig-` trailers):
+
+```
+Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer-name> covers:<ids>
+```
+
+`<ids>` is a comma-separated list of every slice id (`007-01,007-02`) or the bug id the
+review covered. For a feature, review the whole branch once at the end, so one review
+covers all the slices. Amending only the message keeps the tree, so the review stays valid:
+
+```
+git commit --amend -m "$(git log -1 --format=%B)"   # edit the trailer paragraph
+```
+
+Then run `<jig> check --turn`. Flipping a slice's `status:` line afterwards is allowed;
+any other change to the tree makes the review stale and you must review again.

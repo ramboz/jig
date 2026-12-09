@@ -1,0 +1,55 @@
+---
+name: build
+description: Implement a feature slice from its spec with tests first, then record it as done. Use when a spec slice is `ready` and the user says "build this", "implement slice", "start on the feature". Produces the code, tests, a `Jig-Spec:` trailer and the `done` flip that `jig check` verifies.
+---
+
+# Build a slice
+
+You are done with a slice only when `<jig> check --turn` prints `jig check: ok`.
+`<jig>` is the jig command from the session context.
+
+## 1. Before you edit
+
+- Pin the base if `git config jig.base` is empty: `git config jig.base $(git rev-parse HEAD)`.
+- Read the slice and its `spec.md`. Take its acceptance criteria (ACs) as the contract.
+- Leave `status` alone until the end; you flip it to `done` last.
+
+## 2. Test first, per AC
+
+For each AC, in order:
+
+1. Write the test. Run it and see it fail for the right reason (an assertion about the
+   missing behaviour, not an import error or a typo).
+2. Write the least code that passes it. Run the whole suite.
+3. Break the new code on purpose (revert a line, flip a condition). The test must go red.
+   Restore it. A test that stays green proves nothing; tighten it.
+
+Feature tests are attested by you and the reviewer, not by a `Jig-Teeth` proof. Do not
+write one for a feature.
+
+## 3. Commit and review
+
+1. Commit code and tests. Put `Jig-Spec: <slice id>` in the commit message's trailer
+   paragraph (last paragraph). Several slices: one commit each, or list ids separated by
+   commas.
+2. Run the `review` skill on the whole diff. Fix what it finds, commit, and review again
+   until it says `pass`. Any code change after a `pass` makes that review stale.
+3. When the review passes, change the slice's frontmatter to `status: done` and amend the
+   commit. A status-only change does not invalidate the review. Any other doc edit does.
+4. Run `<jig> check --turn`. It must say ok.
+
+## What the check verifies
+
+- Code changed, or a slice flipped to `done`, with no `Jig-Spec`/`Jig-Bug` trailer.
+- Every slice flipped to `done` in this branch is named in a `Jig-Spec` trailer, and
+  every `Jig-Spec` id is a real slice file.
+- A `Jig-Review: pass` for the current tree that covers every slice you finished.
+
+Slices already `done` on the base are not re-checked. `<jig> status` shows each slice's
+state and evidence without changing anything.
+
+## Rules
+
+- If an AC turns out wrong or impossible, stop and tell the owner; do not quietly edit it.
+- Do not mark a slice `done` to get past the hook.
+- Do not skip the review because the change is small.

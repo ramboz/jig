@@ -11,7 +11,7 @@ If a stop hook says you are not done, do what it says; the message names the rul
 
 ## Fixing a reported bug
 
-Use the `fix` skill. In short:
+Use the `fix` skill (it uses the `review` skill too). In short:
 
 1. Pin the base: `git rev-parse HEAD` before you edit, if `git config jig.base` is
    empty, then `git config jig.base <sha>`. (`JIG_BASE` overrides it.)
@@ -41,6 +41,18 @@ Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 - Force-push, `reset --hard` and `rm -rf` are blocked; ask the owner.
 - `docs/conventions.md` is the owner's file; do not edit it.
 
-## Features
+## Building a feature
 
-Spec-driven feature work is not on this path yet. Ask the owner.
+Use the `spec` skill to write `docs/specs/NNN-name/` (spec plus slices with numbered
+acceptance criteria; `<jig> lint` checks them), then the `build` skill for each slice:
+test first, commit with `Jig-Spec: <slice id>`, get a fresh review with the `review`
+skill, then set the slice's `status: done`. Feature tests are attested, not proven by
+`jig teeth`. The check requires a `Jig-Spec` for any slice flipped to done and one
+`Jig-Review` covering them all:
+
+```
+Jig-Spec: <NNN-MM>[,<NNN-MM>]
+Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
+```
+
+`<jig> status` lists specs, slice states and the trailer evidence (read-only).
