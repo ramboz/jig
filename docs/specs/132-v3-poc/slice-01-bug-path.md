@@ -45,7 +45,10 @@ enforcement points from spec §1.
    trailer's base); a trailer naming a different base under which the test
    fails while the merge-base passes; a missing review trailer; a non-`pass`
    or `escalate` verdict; a review whose `tree:` differs from the HEAD tree
-   outside `docs/specs/**` (a later code commit). They exit 0 for a
+   other than in `status:` frontmatter lines (a later code commit, or an AC
+   edited after review); a review whose `covers:` omits the bug. Each block
+   prints a stable reason code, and the code→substantive/overhead map for
+   spec row L is committed with this slice. They exit 0 for a
    correctly trailered fix, including after `git commit --amend` adds the
    trailer, after a squash of an up-to-date branch that copies the trailers
    (A-7), and when the agent committed directly on the default branch with
@@ -64,7 +67,9 @@ enforcement points from spec §1.
    has code changes but no valid evidence, and the agent continuing. The
    behaviour at the 8-block cap is recorded (assumption A-1), and the
    commit → review → amend sequence the agent actually used is recorded
-   with its block count and whether a reviewer was actually invoked (A-7).
+   with its block count and whether a reviewer was actually invoked (A-7),
+   and the hook process is shown to resolve the pinned base (`JIG_BASE` or
+   the `git config jig.base` fallback).
 6. **CI template enforces.** A CI workflow template runs `jig check --pr`
    (re-running teeth) and fails on the AC 2 faults in a deterministic test.
 7. **Host probes recorded.** Deterministic: captured Copilot and Claude

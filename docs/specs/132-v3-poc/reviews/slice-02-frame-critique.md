@@ -1,10 +1,10 @@
 ---
 slice: 132-02 — Feature path on v3
 pass: frame-critique
-verdict: needs-changes
+verdict: pass
 reviewer: opus-5.5-subagent
-reviewed_at: 2026-12-09T16:41:33Z
-prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 2
+reviewed_at: 2026-12-09T16:42:34Z
+prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 3
 ---
 
-Round 2 (needs-changes). Feature teeth and done-scope fixes accepted. New issue from tree binding: in a multi-slice PR, slice 1's review goes stale when slice 2 changes code, and no rule ties a review to slices; also excluding all of docs/specs/** lets ACs change after review. Fixes applied: one checked review per PR bound to HEAD with a covers: list; only status: lines excluded; seeded two-slice test.
+Round 3 (pass). Frame survives the strongest attack after rounds 1-2 fixes (tree-bound review with covers: list and status-only exemption; CI/JIG_BASE base resolution failing closed; no feature teeth; done checked per PR; paired trailer-independent ablation row L with substantive vs overhead blocks). Notes applied after this round: JIG_BASE may not reach hook processes (git config jig.base fallback, verified in 132-01 smoke run); mechanical block reason codes and catch rule; uncommitted work scored from the working tree; slice-01 AC 2 aligned with spec §1; §4/Risks wording aligned with row L; per-slice review listed as a risk to accept.

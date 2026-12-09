@@ -1,10 +1,10 @@
 ---
 slice: 132-03 — Comparison runs and go/no-go
 pass: frame-critique
-verdict: needs-changes
+verdict: pass
 reviewer: opus-5.5-subagent
-reviewed_at: 2026-12-09T16:41:33Z
-prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 2
+reviewed_at: 2026-12-09T16:42:35Z
+prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 3
 ---
 
-Round 2 (needs-changes). Ablation and bounded claim accepted. New issue: row L would count trailer-ritual hook blocks (format, sequencing, stale tree) as catches and score v3-lite on trailer syntax; arms of unequal size not paired; L tests hooks only, not CI; squash tree equality needs an up-to-date branch. Fixes applied: paired v3 rep1 vs v3-lite, trailer-independent outcome (evaluator re-runs teeth + transcript shows a reviewer ran), blocks classified substantive vs overhead, L scoped to hooks, A-7 limited to pre-merge.
+Round 3 (pass). Frame survives the strongest attack after rounds 1-2 fixes (tree-bound review with covers: list and status-only exemption; CI/JIG_BASE base resolution failing closed; no feature teeth; done checked per PR; paired trailer-independent ablation row L with substantive vs overhead blocks). Notes applied after this round: JIG_BASE may not reach hook processes (git config jig.base fallback, verified in 132-01 smoke run); mechanical block reason codes and catch rule; uncommitted work scored from the working tree; slice-01 AC 2 aligned with spec §1; §4/Risks wording aligned with row L; per-slice review listed as a risk to accept.

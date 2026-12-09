@@ -3,8 +3,8 @@ slice: 132-01 — Bug-fix path on v3
 pass: frame-critique
 verdict: pass
 reviewer: opus-5.5-subagent
-reviewed_at: 2026-12-09T16:41:32Z
-prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 2
+reviewed_at: 2026-12-09T16:42:34Z
+prompt_source: review.py frame-critique (fresh read-only jig:reviewer), round 3
 ---
 
-Round 2 (pass, with notes). Tree binding and the CI-computed merge-base fix both round-1 issues. Notes (applied after this round): define base resolution outside a PR (JIG_BASE / upstream / fail closed) with an AC case for committing on the default branch; tree binding forces re-review after updating from main (risk listed); the tree check does not prove a review ran (attested; smoke run records reviewer invocation).
+Round 3 (pass). Frame survives the strongest attack after rounds 1-2 fixes (tree-bound review with covers: list and status-only exemption; CI/JIG_BASE base resolution failing closed; no feature teeth; done checked per PR; paired trailer-independent ablation row L with substantive vs overhead blocks). Notes applied after this round: JIG_BASE may not reach hook processes (git config jig.base fallback, verified in 132-01 smoke run); mechanical block reason codes and catch rule; uncommitted work scored from the working tree; slice-01 AC 2 aligned with spec §1; §4/Risks wording aligned with row L; per-slice review listed as a risk to accept.
