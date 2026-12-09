@@ -269,16 +269,18 @@ and `PROBES-s3.md` / `probes-s3/` (the forced P1 probes, `4288d6b`).
   mostly from test breadth. In 8/12 pairs the judges called v2's tests broader,
   which the rubric does not score. 4/4 lite packets were named v3-lite, but every
   lite judge said the diff cannot tell v3 from v3-lite.
-- **Bars.** Q1, E1, A1a, C1, C2 and C3 pass. Row L: not shown. **P1: met, with 1
-  named risk.** None of the five live paths fired in the scored runs, and the
+- **Bars.** Q1, E1, A1a, C1, C2 and C3 pass. Row L: not shown. **P1: met, with named
+  risks:** the probed compound-commit bypass (ADR risk 7) plus the known unprobed
+  bypasses in ADR risk 15. None of the five live paths fired in the scored runs, and the
   132-01 AC 5 smoke block was a subagent block (it carries `parentToolCallId` and
   the code-review agent id), so each path was forced in an unscored probe.
 - **P1 probes** (34.55 credits; 132-03 total 876.16 / 1,050). The main-agent stop
   block, destructive deny, secret-on-write scan and protected-file deny all fired
   live. The commit secret scan fired on a two-step commit, but a single compound
   write-add-commit command got through (the scan runs before the file exists):
-  the named risk. Defects, not P1 failures: the stop block is not a hard stop (9
-  blocks, then the host's continue cap ended the session with work uncommitted);
+  the probed named risk. Defects, not P1 failures: the stop block is not a hard stop (9
+  blocks, then the session ended at the run's `--max-autopilot-continues 8` limit
+  with work uncommitted; A-1's host 8-block cap was not isolated);
   the hook ignores `stop_hook_active`; a deny shows the agent only "hook exited
   with code 2".
 - **Kill criteria.** None tripped. Criterion 2: main-agent blocking works, though

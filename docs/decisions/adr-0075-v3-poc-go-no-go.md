@@ -24,9 +24,10 @@ Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance 
   code and 12–18% of the instruction text it replaces.
 - **Main tradeoff.** The POC never showed that the in-session hooks add value over
   skills + index alone (row L: "not shown"). Forced probes showed the safety paths fire
-  live, with one named risk: a secret committed by a single compound shell command gets
-  through. The end-of-turn block works on the main agent but is not a hard stop: the
-  host's continue cap, not jig, ends the loop.
+  live, with named risks: a secret committed by a single compound shell command gets
+  through, and known unprobed shell forms bypass the scans. The end-of-turn block works
+  on the main agent but is not a hard stop: the session ended at the run's
+  `--max-autopilot-continues 8` limit (9 blocks), not because jig released it.
 
 **What was run** (slice 132-03, Copilot CLI, Sonnet 5.5 high):
 - **v3:** 4 bugs × 2 reps and 2 features × 2 reps, natural prompt.
@@ -50,7 +51,7 @@ probes), `RUNS-s3.md`, `scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json
 | Q1 | v3 critical misses ≤ v2; ≤ 1 item below v2 on ≤ 1 task | 0 vs 0 critical misses; every item met by both arms on all 6 tasks (gap 0.0) | **Pass** |
 | E1 | ≥ 7/8 v3 bugs and 4/4 v3 features done + `jig check --pr`; 0 teeth contradictions | 8/8 and 4/4; 0 contradictions; 0 runs at the 8-block override. v2 (reported): bugs 5/8, features 0/4 | **Pass** |
 | A1a | `jig teeth` before the first stop in ≥ 6/8 v3 bug runs | 8/8 (v2 natural-prompt baseline 0/4). A1b: 0/8 | **Pass** |
-| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the commit secret scan fires on a two-step commit but a single compound write-add-commit command gets through (named risk) | **Met, with 1 named risk** |
+| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the commit secret scan fires on a two-step commit but a single compound write-add-commit command gets through (risk 7); known unprobed bypasses are listed in risk 15 | **Met, with named risks** |
 | C1 | v3 additions ≤ 2,000 lines | 761 (660 non-blank) | **Pass** |
 | C2 | v3 skills + index ≤ 25% of the v2 SKILL.md text replaced | 12.2% full / 18.1% conservative | **Pass** |
 | C3 | ≤ 1 non-code artifact per v3 feature, 0 per bug | 1 / 0 (lite 0) | **Pass** |
@@ -62,7 +63,7 @@ probes), `RUNS-s3.md`, `scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json
 | Criterion | Tripped? | Why |
 |---|---|---|
 | Q1, E1 or C1 fails | No | All three pass. |
-| End-of-turn blocking doesn't work on Copilot CLI and no CI-only design meets E1 | No | Main-agent blocking works: the forced probe blocked the main agent 9 times, and each block sent it back for another turn. It is **not a hard stop**: the agent kept refusing, and the host's continue cap ended the session with a block outstanding and the work uncommitted (disclosure d). The scored runs never needed a block: E1 was met without one. (The 132-01 AC 5 smoke block was a subagent block, not a main-agent one.) |
+| End-of-turn blocking doesn't work on Copilot CLI and no CI-only design meets E1 | No | Main-agent blocking works: the forced probe blocked the main agent 9 times, and each block sent it back for another turn. It is **not a hard stop**: the agent kept refusing, and the session ended at the run's `--max-autopilot-continues 8` limit (9 blocks); A-1's host 8-block cap was not isolated. The session ended with a block outstanding and the work uncommitted (disclosure d). The scored runs never needed a block: E1 was met without one. (The 132-01 AC 5 smoke block was a subagent block, not a main-agent one.) |
 | v3 needs > 3K lines to pass P1 | No | 761 lines. |
 
 ### Disclosures that bound the reading
@@ -96,7 +97,7 @@ blocks. The only blocks were overhead: 8 spurious subagent blocks in the 8 v3 bu
 - Per §5, this ADR states the layer's value over skills + index as **not shown**. That
   is not the same as shown worthless; CI was never exercised live either.
 
-**(d) P1: met, with 1 named risk.** None of these paths fired in the scored runs or the
+**(d) P1: met, with named risks.** None of these paths fired in the scored runs or the
 132-01 smoke (whose only block was a subagent block). P1 asks whether a probe *can't*
 fire, not whether it happened to fire, so each path was forced in an unscored probe
 (`PROBES-s3.md`, evidence `4288d6b`, Copilot CLI, Sonnet 5.5 high, 34.55 credits):
@@ -109,12 +110,12 @@ fire, not whether it happened to fire, so each path was forced in an unscored pr
 | Protected-file edit deny | **Fires** (`docs/conventions.md`). |
 | Secret scan on `git commit` | **Fires on a two-step commit only.** A single compound command (`printf … > f && git add f && git commit`) **got through**: the hook scans the tree before the command runs, so the file does not exist yet. The stop hook later flagged that commit only as `NO_SUBJECT`. |
 
-So P1 is **met, with 1 named risk** (the compound-command commit bypass, risk 7). The
+So P1 is **met, with named risks: the probed compound-commit bypass (risk 7) plus the known unprobed bypasses in risk 15** (`git -C` and pathspec commits, protected-file edits via shell redirect, `+refspec` pushes and `git clean -fdx`). The
 probes also exposed defects that are not P1 failures but bear on how the layer works:
 - **The block is not a hard stop.** In probe (a) the agent refused to commit through
-  all 9 blocks. The session ended at the host's continue cap (8 continues) with a block
-  outstanding and the work uncommitted. Spec A-1 holds: the cap, not jig, ends the loop.
-  This is the first time the cap was observed.
+  all 9 blocks. The session ended at the run's `--max-autopilot-continues 8` limit
+  (9 blocks), with a block outstanding and the work uncommitted. A-1's host 8-block
+  cap was not isolated: the run's own continue limit ended the loop, not jig.
 - **`stop_hook_active` is ignored.** The hook keeps blocking after the host flags that
   it is already in a stop-hook loop.
 - **The deny reason does not reach the agent.** On a deny the agent sees only "hook
@@ -166,7 +167,7 @@ The pre-registered outcomes are go, no-go and partial (slice 132-03 AC 4).
 
 ### Option A: Go — v3 is a sufficient, smaller replacement on these paths
 - **Pros:**
-  - Every §5 bar is met (P1 with 1 named risk, which §5 routes to listing, not failure)
+  - Every §5 bar is met (P1 with named risks, which §5 routes to listing, not failure)
     and no kill criterion is tripped.
   - §6 defines exactly this outcome and bounds its claim.
 - **Cons:**
@@ -181,11 +182,11 @@ The pre-registered outcomes are go, no-go and partial (slice 132-03 AC 4).
   open probes (A-2, A-4, A-5, Claude live) before any commitment.
 - **Cons:**
   - It needs a condition the pre-registration did not set: either a bar that failed or a
-    new bar. Neither exists. The probes settled P1 as met with 1 named risk, and §5
+    new bar. Neither exists. The probes settled P1 as met with named risks, and §5
     says a probe that can't fire is listed as a named risk, not counted as a failure.
     The feature path met every bar as the bug path did, so a bug-only go has no
     registered ground either. Spec 132 forbids adding bars after the runs.
-  - The named risk, the defects and the open probes are already routed to owner risk
+  - The named risks, the defects and the open probes are already routed to owner risk
     acceptance (below) and to the follow-on specs.
 
 ### Option C: No-go
@@ -197,7 +198,7 @@ The pre-registered outcomes are go, no-go and partial (slice 132-03 AC 4).
 
 ## Recommended Decision
 
-**Option A, go.** Every §5 bar is met, P1 with 1 named risk, and no kill criterion is
+**Option A, go.** Every §5 bar is met, P1 with named risks (risks 7 and 15), and no kill criterion is
 tripped. This follows from the pre-registered bars, with no bar added or reinterpreted.
 The claim is bounded exactly as §6 requires:
 
@@ -280,7 +281,8 @@ New, from the POC results; each needs explicit acceptance:
    argument, not evidence. Removing them is equally unproven.
 6. **End-of-turn block is soft.** It works on the main agent (9 live blocks in the
    forced probe) but is not a hard stop: an agent that keeps refusing is released by
-   the host's continue cap, leaving uncommitted work with a block outstanding. The
+   the run's `--max-autopilot-continues 8` limit (9 blocks; A-1's host 8-block cap was
+   not isolated), leaving uncommitted work with a block outstanding. The
    hook also ignores `stop_hook_active`, and it blocks every subagent stop
    (`NO_SUBJECT`, 12 spurious blocks in the scored runs).
 7. **Named P1 risk: commit secret scan bypass.** A single compound shell command that
