@@ -307,7 +307,7 @@ New, from the POC results; each needs explicit acceptance:
    before the file exists. The two-step form, the file-write scan, the destructive
    deny and the protected-file deny all fired live.
    **Fixed in 132-04 (and hardened after a cross-review) for the compound and `git -C` forms:** `jig check` now scans
-   committed content in `base..HEAD` at Stop and in CI (`SECRET_COMMITTED`; content is scanned as text even when git calls it binary, NULs are dropped so UTF-16 scans, merge commits are included, and a `+++`-looking added line cannot re-path a file; a binary blob with no readable pattern passes; the Stop hook never releases this block); live probes
+   committed content in `base..HEAD` at Stop and in CI (`SECRET_COMMITTED`; content is scanned as text even when git calls it binary, NULs are dropped so UTF-16 scans, merge commits are included, a `+++`-looking added line cannot re-path a file, lines split on `\n` only and diffs are forced uncoloured; a binary blob with no readable pattern passes; the Stop hook never releases this block); live probes
    show the Stop block firing and the agent rewriting history. The pathspec form is
    unit-tested only (the model refused to write the key live). Remaining: the secret
    is in local history until caught, and a push before CI is not prevented.

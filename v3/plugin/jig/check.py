@@ -66,7 +66,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
     """
     out: dict[str, list[str]] = {}
     path, header = "", False
-    for line in patch.splitlines():
+    for line in patch.split("\n"):  # git ends lines at \n only; splitlines() also splits on \r, \x1c and more
         if line.startswith("diff --git "):
             header = True
         elif header and line.startswith("+++ "):
@@ -99,7 +99,7 @@ def _committed_secret(repo: str, base: str) -> str | None:
     covered). Content is scanned as text even if git would call it binary; a binary
     blob with no readable secret pattern passes, since there is nothing to match.
     """
-    flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text")
+    flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
     for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
                   _patch(repo, "diff", *flags, base, "HEAD")):
         for path, text in _added_by_path(patch).items():

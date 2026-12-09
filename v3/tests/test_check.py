@@ -61,6 +61,15 @@ class CommittedSecrets(CheckBase):
         self.leak("docs/notes.txt", "++ x.example\n" + f"AWS_ACCESS_KEY_ID={AWS}\n")
         self.blocked("SECRET_COMMITTED")
 
+    def test_line_break_characters_cannot_hide_a_secret(self):
+        self.leak("docs/a.txt", f"foo\rAWS_ACCESS_KEY_ID={AWS}\n")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_forced_diff_colour_cannot_hide_a_secret(self):
+        self.g("config", "color.ui", "always")
+        self.leak("docs/creds.txt")
+        self.blocked("SECRET_COMMITTED")
+
     def test_secret_in_a_merge_commit_blocks(self):
         self.g("checkout", "-q", "main")
         self.g("checkout", "-qb", "side")
