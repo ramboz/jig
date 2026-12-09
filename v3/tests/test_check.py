@@ -114,6 +114,16 @@ class Acceptances(CheckBase):
         self.g("commit", "-qm", "docs: status")
         self.ok()
 
+    def test_body_status_line_edit_after_review_is_stale(self):
+        self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nstatus: AC 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: body line")
+        self.good_fix()
+        self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nstatus: AC 1 changed\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: sneaky")
+        self.assertBlocked(self.jig("check", "--pr"), "REVIEW_STALE")
+
     def test_squash_copying_trailers(self):
         self.good_fix()
         msg = self.g("log", "-1", "--format=%B")

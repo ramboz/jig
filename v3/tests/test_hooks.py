@@ -79,11 +79,10 @@ class Denies(Repo):
         self.assertEqual(self.pre(body).returncode, 2)
 
     def test_commit_that_stages_as_it_commits_is_scanned(self):
-        self.write("leak.env", TOKEN_LINE + "\n")
-        self.g("add", "-N", "leak.env")
-        for cmd in ("git commit -am wip", "git add -A && git commit -m wip"):
-            with self.subTest(cmd=cmd):
-                self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
+        self.write("leak.env", TOKEN_LINE + "\n")  # untracked, created outside the Write tool
+        self.assertEqual(self.pre(BASH(self.dir, "git add -A && git commit -m wip")).returncode, 2)
+        self.write("mod.py", TOKEN_LINE + "\n")
+        self.assertEqual(self.pre(BASH(self.dir, "git commit -am wip")).returncode, 2)
 
     def test_garbage_input_fails_open(self):
         self.assertEqual(self.pre("not json").returncode, 0)

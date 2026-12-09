@@ -25,6 +25,7 @@ REASONS = {
 
 class Block(Exception):
     def __init__(self, code: str, detail: str):
-        assert code in REASONS, code
+        if code not in REASONS:
+            raise ValueError(f"unknown reason code {code}")
         super().__init__(f"{code}: {detail}")
         self.code, self.detail = code, detail

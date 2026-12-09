@@ -9,21 +9,29 @@ from .gitx import NoBase, changed_files, git, is_code, resolve_base, trailers
 from .reasons import Block
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
-STATUS_LINE = re.compile(r"^[+-]status:")
+STATUS_LINE = re.compile(r"^status:")
+
+
+def _without_status(text: str) -> str:
+    """Drop `status:` lines from the frontmatter block only."""
+    lines = text.split("\n")
+    if lines and lines[0] == "---" and "---" in lines[1:]:
+        end = lines.index("---", 1)
+        lines = [l for i, l in enumerate(lines) if not (0 < i < end and STATUS_LINE.match(l))]
+    return "\n".join(lines)
 
 
 def _only_status_drift(repo: str, a: str, b: str) -> bool:
     """True when trees a and b differ only in `status:` lines of spec markdown."""
     names = git(repo, "diff", "--name-status", a, b)
-    diff = git(repo, "diff", "-U0", "--no-color", a, b)
-    if names is None or diff is None:
+    if names is None:
         return False
     for row in names.splitlines():
         kind, _, path = row.partition("\t")
         if kind != "M" or not (path.startswith("docs/specs/") and path.endswith(".md")):
             return False
-    for line in diff.splitlines():
-        if line and line[0] in "+-" and not line.startswith(("+++ ", "--- ")) and not STATUS_LINE.match(line):
+        old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
+        if old is None or new is None or _without_status(old) != _without_status(new):
             return False
     return True
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -77,6 +76,12 @@ def _one(data: dict) -> str | None:
         if re.search(r"\bgit\s+commit\b", cmd) and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd), "-U0") or "").splitlines()
                               if l.startswith("+") and not l.startswith("+++"))
+            if _stages(cmd):
+                for f in (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines():
+                    try:
+                        added += "\n" + (Path(cwd) / f).read_text(errors="ignore")[:200_000]
+                    except OSError:
+                        pass
             rule = scan_text(added)
             if rule:
                 return f"Blocked commit: staged changes contain a secret ({rule}). Remove it; use an env var."
@@ -89,6 +94,10 @@ def _one(data: dict) -> str | None:
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
     return None
+
+
+def _stages(cmd: str) -> bool:
+    return bool(re.search(r"\bgit\s+add\b", cmd))
 
 
 def _scan_scope(cmd: str) -> list[str]:
