@@ -18,9 +18,10 @@ last_verified:
 
 **Question:** Does v3 meet thresholds Q1, E1, A1, P1 and C1–C3 (spec §5)
 against v2 on the pre-registered bug and feature tasks, without tripping a
-kill criterion?
+kill criterion? And, from the v3-lite ablation (row L), does the hooks + CI
+enforcement layer add value over skills + index alone?
 
-**Time-box:** POC window Dec 10–19, 2026, and a cumulative stop of 900
+**Time-box:** POC window Dec 10–19, 2026, and a cumulative stop of 1,050
 credits for live runs (checked between runs). Owner budget approval is
 required before the first scored run (spec "Open owner decisions" 4).
 
@@ -32,25 +33,30 @@ against the fixed thresholds and draft a go/no-go architecture ADR
 - ⬜ 132-01 and 132-02 DONE.
 - ⬜ Owner approval of the scored-run budget.
 - ⬜ A fresh read-only Opus gate review confirms 132-01/02 match spec 132,
-  are genuinely smaller, and the thresholds are unchanged.
+  are genuinely smaller, the thresholds are unchanged, and the feature
+  fixtures and rubrics are arm-neutral and frozen (hashes match).
 
 **Acceptance Criteria:**
 
 1. **Runs as registered.** The spec §4 matrix runs on Copilot CLI with the
    reused harness and identical flags across arms, after a passing unscored
-   load check per arm. Any deviation from the matrix is recorded before
-   scoring.
+   load check per arm, including the 4-run v3-lite ablation arm. Any
+   deviation from the matrix is recorded before scoring.
 2. **Blind judging.** 12 fresh blinded Opus judge pairs score the runs
    against the pre-registered rubrics; the label key is held back until
    scoring is final.
 3. **Scored against fixed bars.** A report states pass/fail for Q1, E1,
    A1a (A1b reported separately), P1, C1, C2 and C3 from the recorded
-   evidence, reports X with unknowns as null, and lists each kill
+   evidence, applies row L's pre-registered reading, reports X with
+   unknowns as null, and lists each kill
    criterion as tripped or not. No threshold is changed after runs start.
 4. **Go/no-go ADR drafted.** A Proposed ADR (next free number) states go,
    no-go or partial, the evidence, and on a go which v2 ADRs (expected:
    0014, 0023, 0037, 0045, 0058) it would supersede and which named risks
-   the owner must accept (spec "Open owner decisions" 3).
+   the owner must accept (spec "Open owner decisions" 3). Its claim is
+   bounded to "sufficient, smaller replacement on these paths"; whether
+   the enforcement layer is needed is stated from row L, including "not
+   shown" if L's reading is not met.
 
 **Findings:** _Filled during IN_PROGRESS._
 

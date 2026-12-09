@@ -34,10 +34,13 @@ skills plus `jig lint` and `jig status`.
    0 for a well-formed one; seeded-fault tests cover both.
 3. **`jig status` derives the board.** It prints each spec and slice
    status from the files and trailers, and writes nothing.
-4. **`done` needs evidence.** `jig check` exits non-zero when a slice is
-   marked `done` without a `Jig-Spec:` trailer and a passing `Jig-Review:`
-   trailer on the branch, and 0 when they exist (plus `Jig-Teeth:` where
-   the slice added a test).
+4. **`done` needs evidence.** `jig check --pr` exits non-zero when a slice
+   that became `done` in this PR (merge-base..HEAD) lacks a `Jig-Spec:`
+   trailer or a passing, tree-bound `Jig-Review:` trailer, and 0 when they
+   exist. Slices already `done` at the merge-base are not re-checked (a
+   test covers a squash-landed earlier slice). No `Jig-Teeth:` is required
+   for feature slices (spec §1, feature TDD is attested); the `build` skill
+   still drives red → green.
 5. **Review uses the host.** The `review` skill builds an independent
    reviewer prompt from the spec and diff and runs it with the host's
    reviewer (Copilot `code-review` agent, a Claude read-only subagent or
@@ -46,7 +49,8 @@ skills plus `jig lint` and `jig status`.
    existing fixture repos, each with a rubric including harder items so
    judges are not at ceiling. One gives only a feature request (the agent
    writes the spec); one gives the spec text. Prompts, rubrics and pinned
-   SHAs are committed to the evidence repo before any 132-03 run.
+   SHAs are committed to the evidence repo before any 132-03 run, with
+   content hashes recorded so the 132-03 gate can confirm they are frozen.
 7. **Size measured.** The 132-01 line counts are updated with this
    slice's additions and the v2 feature-path code and SKILL.md text it
    replaces.
