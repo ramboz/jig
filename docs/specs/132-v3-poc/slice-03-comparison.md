@@ -1,8 +1,9 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 kind: spike
 dependencies: [132-01, 132-02]
 last_verified:
+claimed_by: r1-132-03-comparison-runs
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
@@ -30,11 +31,14 @@ against the fixed thresholds and draft a go/no-go architecture ADR
 (Proposed).
 
 **DoR:**
-- ⬜ 132-01 and 132-02 DONE.
-- ⬜ Owner approval of the scored-run budget.
-- ⬜ A fresh read-only Opus gate review confirms 132-01/02 match spec 132,
+- ✅ 132-01 and 132-02 DONE.
+- ✅ Owner approval of the scored-run budget (owner approved the 1,050-credit
+  cumulative stop on 2026-12-09).
+- ✅ A fresh read-only Opus gate review confirms 132-01/02 match spec 132,
   are genuinely smaller, the thresholds are unchanged, and the feature
-  fixtures and rubrics are arm-neutral and frozen (hashes match).
+  fixtures and rubrics are arm-neutral and frozen (hashes match). (G1
+  re-check PASS 2026-12-09 after K3 fixes e0b0a321/93bc8fc4 + evidence
+  1382e3a/f26faa1.)
 
 **Acceptance Criteria:**
 

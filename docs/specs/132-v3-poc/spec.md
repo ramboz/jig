@@ -226,7 +226,7 @@ feed the `fix` skill.
    with the owner's spec approval (2026-12-09).
 4. **Scored-run budget** (cumulative stop at 1,050 credits, including the 4-run
    ablation arm, plus unknown build and judge
-   cost). Open; needed before 132-03 runs.
+   cost). Approved by the owner 2026-12-09 (judge cost stays separate).
 
 ## Risks and unknowns
 
