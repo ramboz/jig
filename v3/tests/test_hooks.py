@@ -54,7 +54,7 @@ class Denies(Repo):
 
     def test_destructive_commands(self):
         for cmd in ("git push --force origin main", "git push -f origin main", "git push origin x --force-with-lease",
-                    "git reset --hard HEAD~1", "rm -rf /tmp/x", "rm -fr x", "rm -r -f x"):
+                    "git reset --hard HEAD~1", "rm -rf /tmp/x", "rm -fr x", "rm -r -f x", "rm -Rf x"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
 
@@ -72,6 +72,19 @@ class Denies(Repo):
         self.assertEqual(ok.returncode, 0)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "docs/other.md", "x")).returncode, 0)
 
+    def test_batched_tool_calls_are_each_checked(self):
+        body = payload(cwd=self.dir, toolCalls=[
+            {"toolName": "bash", "toolArgs": json.dumps({"command": "ls"})},
+            {"toolName": "create", "toolArgs": json.dumps({"path": "a.py", "file_text": AWS})}])
+        self.assertEqual(self.pre(body).returncode, 2)
+
+    def test_commit_that_stages_as_it_commits_is_scanned(self):
+        self.write("leak.env", TOKEN_LINE + "\n")
+        self.g("add", "-N", "leak.env")
+        for cmd in ("git commit -am wip", "git add -A && git commit -m wip"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
+
     def test_garbage_input_fails_open(self):
         self.assertEqual(self.pre("not json").returncode, 0)
         self.assertEqual(self.pre("[]").returncode, 0)
@@ -88,10 +101,22 @@ class SessionAndStop(Repo):
         self.assertEqual(self.g("config", "jig.base"), self.root)
 
     def test_session_start_keeps_existing_pin(self):
-        self.g("config", "jig.base", self.root)
         self.commit_fix()
+        mid = self.sha()
+        self.g("config", "jig.base", mid)  # a pin the harness set: no branch key, must be kept
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
-        self.assertEqual(self.g("config", "jig.base"), self.root)
+        self.assertEqual(self.g("config", "jig.base"), mid)
+
+    def test_session_start_repins_our_pin_on_another_branch(self):
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
+        self.g("checkout", "-q", "main")
+        self.write("later.txt", "x")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "later")
+        later = self.sha()
+        self.g("checkout", "-qb", "next")
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
+        self.assertEqual(self.g("config", "jig.base"), later)
 
     def test_session_start_pins_head_on_default_without_upstream(self):
         self.g("checkout", "-q", "main")

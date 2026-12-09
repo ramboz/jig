@@ -11,6 +11,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # the PR head, not the synthetic merge commit: the review binds to the head tree
+          ref: ${{ github.event.pull_request.head.sha }}
       # Install the project's test dependencies here; `jig check` runs the test
       # command named in the Jig-Teeth trailer (same trust as running the PR's tests).
       - name: jig check --pr

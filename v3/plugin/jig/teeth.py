@@ -17,13 +17,14 @@ COLLECT_RE = re.compile(
     r"_FailedTest|SyntaxError|Cannot find module|ERR_MODULE_NOT_FOUND|"
     r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError"
 )
-TEST_FILE_RE = re.compile(r"test|spec", re.I)
+TEST_FILE_RE = re.compile(
+    r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.(test|spec)\.[^/]*|tests?\.py)$", re.I)
 
 
 def run_leg(cwd: Path, argv: list[str]) -> str:
     """pass | assertion | collection-error | no-tests | env"""
     try:
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=900)
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired):
         return "env"
     text = r.stdout + r.stderr
@@ -55,6 +56,9 @@ def prove(repo: str, base: str, argv: list[str]) -> None:
     """Raise Block unless the test is red-by-assertion on base and green on HEAD."""
     overlay = [p for p in changed_files(repo, base)
                if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
+    named = [p for p in overlay if Path(p).stem in " ".join(argv)]
+    if not named:
+        raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
     base_k = leg_at_base(repo, base, overlay, argv)
     head_k = run_leg(Path(repo), argv)
     if "no-tests" in (base_k, head_k):

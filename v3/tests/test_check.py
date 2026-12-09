@@ -133,6 +133,11 @@ class Acceptances(CheckBase):
         self.g("commit", "-qm", "docs: tweak")
         self.ok()
 
+    def test_jig_spec_subject_is_not_accepted_yet(self):
+        self.commit_fix()
+        self.amend_trailers(["Jig-Spec: 132-01", f"Jig-Review: pass tree:{self.tree()} opus covers:132-01"])
+        self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")
+
     def test_reason_codes_carry_their_class(self):
         self.good_fix(review=None)
         self.assertIn("(substantive)", self.jig("check", "--pr").stderr)
@@ -156,6 +161,7 @@ class CiTemplate(Repo):
         self.assertIn('bin/jig" check --pr', text)
         self.assertIn("fetch-depth: 0", text)
         self.assertIn("GITHUB_BASE_REF", text)
+        self.assertIn("github.event.pull_request.head.sha", text)
 
     def test_ci_passes_good(self):
         self.good_fix()
@@ -173,6 +179,23 @@ class CiTemplate(Repo):
         ci = self.clone_as_ci()
         r = jig(ci, "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, "TEETH_VACUOUS")
+
+    def ci_blocks(self, code, **kw):
+        self.good_fix(**kw)
+        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        self.assertBlocked(r, code)
+
+    def test_ci_fails_missing_teeth(self):
+        self.ci_blocks("TEETH_MISSING", teeth=None)
+
+    def test_ci_fails_non_pass_verdict(self):
+        self.ci_blocks("REVIEW_VERDICT", review="fail")
+
+    def test_ci_fails_covers_other_bug(self):
+        self.ci_blocks("REVIEW_COVERS", covers="B2")
+
+    def test_ci_fails_stale_tree(self):
+        self.ci_blocks("REVIEW_STALE", tree="0" * 40)
 
 
 if __name__ == "__main__":

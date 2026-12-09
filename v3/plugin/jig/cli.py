@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -52,7 +53,6 @@ def main(argv: list[str]) -> int:
             teeth.prove(".", base, argv_t)
             print(teeth.trailer(base, argv_t))
         else:
-            import os
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
             check(".", "turn" if a.turn else "pr", ref)
             print("jig check: ok")

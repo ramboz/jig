@@ -20,7 +20,7 @@ from .scan import scan_text
 DESTRUCTIVE = [re.compile(p) for p in (
     r"git\s+push\b.*(?:\s-f\b|--force)",  # --force and --force-with-lease
     r"git\s+reset\s+--hard",
-    r"\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r)\b",
+    r"(?i:\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|--recursive\s+--force)\b)",
 )]
 PROTECTED = ("docs/conventions.md",)
 WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
@@ -55,7 +55,19 @@ def _rel(path: str, cwd: str) -> str:
 
 
 def pre_tool_use(data: dict) -> str | None:
-    """Return a deny reason, or None to allow. Fails open on internal errors."""
+    """Return a deny reason, or None to allow. Batched payloads are checked call by call."""
+    calls = data.get("toolCalls")
+    if isinstance(calls, list):
+        for c in calls:
+            if isinstance(c, dict):
+                reason = _one({**data, **c, "toolCalls": None})
+                if reason:
+                    return reason
+        return None
+    return _one(data)
+
+
+def _one(data: dict) -> str | None:
     cwd = data.get("cwd") or os.getcwd()
     name, args = normalize(data)
     if name in SHELL_TOOLS:
@@ -63,7 +75,7 @@ def pre_tool_use(data: dict) -> str | None:
         if any(p.search(cmd) for p in DESTRUCTIVE):
             return "Blocked destructive command (force-push, hard reset, recursive force delete). Ask the owner."
         if re.search(r"\bgit\s+commit\b", cmd) and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-            added = "\n".join(l[1:] for l in (git(cwd, "diff", "--cached", "-U0") or "").splitlines()
+            added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd), "-U0") or "").splitlines()
                               if l.startswith("+") and not l.startswith("+++"))
             rule = scan_text(added)
             if rule:
@@ -79,15 +91,27 @@ def pre_tool_use(data: dict) -> str | None:
     return None
 
 
+def _scan_scope(cmd: str) -> list[str]:
+    """What a commit will contain: the index, or everything tracked when it stages as it commits."""
+    stages = re.search(r"\bgit\s+add\b|\bgit\s+commit\b[^;&|]*\s-\w*a", cmd)
+    return ["HEAD"] if stages else ["--cached"]
+
+
 def session_start(data: dict, plugin_root: Path) -> dict:
     cwd = data.get("cwd") or os.getcwd()
-    if not os.environ.get("JIG_BASE") and not git(cwd, "config", "jig.base"):
+    branch = git(cwd, "branch", "--show-current") or ""
+    owned = git(cwd, "config", "jig.base-branch")  # set only when this hook wrote the pin
+    stale = owned is not None and owned != branch
+    if not os.environ.get("JIG_BASE") and (stale or not git(cwd, "config", "jig.base")):
+        if stale:
+            git(cwd, "config", "--unset", "jig.base")
         try:
             sha = resolve_base(cwd)
         except NoBase:
             sha = git(cwd, "rev-parse", "HEAD")
         if sha:
             git(cwd, "config", "jig.base", sha)
+            git(cwd, "config", "jig.base-branch", branch)
     index = (plugin_root / "index.md").read_text().replace(
         "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
     return {"additionalContext": index,

@@ -58,19 +58,18 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     if not committed:
         return
     tr = trailers(repo, base)
-    bug, spec = tr.get("Jig-Bug"), tr.get("Jig-Spec")
-    if not bug and not spec:
-        raise Block("NO_SUBJECT", "code changed without a Jig-Bug (or Jig-Spec) trailer")
-    if bug:
-        raw = tr.get("Jig-Teeth")
-        if raw is None:
-            raise Block("TEETH_MISSING", "no Jig-Teeth trailer")
-        m = re.match(r"base:\S+ cmd:(.+)$", raw)
-        try:
-            argv = shlex.split(m.group(1)) if m else []
-        except ValueError:
-            argv = []
-        if not argv:
-            raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv)  # trailer base is ignored on purpose
-    _check_review(repo, tr, bug or spec)
+    bug = tr.get("Jig-Bug")  # Jig-Spec is recognised only once slice 132-02 lands
+    if not bug:
+        raise Block("NO_SUBJECT", "code changed without a Jig-Bug trailer")
+    raw = tr.get("Jig-Teeth")
+    if raw is None:
+        raise Block("TEETH_MISSING", "no Jig-Teeth trailer")
+    m = re.match(r"base:\S+ cmd:(.+)$", raw)
+    try:
+        argv = shlex.split(m.group(1)) if m else []
+    except ValueError:
+        argv = []
+    if not argv:
+        raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
+    teeth.prove(repo, base, argv)  # trailer base is ignored on purpose
+    _check_review(repo, tr, bug)
