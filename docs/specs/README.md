@@ -363,6 +363,7 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 132-01 — Bug-fix path on v3 | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 132-02 — Feature path on v3 | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | IN_PROGRESS (r1-132-03-comparison-runs) |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-04 — Safeguard hardening (secret scan and CI gate) | IN_PROGRESS (v3-safeguard-hardening-132-04) |  |
 
 ## Deferred slices
 

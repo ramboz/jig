@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -73,8 +74,9 @@ def _one(data: dict) -> str | None:
         cmd = str(args.get("command") or "")
         if any(p.search(cmd) for p in DESTRUCTIVE):
             return "Blocked destructive command (force-push, hard reset, recursive force delete). Ask the owner."
-        if re.search(r"\bgit\s+commit\b", cmd) and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-            added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd), "-U0") or "").splitlines()
+        commit = _commit_segment(cmd)
+        if commit is not None and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+            added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd, commit), "-U0") or "").splitlines()
                               if l.startswith("+") and not l.startswith("+++"))
             if _stages(cmd):
                 for f in (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines():
@@ -100,10 +102,47 @@ def _stages(cmd: str) -> bool:
     return bool(re.search(r"\bgit\s+add\b", cmd))
 
 
-def _scan_scope(cmd: str) -> list[str]:
-    """What a commit will contain: the index, or everything tracked when it stages as it commits."""
-    stages = re.search(r"\bgit\s+add\b|\bgit\s+commit\b[^;&|]*\s-\w*a", cmd)
-    return ["HEAD"] if stages else ["--cached"]
+COMMIT_RE = re.compile(r"\bgit\b(?:\s+-\S+(?:\s+[^\s;&|-]\S*)?)*\s+commit\b([^;&|]*)")
+VALUE_OPTS = {"-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--template", "--cleanup"}
+
+
+def _commit_segment(cmd: str) -> str | None:
+    """Arguments of the first `git [opts] commit`, or None. Catches `git -C dir commit` too."""
+    m = COMMIT_RE.search(cmd)
+    return m.group(1) if m else None
+
+
+def _pathspec_or_all(args: str) -> bool:
+    """True when the commit takes the working tree, not just the index: -a/-i/-o or a pathspec."""
+    try:
+        toks = shlex.split(args)
+    except ValueError:
+        return True
+    skip = False
+    for t in toks:
+        if skip:
+            skip = False
+        elif t == "--" or t in ("--all", "--include", "--only"):
+            return True
+        elif t in VALUE_OPTS:
+            skip = True
+        elif t.startswith("--"):
+            continue
+        elif t.startswith("-"):
+            for i, ch in enumerate(t[1:], 1):  # short cluster: -qm msg, -mmsg, -am msg
+                if ch in "aio":
+                    return True
+                if ch in "mFCct":
+                    skip = i == len(t) - 1  # value attached (-mwip) or the next token
+                    break
+        else:  # a bare word that is not an option value: a pathspec
+            return True
+    return False
+
+
+def _scan_scope(cmd: str, commit: str) -> list[str]:
+    """What a commit will contain: the index, or the working tree when it stages as it commits."""
+    return ["HEAD"] if re.search(r"\bgit\s+add\b", cmd) or _pathspec_or_all(commit) else ["--cached"]
 
 
 def session_start(data: dict, plugin_root: Path) -> dict:
@@ -150,6 +189,8 @@ def main(event: str, plugin_root: Path) -> int:
             reason = pre_tool_use(data)
             if reason:
                 sys.stderr.write(reason + "\n")
+                # Copilot CLI drops stderr on exit 2; the JSON gives it a second path to the agent.
+                print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
                 return 2
         elif event == "session-start":
             print(json.dumps(session_start(data, plugin_root)))

@@ -44,6 +44,35 @@ class Denies(Repo):
         self.assertEqual(r.returncode, 2)
         self.assertIn("staged", r.stderr)
 
+    def test_commit_forms_that_dodge_a_plain_commit_match(self):
+        self.write("mod.py", "def add(a, b):\n    return a - b\n" + TOKEN_LINE + "\n")
+        for cmd in ("git -C . commit -am wip", "git commit mod.py -m wip", "git commit -m wip -- mod.py",
+                    "git -c user.name=x commit -a -m wip"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
+        self.assertEqual(self.pre(BASH(self.dir, "git commit -m wip")).returncode, 0)  # nothing staged
+
+    def test_option_clusters_are_not_pathspecs(self):
+        import sys
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig.hook import _pathspec_or_all as f
+        for a in (" -qm wip", " -sm 'fix'", " -mwip", " -m wip"):
+            self.assertFalse(f(a), a)
+        for a in (" -am wip", " -m wip a.py", " -o x"):
+            self.assertTrue(f(a), a)
+
+    def test_deny_reason_also_goes_to_stdout_json(self):
+        r = self.pre(CLAUDE_WRITE(self.dir, "a.py", AWS))
+        self.assertEqual(json.loads(r.stdout)["permissionDecision"], "deny")
+
+    def test_stop_blocks_a_committed_secret(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        r = self.jig("hook", "stop", stdin=payload(cwd=self.dir), env={"JIG_BASE": self.root})
+        self.assertEqual(json.loads(r.stdout)["decision"], "block")
+        self.assertIn("SECRET_COMMITTED", r.stdout)
+
     def test_placeholder_and_example_files_pass(self):
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "a.env.example", TOKEN_LINE)).returncode, 0)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "a.py", "TOKEN = None\nx = 1\n")).returncode, 0)

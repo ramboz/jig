@@ -13,6 +13,7 @@ REASONS = {
     "REVIEW_MISSING": "substantive",
     "REVIEW_VERDICT": "substantive",
     "REVIEW_COVERS": "substantive",
+    "SECRET_COMMITTED": "substantive",
     "NO_BASE": "overhead",
     "NO_SUBJECT": "overhead",
     "UNCOMMITTED": "overhead",

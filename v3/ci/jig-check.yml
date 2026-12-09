@@ -1,13 +1,27 @@
 # Copy to .github/workflows/jig-check.yml. JIG_PLUGIN is where the jig v3 plugin lives
-# in the repo (or a vendored path); the check re-runs the fix's test against the PR
-# base, so a forged or vacuous trailer fails here even if the agent hook was skipped.
-# NOTE: the checker runs from the PR head, so a PR can edit it. Vendor/pin the plugin
-# from the base ref (or a release) in real use; the POC accepts this risk.
+# in the repo; the check re-runs the fix's test against the PR base, so a forged or
+# vacuous trailer fails here even if the agent hook was skipped.
+#
+# Gate integrity (spec 132-04): the checker code is checked out from the PR BASE sha into
+# a separate directory (.jig-base) and run from there against the PR head content, so a PR cannot
+# edit the checker that judges it. Residual, by design of `pull_request`: this workflow
+# YAML itself comes from the PR head, so a PR could edit or delete it. Close that with
+# repo settings, not code: (1) a required status check named `jig-check`, (2) CODEOWNERS
+# on .github/workflows/ and the plugin path (see CODEOWNERS.example), and (3) where the
+# org allows it, a "required workflows" ruleset, which runs the YAML from the base.
+# We do not use `pull_request_target`: it would run this YAML from the base, but this job
+# executes PR code (`jig check` runs the Jig-Teeth test command), which is the textbook
+# unsafe use of that trigger (write token + secrets exposed to PR-controlled code).
+# First adoption: the PR that adds the plugin has no base copy and fails closed below;
+# merge it with an owner override.
 name: jig-check
 on:
   pull_request:
 permissions:
   contents: read
+env:
+  JIG_PLUGIN: v3/plugin
+  PYTHONDONTWRITEBYTECODE: "1"
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -17,11 +31,23 @@ jobs:
           fetch-depth: 0
           # the PR head, not the synthetic merge commit: the review binds to the head tree
           ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          # trusted checker: the base sha, in its own directory, never the PR head
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .jig-base  # checkout paths must sit inside the workspace
+          persist-credentials: false
+      - name: trusted checker exists at base
+        run: |
+          echo .jig-base >> .git/info/exclude
+          test -f ".jig-base/$JIG_PLUGIN/bin/jig" || { echo "no jig plugin at the PR base ($JIG_PLUGIN); the adoption PR needs an owner override"; exit 1; }
       # Install the project's test dependencies here; `jig check` runs the test
       # command named in the Jig-Teeth trailer (same trust as running the PR's tests).
+      # lint runs before check: `jig check` executes the PR's Jig-Teeth command, which
+      # could rewrite .jig-base; nothing from the base checkout runs after that.
+      - name: jig lint
+        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: python3 "${JIG_PLUGIN:-v3/plugin}/bin/jig" check --pr
-      - name: jig lint
-        run: python3 "${JIG_PLUGIN:-v3/plugin}/bin/jig" lint
+        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr

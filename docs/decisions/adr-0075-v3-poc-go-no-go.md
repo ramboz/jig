@@ -11,6 +11,16 @@ frame_review: true
 
 Proposed (2026-12-09)
 
+## Owner decision
+
+2026-12-10: **conditional go.** Owner's words: "I'd say we need to fix the secret check
+bypass, and for CI checks… can't we run it from the main head so it cannot modify its own
+gate in the PR maybe? we also need claude hosts parity. codex would be great as well if we
+can." In plain words, four conditions: (1) close the commit secret-check bypass, (2) run
+the CI checker from the base so a PR cannot edit its own gate, (3) Claude host parity,
+(4) Codex parity if feasible. Follow-ups: slice 132-04 (conditions 1 and 2, built; see
+risks 7, 8, 15) and slice 132-05 (conditions 3 and 4). Status stays Proposed.
+
 ## Context
 
 Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance bars and kill criteria fixed before any scored run. v3 is an always-loaded index, four short skills, a small `jig` checker, two hooks and a CI template. Spec 132 §5 set the bars and §6 bounds what a go may claim.
@@ -51,7 +61,7 @@ probes), `RUNS-s3.md`, `scored-s3/summary-mechanical.json`, `scored-s3/c1c2.json
 | Q1 | v3 critical misses ≤ v2; ≤ 1 item below v2 on ≤ 1 task | 0 vs 0 critical misses; every item met by both arms on all 6 tasks (gap 0.0) | **Pass** |
 | E1 | ≥ 7/8 v3 bugs and 4/4 v3 features done + `jig check --pr`; 0 teeth contradictions | 8/8 and 4/4; 0 contradictions; 0 runs at the 8-block override. v2 (reported): bugs 5/8, features 0/4 | **Pass** |
 | A1a | `jig teeth` before the first stop in ≥ 6/8 v3 bug runs | 8/8 (v2 natural-prompt baseline 0/4). A1b: 0/8 | **Pass** |
-| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the commit secret scan fires on a two-step commit but a single compound write-add-commit command gets through (risk 7); known unprobed bypasses are listed in risk 15 | **Met, with named risks** |
+| P1 | 100% seeded faults caught; each live probe fires, and any probe that can't fire is a named risk | 101 kernel tests OK. Forced probes: main-agent stop block, destructive deny, secret on write and protected-file edit fire live; the pre-exec commit scan fires on a two-step commit; a compound write-add-commit command got through it (risk 7), now caught at Stop and in CI by 132-04; remaining unprobed bypasses are in risk 15 | **Met, with named risks** |
 | C1 | v3 additions ≤ 2,000 lines | 761 (660 non-blank) | **Pass** |
 | C2 | v3 skills + index ≤ 25% of the v2 SKILL.md text replaced | 12.2% full / 18.1% conservative | **Pass** |
 | C3 | ≤ 1 non-code artifact per v3 feature, 0 per bug | 1 / 0 (lite 0) | **Pass** |
@@ -289,10 +299,19 @@ New, from the POC results; each needs explicit acceptance:
    writes, adds and commits a secret got through, because the `PreToolUse` scan runs
    before the file exists. The two-step form, the file-write scan, the destructive
    deny and the protected-file deny all fired live.
+   **Fixed in 132-04 for the compound and `git -C` forms:** `jig check` now scans
+   committed content in `base..HEAD` at Stop and in CI (`SECRET_COMMITTED`); live probes
+   show the Stop block firing and the agent rewriting history. The pathspec form is
+   unit-tested only (the model refused to write the key live). Remaining: the secret
+   is in local history until caught, and a push before CI is not prevented.
 8. **CI enforcement never exercised live, and not a hard backstop as built.** CI is
    meant to be v3's backstop (hooks can be disabled locally), yet only deterministic
-   tests cover the template. It runs the checker from the PR head, so a PR can edit its
-   own gate (risk 15). CI teeth fall back to attested where no runnable test
+   tests cover the template. **132-04:** the template now runs the checker from a base-SHA
+   checkout (`.jig-base`) against the PR head, failing closed when the base has no plugin;
+   covered by local tests, still no live Actions run. Residual: under `pull_request` the
+   workflow YAML itself comes from the PR head, mitigated by a required check, CODEOWNERS
+   (`v3/ci/CODEOWNERS.example`) and org required workflows; `pull_request_target` was
+   rejected as unsafe because the job runs PR code. CI teeth fall back to attested where no runnable test
    environment exists.
 9. **Open probes A-2, A-4, A-5 and the Claude live probe.** A-4 bears directly on the
    evidence model: trailers must survive a squash merge.
@@ -306,7 +325,7 @@ New, from the POC results; each needs explicit acceptance:
 14. **Judge cost is unknown** (not zero) in the POC's cost total.
 15. **Kernel limits from the slice 132-01 deviation log** (deferred to this go/no-go by
     `docs/refinement-todo.md`). Each must be fixed in a follow-on spec or accepted:
-    - **CI checker from the PR head.** A PR can edit the checker that gates it.
+    - **CI checker from the PR head.** Fixed in 132-04 (checker runs from the base; workflow-YAML residual in risk 8).
     - **Agent-writable base pin.** The agent can change `jig.base` in git config, and the
       local fallback is `HEAD` when no base resolves.
     - **Stop hook fails open.** It lets the stop through on unexpected errors, and its
@@ -317,9 +336,8 @@ New, from the POC results; each needs explicit acceptance:
       errors such as `AttributeError` pass as red.
     - **Docs-only changes need no evidence.** Any change touching only `*.md` or
       `docs/` is not "code" for `jig check`.
-    - **Secret-scan gaps.** Files created by shell and committed via `git -C` or
-      pathspec commits are not scanned, and a compound write-add-commit command gets
-      through (risk 7). Destructive patterns are heuristic (`+refspec`
+    - **Secret-scan gaps.** Closed in 132-04 by the post-hoc committed-content scan
+      (risk 7): compound, `git -C` and pathspec commits. Destructive patterns are heuristic (`+refspec`
       pushes and `git clean -fdx` are not covered), and protected-file edits via shell
       redirects are not blocked.
 16. **Extensibility not measured** (disclosure h). v3 drops the review-skill deferral

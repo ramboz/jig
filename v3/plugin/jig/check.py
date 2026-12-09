@@ -1,6 +1,7 @@
 """jig check: refuse code changes that lack execution proof or a valid review."""
 from __future__ import annotations
 
+import os
 import re
 import shlex
 
@@ -8,6 +9,7 @@ from . import teeth
 from .gitx import NoBase, changed_files, git, is_code, resolve_base, trailer_values, trailers
 from .spec import done_flips, slice_id
 from .reasons import Block
+from .scan import scan_text
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -55,12 +57,47 @@ def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
         raise Block("REVIEW_COVERS", f"review covers {covers!r}, missing {', '.join(sorted(missing))}")
 
 
+def _added_by_path(patch: str) -> dict[str, str]:
+    """Added lines of a unified diff, grouped by new path."""
+    out: dict[str, list[str]] = {}
+    path = ""
+    for line in patch.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].removeprefix("b/")
+        elif line.startswith("+"):
+            out.setdefault(path, []).append(line[1:])
+    return {p: "\n".join(v) for p, v in out.items()}
+
+
+def _committed_secret(repo: str, base: str) -> str | None:
+    """First secret in what was actually committed over base..HEAD, or None.
+
+    Deterministic backstop for the pre-execution commit scan, which cannot see a
+    file the same command creates, `git -C`, pathspec forms or anything else a
+    shell command can do before it commits. Scans every commit's added lines (so a
+    secret removed in a later commit is still caught: it stays in history) and the
+    net diff (so merge results are covered).
+    """
+    for patch in (git(repo, "log", "-p", "-U0", "--no-textconv", "--format=", f"{base}..HEAD"),
+                  git(repo, "diff", "-U0", "--no-textconv", base, "HEAD")):
+        for path, text in _added_by_path(patch or "").items():
+            rule = scan_text(text, path)
+            if rule:
+                return f"{rule} in {path}"
+    return None
+
+
 def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`")
+    if mode == "pr" or os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+        leaked = _committed_secret(repo, base)
+        if leaked:
+            raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({leaked}); rewrite it "
+                        "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential")
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
     committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p)]
     if mode == "turn" and dirty:

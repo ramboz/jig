@@ -19,6 +19,37 @@ class CheckBase(Repo):
                 self.assertEqual(r.returncode, 0, r.stderr)
 
 
+AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
+
+
+class CommittedSecrets(CheckBase):
+    """The post-hoc layer: a secret in base..HEAD fails the check however it got committed."""
+
+    def leak(self, rel="creds.txt", text=f"AWS_ACCESS_KEY_ID={AWS}\n"):
+        self.write(rel, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+
+    def test_committed_secret_blocks_even_without_code(self):
+        self.leak()
+        self.blocked("SECRET_COMMITTED")
+
+    def test_secret_removed_in_a_later_commit_still_blocks(self):
+        self.leak()
+        self.g("rm", "-q", "creds.txt")
+        self.g("commit", "-qm", "chore: remove")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_placeholder_path_and_clean_history_pass(self):
+        self.leak("docs/creds.env.example")
+        self.ok()
+
+    def test_turn_override_does_not_apply_to_pr(self):
+        self.leak("docs/creds.txt")  # docs are not code, so only the secret layer can object
+        self.assertEqual(self.jig("check", "--turn", env={"JIG_SECRET_SCAN_APPROVED": "1"}).returncode, 0)
+        self.assertBlocked(self.jig("check", "--pr", env={"JIG_SECRET_SCAN_APPROVED": "1"}), "SECRET_COMMITTED")
+
+
 class Refusals(CheckBase):
     def test_missing_teeth(self):
         self.commit_fix()
