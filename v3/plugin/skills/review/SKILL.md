@@ -6,7 +6,7 @@ description: Get a fresh-context review of finished work against its spec or bug
 # Review the work
 
 The reviewer must not be you. Start a fresh reviewer: the host's `code-review` agent
-(Copilot) or a new subagent with no access to this conversation (Claude). Give it only
+(Copilot), `/code-review`, or a new subagent with no access to this conversation (Claude). Give it only
 the prompt below; the point is that it did not watch you build.
 `<jig>` is the jig command from the session context.
 
@@ -53,7 +53,7 @@ review covered. For a feature, review the whole branch once at the end, so one r
 covers all the slices. Amending only the message keeps the tree, so the review stays valid:
 
 ```
-git commit --amend -m "$(git log -1 --format=%B)"   # edit the trailer paragraph
+git commit --amend --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
 ```
 
 Then run `<jig> check --turn`. Flipping a slice's `status:` line afterwards is allowed;

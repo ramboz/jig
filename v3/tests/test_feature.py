@@ -201,6 +201,13 @@ class Lint(FeatureRepo):
         self.set_slice(1, "x", body="---\nstatus: ready\n---\n\n## Acceptance Criteria\n\nTBD\n")
         self.assertRule(self.lint(), "LINT_NO_ACS")
 
+    def test_numbered_list_in_a_later_section_is_not_acs(self):
+        self.set_slice(1, "x", body="---\nstatus: ready\n---\n\n## Acceptance Criteria\n\nTBD\n\n## DoD\n\n1. done\n")
+        self.assertRule(self.lint(), "LINT_NO_ACS")
+
+    def test_missing_explicit_path_is_a_finding(self):
+        self.assertRule(self.lint("no/such/path"), "LINT_MISSING")
+
     def test_acceptance_criteria_as_heading_section_pass(self):
         self.set_slice(1, "x", body="---\nstatus: draft\n---\n\n## Acceptance Criteria\n\n1. a\n2. b\n")
         self.assertEqual(self.lint().returncode, 0)
