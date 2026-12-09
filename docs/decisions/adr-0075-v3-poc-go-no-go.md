@@ -13,7 +13,7 @@ Proposed (2026-12-09)
 
 ## Owner decision
 
-2026-12-10: **conditional go.** Owner's words: "I'd say we need to fix the secret check
+2026-12-09: **conditional go.** Owner's words: "I'd say we need to fix the secret check
 bypass, and for CI checks… can't we run it from the main head so it cannot modify its own
 gate in the PR maybe? we also need claude hosts parity. codex would be great as well if we
 can." In plain words, four conditions: (1) close the commit secret-check bypass, (2) run
@@ -239,7 +239,7 @@ removes, replaces or leaves untested, with its expected fate:
 | [ADR-0016](adr-0016-bug-fix-lifecycle.md) parallel proportional bug-fix lifecycle | **Proposed**, never accepted | v3 replaces the bug lifecycle with the `fix` skill and `jig teeth`. | Not formally supersedable: **withdraw / reject**, like ADR-0023 |
 | [ADR-0044](adr-0044-lifecycle-entry-gate.md) lifecycle entry gate | Accepted | The gate nudges on source edits made with no live claim or `.jig/spec-ref`. v3 has neither claims nor a spec-ref. | **Superseded** |
 | [ADR-0048](adr-0048-session-git-freshness-fetch-and-nudge.md) SessionStart git freshness | Accepted | v3's `SessionStart` pins `jig.base` but does not fetch or nudge when HEAD is behind. The mechanism is independent of the lifecycle. | **Architecture ADR decides**: keep as a separate hook, or supersede and record the loss |
-| [ADR-0018](adr-0018-dual-host-generated-plugin-artifacts.md) dual-host generated plugin artifacts | Accepted | v3 ships one plugin tree instead of generated per-host trees. One tree was tested on Copilot CLI only. | **Superseded** only if the one tree is shown to work on Claude Code and Codex (Claude live probe, A-5); otherwise kept |
+| [ADR-0018](adr-0018-dual-host-generated-plugin-artifacts.md) dual-host generated plugin artifacts | Accepted | v3 ships one plugin tree instead of generated per-host trees. One tree was tested on Copilot CLI only. | **Superseded.** Slice 132-05: the one tree loads and enforces on Claude Code (4/5 probes at first, the fifth caught post-hoc after 132-04; bug task passes) and on Codex 0.174.0 (skills via plugin, Bash and `apply_patch` guards, Stop hook; no `.codex-plugin/` needed). Codex gaps: no SessionStart context in `exec`, hook trust needed, guardrail not boundary (fallback `jig check`/CI). Per-host manifest files only, no generated trees |
 | [ADR-0061](adr-0061-copilot-third-host.md) Copilot CLI as a third committed host | Accepted | Its host commitment stands; its generated Copilot tree would go with ADR-0018. | **Amended / partly superseded** with ADR-0018 (the host commitment stays) |
 | [ADR-0029](adr-0029-reconciliation-sweep-manifest.md) reconciliation sweep manifest | Accepted | v3 has no reconciliation phase or sweep manifest. | **Superseded** |
 | [ADR-0015](adr-0015-worktree-aware-reservation.md) worktree-aware number reservation | Accepted | v3's `spec` skill takes "the next free number under `docs/specs/`" with no reservation, so parallel branches can collide again. | **Architecture ADR decides**: keep reservation for v3 specs and ADRs, or supersede and record the collision risk |

@@ -44,7 +44,9 @@ or `done` (built and reviewed). Only the `build` skill sets `done`.
    nothing and exits 0"). Include the awkward cases: empty input, bad input, existing
    behaviour that must not change.
 6. Run `<jig> lint`. It exits 0 or names the file and rule that is wrong. Fix and rerun.
-7. Set `status: ready`. If the owner must approve first, ask once and wait.
+7. In plan mode (Claude, Copilot, Codex), present the spec as the plan and write the files
+   once the owner approves it; approval there counts as the owner's approval.
+8. Set `status: ready`. If the owner must approve first, ask once and wait.
 
 ## Rules
 

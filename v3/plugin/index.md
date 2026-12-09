@@ -56,3 +56,9 @@ Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 ```
 
 `<jig> status` lists specs, slice states and the trailer evidence (read-only).
+
+## Long loops
+
+For `/goal` (Claude, Codex) or autopilot (Copilot), use this condition: "`<jig> check --turn`
+prints `jig check: ok`, and the commit carries the trailers." The stop hook stays the
+floor; a goal evaluator is a model, not proof.
