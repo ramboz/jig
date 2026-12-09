@@ -54,7 +54,7 @@ CLI docs, Codex docs (learn.chatgpt.com/docs/hooks). Probes ran on Claude (evide
 
 Adopted: `spec` skill plan-mode step, `review` skill native-reviewer and side-rail hint,
 `index.md` long-loop condition. `v3/plugin` delta for 06: +10 lines in three markdown
-files (with 05: 1039 → 1172). No safeguard removed.
+files (with 05: 1118 → 1175). No safeguard removed.
 
 **Outcome:** Delegation limited to judgment-layer features; deterministic hooks kept.
 

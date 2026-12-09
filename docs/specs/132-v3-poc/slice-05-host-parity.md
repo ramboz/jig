@@ -86,7 +86,7 @@ per-host trees are not needed, so v3 supersedes ADR-0018 on this point.
 
 *Cost:* Claude USD from `total_cost_usd`; Codex reports tokens only (USD unknown).
 
-*`v3/plugin` line delta:* 1039 → 1172 total lines with 05 and 06 (05: hook.py +123 for
+*`v3/plugin` line delta:* 1118 → 1175 total lines with 05 and 06 (05: hook.py about +47 for
 the cap and `apply_patch`; 06: +10 in three markdown files).
 
 **Outcome:** Claude parity met; Codex works with named gaps; ADR-0018 conclusion above.

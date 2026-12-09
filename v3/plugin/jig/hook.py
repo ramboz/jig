@@ -89,13 +89,16 @@ def _one(data: dict) -> str | None:
                 return f"Blocked commit: staged changes contain a secret ({rule}). Remove it; use an env var."
         return None
     if name == "apply_patch":  # Codex: the patch text rides in tool_input.command
-        patch = str(args.get("command") or "")
+        patch = str(args.get("command") or args.get("patch") or "")
         paths = re.findall(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", patch, re.M)
         for path in (a or b for a, b in paths):
             if _rel(path.strip(), cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
                 return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
-        added = "\n".join(l[1:] for l in patch.splitlines() if l.startswith("+"))
-        rule = scan_text(added, paths[0][0] or paths[0][1] if paths else "")
+        rule = None
+        for chunk in re.split(r"^\*\*\* (?=Add File:|Update File:|Move to:)", patch, flags=re.M)[1:]:
+            head, _, body = chunk.partition("\n")
+            rule = rule or scan_text("\n".join(l[1:] for l in body.splitlines() if l.startswith("+")),
+                                     head.split(":", 1)[1].strip())
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked patch: contains a secret ({rule}). Use an env var or a *.example file."
         return None

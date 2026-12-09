@@ -111,6 +111,12 @@ class Denies(Repo):
         move = payload(cwd=self.dir, tool_name="apply_patch", tool_input={
             "command": "*** Begin Patch\n*** Update File: a.md\n*** Move to: docs/conventions.md\n*** End Patch"})
         self.assertEqual(self.pre(move).returncode, 2)
+        multi = payload(cwd=self.dir, tool_name="apply_patch", tool_input={"command":
+            f"*** Begin Patch\n*** Add File: a.example\n+x\n*** Add File: cfg.py\n+{AWS}\n*** End Patch"})
+        self.assertEqual(self.pre(multi).returncode, 2)
+        alt = payload(cwd=self.dir, tool_name="apply_patch", tool_input={"patch":
+            f"*** Begin Patch\n*** Add File: cfg.py\n+{AWS}\n*** End Patch"})
+        self.assertEqual(self.pre(alt).returncode, 2)
 
     def test_batched_tool_calls_are_each_checked(self):
         body = payload(cwd=self.dir, toolCalls=[
