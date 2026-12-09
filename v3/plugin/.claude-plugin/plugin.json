@@ -1,0 +1,6 @@
+{
+  "name": "jig",
+  "description": "jig v3 proof of concept: proven bug fixes",
+  "version": "3.0.0-poc",
+  "author": {"name": "ramboz"}
+}

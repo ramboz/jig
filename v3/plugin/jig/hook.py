@@ -1,0 +1,129 @@
+"""Hook entry points: one command, three events. Pure stdlib; payload-shape tolerant.
+
+Copilot sends snake_case for PascalCase event names (tool_name/tool_input) and
+camelCase (toolName/toolArgs as a JSON string) for camelCase names; both are read.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from .check import check
+from .gitx import NoBase, git, resolve_base
+from .reasons import Block
+from .scan import scan_text
+
+DESTRUCTIVE = [re.compile(p) for p in (
+    r"git\s+push\b.*(?:\s-f\b|--force)",  # --force and --force-with-lease
+    r"git\s+reset\s+--hard",
+    r"\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r)\b",
+)]
+PROTECTED = ("docs/conventions.md",)
+WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
+SHELL_TOOLS = {"bash", "shell", "powershell"}
+
+
+def normalize(data: dict) -> tuple[str, dict]:
+    args = data.get("tool_input", data.get("toolInput"))
+    if args is None:
+        args = data.get("toolArgs") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {}
+    name = str(data.get("tool_name") or data.get("toolName") or "").lower()
+    return name, args if isinstance(args, dict) else {}
+
+
+def _written_text(args: dict) -> str:
+    parts = [args.get(k) for k in ("content", "new_string", "file_text", "new_str", "patch") if args.get(k)]
+    parts += [e.get("new_string") for e in args.get("edits") or [] if isinstance(e, dict) and e.get("new_string")]
+    return "\n".join(p for p in parts if isinstance(p, str))
+
+
+def _rel(path: str, cwd: str) -> str:
+    try:
+        return os.path.relpath(os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path)),
+                               os.path.realpath(cwd)).replace(os.sep, "/")
+    except ValueError:
+        return path
+
+
+def pre_tool_use(data: dict) -> str | None:
+    """Return a deny reason, or None to allow. Fails open on internal errors."""
+    cwd = data.get("cwd") or os.getcwd()
+    name, args = normalize(data)
+    if name in SHELL_TOOLS:
+        cmd = str(args.get("command") or "")
+        if any(p.search(cmd) for p in DESTRUCTIVE):
+            return "Blocked destructive command (force-push, hard reset, recursive force delete). Ask the owner."
+        if re.search(r"\bgit\s+commit\b", cmd) and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+            added = "\n".join(l[1:] for l in (git(cwd, "diff", "--cached", "-U0") or "").splitlines()
+                              if l.startswith("+") and not l.startswith("+++"))
+            rule = scan_text(added)
+            if rule:
+                return f"Blocked commit: staged changes contain a secret ({rule}). Remove it; use an env var."
+        return None
+    if name in WRITE_TOOLS:
+        path = str(args.get("file_path") or args.get("path") or "")
+        if path and _rel(path, cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
+            return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
+        rule = scan_text(_written_text(args), path)
+        if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+            return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
+    return None
+
+
+def session_start(data: dict, plugin_root: Path) -> dict:
+    cwd = data.get("cwd") or os.getcwd()
+    if not os.environ.get("JIG_BASE") and not git(cwd, "config", "jig.base"):
+        try:
+            sha = resolve_base(cwd)
+        except NoBase:
+            sha = git(cwd, "rev-parse", "HEAD")
+        if sha:
+            git(cwd, "config", "jig.base", sha)
+    index = (plugin_root / "index.md").read_text().replace(
+        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
+    return {"additionalContext": index,
+            "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": index}}
+
+
+def stop(data: dict) -> dict | None:
+    cwd = data.get("cwd") or os.getcwd()
+    try:
+        check(cwd, "turn")
+    except Block as b:
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix skill)."}
+    except Exception:
+        return None
+    return None
+
+
+def main(event: str, plugin_root: Path) -> int:
+    try:
+        data = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    if not isinstance(data, dict):
+        return 0
+    try:
+        if event == "pre-tool-use":
+            reason = pre_tool_use(data)
+            if reason:
+                sys.stderr.write(reason + "\n")
+                return 2
+        elif event == "session-start":
+            print(json.dumps(session_start(data, plugin_root)))
+        elif event == "stop":
+            out = stop(data)
+            if out:
+                print(json.dumps(out))
+    except Exception as exc:  # a broken hook must never wedge the agent
+        sys.stderr.write(f"jig hook error: {exc}\n")
+    return 0

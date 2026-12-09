@@ -1,0 +1,19 @@
+# Copy to .github/workflows/jig-check.yml. JIG_PLUGIN is where the jig v3 plugin lives
+# in the repo (or a vendored path); the check re-runs the fix's test against the PR
+# base, so a forged or vacuous trailer fails here even if the agent hook was skipped.
+name: jig-check
+on:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Install the project's test dependencies here; `jig check` runs the test
+      # command named in the Jig-Teeth trailer (same trust as running the PR's tests).
+      - name: jig check --pr
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: python3 "${JIG_PLUGIN:-v3/plugin}/bin/jig" check --pr

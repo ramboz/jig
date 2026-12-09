@@ -1,0 +1,107 @@
+"""Shared fixtures for the v3 kernel tests: a tiny repo with a seeded bug."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+V3 = Path(__file__).resolve().parent.parent
+JIG = V3 / "plugin" / "bin" / "jig"
+ENV_KEYS = ("JIG_BASE", "GITHUB_BASE_REF", "JIG_SECRET_SCAN_APPROVED", "JIG_PROTECTED_APPROVED")
+
+BUG_SRC = "def add(a, b):\n    return a - b\n"
+FIXED_SRC = "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"
+TESTS = (
+    "import unittest\nimport mod\n\n\n"
+    "class TestAdd(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(mod.add(2, 3), 5)\n\n\n"
+    "class TestVac(unittest.TestCase):\n    def test_vac(self):\n        self.assertEqual(1, 1)\n\n\n"
+    "class TestImp(unittest.TestCase):\n    def test_imp(self):\n        from mod import mul\n        self.assertEqual(mul(2, 3), 6)\n"
+)
+REAL = ["python3", "-m", "unittest", "test_mod.TestAdd"]
+VACUOUS = ["python3", "-m", "unittest", "test_mod.TestVac"]
+IMPORT_ERR = ["python3", "-m", "unittest", "test_mod.TestImp"]
+
+
+def run(args, cwd, env=None, stdin=None):
+    e = {k: v for k, v in os.environ.items() if k not in ENV_KEYS}
+    e.update(env or {})
+    return subprocess.run(args, cwd=cwd, env=e, input=stdin, capture_output=True, text=True)
+
+
+def jig(cwd, *args, env=None, stdin=None):
+    return run([sys.executable, str(JIG), *args], cwd, env, stdin)
+
+
+class Repo(unittest.TestCase):
+    """main has the bug; branch `fix` is checked out."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = os.path.realpath(self._tmp.name)
+        self.g("init", "-q", "-b", "main")
+        self.g("config", "user.email", "t@t")
+        self.g("config", "user.name", "t")
+        self.g("config", "commit.gpgsign", "false")
+        self.write("mod.py", BUG_SRC)
+        self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nAC 1: a\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "init")
+        self.root = self.sha()
+        self.g("checkout", "-qb", "fix")
+
+    def g(self, *args):
+        r = run(["git", *args], self.dir)
+        assert r.returncode == 0, (args, r.stderr)
+        return r.stdout.strip()
+
+    def sha(self, ref="HEAD"):
+        return self.g("rev-parse", ref)
+
+    def tree(self):
+        return self.g("rev-parse", "HEAD^{tree}")
+
+    def write(self, rel, text):
+        p = Path(self.dir, rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def commit_fix(self, msg="fix: add"):
+        self.write("mod.py", FIXED_SRC)
+        self.write("test_mod.py", TESTS)
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+
+    def trailer_args(self, teeth=REAL, review="pass", covers="B1", bug="B1", tree=None, base=None):
+        import shlex
+        t = []
+        if bug:
+            t.append(f"Jig-Bug: {bug}")
+        if teeth:
+            t.append(f"Jig-Teeth: base:{(base or self.root)[:12]} cmd:{shlex.join(teeth)}")
+        if review:
+            t.append(f"Jig-Review: {review} tree:{tree or self.tree()} opus covers:{covers}")
+        return t
+
+    def amend_trailers(self, lines):
+        msg = self.g("log", "-1", "--format=%B") + "\n\n" + "\n".join(lines) + "\n"
+        self.g("commit", "-q", "--amend", "-m", msg)
+
+    def good_fix(self, **kw):
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args(**kw))
+
+    def jig(self, *args, **kw):
+        return jig(self.dir, *args, **kw)
+
+    def assertBlocked(self, r, code):
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(f"BLOCK {code}", r.stderr)
+
+
+def payload(**kw):
+    return json.dumps(kw)

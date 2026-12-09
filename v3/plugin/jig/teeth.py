@@ -1,0 +1,73 @@
+"""jig teeth: a test must fail by assertion on the base and pass on HEAD."""
+from __future__ import annotations
+
+import re
+import shlex
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from .gitx import changed_files, git
+from .reasons import Block
+
+ZERO_RE = re.compile(r"Ran 0 tests|collected 0 items|no tests ran|# tests 0|unresolved selector", re.I)
+COLLECT_RE = re.compile(
+    r"ERROR collecting|errors? during collection|Failed to import test module|"
+    r"_FailedTest|SyntaxError|Cannot find module|ERR_MODULE_NOT_FOUND|"
+    r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError"
+)
+TEST_FILE_RE = re.compile(r"test|spec", re.I)
+
+
+def run_leg(cwd: Path, argv: list[str]) -> str:
+    """pass | assertion | collection-error | no-tests | env"""
+    try:
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.TimeoutExpired):
+        return "env"
+    text = r.stdout + r.stderr
+    if ZERO_RE.search(text):
+        return "no-tests"
+    if r.returncode == 0:
+        return "pass"
+    if COLLECT_RE.search(text):
+        return "collection-error"
+    return "assertion" if r.returncode == 1 else "env"
+
+
+def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> str:
+    """Run argv in a throwaway worktree at base with the changed test files copied in."""
+    with tempfile.TemporaryDirectory() as tmp:
+        wt = Path(tmp) / "wt"
+        if git(repo, "worktree", "add", "--detach", str(wt), base) is None:
+            return "env"
+        try:
+            for rel in overlay:
+                (wt / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(Path(repo) / rel, wt / rel)
+            return run_leg(wt, argv)
+        finally:
+            git(repo, "worktree", "remove", "--force", str(wt))
+
+
+def prove(repo: str, base: str, argv: list[str]) -> None:
+    """Raise Block unless the test is red-by-assertion on base and green on HEAD."""
+    overlay = [p for p in changed_files(repo, base)
+               if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
+    base_k = leg_at_base(repo, base, overlay, argv)
+    head_k = run_leg(Path(repo), argv)
+    if "no-tests" in (base_k, head_k):
+        raise Block("TEETH_NO_TESTS", "the test command matched 0 tests")
+    if "env" in (base_k, head_k):
+        raise Block("TEETH_ENV", "the test command could not run")
+    if base_k == "pass":
+        raise Block("TEETH_VACUOUS", "the test passes on the base; it does not exercise the bug")
+    if base_k == "collection-error":
+        raise Block("TEETH_COLLECTION_ERROR", "the base fails on an import/collection error, not an assertion")
+    if head_k != "pass":
+        raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
+
+
+def trailer(base: str, argv: list[str]) -> str:
+    return f"Jig-Teeth: base:{base[:12]} cmd:{shlex.join(argv)}"

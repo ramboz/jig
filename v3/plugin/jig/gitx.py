@@ -1,0 +1,67 @@
+"""Git helpers: base resolution and trailer reading."""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+
+
+class NoBase(Exception):
+    pass
+
+
+def git(cwd: str, *args: str) -> str | None:
+    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    return r.stdout.strip()
+
+
+def resolve_base(cwd: str, base_ref: str | None = None) -> str:
+    """Return the commit the work started from, or raise NoBase.
+
+    Order: explicit ref (CI PR base), JIG_BASE, `git config jig.base`, merge-base
+    with upstream / default branch. A candidate that is the current branch itself
+    is skipped, otherwise a direct commit on main would be compared to itself.
+    """
+    head = git(cwd, "rev-parse", "HEAD")
+    if not head:
+        raise NoBase("not a git checkout with commits")
+    for ref in (base_ref, os.environ.get("JIG_BASE"), git(cwd, "config", "jig.base")):
+        if ref:
+            sha = git(cwd, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
+            if not sha:
+                raise NoBase(f"base {ref!r} does not resolve to a commit")
+            return git(cwd, "merge-base", sha, head) or sha
+    branch = git(cwd, "symbolic-ref", "--short", "-q", "HEAD") or ""
+    default = (git(cwd, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD") or "")
+    for cand in (git(cwd, "rev-parse", "--abbrev-ref", "@{upstream}"), default,
+                 "origin/main", "origin/master", "main", "master"):
+        if not cand or cand == branch:
+            continue
+        mb = git(cwd, "merge-base", cand, head)
+        if mb:
+            return mb
+    raise NoBase("no upstream or default branch to compare against")
+
+
+def trailers(cwd: str, base: str) -> dict[str, str]:
+    """Newest value of each trailer key over base..HEAD."""
+    out = git(cwd, "log", "--format=%(trailers:only,unfold)%x00", f"{base}..HEAD") or ""
+    found: dict[str, str] = {}
+    for block in out.split("\x00"):
+        for line in block.splitlines():
+            m = re.match(r"(Jig-[A-Za-z]+):\s*(.*)$", line.strip())
+            if m and m.group(1) not in found:
+                found[m.group(1)] = m.group(2)
+    return found
+
+
+def changed_files(cwd: str, base: str) -> list[str]:
+    names = (git(cwd, "diff", "--name-only", base) or "").splitlines()
+    names += (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines()
+    return list(dict.fromkeys(names))
+
+
+def is_code(path: str) -> bool:
+    return not path.endswith(".md") and not path.startswith("docs/")

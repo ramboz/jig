@@ -1,0 +1,179 @@
+"""AC 2 + AC 6: jig check refuses unproven work, on the turn path and the PR path."""
+import unittest
+
+from support import REAL, VACUOUS, Repo, jig, run
+
+
+class CheckBase(Repo):
+    modes = ("--turn", "--pr")
+
+    def blocked(self, code, **kw):
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                self.assertBlocked(self.jig("check", mode, **kw), code)
+
+    def ok(self, **kw):
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode, **kw)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class Refusals(CheckBase):
+    def test_missing_teeth(self):
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args(teeth=None))
+        self.blocked("TEETH_MISSING")
+
+    def test_no_subject(self):
+        self.commit_fix()
+        self.blocked("NO_SUBJECT")
+
+    def test_forged_teeth(self):
+        self.good_fix(teeth=VACUOUS)
+        self.blocked("TEETH_VACUOUS")
+
+    def test_trailer_base_is_ignored(self):
+        # The fix is already inside the computed base; the trailer lies about an older base.
+        self.commit_fix()
+        fix = self.sha()
+        self.write("other.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: other")
+        self.amend_trailers(self.trailer_args(base=self.root))
+        self.blocked("TEETH_VACUOUS", env={"JIG_BASE": fix})
+
+    def test_malformed_teeth(self):
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args(teeth=None) + ["Jig-Teeth: nonsense"])
+        self.blocked("TRAILER_MALFORMED")
+
+    def test_missing_review(self):
+        self.good_fix(review=None)
+        self.blocked("REVIEW_MISSING")
+
+    def test_non_pass_verdicts(self):
+        for verdict in ("fail", "escalate"):
+            with self.subTest(verdict=verdict):
+                self.setUp()
+                self.good_fix(review=verdict)
+                self.blocked("REVIEW_VERDICT")
+
+    def test_malformed_review(self):
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args(review=None) + ["Jig-Review: pass"])
+        self.blocked("TRAILER_MALFORMED")
+
+    def test_later_code_commit_makes_review_stale(self):
+        self.good_fix()
+        self.write("mod.py", open(self.dir + "/mod.py").read() + "\n# later\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: later")
+        self.blocked("REVIEW_STALE")
+
+    def test_ac_edit_after_review_is_stale(self):
+        self.good_fix()
+        self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nAC 1: changed\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: edit ac")
+        self.blocked("REVIEW_STALE")
+
+    def test_review_not_covering_bug(self):
+        self.good_fix(covers="B2")
+        self.blocked("REVIEW_COVERS")
+
+    def test_uncommitted_code_blocks_turn_only(self):
+        self.good_fix()
+        self.write("mod.py", open(self.dir + "/mod.py").read() + "# wip\n")
+        self.assertBlocked(self.jig("check", "--turn"), "UNCOMMITTED")
+        self.assertEqual(self.jig("check", "--pr").returncode, 0)
+
+    def test_no_base_fails_closed(self):
+        self.g("checkout", "-q", "main")
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args())
+        self.blocked("NO_BASE")
+        self.assertIn("JIG_BASE", self.jig("check", "--pr").stderr)
+
+
+class Acceptances(CheckBase):
+    def test_correct_fix(self):
+        self.good_fix()
+        self.ok()
+
+    def test_amend_adds_trailer(self):
+        self.commit_fix()
+        self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")
+        self.amend_trailers(self.trailer_args())
+        self.ok()
+
+    def test_status_only_change_after_review_is_fine(self):
+        self.good_fix()
+        self.write("docs/specs/x.md", "---\nstatus: DONE\n---\nAC 1: a\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: status")
+        self.ok()
+
+    def test_squash_copying_trailers(self):
+        self.good_fix()
+        msg = self.g("log", "-1", "--format=%B")
+        self.g("checkout", "-q", "main")
+        self.g("merge", "--squash", "fix")
+        self.g("commit", "-qm", msg)
+        self.ok(env={"JIG_BASE": self.root})
+
+    def test_direct_commit_on_default_with_jig_base(self):
+        self.g("checkout", "-q", "main")
+        self.good_fix()
+        self.ok(env={"JIG_BASE": self.root})
+
+    def test_docs_only_change_passes(self):
+        self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nAC 1: b\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: tweak")
+        self.ok()
+
+    def test_reason_codes_carry_their_class(self):
+        self.good_fix(review=None)
+        self.assertIn("(substantive)", self.jig("check", "--pr").stderr)
+        self.g("checkout", "-q", "main")
+        self.assertIn("(overhead)", self.jig("check", "--pr").stderr)
+
+
+class CiTemplate(Repo):
+    """AC 6: the workflow template's command, run as CI runs it (PR base ref, no config)."""
+
+    def clone_as_ci(self):
+        ci = self.dir + "-ci"
+        run(["git", "clone", "-q", self.dir, ci], self.dir)
+        run(["git", "checkout", "-q", "fix"], ci)
+        self.addCleanup(lambda: run(["rm", "-rf", ci], self.dir))
+        return ci
+
+    def test_template_runs_check_pr_with_full_history(self):
+        from support import V3
+        text = (V3 / "ci" / "jig-check.yml").read_text()
+        self.assertIn('bin/jig" check --pr', text)
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn("GITHUB_BASE_REF", text)
+
+    def test_ci_passes_good(self):
+        self.good_fix()
+        ci = self.clone_as_ci()
+        env = {"GITHUB_BASE_REF": "main"}
+        self.assertEqual(jig(ci, "check", "--pr", env=env).returncode, 0)
+
+    def test_ci_fails_missing_review(self):
+        self.good_fix(review=None)
+        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        self.assertBlocked(r, "REVIEW_MISSING")
+
+    def test_ci_fails_forged_teeth(self):
+        self.good_fix(teeth=VACUOUS)
+        ci = self.clone_as_ci()
+        r = jig(ci, "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        self.assertBlocked(r, "TEETH_VACUOUS")
+
+
+if __name__ == "__main__":
+    unittest.main()

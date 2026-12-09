@@ -1,8 +1,9 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 dependencies: []
 last_verified:
 arch_review: true
+claimed_by: v3-bug-path-132-01-work
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
