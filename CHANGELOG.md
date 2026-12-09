@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.18.1](https://github.com/ramboz/jig/compare/v2.18.0...v2.18.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **copilot-adapter:** handle batched preToolUse payloads and Copilot arg names (bug 047) ([#263](https://github.com/ramboz/jig/issues/263)) ([c5ea120](https://github.com/ramboz/jig/commit/c5ea12035b0b691db61a250e78989ee7fb669df4))
+* **independent-review:** keep richer-skill picks and review records honest (bugs 045, 046) ([#261](https://github.com/ramboz/jig/issues/261)) ([a514ebf](https://github.com/ramboz/jig/commit/a514ebf6014d1a8ca682e62fcf43ba3207d4a45a))
+
 ## [2.18.0](https://github.com/ramboz/jig/compare/v2.17.1...v2.18.0) (2026-12-04)
 
 
