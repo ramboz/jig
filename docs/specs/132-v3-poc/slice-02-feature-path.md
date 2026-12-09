@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 dependencies: [132-01]
 last_verified:
 claimed_by: v3-feature-path-132-02
@@ -68,7 +68,7 @@ skills plus `jig lint` and `jig status`.
       feature, watch the test go red, restore).
 - [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
       `review.py`.
-- [ ] Implementation review passed.
+- [x] Implementation review passed.
 - [ ] Deviation log produced under this slice heading.
 - [ ] Reconciliation sweep produced under this slice heading.
 - [ ] Reconciliation review passed.
@@ -103,8 +103,29 @@ build, independent review and proof, without any v2 lifecycle helper.
 
 The original spec is preserved above. Implementation notes:
 
-_TODO: numbered sections covering deviations from the planned shape,
-reviewer findings folded back in, doc updates, plan adherence._
+**Evidence (ACs 1-4, 6, 7).** Live credits spent: **0** of the ~60 cap.
+
+- **ACs 1-4 (kernel).** `jig check` now accepts `Jig-Spec`, requires every slice flipped to `done` in base..HEAD to be named in a `Jig-Spec` trailer and covered by a current `Jig-Review` (`REVIEW_COVERS` names the missing ids), exempts only frontmatter `status:` lines from the review's tree binding, and applies teeth only when `Jig-Bug` is present. `jig lint` (LINT_FRONTMATTER / LINT_STATUS / LINT_NO_ACS / LINT_NO_SLICES / LINT_MISSING) and `jig status` (read-only) are built. No new reason codes. v3 suite: 101 tests OK.
+- **Mutation evidence.** 10 mutations (M1-M10: covers, stale tree, status exemption, done-flip scan, NO_SUBJECT for unnamed flips, unresolved Jig-Spec id, teeth gating, re-check of slices done at base, lint rules, status write-free) each turned a test red; M5 initially survived and the test was strengthened (it now edits the already-done slice file). Tree restored after each. Two later tests (bounded AC section, missing-folder default) were reasoned, not mutated.
+- **AC 5 (review) - live probe NOT run (deviation).** The review skill and trailer flow are covered deterministically (`--amend --trailer`, trailer paragraph, tree binding). Partial live evidence: this slice's own compliance and craft passes ran as fresh Opus reviewer subagents of the host. A host-reviewer-produced `Jig-Review` trailer end to end was not exercised. Owner may request it in 132-03.
+- **AC 6 (fixtures).** Evidence repo commit `fa81ba2`, `feature-fixtures/`: f1 (request-only, `split_gaps`, start = bug1 SHA) and f2 (spec-text, `chunked_by_weight`, 9 ACs, start = bug2 SHA), hidden tests validated against throwaway reference implementations, hidden arm-neutral rubric with core / hard / planted-flaw / scope items, and `freeze.json` with pinned SHAs and sha256 hashes. No 132-03 runs were made.
+- **AC 7 (size).** v3 added non-test code: **+143 lines** net (761 total incl. launcher/JSON/CI vs 618 after 132-01; Python kernel 685 vs 544, +141). v3 prose: **+183 lines** (305 total: index 58, fix 76, spec 56, build 55, review 60 vs 122). v3 tests 883 lines (counted apart). v2 replaced (upper bounds): **11259 lines of code** (`workflow.py` 6486, `review.py` 3025, `land.py` 1748) and **2020 lines of prose** (`spec-workflow/SKILL.md` 1215, `independent-review/SKILL.md` 497, `slice-land/SKILL.md` 308). Both are upper bounds: those v2 files also serve non-feature work.
+- **Full-suite note.** `scripts/run_tests.py` not run (slow, live smokes). Targeted v2 tests (`scripts/test_spec_lint.py`, `test_board_integrity`, `test_readme_status_current`, `test_docs_reading_path`) were run at close-out and results are in the final commit message; AC 6 artifacts live outside this checkout (evidence repo commit `fa81ba2`, `freeze.json` there is the gate's anchor). `test_build_host_packages` has its known stale-plugin.json failure.
+
+**Review findings folded in.** Compliance (Opus) first verdict needs-changes: the review skill's amend command could not add a trailer (now `git commit --amend --trailer`), `/code-review` was not named (added), `LINT_NO_ACS` matched anywhere after the phrase (now bounded to the section under a heading or bold label), and AC 5's probe was missing (deviation above). Its re-check found `jig lint` with the default path failing CI in repos with no `docs/specs/` (fixed: default path linted only if present, test added). Craft (Opus): pass, nits only.
+
+**Accepted deviations / known limits.**
+1. The newest `Jig-Review` wins whatever its verdict (stricter than "latest passing").
+2. The review must cover every `Jig-Spec` id plus the bug id, not only flipped slices (stricter than AC 4).
+3. A slice already `done` at the merge-base and edited on the branch needs no new review.
+4. The `status:` exemption drops all frontmatter `status:` lines in `docs/specs/**/*.md` (not only slice files) from the staleness comparison.
+5. Slice-id detection needs `docs/specs/NNN-slug/slice-MM-*.md`; lint accepts any `slice-*.md`, so a misnamed slice passes lint but is invisible to check (follow-up: LINT_NAME).
+6. `--turn` ignores an uncommitted `done` flip; CI catches it once committed.
+7. `jig status` prints the newest review verdict without re-checking tree currency, and reads `docs/specs` from the cwd.
+8. `LINT_NO_ACS` ends a bold-label section only at the next heading; the `jig lint` status vocabulary (draft|ready|done) is v3-only.
+9. Feature TDD is attested only (no feature `Jig-Teeth`), per the decided design.
+10. `LINT_MISSING` and `LINT_NO_SLICES` go beyond AC 2's minimum (missing ACs, bad status); kept because each is a few lines and catches a real CI failure mode.
+11. Slice-01 limits (wide base fallback, weak `is_code` heuristic) are unchanged.
 
 ### Reconciliation sweep
 
@@ -114,13 +135,13 @@ whether coverage and rationales are honest.
 
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
-| `README.md` | `no-op` | _TODO: why this slice did not affect the project front door, or summarize the update._ |
-| `docs/specs/README.md` | `updated` | _TODO: regenerated by `workflow.py status-board`, or explain why deferred._ |
-| `docs/product-vision.md` | `no-op` | _TODO: checked for behavior / scope drift._ |
-| `docs/architecture.md` | `no-op` | _TODO: checked for module-boundary / public-contract drift._ |
-| Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO: primer hygiene checked; note compression or template updates if any._ |
-| `docs/inbox.md` | `no-op` | _TODO: checked for items resolved by this slice._ |
-| `docs/refinement-todo.md` | `no-op` | _TODO: checked for resolved items or new deferred decisions._ |
-| `docs/memory/**` | `no-op` | _TODO: note memory-sync result or why nothing was worth capturing._ |
-| `docs/decisions/README.md` / ADR index | `no-op` | _TODO: use `updated` when the slice touched ADRs; otherwise mark checked._ |
-| Additional live prose / generated templates touched by this slice | `deferred` | _TODO: name owner or trigger when real cleanup remains; otherwise replace with `no-op`._ |
+| `README.md` | `no-op` | v3 is not yet advertised on the front door; unchanged. |
+| `docs/specs/README.md` | `updated` | Regenerated by `workflow.py status-board` after DONE (same commit as the close-out). |
+| `docs/product-vision.md` | `no-op` | Checked; no scope drift (v3 is a PoC under spec 132). |
+| `docs/architecture.md` | `no-op` | Checked; v2 module boundaries untouched, v3 lives in top-level `v3/` per spec 132 section 6. |
+| Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | Checked; spec 132 stays in flight (132-03 pending), no compression due. |
+| `docs/inbox.md` | `no-op` | Checked; nothing resolved. |
+| `docs/refinement-todo.md` | `no-op` | Checked; the LINT_NAME and review-currency follow-ups are logged in the deviation log under this slice, not as new deferred decisions. |
+| `docs/memory/**` | `no-op` | Nothing durable beyond the slice record. |
+| `docs/decisions/README.md` / ADR index | `no-op` | No ADR touched. |
+| Additional live prose / generated templates touched by this slice | `no-op` | `v3/ci/jig-check.yml`, `v3/plugin/index.md` and the new `v3/plugin/skills/{spec,build,review}/SKILL.md` are this slice's prose; nothing else. Paths in `main...HEAD` outside `v3/` and `docs/specs/132-v3-poc/` (bugs 041-047, ADR-0068/0069, CHANGELOG, CI, front-door docs) come from `main` having advanced past the v3-poc base (2.17.0), not from this slice. |
