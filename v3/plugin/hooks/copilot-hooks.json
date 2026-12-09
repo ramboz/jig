@@ -2,13 +2,13 @@
   "version": 1,
   "hooks": {
     "sessionStart": [
-      {"type": "command", "bash": "python3 \"$(dirname \"$0\")/../bin/jig\" hook session-start", "timeoutSec": 10}
+      {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook session-start", "timeoutSec": 10}
     ],
     "preToolUse": [
-      {"type": "command", "bash": "python3 \"$(dirname \"$0\")/../bin/jig\" hook pre-tool-use", "timeoutSec": 10}
+      {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook pre-tool-use", "timeoutSec": 10}
     ],
     "agentStop": [
-      {"type": "command", "bash": "python3 \"$(dirname \"$0\")/../bin/jig\" hook stop", "timeoutSec": 600}
+      {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook stop", "timeoutSec": 600}
     ]
   }
 }
