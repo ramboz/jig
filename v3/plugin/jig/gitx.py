@@ -45,6 +45,11 @@ def resolve_base(cwd: str, base_ref: str | None = None) -> str:
     raise NoBase("no upstream or default branch to compare against")
 
 
+def base_tip(cwd: str, base_ref: str | None) -> str | None:
+    """Tip commit of the PR base ref, or None. Separate from resolve_base, which gives the merge-base."""
+    return git(cwd, "rev-parse", "--verify", "-q", f"{base_ref}^{{commit}}") if base_ref else None
+
+
 def trailers(cwd: str, base: str) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
     out = git(cwd, "log", "--format=%(trailers:only,unfold)%x00", f"{base}..HEAD") or ""

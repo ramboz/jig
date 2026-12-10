@@ -7,8 +7,8 @@ import shlex
 import subprocess
 
 from . import teeth
-from .gitx import NoBase, changed_files, git, is_code, resolve_base, trailer_values, trailers
-from .spec import done_flips, slice_id
+from .gitx import NoBase, base_tip, changed_files, git, is_code, resolve_base, trailer_values, trailers
+from .spec import done_flips, log_flips, slice_id, status_at
 from .reasons import Block
 from .scan import scan_text
 
@@ -125,6 +125,11 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
     flipped = done_flips(repo, base)
+    tip = base_tip(repo, base_ref) if mode == "pr" else None
+    for sid, path in ({**flipped, **log_flips(repo, base)} if tip else {}).items():
+        if status_at(repo, tip, path) == "done":
+            raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
+                        "or start a fresh branch, and drop the commit that flips it")
     if not committed and not flipped:
         return
     tr = trailers(repo, base)

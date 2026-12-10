@@ -15,6 +15,7 @@ REASONS = {
     "REVIEW_COVERS": "substantive",
     "SECRET_COMMITTED": "substantive",
     "NO_BASE": "overhead",
+    "SLICE_ALREADY_DONE": "overhead",
     "NO_SUBJECT": "overhead",
     "UNCOMMITTED": "overhead",
     "TRAILER_MALFORMED": "overhead",

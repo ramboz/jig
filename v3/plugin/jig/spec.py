@@ -42,6 +42,18 @@ def done_flips(repo: str, base: str) -> dict[str, str]:
             if slice_id(p) and status_at(repo, "HEAD", p) == "done" and status_at(repo, base, p) != "done"}
 
 
+def log_flips(repo: str, base: str) -> dict[str, str]:
+    """Slice id -> path for slices a non-merge commit in base..HEAD flips to done."""
+    out = git(repo, "log", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
+    flips = {}
+    for block in out.split("\x00")[1:]:
+        sha, *names = block.split("\n")
+        for p in (n for n in names if slice_id(n)):
+            if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
+                flips[slice_id(p)] = p
+    return flips
+
+
 def lint_file(path: Path) -> list[tuple[str, str]]:
     text = path.read_text()
     fm = frontmatter(text)

@@ -340,5 +340,60 @@ class Shipped(unittest.TestCase):
         self.assertIn("bin/jig\" lint", (V3 / "ci" / "jig-check.yml").read_text())
 
 
+class AlreadyDoneAtBaseTip(FeatureRepo):
+    """Slice 133-06: a PR may not flip a slice the base branch already has `done`."""
+
+    def base_marks_done(self, n):
+        self.g("checkout", "-q", "main")
+        self.set_slice(n, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"feat: slice {n} landed")
+        self.g("checkout", "-q", "fix")
+
+    def pr(self, mode="--pr"):
+        return self.jig("check", mode, "--base-ref", "main")
+
+    def test_base_tip_done_after_fork_blocks(self):
+        self.build(1)
+        self.review("001-01")
+        self.base_marks_done(1)
+        r = self.pr()
+        self.assertBlocked(r, "SLICE_ALREADY_DONE")
+        self.assertIn("001-01", r.stderr)
+
+    def test_base_tip_not_done_does_not_block(self):
+        self.build(1)
+        self.review("001-01")
+        self.base_marks_done(2)
+        self.assertEqual(self.pr().returncode, 0)
+
+    def test_turn_mode_skips_the_check(self):
+        self.build(1)
+        self.review("001-01")
+        self.base_marks_done(1)
+        self.assertEqual(self.pr("--turn").returncode, 0)
+
+    def test_update_branch_merge_does_not_clear_the_gate(self):
+        self.build(1)
+        self.review("001-01")
+        self.base_marks_done(1)
+        self.g("merge", "-q", "main", "-m", "Merge branch main")
+        self.assertEqual(self.sha("main"), self.g("merge-base", "main", "HEAD"))
+        r = self.pr()
+        self.assertBlocked(r, "SLICE_ALREADY_DONE")
+        self.assertIn("rebase", r.stderr)
+
+    def test_branch_continued_after_its_own_squash_merge_blocks(self):
+        self.build(1)
+        self.review("001-01")
+        self.base_marks_done(1)  # the squash commit on main
+        self.write("more.py", "y = 2\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: more\n\nJig-Spec: 001-02")
+        r = self.pr()
+        self.assertBlocked(r, "SLICE_ALREADY_DONE")
+        self.assertIn("fresh branch", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
