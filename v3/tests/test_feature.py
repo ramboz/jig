@@ -395,10 +395,6 @@ class AlreadyDoneAtBaseTip(FeatureRepo):
         self.assertIn("fresh branch", r.stderr)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DecideSkill(unittest.TestCase):
     """Slice 133-09: the decide skill's contract, as prose the agent follows."""
 
@@ -422,8 +418,14 @@ class DecideSkill(unittest.TestCase):
         self.assertIn("Supersedes", self.text)
         self.assertIn("Superseded by", self.text)
         self.assertIn("status:", self.text)
+        self.assertIn("change **both** the frontmatter `status:`", self.text)
+        self.assertIn("At least two options", self.text)
 
     def test_no_generated_index_and_lint_catches_duplicates(self):
         self.assertIn("docs/decisions/README.md", self.text)
         self.assertIn("by hand", self.text)
         self.assertIn("jig> lint", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()

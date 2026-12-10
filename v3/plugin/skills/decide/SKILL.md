@@ -77,7 +77,7 @@ problem is framed right: is this the real problem, are the options a fair set, i
 cheaper option missing? Give it the ADR and the owner's request, nothing else. This is
 a courtesy to the owner, with no gate: nothing blocks the accept. Write the reviewer,
 the date and its verdict (and what you changed because of it) in the `## Status`
-section, for example: `Accepted (2026-01-05). Frame critique by a fresh Opus reviewer:
+section in the same edit that sets `Accepted`, for example: `Accepted (2026-01-05). Frame critique by a fresh Opus reviewer:
 framing sound; added Option C.` If you skipped it, say that instead.
 
 Set `Accepted` only when the owner agrees; until then it stays `Proposed`.
@@ -100,7 +100,7 @@ Append a hand-written entry under `## Entries` in
 ```
 
 If the file does not exist, create it with a `# Lightweight Decisions` heading and
-an `## Entries` section. Read the existing entries first and match them.
+an empty `## Entries` section (no routing rules or template). Read the existing entries first and match them.
 
 ## Change of mind: supersede
 
