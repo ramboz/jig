@@ -97,6 +97,12 @@ commit, destructive commands, protected file) and `Stop` (`jig check --turn`).
   catch that kept `/goal` on track (slice 132-06 "Long loops" row). A subagent can also
   block on `UNCOMMITTED` (`check.py:125-126`); the same skip covers it.
 
+  *Result note (spec 133 slice 02, no decision changed):* the installed CLI's
+  `copilot help hooks` lists the Claude-named `SubagentStop`, not a camelCase
+  `subagentStop`, and says only tool-call events from a subagent carry
+  `agentId`/`agentType`/`parentAgentId`; whether `agentStop` does is unverified because
+  the live probe could not run. The default (accept as noise) stands.
+
 ### 2. Kernel limits (ADR-0075 risk 15)
 
 | Limit | Decision | Grounds |
@@ -127,6 +133,13 @@ deny causes.
 load-bearing: v3 registers camelCase `preToolUse` in `copilot-hooks.json:7-9` and
 normalizes the payload itself (`hook.py:30`, `normalize`). The same probe records the
 payload shape v3 actually receives, which closes A-2 for v3.
+
+*Result note (spec 133 slice 02, no decision changed):* the live probe could not run
+(Copilot CLI 1.0.125-0 returned "Access denied by policy settings" for every model), so
+the subagent-stop signal, the exit-0 deny variant and the live `preToolUse` shape are
+unanswered; Copilot's own `copilot help hooks` documents exit 0 plus deny JSON as the
+deny path and `toolName`/`toolArgs` for camelCase `preToolUse`. Until a re-run, slice 03
+takes its no-signal branch. See the slice's `## Findings`.
 
 ### 4. Already-merged work (ADR-0075 open question 3, ADR-0058 Class A)
 
@@ -274,6 +287,7 @@ skills. None of them protects a named outcome, so v3 core ships without them.
   which also says the built-in general-purpose agent emits no `subagentStop`, and
   registering it does not stop `agentStop` firing for subagents. Not checked against the
   CLI version the POC used; spec 133 slice 02 probes it.
+  *Slice 02 note:* the installed CLI's `copilot help hooks` lists `SubagentStop` (Claude-named), not camelCase `subagentStop`; see §1 result note.
 - Copilot accepts a Stop `timeoutSec` of 660. Unverified; slice 04 records it.
 - A CI checkout with `fetch-depth: 0` has the base-branch tip for decision 4
   (`jig-check.yml`). The live CI run in slice 132-07 confirms the job runs at all.
