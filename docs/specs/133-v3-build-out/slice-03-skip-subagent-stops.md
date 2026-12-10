@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 kind: feature
 dependencies: [133-02, adr-0076]
 frame_review: true
 last_verified: 2026-12-09
-claimed_by: skip-subagent-stops
 ---
 
 ## Slice 133-03 — Skip subagent stops
