@@ -57,6 +57,10 @@ Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 
 `<jig> status` lists specs, slice states and the trailer evidence (read-only).
 
+## Recording a decision
+
+Use the `decide` skill to record a decision (full ADR, one-line entry, or supersede).
+
 ## Long loops
 
 For `/goal` (Claude, Codex) or autopilot (Copilot), use this condition: "`<jig> check --turn`

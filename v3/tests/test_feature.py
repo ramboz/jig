@@ -305,7 +305,7 @@ class Status(FeatureRepo):
 
 
 class Shipped(unittest.TestCase):
-    SKILLS = ("spec", "build", "review", "fix")
+    SKILLS = ("spec", "build", "review", "fix", "decide")
 
     def skill(self, name):
         return V3 / "plugin" / "skills" / name / "SKILL.md"
@@ -397,3 +397,33 @@ class AlreadyDoneAtBaseTip(FeatureRepo):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DecideSkill(unittest.TestCase):
+    """Slice 133-09: the decide skill's contract, as prose the agent follows."""
+
+    def setUp(self):
+        self.text = (V3 / "plugin" / "skills" / "decide" / "SKILL.md").read_text()
+
+    def test_adr_shape_and_path(self):
+        self.assertIn("docs/decisions/adr-NNNN-<slug>.md", self.text)
+        for section in ("Status", "Context", "Options considered", "Decision", "Consequences", "Assumptions"):
+            self.assertIn(f"## {section}", self.text)
+
+    def test_frame_critique_is_prose_not_a_gate(self):
+        low = self.text.lower()
+        self.assertIn("frame", low)
+        self.assertIn("fresh reviewer", low)
+        self.assertIn("no gate", low)
+
+    def test_light_decisions_and_supersede(self):
+        self.assertIn("docs/decisions/lightweight-decisions.md", self.text)
+        self.assertIn("**Decision:**", self.text)
+        self.assertIn("Supersedes", self.text)
+        self.assertIn("Superseded by", self.text)
+        self.assertIn("status:", self.text)
+
+    def test_no_generated_index_and_lint_catches_duplicates(self):
+        self.assertIn("docs/decisions/README.md", self.text)
+        self.assertIn("by hand", self.text)
+        self.assertIn("jig> lint", self.text)

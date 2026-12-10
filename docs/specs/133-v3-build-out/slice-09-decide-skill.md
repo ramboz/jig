@@ -1,10 +1,10 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 kind: feature
 dependencies: [133-08, adr-0076]
 frame_review: true
 last_verified:
-claimed_by:
+claimed_by: v3-decide-skill
 ---
 
 ## Slice 133-09 — `decide` skill
