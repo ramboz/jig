@@ -16,15 +16,16 @@ Proposed (2026-12-09)
 **What changes.** jig v3 stays a small kernel (`jig check`, `jig teeth`, three hooks,
 one CI job) plus four skills, growing by two skills (`decide`, `adopt`) and a few
 targeted fixes. Every v2 skill is carried, merged, delegated to a native host feature
-or dropped (map below). Thirteen v2 skills become nothing in the v3 core.
+or dropped (map below). Eleven v2 skills (five delegated, six dropped) get no v3 core skill.
 
 **Why.** [ADR-0075](adr-0075-v3-poc-go-no-go.md) accepted the direction (Option A) and
 left this ADR to decide the open architecture rows, its open questions 1, 3 and 4, and
 kernel risks 15 and 17.
 
-**Main tradeoff.** v3 gives up several v2 protections that showed no measured value in
-the POC (number reservation, session git-freshness nudge, claims, the richer-skill
-config channel, ten prose skills). It keeps and slightly strengthens the evidence
+**Main tradeoff.** v3 gives up several v2 protections the POC did not exercise (its
+fixtures had one branch and one session): number reservation, the session
+git-freshness nudge, claims, the richer-skill config channel and eleven skills. They
+are dropped on design argument and owner acceptance, not on measured lack of value. It keeps and slightly strengthens the evidence
 outcomes: proven bug fixes, fresh review, git-checkable trailers, a CI backstop. The
 POC evidence is small (n = 12 scored runs, jig's own fixtures, one model;
 ADR-0075 risk 11), so every "drop" here is reversible by adding a skill file back.
@@ -54,9 +55,10 @@ the smallest form that keeps an outcome.
 ### Option B: Drop the in-session hooks; skills + index + CI only
 
 Smallest tree (−250 lines, `hook.py`). Rejected: the owner required the commit secret
-fix (ADR-0075 owner decision, conditional-go condition 1), and the secret scan on file
-write and the destructive-command deny only exist in-session (they fire live,
-ADR-0075 P1 forced probes). CI sees a secret only after it is pushed. Slice 132-06
+fix (ADR-0075 owner decision, conditional-go condition 1). That fix lives in `check.py`,
+so it runs in CI too, but CI sees a secret only after it is pushed; the Stop hook is
+what catches it before push. The secret scan on file write and the destructive-command
+deny also exist only in-session (they fire live, ADR-0075 P1 forced probes). Slice 132-06
 also kept the Stop hook as the floor under the host's `/goal` loop
 ([slice 132-06](../specs/132-v3-poc/slice-06-host-harness-leverage.md), "Long loops" row).
 
@@ -84,10 +86,14 @@ commit, destructive commands, protected file) and `Stop` (`jig check --turn`).
   types; CI stays the boundary.
 - **Fix: spurious subagent stop blocks.** The only hook blocks in scored runs were
   spurious `NO_SUBJECT` blocks from Copilot `agentStop` firing on subagents (ADR-0075
-  row L and open question 1). `stop()` has no subagent check (`hook.py:207-224`).
-  Spec 133 first probes what the Copilot payload exposes, then skips subagent stops.
-  If no field tells them apart, the Stop hook will skip `NO_SUBJECT` in `--turn` mode
-  (CI still enforces it: `check.py:132-141` raise it in `--pr` mode).
+  row L and open question 1). `stop()` has no subagent check (`hook.py:209-224`).
+  Spec 133 first probes what the Copilot payload exposes (starting with the
+  documented `subagentStop` event and its `agent_id`/`agent_type` fields, see
+  Assumptions), then skips subagent stops. If nothing tells them apart, the blocks are
+  **accepted as noise** and nothing changes: the host let each subagent finish anyway
+  (ADR-0075 row L), and dropping `NO_SUBJECT` in turn mode would remove the main-agent
+  catch that kept `/goal` on track (slice 132-06 "Long loops" row). A subagent can also
+  block on `UNCOMMITTED` (`check.py:125-126`); the same skip covers it.
 
 ### 2. Kernel limits (ADR-0075 risk 15)
 
@@ -95,7 +101,7 @@ commit, destructive commands, protected file) and `Stop` (`jig check --turn`).
 |---|---|---|
 | Agent-writable base pin (`hook.py:162-176`, `gitx.py:29-34`) | **Accept** | CI passes the PR base itself (`cli.py:66`, `jig-check.yml` `GITHUB_BASE_REF`); the local pin is convenience, not a boundary. |
 | Stop hook fails open (`hook.py:221-222`, `hook.py:248-250`) | **Accept** | A broken hook must not wedge the agent; CI fails closed. |
-| Stop timeout 600 s equals two 300 s teeth legs (`teeth.py:28`, `hooks.json:11`, `copilot-hooks.json:11`) | **Fix** | Lower the leg timeout so two legs plus git overhead fit inside the hook timeout. A timed-out leg already blocks as `TEETH_ENV` (`teeth.py:29-30`, `66-67`). |
+| Stop timeout 600 s equals two 300 s teeth legs (`teeth.py:28`, `hooks.json:11`, `copilot-hooks.json:11`) | **Fix** | Raise the Stop hook timeout to 660 s in both hook files (two JSON numbers, no kernel lines) so two 300 s legs plus git overhead fit. Lowering the shared leg timeout was rejected: `teeth.py:28` also serves `--pr`, so slow suites would fail in CI. A timed-out leg already blocks as `TEETH_ENV` (`teeth.py:29-30`, `68-69`). |
 | `TEETH_VACUOUS` stem-substring heuristic (`teeth.py:61-63`) | **Accept** | It only checks the command names a changed test file; the reviewer reads the command in the trailer. |
 | Exit 1 counts as assertion, so runtime errors read as red (`teeth.py:39`) | **Accept in code, fix in prose** | Telling an assertion from an `AttributeError` needs per-runner parsing, which [ADR-0068](adr-0068-no-per-framework-runner-adapters.md) rules out. The `fix` and `review` skills gain one line each: the base failure must be the bug's symptom. |
 | Docs-only changes need no evidence (`gitx.py:66-67`, `check.py:123-129`) | **Accept** | Teeth is for code. A slice flipped to `done` still needs `Jig-Spec` and a review (`check.py:127-141`, `154`). |
@@ -108,8 +114,12 @@ commit, destructive commands, protected file) and `Stop` (`jig check --turn`).
 Since slice 132-04 the hook prints a `permissionDecision: deny` JSON with the reason in
 addition to stderr and exit 2 (`hook.py:236-241`). Claude Code and Codex show the reason
 live (slice 132-05). Copilot delivery is unverified: spec 133 probes it together with
-the subagent-stop payload. If Copilot does not show it, the risk is **accepted**: the
-deny still holds, and the index names the three deny causes.
+the subagent-stop payload, and also probes a Copilot-only variant (exit 0 with the deny
+JSON), because Copilot's hooks reference says exit 2 denies regardless of stdout. If
+the variant shows the reason, slice 03 switches the Copilot path to it (Claude Code
+needs exit 2 or `hookSpecificOutput`, so the change must stay Copilot-only). If neither
+shows it, the risk is **accepted**: the deny still holds, and the index names the three
+deny causes.
 
 **A-2** (Copilot sends Claude-format payloads to PascalCase `PreToolUse`) is no longer
 load-bearing: v3 registers camelCase `preToolUse` in `copilot-hooks.json:7-9` and
@@ -133,7 +143,7 @@ Mechanism, in `jig check --pr` only (CI and an explicit local run), when the bas
 branch tip differs from the merge-base:
 
 - **Features:** a slice flipped to `done` that is already `done` at the base-branch tip
-  blocks as `SLICE_ALREADY_DONE` (reuses `spec.status_at`, `spec.py:30-33`).
+  blocks as `SLICE_ALREADY_DONE` (reuses `spec.status_at`, `spec.py:31-34`).
 - **Bugs:** the teeth test also runs at the base-branch tip with the changed test files
   copied in (reuses `teeth.leg_at_base`, `teeth.py:43-54`); a pass blocks as
   `TEETH_ALREADY_FIXED`.
@@ -157,7 +167,7 @@ is a judgment, so it stays with the reviewer and the rubric.
 | ADR | Decision | Grounds |
 |---|---|---|
 | [ADR-0048](adr-0048-session-git-freshness-fetch-and-nudge.md) session git freshness | **Supersede; record the loss** | A network fetch inside `SessionStart` (10 s timeout, `hooks.json:4`) adds a failure mode to every session. The costly outcome of a stale base, redoing merged work, is caught by decision 4 in CI. Other stale-base costs surface as merge conflicts or a re-review (ADR-0075 risk 12). |
-| [ADR-0015](adr-0015-worktree-aware-reservation.md) / [ADR-0053](adr-0053-reservation-numbering-sees-in-flight-branches.md) number reservation | **Supersede; record the collision risk; add one lint rule** | Reservation is v2 machinery inside `workflow.py`. `jig lint` instead flags two `docs/specs/` directories or two `docs/decisions/` files with the same number, so a collision fails CI (`jig-check.yml` runs `jig lint`) once both branches meet. Renumbering is the fix. |
+| [ADR-0015](adr-0015-worktree-aware-reservation.md) / [ADR-0053](adr-0053-reservation-numbering-sees-in-flight-branches.md) number reservation | **Supersede; record the collision risk; add one number rule** | Reservation is v2 machinery inside `workflow.py`. `jig lint` instead flags two `docs/specs/` directories or two `docs/decisions/` files with the same number, in one tree. CI checks out the PR head, not the merge commit (`jig-check.yml:34`), and a `pull_request` run does not re-run when the base moves, so the lint alone could let the second branch merge. The repo setting "require branches to be up to date before merging" closes that with no code: the head must then contain the base, so the tree lint sees both numbers. Without the setting, the collision surfaces on the next PR. Renumbering is the fix. |
 | [ADR-0040](adr-0040-richer-skill-discovery-explicit-candidate-channel.md) richer-skill discovery | **Supersede** | See decision 7. |
 | [ADR-0069](adr-0069-owner-review-human-attested-evidence.md) owner review | **Supersede** | The reopen rule is dropped (spec 132 owner decision 3, restated in ADR-0075 Consequences). Owner review is a GitHub review under CODEOWNERS. |
 | [ADR-0020](adr-0020-spec-frame-hardening.md) frame-critique gate | **Supersede** | Becomes one prose step in `spec` and `decide` (spec 132 §2); no gate. |
@@ -222,32 +232,51 @@ skills. None of them protects a named outcome, so v3 core ships without them.
 
 ## Consequences
 
-- v3 grows by two skills (`decide`, `adopt`, each ≤ 150 lines) and about 60 kernel
-  lines (spec 133 estimate). That stays under the 2K appetite.
+- v3 grows by two skills (`decide`, `adopt`, each ≤ 150 lines) and about 70 kernel
+  lines (sum of the spec 133 slice caps). That stays under the 2K appetite.
 - Already-merged work is caught in CI, not in-session. A local agent can still redo
-  merged work and learn about it only at the PR.
-- Spec and decision number collisions are caught only when the two branches meet (a
-  rebase or merge), not when the number is chosen.
+  merged work and learn about it only at the PR. The `fix` skill gains one line: `git
+  fetch` and start the fix branch from `origin/<default>`. The merge-base is then the
+  tip, so teeth's existing `TEETH_VACUOUS` catches an already-fixed bug locally with no
+  kernel change (`gitx.py:35` resolves any base to the merge-base).
+- Known hole: once a feature branch is updated from the base (a merge or rebase), the
+  tip equals the merge-base and the slice is already `done` there, so
+  `SLICE_ALREADY_DONE` cannot fire and the duplicate feature passes. The bug side has no
+  such hole: after the update the merge-base leg itself passes, giving `TEETH_VACUOUS`.
+  Closing the feature hole would mean blocking every PR that names an already-done
+  slice, which also blocks legitimate follow-ups; not done until a miss is seen.
+- v3 slices have three states (`draft`, `ready`, `done`; `spec.py:10`). v2's
+  `DEFERRED`, `IN_PROGRESS` and review states have no v3 equivalent; `adopt`'s
+  map-by-hand step decides where each one goes (jig's own corpus has `DEFERRED` and
+  `IN_PROGRESS` slices).
+- Spec and decision number collisions are caught at PR time, not when the number is
+  chosen, and only reliably with "require branches to be up to date before merging"
+  on (slice 10 tells the owner).
 - No session git-freshness nudge: a stale base is found at merge time.
-- Ten v2 skills have no v3 core equivalent. Users who relied on them add the skill back
+- Eleven v2 skills have no v3 core skill (five delegated, six dropped; slice-land and
+  code-health also take their helper code with them). Users who relied on them add the skill back
   as an add-on, or use the native host feature named in the map.
 - Copilot deny-reason delivery and the subagent-stop fix depend on a payload probe
-  (spec 133 slice 02). If no subagent field exists, the turn-mode `NO_SUBJECT` check is
-  given up and only CI enforces it.
+  (spec 133 slice 02). If no subagent field exists, subagent stop blocks stay as noise.
 
 ## Assumptions
 
 - The POC evidence generalizes to jig's own dogfooding. It was 12 scored runs on jig's
-  own fixtures with one model (ADR-0075 risk 11). Every drop above rests on "no measured
-  value in the POC", which is weak evidence of no value.
+  own fixtures with one model (ADR-0075 risk 11). The POC did not exercise the dropped
+  guards at all (one branch, one session), so the drops rest on design argument and
+  owner acceptance, not on evidence of no value.
 - The trailer contract is enough as an extension point. Untested (ADR-0075 risk 16):
   no added skill, host, runner or oracle was tried.
-- Copilot's `agentStop` payload carries something that tells a subagent from the main
-  agent. Unverified; spec 133 slice 02 probes it.
+- Copilot exposes a separate `subagentStop` event with `agent_id`/`agent_type` fields,
+  per the public Copilot hooks reference (docs.github.com, copilot hooks reference),
+  which also says the built-in general-purpose agent emits no `subagentStop`, and
+  registering it does not stop `agentStop` firing for subagents. Not checked against the
+  CLI version the POC used; spec 133 slice 02 probes it.
+- Copilot accepts a Stop `timeoutSec` of 660. Unverified; slice 04 records it.
 - A CI checkout with `fetch-depth: 0` has the base-branch tip for decision 4
   (`jig-check.yml`). The live CI run in slice 132-07 confirms the job runs at all.
-- The ~60-line kernel estimate for spec 133 is a guess from the size of similar
-  changes (slice 132-04: +85/−6).
+- The ~70-line kernel estimate for spec 133 is the sum of the slice caps, a guess from
+  the size of similar changes (slice 132-04: +85/−6).
 
 ## Open questions
 

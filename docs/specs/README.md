@@ -373,7 +373,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number lint | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | DRAFT |  |

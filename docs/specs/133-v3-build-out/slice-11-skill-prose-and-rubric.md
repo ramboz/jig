@@ -14,7 +14,7 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. `fix`: the red on the base must be the bug's symptom, not an error in the test; cover the edge cases named in the report, not only the reproduction.
+1. `fix`: `git fetch` and start the fix branch from `origin/<default>`, so the merge-base is the tip and an already-fixed bug shows as `TEETH_VACUOUS`; the red on the base must be the bug's symptom, not an error in the test; cover the edge cases named in the report, not only the reproduction.
 2. `build`: cover the edge cases named in the slice's ACs.
 3. `review`: prefer a native host review agent or an installed review skill when present (replaces ADR-0040's config channel); check the base failure is the symptom.
 4. `spec`: list open questions before marking a spec `ready` (the `clarify` merge).

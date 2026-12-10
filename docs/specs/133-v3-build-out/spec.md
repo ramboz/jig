@@ -16,14 +16,14 @@ use_cases: []
 **What changes.** The ordered work list that builds what
 [ADR-0076](../../decisions/adr-0076-v3-architecture.md) decides: a size guard, the
 Copilot hook-contract probe and the subagent-stop fix, three small kernel fixes, the
-already-merged-work check in CI, a duplicate-number lint rule, and two new skills
+already-merged-work check in CI, a duplicate-number rule, and two new skills
 (`decide`, `adopt`) plus a few skill-prose lines.
 
 **Why.** [ADR-0075](../../decisions/adr-0075-v3-poc-go-no-go.md) accepted the v3
 direction; ADR-0076 says what v3 keeps, fixes, delegates and drops.
 
 **Main tradeoff.** Each slice is small and adds code only where a named outcome needs
-it. The whole spec should add about 60 kernel lines and two skills of ≤ 150 lines; the
+it. The whole spec should add about 70 kernel lines and two skills of ≤ 150 lines; the
 size guard (slice 01) fails the suite if v3 grows past the appetite.
 
 ## Scope
@@ -49,9 +49,9 @@ Out of scope (dependencies or later work, not slices here):
 | 05 | Destructive patterns and CODEOWNERS | feature | — |
 | 06 | Already-done slice check (CI) | feature | — |
 | 07 | Already-fixed bug check (CI) | feature | 06 |
-| 08 | Duplicate-number lint | feature | — |
+| 08 | Duplicate-number check | feature | — |
 | 09 | `decide` skill | feature | 08 |
-| 10 | `adopt` skill | feature | 05 |
+| 10 | `adopt` skill | feature | 05, 08 |
 | 11 | Skill prose and rubric lines | feature | — |
 
 Every slice's check command is `python3 -m unittest discover -s v3/tests -q` (about

@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 kind: feature
-dependencies: [133-05]
+dependencies: [133-05, 133-08]
 last_verified:
 claimed_by:
 ---
@@ -16,7 +16,7 @@ claimed_by:
 
 1. `v3/plugin/skills/adopt/SKILL.md` exists, ≤ 150 lines, with a trigger description.
 2. It copies `v3/ci/jig-check.yml` to `.github/workflows/` with `JIG_PLUGIN` set, and `CODEOWNERS.example` into `.github/CODEOWNERS` with the owner filled in.
-3. It tells the owner the required repo settings: required `jig-check` status check, code-owner review, and that the first adoption PR needs an owner override (`jig-check.yml` header).
+3. It tells the owner the required repo settings: required `jig-check` status check, code-owner review, "require branches to be up to date before merging" (slice 08), and that the first adoption PR needs an owner override (`jig-check.yml` header).
 4. For a repo with existing specs, it explains how to give slices a `status:` and numbered ACs so `jig lint` passes; it does not ship a migration helper.
 5. `index.md` lists the skill in one line.
 6. A test in `v3/tests` runs `jig lint` on a small fixture laid out as the skill describes and expects it clean.

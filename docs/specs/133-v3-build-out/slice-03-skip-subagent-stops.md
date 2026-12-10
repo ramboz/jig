@@ -10,15 +10,16 @@ claimed_by:
 
 **Implements:** [ADR-0076](../../decisions/adr-0076-v3-architecture.md) §1 fix.
 
-**Goal:** The Stop hook no longer blocks subagents with spurious `NO_SUBJECT`, while the main agent's stop check is unchanged.
+**Goal:** The Stop hook no longer blocks subagents with spurious `NO_SUBJECT` or `UNCOMMITTED`, while the main agent's stop check is unchanged; and, if slice 02 found a working variant, Copilot shows the deny reason.
 
 **Acceptance Criteria:**
 
-1. If slice 02 found a subagent field: `stop()` returns no decision for a subagent stop, before running `check`.
-2. If slice 02 found no such field: in `--turn` mode, `NO_SUBJECT` does not block the stop; `--pr` mode (CI) still raises it. ADR-0076 Consequences already records this fallback.
-3. A test feeds a recorded subagent payload (or a turn-mode run with an untrailed commit, in the fallback) and expects no block.
-4. A test shows the main-agent stop still blocks on `UNCOMMITTED` and on `SECRET_COMMITTED`.
-5. Kernel growth ≤ 15 lines.
+1. If slice 02 found a field in the `agentStop` payload that marks a subagent: `stop()` returns no decision for a subagent stop, before running `check`. If `agentStop` no longer fires for subagents on the probed CLI version, close with a version note and no code.
+2. If slice 02 found nothing that tells them apart: close this slice with no code change and a note; the blocks stay as accepted noise (ADR-0076 §1). `NO_SUBJECT` is never dropped in turn mode.
+3. A test feeds a recorded subagent payload and expects no block.
+4. A test shows the main-agent stop still blocks on `NO_SUBJECT`, `UNCOMMITTED` and `SECRET_COMMITTED`.
+5. If slice 02 found that the exit-0 deny JSON shows the reason on Copilot and still denies, the Copilot `pre-tool-use` path uses it, with a test; the Claude Code and Codex paths are unchanged.
+6. Kernel growth ≤ 15 lines.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`
 

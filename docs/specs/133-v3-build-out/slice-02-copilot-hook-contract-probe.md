@@ -14,13 +14,13 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. Record the raw `agentStop` payload for a main-agent stop and for a subagent stop (same session), and name the field, if any, that tells them apart.
-2. Record whether Copilot shows the agent the `permissionDecisionReason` from a `preToolUse` deny (`hook.py:236-241`), with the transcript line.
+1. Record the raw `agentStop` payload for a main-agent stop and for subagent stops (same session), using the subagent types that produced the POC blocks, general-purpose included. Note whether the documented `subagentStop` event fires and whether `agentStop` still fires for subagents. Name the `agentStop` payload field, if any, that tells them apart, and the CLI version.
+2. Record whether Copilot shows the agent the `permissionDecisionReason` from a `preToolUse` deny (`hook.py:236-241`), with the transcript line, for today's exit-2 path and for a Copilot-only variant (exit 0 with the deny JSON). Record whether the variant still denies.
 3. Record the `preToolUse` payload shape v3 receives through `copilot-hooks.json`, which closes A-2 for v3.
 4. Write the findings and the raw payloads (secrets removed) into this slice under `## Findings`; update ADR-0076 §1/§3 only by noting the result, not by changing its decisions.
 5. No plugin code changes in this slice. Installability and coexistence stay in slice 132-08.
 
-**Check:** `python3 -m unittest discover -s v3/tests -q`
+**Check:** `python3 -m unittest discover -s v3/tests -q` (guards that no code changed; the spike's evidence is the `## Findings` section)
 
 **Anti-horizontal-phasing check:** One question set answered end to end on the live host; slice 03 consumes the answer.
 
