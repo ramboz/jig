@@ -16,7 +16,8 @@ copilot plugin install jig-v3@jig-v3
 ```
 
 The `#v3-poc` ref is stored as `"ref": "v3-poc"` in `settings.json` (verified against a git URL).
-Pushing `v3-poc` and the install itself from GitHub are **unverified**: the branch is not pushed yet.
+Installing from GitHub is **unverified**: `origin/v3-poc` still holds the archived pre-rebuild tip (no
+`.plugin/marketplace.json`), so until the rebuilt branch is force-pushed the add resolves to v2's marketplace.
 Until then, test the same flow from this checkout:
 
 ```sh
@@ -29,12 +30,12 @@ copilot plugin install jig-v3@jig-v3                   # live: edits apply next 
 ## Toggle v2 and v3
 
 ```sh
-copilot plugin disable jig@ai-pegboard && copilot plugin enable jig-v3@jig-v3   # use v3
-copilot plugin disable jig-v3@jig-v3 && copilot plugin enable jig@ai-pegboard   # back to v2
+copilot plugin disable <v2 jig name> && copilot plugin enable jig-v3@jig-v3   # use v3
+copilot plugin disable jig-v3@jig-v3 && copilot plugin enable <v2 jig name>   # back to v2
 copilot plugin list
 ```
 
-(Use the `jig@...` name that `copilot plugin list` shows for v2.)
+(`<v2 jig name>` is the `jig@...` entry that `copilot plugin list` shows, e.g. `jig@ai-pegboard`.)
 
 ## Two profiles, same task in parallel
 
