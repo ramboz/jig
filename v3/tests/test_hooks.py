@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 
-from support import Repo, V3, jig, payload
+from support import FIXED_SRC, Repo, V3, jig, payload
 
 AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
 PEM = "-----BEGIN " + "RSA PRIVATE KEY-----\nabc\n"
@@ -143,6 +143,9 @@ class Denies(Repo):
 
 
 class SessionAndStop(Repo):
+    def adopt(self):
+        self.g("config", "jig.enforce", "true")
+
     def test_session_start_injects_index_and_pins_base(self):
         r = self.jig("hook", "session-start", stdin=payload(cwd=self.dir, hook_event_name="SessionStart"))
         out = json.loads(r.stdout)
@@ -176,6 +179,7 @@ class SessionAndStop(Repo):
         self.assertEqual(self.g("config", "jig.base"), self.root)
 
     def test_stop_blocks_code_without_evidence(self):
+        self.adopt()
         self.commit_fix()
         r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False))
         out = json.loads(r.stdout)
@@ -183,6 +187,7 @@ class SessionAndStop(Repo):
         self.assertIn("NO_SUBJECT", out["reason"])
 
     def test_stop_stops_blocking_a_loop_the_agent_will_not_resolve(self):
+        self.adopt()
         self.commit_fix()
         first = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
         self.assertEqual(first["decision"], "block")
@@ -196,6 +201,7 @@ class SessionAndStop(Repo):
         self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
 
     def test_stop_skips_a_subagent(self):
+        self.adopt()
         # Shape recorded in 133-02: subagent agentStop carries agentId/agentType/parentAgentId; the main agent's carries none.
         self.commit_fix()  # would block the main agent with NO_SUBJECT
         for extra in ({"agentId": "a1", "agentType": "explore", "parentAgentId": "p1"}, {"agentId": "a1"},
@@ -213,6 +219,7 @@ class SessionAndStop(Repo):
         self.assertIn("NO_SUBJECT", json.loads(main.stdout)["reason"])
 
     def test_stop_skips_a_subagent_on_uncommitted_code_but_blocks_the_main_agent(self):
+        self.adopt()
         self.good_fix()
         self.write("mod.py", open(self.dir + "/mod.py").read() + "# wip\n")
         sub = self.jig("hook", "stop", stdin=payload(cwd=self.dir, agentId="a1", parentAgentId="p1"))
@@ -246,10 +253,44 @@ class SessionAndStop(Repo):
             self.assertEqual(json.loads(r.stdout)["decision"], "block")
 
     def test_stop_allows_proven_work_and_no_code(self):
+        self.adopt()
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
         self.good_fix()
         r = self.jig("hook", "stop", stdin=payload(cwd=self.dir))
         self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def stop(self):
+        return self.jig("hook", "stop", stdin=payload(cwd=self.dir))
+
+    def test_stop_ignores_unsubjected_work_in_a_non_adopted_repo(self):
+        self.commit_fix()
+        self.assertEqual(self.stop().stdout, "")
+
+    def test_stop_ignores_uncommitted_code_in_a_non_adopted_repo(self):
+        self.write("mod.py", FIXED_SRC)
+        self.assertEqual(self.stop().stdout, "")
+
+    def test_stop_enforces_with_the_ci_workflow_config_or_a_trailer(self):
+        self.commit_fix()
+        self.write(".github/workflows/jig-check.yml", "name: jig\n")
+        self.assertIn("NO_SUBJECT", json.loads(self.stop().stdout)["reason"])
+        os.remove(self.dir + "/.github/workflows/jig-check.yml")
+        self.assertEqual(self.stop().stdout, "")
+        self.adopt()
+        self.assertIn("NO_SUBJECT", json.loads(self.stop().stdout)["reason"])
+
+    def test_stop_enforces_when_the_work_carries_a_jig_trailer(self):
+        self.write("mod.py", FIXED_SRC)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "fix: add\n\nJig-Bug: b1")
+        self.assertIn("TEETH_MISSING", json.loads(self.stop().stdout)["reason"])
+
+    def test_stop_still_blocks_a_committed_secret_in_a_non_adopted_repo(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        r = self.jig("hook", "stop", stdin=payload(cwd=self.dir), env={"JIG_BASE": self.root})
+        self.assertIn("SECRET_COMMITTED", json.loads(r.stdout)["reason"])
 
     def test_stop_resolves_pinned_base_via_config(self):
         self.g("checkout", "-q", "main")
@@ -258,6 +299,7 @@ class SessionAndStop(Repo):
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
 
     def test_stop_without_base_blocks_naming_jig_base(self):
+        self.adopt()
         self.g("checkout", "-q", "main")
         self.commit_fix()
         out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout)

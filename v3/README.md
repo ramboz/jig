@@ -1,6 +1,8 @@
 # jig v3 (beta)
 
 > **Beta (`3.0.0-beta.1`).** Expect rough edges; report them.
+>
+> The Stop hook enforces only in jig-adopted repos (`.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer). Elsewhere only a committed secret blocks.
 
 The v3 plugin lives in `v3/plugin/` on the `v3-poc` branch. It is named **`jig-v3`**, so it
 installs next to the v2 plugin (`jig`) in the same profile. Skills are namespaced by plugin

@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .check import check
-from .gitx import NoBase, git, resolve_base
+from .gitx import NoBase, git, resolve_base, trailer_values, trailers
 from .reasons import Block
 from .scan import scan_text
 
@@ -208,6 +208,22 @@ def _record_blocks(f: Path | None, n: int | None) -> None:
         pass
 
 
+def _adopted(cwd: str) -> bool:
+    """The Stop hook enforces only where the repo opted into jig v3: the CI workflow `adopt` installs,
+    `git config jig.enforce true`, or work since base that already carries a Jig-Bug/Jig-Spec trailer.
+    Elsewhere (a global plugin in someone else's repo) only a committed secret blocks."""
+    top = git(cwd, "rev-parse", "--show-toplevel")
+    if top and (Path(top) / ".github" / "workflows" / "jig-check.yml").is_file():
+        return True
+    if (git(cwd, "config", "--bool", "jig.enforce") or "") == "true":
+        return True
+    try:
+        base = resolve_base(cwd)
+    except NoBase:
+        return False
+    return bool(trailers(cwd, base).get("Jig-Bug") or trailer_values(cwd, base, "Jig-Spec"))
+
+
 def stop(data: dict) -> dict | None:
     # A Copilot subagent's agentStop carries agentId/parentAgentId; the main agent's carries neither (spec 133-02 probe).
     # Claude Code subagents fire SubagentStop, not this hook, so snake_case agent_id is deliberately not matched.
@@ -218,6 +234,8 @@ def stop(data: dict) -> dict | None:
     try:
         check(cwd, "turn")
     except Block as b:
+        if b.code != "SECRET_COMMITTED" and not _adopted(cwd):
+            return None
         n = _blocks_so_far(f, bool(data.get("stop_hook_active")))
         if n >= MAX_STOP_BLOCKS and b.code != "SECRET_COMMITTED":  # a leaked secret is never released
             _record_blocks(f, None)
