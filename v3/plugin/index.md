@@ -16,14 +16,16 @@ Use the `fix` skill (it uses the `review` skill too). In short:
 1. Pin the base: `git rev-parse HEAD` before you edit, if `git config jig.base` is
    empty, then `git config jig.base <sha>`. (`JIG_BASE` overrides it.)
 2. Reproduce the bug with a failing test. Fix it. Run the whole suite.
-3. Commit the fix and the test together.
-4. `<jig> teeth -- <the one test command>` prints a `Jig-Teeth:` line. It refuses a
+3. If the root cause looks repeatable, run a short bounded pattern sweep for sibling
+   occurrences (same bug class), then include any real hits in the same fix.
+4. Commit the fix and the test together.
+5. `<jig> teeth -- <the one test command>` prints a `Jig-Teeth:` line. It refuses a
    test that already passes on the base, or that only fails on an import error.
-5. Ask a fresh reviewer subagent to review the diff against the report. It must reply
+6. Ask a fresh reviewer subagent to review the diff against the report. It must reply
    `pass` or `fail` with reasons. Record it as `Jig-Review:`.
-6. Amend the commit message with the trailers (below). Amending keeps the tree, so the
+7. Amend the commit message with the trailers (below). Amending keeps the tree, so the
    review stays valid. Do not edit code after the review; if you must, review again.
-7. `<jig> check --turn` must print `jig check: ok` before you say you are done.
+8. `<jig> check --turn` must print `jig check: ok` before you say you are done.
 
 ## Trailers (last paragraph of the commit message)
 

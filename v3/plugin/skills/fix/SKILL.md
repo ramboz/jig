@@ -43,6 +43,22 @@ a path to this plugin's `bin/jig`, run with `python3`.
 - Make the smallest change that fixes the root cause. Do not refactor or reformat.
 - Run the whole test suite. Fix what you broke.
 
+## 3a. Pattern sweep (optional, bounded)
+
+If the root cause looks repeatable (same missing guard, same API misuse, same stale
+assumption), do a short sweep for sibling occurrences so you fix the pattern, not only
+the first trigger.
+
+- Write the pattern down as a concrete check first (what exact code shape is wrong).
+- Search the smallest useful scope first (same module/subsystem, then wider only when
+  you find real hits).
+- For each hit: either fix it in the same commit, or note why it is not the same bug.
+- Add or extend focused tests for any extra real hit you fix.
+- Keep it bounded: stop when you hit the time/size budget or when new hits stop being
+  the same bug class.
+
+Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix commits.
+
 ## 4. Commit and prove it
 
 - Commit the fix and the test in one commit. No uncommitted code may remain.
