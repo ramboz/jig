@@ -17,7 +17,8 @@ plain markdown. `<jig>` is the jig command from the session context.
    settled, local (one screen, string, asset, setting) and had no real alternatives, but
    a future agent could still undo it by accident.
 3. **Nothing** when the code or a commit message already says it.
-4. **Not a decision yet:** if it is still open, say so and do not write it down.
+4. **Not a decision yet:** if it is still open, say so. If the repo has
+   `docs/refinement-todo.md`, note it there; do not write it as a decision.
 
 Only record what the owner settled. Never turn your own suggestion into a decision.
 
