@@ -371,7 +371,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | READY_FOR_IMPLEMENTATION |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | RECONCILED (v3-teeth-timeout-margin) |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | READY_FOR_IMPLEMENTATION |  |
