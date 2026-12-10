@@ -87,7 +87,7 @@ class Denies(Repo):
                     "git push origin +main", "git -C d push origin +main", "git -c x=y push origin +main",
                     "git -C d push --force", "git -C d reset --hard", "git clean -f", "git clean -ff",
                     "git clean --force", "git clean -fd", "git clean -xfd", 'git push origin "+main"', "git -C d clean -fd",
-                    "git push origin fix#12 --force", "git push origin issue#3 -f", "git clean -fd src#1"):
+                    "git push origin fix#12 --force", "git push origin issue#3 -f", "git clean -fd src#1", "git clean src#1 -f"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
 
