@@ -11,7 +11,7 @@ from pathlib import Path
 
 V3 = Path(__file__).resolve().parent.parent
 JIG = V3 / "plugin" / "bin" / "jig"
-ENV_KEYS = ("JIG_BASE", "GITHUB_BASE_REF", "JIG_SECRET_SCAN_APPROVED", "JIG_PROTECTED_APPROVED")
+ENV_KEYS = ("JIG_BASE", "GITHUB_BASE_REF", "JIG_SECRET_SCAN_APPROVED", "JIG_PROTECTED_APPROVED", "JIG_SECRET_ALLOW_FILE")
 
 BUG_SRC = "def add(a, b):\n    return a - b\n"
 FIXED_SRC = "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"
@@ -28,6 +28,7 @@ IMPORT_ERR = ["python3", "-m", "unittest", "test_mod.TestImp"]
 
 def run(args, cwd, env=None, stdin=None):
     e = {k: v for k, v in os.environ.items() if k not in ENV_KEYS}
+    e["JIG_SECRET_ALLOW_FILE"] = "/nonexistent/jig-secret-allow"  # never read the developer's real approvals
     e.update(env or {})
     return subprocess.run(args, cwd=cwd, env=e, input=stdin, capture_output=True, text=True)
 

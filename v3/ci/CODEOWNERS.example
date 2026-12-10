@@ -5,3 +5,4 @@
 /.github/CODEOWNERS               @OWNER
 /v3/plugin/                       @OWNER
 /docs/conventions.md              @OWNER
+/.jig/secret-allow                @OWNER

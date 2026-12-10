@@ -5,12 +5,13 @@ import os
 import re
 import shlex
 import subprocess
+from pathlib import Path
 
 from . import teeth
 from .gitx import NoBase, base_tip, changed_files, git, is_code, resolve_base, trailer_values, trailers
 from .spec import done_flips, log_flips, slice_id, status_at
 from .reasons import Block
-from .scan import scan_text
+from .scan import ALLOW_FILE, parse_allow, scan_hit
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -88,8 +89,34 @@ def _patch(repo: str, *args: str) -> str:
     return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
 
 
-def _committed_secret(repo: str, base: str) -> str | None:
-    """First secret in what was actually committed over base..HEAD, or None.
+def owner_allow_path() -> str:
+    return os.environ.get("JIG_SECRET_ALLOW_FILE") or os.path.expanduser("~/.config/jig/secret-allow")
+
+
+def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
+    """Is `base` something the candidate branch cannot have authored? An explicit JIG_BASE (CI's PR base)
+    counts; otherwise it must sit in the history of the remote default branch. A base that is the branch's
+    own pushed upstream does not qualify, or a pushed `.jig/secret-allow` would approve itself."""
+    if explicit or os.environ.get("JIG_BASE"):
+        return True
+    return any(git(repo, "merge-base", "--is-ancestor", base, ref) is not None
+               for ref in ("origin/HEAD", "origin/main", "origin/master")
+               if git(repo, "rev-parse", "--verify", "-q", ref))
+
+
+def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozenset:
+    """Exact-content secret approvals from anchors the candidate work cannot write: the owner's
+    out-of-repo file, and `.jig/secret-allow` as committed at the base. Never HEAD or the worktree."""
+    try:
+        owner = Path(owner_allow_path()).read_text()
+    except OSError:
+        owner = ""
+    at_base = git(repo, "show", f"{base}:{ALLOW_FILE}") if base and _trunk_base(repo, base, explicit) else None
+    return parse_allow(owner) | parse_allow(at_base)
+
+
+def _committed_secret(repo: str, base: str, explicit: bool = False) -> tuple[str, str, str] | None:
+    """First (rule, path, digest) of a secret committed over base..HEAD, or None.
 
     Deterministic backstop for the pre-execution commit scan, which cannot see a
     file the same command creates, `git -C`, pathspec forms or anything else a
@@ -98,14 +125,16 @@ def _committed_secret(repo: str, base: str) -> str | None:
     commits are diffed against each parent) and the net diff (so merge results are
     covered). Content is scanned as text even if git would call it binary; a binary
     blob with no readable secret pattern passes, since there is nothing to match.
+    A finding the owner approved for that exact path, rule and content (`trusted_allow`) is skipped.
     """
+    allow = trusted_allow(repo, base, explicit)
     flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
     for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
                   _patch(repo, "diff", *flags, base, "HEAD")):
         for path, text in _added_by_path(patch).items():
-            rule = scan_text(text, path)
-            if rule:
-                return f"{rule} in {path}"
+            hit = scan_hit(text, path, allow)
+            if hit:
+                return hit[0], path, hit[1]
     return None
 
 
@@ -116,10 +145,13 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`")
     if mode == "pr" or os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-        leaked = _committed_secret(repo, base)
+        leaked = _committed_secret(repo, base, bool(base_ref))
         if leaked:
-            raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({leaked}); rewrite it "
-                        "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential")
+            rule, path, d = leaked
+            raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({rule} in {path}); rewrite it "
+                        "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential. "
+                        f"If the owner has reviewed it as a false positive, the owner adds `{path} | {rule} | {d} | <why>` "
+                        f"to {owner_allow_path()} (or to {ALLOW_FILE} on the base branch). Entries added on this branch do not count")
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
     committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p)]
     if mode == "turn" and dirty:

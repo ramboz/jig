@@ -1,6 +1,7 @@
 """jig scan: high-confidence secret patterns (ported from jig-secret-scan.sh)."""
 from __future__ import annotations
 
+import hashlib
 import re
 
 PLACEHOLDER_SUFFIXES = (".example", ".sample", ".template", ".dist")
@@ -47,16 +48,52 @@ def _secret_value(value: str) -> bool:
     return classes >= 2
 
 
-def scan_text(text: str, path: str = "") -> str | None:
-    """Return the matched rule name, or None when the text is clean."""
+ALLOW_FILE = ".jig/secret-allow"
+
+
+def digest(text: str) -> str:
+    """Full SHA-256 of the exact text a scan examined for one path (trailing newlines ignored)."""
+    return hashlib.sha256(text.rstrip("\n").encode("utf-8", "replace")).hexdigest()
+
+
+def parse_allow(text: str | None) -> frozenset:
+    """`path | rule | sha256 | reason` per line. An entry needs a 64-hex digest and a reason, else it is ignored."""
+    out = set()
+    for raw in (text or "").splitlines():
+        parts = [x.strip() for x in raw.split(" | ", 3)]
+        if (not raw.lstrip().startswith("#") and len(parts) == 4 and all(parts)
+                and re.fullmatch(r"[0-9a-f]{64}", parts[2])):
+            out.add(tuple(parts[:3]))
+    return frozenset(out)
+
+
+def _rules(text: str) -> list[str]:
+    found = []
+    if any(not _placeholder(m.group(0)) for m in re.finditer(r"(?:AKIA|ASIA)[0-9A-Z]{16}", text)):
+        found.append("AWS access key id")
+    if re.search(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |)?PRIVATE KEY-----", text):
+        found.append("PEM private key block")
+    if any(not _placeholder(m.group(2)) and _secret_value(m.group(2)) for m in KEY_RE.finditer(text)):
+        found.append("secret-named assignment")
+    return found
+
+
+def scan_hit(text: str, path: str = "", allow: frozenset = frozenset()) -> tuple[str, str] | None:
+    """First (rule, digest) with no exact approval for this path and text, or None when clean.
+
+    An approval covers one rule at one path for text with exactly that digest; any other
+    rule, path or text (changed or appended content included) is still reported.
+    """
     if path.lower().endswith(PLACEHOLDER_SUFFIXES) or not text.strip():
         return None
-    for m in re.finditer(r"(?:AKIA|ASIA)[0-9A-Z]{16}", text):
-        if not _placeholder(m.group(0)):
-            return "AWS access key id"
-    if re.search(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |)?PRIVATE KEY-----", text):
-        return "PEM private key block"
-    for m in KEY_RE.finditer(text):
-        if not _placeholder(m.group(2)) and _secret_value(m.group(2)):
-            return "secret-named assignment"
+    d = digest(text)
+    for rule in _rules(text):
+        if (path, rule, d) not in allow:
+            return rule, d
     return None
+
+
+def scan_text(text: str, path: str = "", allow: frozenset = frozenset()) -> str | None:
+    """Return the matched rule name, or None when the text is clean."""
+    hit = scan_hit(text, path, allow)
+    return hit[0] if hit else None

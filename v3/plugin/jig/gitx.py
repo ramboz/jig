@@ -69,7 +69,7 @@ def changed_files(cwd: str, base: str) -> list[str]:
 
 
 def is_code(path: str) -> bool:
-    return not path.endswith(".md") and not path.startswith("docs/")
+    return not path.endswith(".md") and not path.startswith("docs/") and path != ".jig/secret-allow"
 
 
 def trailer_values(cwd: str, base: str, key: str) -> list[str]:

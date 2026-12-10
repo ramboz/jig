@@ -39,7 +39,14 @@ Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 
 ## Guardrails (enforced by hooks, not by asking nicely)
 
-- Writes or commits that contain secrets are blocked.
+- Writes or commits that contain secrets are blocked. Detection is strict (a bare key header or short fragment blocks).
+  The owner can approve one reviewed false positive as `path | rule | sha256 | reason` (the failure message prints the line;
+  sha256 is of the full added text for that path, trailing newlines stripped). It exempts only that rule, at that path, for
+  exactly that content; any edit, appended payload or second finding blocks again. Approvals count only from
+  `$JIG_SECRET_ALLOW_FILE` (default `~/.config/jig/secret-allow`, outside the repo) or `.jig/secret-allow` as committed at the
+  base; entries added on the branch never count. The agent's write/edit/patch tools cannot write the owner file (shell writes are not intercepted, like the other protected files). Limit: this is not a cryptographic
+  identity boundary; anyone with the same OS account or admin on the base branch can approve. Approving a specific
+  fixture is a separate, explicit owner action. `JIG_SECRET_SCAN_APPROVED=1` is unchanged.
 - Force-push, `reset --hard`, `git clean -f` and `rm -rf` are blocked; ask the owner.
 - `docs/conventions.md` is the owner's file; do not edit it.
 

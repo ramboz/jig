@@ -1,7 +1,16 @@
 """AC 2 + AC 6: jig check refuses unproven work, on the turn path and the PR path."""
+import hashlib
+import os
+import sys
 import unittest
+from pathlib import Path
 
-from support import BUG_SRC, REAL, VACUOUS, Repo, jig, run
+from support import BUG_SRC, REAL, V3, VACUOUS, Repo, jig, run
+
+
+
+def digest(text):
+    return hashlib.sha256(text.rstrip("\n").encode()).hexdigest()
 
 
 class CheckBase(Repo):
@@ -100,6 +109,96 @@ class CommittedSecrets(CheckBase):
         self.leak("docs/creds.txt")  # docs are not code, so only the secret layer can object
         self.assertEqual(self.jig("check", "--turn", env={"JIG_SECRET_SCAN_APPROVED": "1"}).returncode, 0)
         self.assertBlocked(self.jig("check", "--pr", env={"JIG_SECRET_SCAN_APPROVED": "1"}), "SECRET_COMMITTED")
+
+
+HDR = "-----BEGIN " + "PRIVATE KEY-----"  # assembled so this file holds no key header literal
+FIXTURE = f"const sample = '{HDR}\\nabc';\n"  # a detector-test case: header, escaped newline, 3 letters, no footer
+PEM_RULE = "PEM private key block"
+
+
+def entry(path, text, rule=PEM_RULE, reason="inert detector fixture"):
+    return f"{path} | {rule} | {digest(text)} | {reason}".rstrip(" |") if reason else f"{path} | {rule} | {digest(text)} |"
+
+
+class ExactContentApproval(CheckBase):
+    """An owner-approved false positive is exact path + rule + full content; everything else still blocks."""
+    P = "rig/fixture.test.mjs"
+
+    def setUp(self):
+        super().setUp()
+        self.owner = self.dir + ".owner-allow"
+        self.addCleanup(lambda: os.path.exists(self.owner) and os.remove(self.owner))
+
+    def commit(self, text, path=None):
+        self.write(path or self.P, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "test: add fixture")
+
+    def passes_secret_layer(self, env=None):
+        for mode in ("--turn", "--pr"):
+            r = self.jig("check", mode, env=env)
+            self.assertNotIn("SECRET_COMMITTED", r.stderr, r.stderr)  # other layers may still want a Jig subject
+
+    def approve(self, *lines):
+        Path(self.owner).write_text("\n".join(lines) + "\n")
+        return {"env": {"JIG_SECRET_ALLOW_FILE": self.owner}}
+
+    def test_strict_default_blocks_the_fixture_header_and_short_fragments(self):
+        for text in (FIXTURE, HDR + "\n", HDR + "\nAB\n", f"x = '{HDR}\\nMIIE'\n"):
+            with self.subTest(text=text[-12:]):
+                self.commit(text)
+                self.blocked("SECRET_COMMITTED")
+
+    def test_owner_approved_exact_fixture_passes(self):
+        self.commit(FIXTURE)
+        self.passes_secret_layer(**self.approve(entry(self.P, FIXTURE)))
+
+    def test_message_prints_the_entry_to_add(self):
+        self.commit(FIXTURE)
+        r = self.jig("check", "--turn")
+        self.assertIn(f"{self.P} | {PEM_RULE} | {digest(FIXTURE)} |", r.stderr)
+
+    def test_changed_or_appended_content_invalidates_the_approval(self):
+        kw = self.approve(entry(self.P, FIXTURE))
+        self.commit(FIXTURE + "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n")
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_second_finding_in_the_approved_file_still_blocks(self):
+        kw = self.approve(entry(self.P, FIXTURE))
+        self.commit(FIXTURE + f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_approval_is_not_a_file_exemption(self):
+        kw = self.approve(entry(self.P, FIXTURE))
+        self.commit(FIXTURE)
+        self.commit(f"AWS_ACCESS_KEY_ID={AWS}\n", "other.txt")
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_wrong_path_rule_or_missing_reason_does_not_approve(self):
+        self.commit(FIXTURE)
+        for line in (entry("rig/other.mjs", FIXTURE), entry(self.P, FIXTURE, rule="AWS access key id"),
+                     entry(self.P, FIXTURE, reason=""), f"{self.P} | {PEM_RULE} | {digest(FIXTURE)[:12]} | short digest"):
+            with self.subTest(line=line[-30:]):
+                self.blocked("SECRET_COMMITTED", **self.approve(line))
+
+    def test_entry_added_on_the_branch_does_not_approve_itself(self):
+        self.commit(FIXTURE)
+        self.write(".jig/secret-allow", entry(self.P, FIXTURE) + "\n")  # uncommitted, then committed
+        self.blocked("SECRET_COMMITTED")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: self approve")
+        self.blocked("SECRET_COMMITTED")
+
+    def test_entry_committed_at_the_base_approves(self):
+        self.g("checkout", "-q", "main")
+        self.write(".jig/secret-allow", entry(self.P, FIXTURE) + "\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: owner approval")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--ff-only", "main")
+        base = self.sha()
+        self.commit(FIXTURE)
+        self.passes_secret_layer(env={"JIG_BASE": base})
 
 
 class Refusals(CheckBase):

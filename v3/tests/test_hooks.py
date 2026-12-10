@@ -1,9 +1,17 @@
 """AC 3 + AC 7 (deterministic part): hook denies, payload shapes, session start, stop."""
 import json
+import hashlib
 import os
+import subprocess
+import sys
 import unittest
 
 from support import FIXED_SRC, Repo, V3, jig, payload
+
+
+
+def digest(text):
+    return hashlib.sha256(text.rstrip("\n").encode()).hexdigest()
 
 AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
 PEM = "-----BEGIN " + "RSA PRIVATE KEY-----\nabc\n"
@@ -64,6 +72,45 @@ class Denies(Repo):
     def test_deny_reason_also_goes_to_stdout_json(self):
         r = self.pre(CLAUDE_WRITE(self.dir, "a.py", AWS))
         self.assertEqual(json.loads(r.stdout)["permissionDecision"], "deny")
+
+    def test_owner_approved_fixture_is_allowed_but_not_edits_or_self_approval(self):
+        hdr = "-----BEGIN " + "PRIVATE KEY-----"
+        fixture = f"const sample = '{hdr}\\nabc';\n"
+        owner = self.dir + ".owner-allow"
+        self.addCleanup(lambda: os.path.exists(owner) and os.remove(owner))
+        env = {"JIG_SECRET_ALLOW_FILE": owner}
+        line = f"rig/f.mjs | PEM private key block | {digest(fixture)} | inert detector fixture\n"
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture), env).returncode, 2)  # strict by default
+        with open(owner, "w") as f:
+            f.write(line)
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture), env).returncode, 0)
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture + "MIIEvQIBADANBgkq\n"), env).returncode, 2)
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/g.mjs", fixture), env).returncode, 2)
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, owner, line), env).returncode, 2)  # the agent cannot edit approvals
+        recased = owner.replace("owner-allow", "OWNER-Allow")
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, recased, line), env).returncode, 2)  # case-insensitive filesystems
+        patch = f"*** Begin Patch\n*** Add File: {owner}\n+x\n*** End Patch"
+        self.assertEqual(self.pre(payload(cwd=self.dir, tool_name="apply_patch", tool_input={"command": patch}), env).returncode, 2)
+        self.write("rig/f.mjs", fixture)
+        self.assertEqual(self.pre(BASH(self.dir, "git add rig/f.mjs && git commit -m wip"), env).returncode, 0)  # untracked, same command
+        self.g("add", "rig/f.mjs")
+        self.assertEqual(self.pre(BASH(self.dir, "git commit -m wip"), env).returncode, 0)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: own pushed branch as upstream")
+        subprocess.run(["git", "-C", self.dir, "config", "--unset", "jig.base"])  # resolve the base from the upstream
+        self.g("branch", "pushed")
+        self.g("branch", "--set-upstream-to=pushed")
+        self.write(".jig/secret-allow", line)
+        self.g("add", ".jig/secret-allow")
+        self.g("commit", "-qm", "chore: allow")
+        self.g("branch", "-f", "pushed", "HEAD")  # "pushed": the branch's own upstream now carries the entry
+        self.write("later.txt", "x")  # work after the push, so the upstream is a proper ancestor base
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: later")
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture)).returncode, 2)
+        self.write("rig/k.mjs", fixture)
+        self.g("add", "-A")
+        self.assertEqual(self.pre(BASH(self.dir, "git commit -m wip")).returncode, 2)
 
     def test_stop_blocks_a_committed_secret(self):
         self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")

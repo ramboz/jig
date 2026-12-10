@@ -12,7 +12,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from .check import check
+from .check import _added_by_path, check, owner_allow_path, trusted_allow
 from .gitx import NoBase, git, resolve_base, trailer_values, trailers
 from .reasons import Block
 from .scan import scan_text
@@ -69,6 +69,24 @@ def pre_tool_use(data: dict) -> str | None:
     return _one(data)
 
 
+_OWNER_BLOCK = "Blocked edit to the owner's secret approval file {path}. Only the owner approves a secret false positive."
+
+
+def _is_owner_allow(path: str, cwd: str) -> bool:
+    full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
+    # case-insensitive: macOS/Windows filesystems alias re-cased paths; over-blocking a variant elsewhere is harmless
+    return full.lower() == os.path.realpath(owner_allow_path()).lower()
+
+
+def _allow(cwd: str) -> frozenset:
+    """Owner approvals plus the base-committed list; nothing the candidate work wrote counts."""
+    try:
+        base = resolve_base(cwd)
+    except NoBase:
+        base = None
+    return trusted_allow(cwd, base)
+
+
 def _one(data: dict) -> str | None:
     cwd = data.get("cwd") or os.getcwd()
     name, args = normalize(data)
@@ -78,15 +96,15 @@ def _one(data: dict) -> str | None:
             return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). Ask the owner."
         commit = _commit_segment(cmd)
         if commit is not None and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-            added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd, commit), "-U0") or "").splitlines()
-                              if l.startswith("+") and not l.startswith("+++"))
+            files = _added_by_path(git(cwd, "diff", "--no-color", *_scan_scope(cmd, commit), "-U0") or "")
             if _stages(cmd):
                 for f in (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines():
                     try:
-                        added += "\n" + (Path(cwd) / f).read_text(errors="ignore")[:200_000]
+                        files[f] = "\n".join(filter(None, [files.get(f), Path(cwd, f).read_bytes()[:200_000].replace(b"\x00", b"").decode("utf-8", "replace")]))
                     except OSError:
                         pass
-            rule = scan_text(added)
+            allow = _allow(cwd)
+            rule = next((r for p, t in files.items() for r in [scan_text(t, p, allow)] if r), None)
             if rule:
                 return f"Blocked commit: staged changes contain a secret ({rule}). Remove it; use an env var."
         return None
@@ -94,13 +112,15 @@ def _one(data: dict) -> str | None:
         patch = str(args.get("command") or args.get("patch") or "")
         paths = re.findall(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", patch, re.M)
         for path in (a or b for a, b in paths):
+            if _is_owner_allow(path.strip(), cwd):
+                return _OWNER_BLOCK.format(path=path)
             if _rel(path.strip(), cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
                 return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
         rule = None
         for chunk in re.split(r"^\*\*\* (?=Add File:|Update File:|Move to:)", patch, flags=re.M)[1:]:
             head, _, body = chunk.partition("\n")
             rule = rule or scan_text("\n".join(l[1:] for l in body.splitlines() if l.startswith("+")),
-                                     head.split(":", 1)[1].strip())
+                                     _rel(head.split(":", 1)[1].strip(), cwd), _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked patch: contains a secret ({rule}). Use an env var or a *.example file."
         return None
@@ -108,7 +128,9 @@ def _one(data: dict) -> str | None:
         path = str(args.get("file_path") or args.get("path") or "")
         if path and _rel(path, cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
             return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
-        rule = scan_text(_written_text(args), path)
+        if path and _is_owner_allow(path, cwd):
+            return _OWNER_BLOCK.format(path=path)
+        rule = scan_text(_written_text(args), _rel(path, cwd) if path else "", _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
     return None
