@@ -1,0 +1,11 @@
+{
+  "name": "jig-v3",
+  "owner": {"name": "ramboz"},
+  "plugins": [
+    {
+      "name": "jig-v3",
+      "source": "./v3/plugin",
+      "description": "jig v3 proof of concept: proven bug fixes"
+    }
+  ]
+}
