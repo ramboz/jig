@@ -19,9 +19,9 @@ from .scan import scan_text
 
 GIT = r"\bgit\b(?:\s+-\S+(?:\s+[^\s;&|-]\S*)?)*\s+"  # skips global options like -C d, -c x=y
 DESTRUCTIVE = [re.compile(p) for p in (
-    GIT + r"push\b[^;&|\n#]*(?:\s-f\b|--force|[\s:][\"']?\+\S)",  # --force, --force-with-lease, +refspec
+    GIT + r"push\b(?:[^;&|\n#]|(?<=\S)#)*(?:\s-f\b|--force|[\s:][\"']?\+\S)",  # --force, --force-with-lease, +refspec
     GIT + r"reset\s+--hard",
-    GIT + r"clean\b[^;&|\n#]*(?:\s-[a-zA-Z]*f|\s--force)",
+    GIT + r"clean\b(?:[^;&|\n#]|(?<=\S)#)*(?:\s-[a-zA-Z]*f|\s--force)",
     r"(?i:\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|--recursive\s+--force)\b)",
 )]
 PROTECTED = ("docs/conventions.md",)

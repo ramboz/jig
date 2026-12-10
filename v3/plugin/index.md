@@ -38,7 +38,7 @@ Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 ## Guardrails (enforced by hooks, not by asking nicely)
 
 - Writes or commits that contain secrets are blocked.
-- Force-push, `reset --hard` and `rm -rf` are blocked; ask the owner.
+- Force-push, `reset --hard`, `git clean -f` and `rm -rf` are blocked; ask the owner.
 - `docs/conventions.md` is the owner's file; do not edit it.
 
 ## Building a feature

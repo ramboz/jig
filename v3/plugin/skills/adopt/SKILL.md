@@ -81,7 +81,7 @@ and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trail
 
 ## 4. Verify
 
-Run `<jig> lint`; it must print `ok`. Do not expect `<jig> check` to pass on the adoption
+Run `<jig> lint`; it exits 0 with no findings. Do not expect `<jig> check` to pass on the adoption
 branch: it adds code (workflow, plugin) with no `Jig-Spec` or `Jig-Bug` trailer, and CI
 fails closed with no base copy of the plugin. Open the adoption PR and ask the owner to
 merge it with the override. Later PRs use the normal trailers.
