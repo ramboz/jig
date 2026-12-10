@@ -378,7 +378,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | READY_FOR_IMPLEMENTATION |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | REVIEWED (v3-skill-prose-rubric) |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | **DONE** |  |
 
 ## Deferred slices
 
