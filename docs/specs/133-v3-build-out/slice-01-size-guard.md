@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 kind: feature
 dependencies: [adr-0076]
 frame_review: true
 last_verified: 2026-12-09
-claimed_by: v3-size-guard
 ---
 
 ## Slice 133-01 — Size guard
