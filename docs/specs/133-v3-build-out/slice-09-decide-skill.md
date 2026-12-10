@@ -18,8 +18,8 @@ claimed_by:
 1. `v3/plugin/skills/decide/SKILL.md` exists, ≤ 150 lines, with a trigger description.
 2. It writes ADRs to `docs/decisions/adr-NNNN-<slug>.md` with Status, Context, Options considered (at least two, each with why rejected or chosen), Decision, Consequences and Assumptions.
 3. It includes the frame-critique step as prose: before accepting, a fresh reviewer checks the problem framing; no gate, but the reviewer and verdict are written in the ADR's Status section.
-4. It covers light decisions (one dated line appended to `docs/decisions/lightweight-decisions.md`) and supersede (new ADR links the old one; the old one's status changes).
-5. It does not generate an index; `jig lint` (slice 08) catches duplicate numbers.
+4. It covers light decisions (a hand-written entry in the existing heading-plus-fields format of `docs/decisions/lightweight-decisions.md`) and supersede (new ADR links the old one; the old one's `status:` field and its `## Status` section both change; new ADRs set both).
+5. It does not generate an index; `jig lint` (slice 08) catches duplicate numbers. It tells the agent to add one line to the existing `docs/decisions/README.md` index by hand if that file exists.
 6. `index.md` lists the skill in one line.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`

@@ -15,11 +15,11 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. Record the raw `agentStop` payload for a main-agent stop and for subagent stops (same session), using the subagent types that produced the POC blocks, general-purpose included. Note whether the documented `subagentStop` event fires and whether `agentStop` still fires for subagents. Also record the `sessionStart` payload and compare `sessionId` and `transcriptPath` between it and each `agentStop`. Name any signal that tells the stops apart (a payload field, a value that differs only for subagents, or a matching `subagentStop`), and the CLI version.
+1. Record the raw `agentStop` payload for a main-agent stop and for subagent stops (same session), using the subagent types that produced the POC blocks, general-purpose included. Note whether the documented `subagentStop` event fires and whether `agentStop` still fires for subagents. Log the order of `subagentStop` and `agentStop` within a stop. A signal counts only if it is on the `agentStop` payload itself (no state carried between hooks) and holds for every subagent type that blocked in the POC, general-purpose included; otherwise record the stops as indistinguishable noise. Name the signal and the CLI version.
 2. Record whether Copilot shows the agent the `permissionDecisionReason` from a `preToolUse` deny (`hook.py:236-241`), with the transcript line, for today's exit-2 path and for a Copilot-only variant (exit 0 with the deny JSON). Record whether the variant still denies.
 3. Record the `preToolUse` payload shape v3 receives through `copilot-hooks.json`, which closes A-2 for v3.
 4. Write the findings and the raw payloads (secrets removed) into this slice under `## Findings`; update ADR-0076 §1/§3 only by noting the result, not by changing its decisions.
-5. No plugin code changes are committed in this slice (the exit-0 variant runs from an uncommitted scratch copy, reverted, with its diff pasted into `## Findings`). Installability and coexistence stay in slice 132-08.
+5. No plugin code changes are committed in this slice (the probe runs from an uncommitted scratch copy, reverted, with its diff pasted into `## Findings`: a stdin-dump shim that logs each payload before `jig hook ...`, a log-only `subagentStop` entry in the scratch hooks file, and the exit-0 deny variant). Installability and coexistence stay in slice 132-08.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q` plus `git diff --quiet <base> -- v3/plugin` (guards that no code changed; the spike's evidence is the `## Findings` section)
 
