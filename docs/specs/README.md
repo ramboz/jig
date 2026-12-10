@@ -366,6 +366,7 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-04 — Safeguard hardening (secret scan and CI gate) | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-05 — Claude Code and Codex host parity | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-06 — Host-harness leverage | **DONE** |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-07 — A-4 squash probe and live CI gate | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | DRAFT |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | DRAFT |  |

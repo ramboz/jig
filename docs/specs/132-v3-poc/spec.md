@@ -315,3 +315,4 @@ enforcement), so no slice is "just the kernel".
 - [132-01 — Bug-fix path on v3](slice-01-bug-path.md)
 - [132-02 — Feature path on v3](slice-02-feature-path.md)
 - [132-03 — Comparison runs and go/no-go](slice-03-comparison.md)
+- [132-07 — A-4 squash probe and live CI gate](slice-07-a4-squash-probe.md)
