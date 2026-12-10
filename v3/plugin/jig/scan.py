@@ -41,7 +41,10 @@ def _secret_value(value: str) -> bool:
         return True
     if re.search(r"[\[\](){}<>,;]", v) or "=" in v.rstrip("=") or len(v) < 12:
         return False
-    return sum(bool(re.search(p, v)) for p in ("[a-z]", "[A-Z]", "[0-9]")) >= 2
+    if not re.fullmatch(r"[A-Za-z0-9]{20,}", v):
+        return False
+    classes = sum(bool(re.search(p, v)) for p in ("[a-z]", "[A-Z]", "[0-9]"))
+    return classes >= 2
 
 
 def scan_text(text: str, path: str = "") -> str | None:

@@ -65,6 +65,16 @@ class CommittedSecrets(CheckBase):
         self.leak("docs/a.txt", f"foo\rAWS_ACCESS_KEY_ID={AWS}\n")
         self.blocked("SECRET_COMMITTED")
 
+    def test_quota_token_identifiers_are_not_treated_as_secrets(self):
+        self.leak("docs/entitlement.txt", 'token_type=AEM_SITES_V2_TOKEN_TYPE\n')
+        self.ok()
+
+    def test_dense_client_secret_literal_still_blocks(self):
+        self.write("docs/creds.txt", "client_secret=Abcdefghij1234567890\n")
+        self.g("add", "-A")
+        self.g("commit", "--no-verify", "-qm", "chore: add file")
+        self.blocked("SECRET_COMMITTED")
+
     def test_forced_diff_colour_cannot_hide_a_secret(self):
         self.g("config", "color.ui", "always")
         self.leak("docs/creds.txt")
