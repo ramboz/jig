@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 kind: feature
 dependencies: [133-05, 133-08, adr-0076]
 frame_review: true
 last_verified: 2026-12-09
-claimed_by: v3-adopt-skill
 ---
 
 ## Slice 133-10 — `adopt` skill

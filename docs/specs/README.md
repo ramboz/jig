@@ -377,7 +377,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | **DONE** |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | RECONCILED (v3-adopt-skill) |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | **DONE** |  |
 
 ## Deferred slices
