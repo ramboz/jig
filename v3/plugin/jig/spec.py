@@ -8,6 +8,7 @@ from .gitx import git
 
 SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
 STATUSES = {"draft", "ready", "done"}
+NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
 
 
@@ -56,21 +57,32 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     return out
 
 
+def dup_numbers(root: Path) -> list[str]:
+    """LINT_DUP_NUMBER findings for spec dirs (NNN-*) and top-level ADR files (adr-NNNN-*.md) under root."""
+    seen: dict[tuple[bool, int], list[str]] = {}
+    for c in sorted(root.iterdir()):
+        m = NUMBER.match(c.name)
+        if m and ((c.is_dir() and c.name[0].isdigit()) or (c.is_file() and c.name.startswith("adr-") and c.suffix == ".md")):
+            seen.setdefault((c.is_dir(), int(m.group(1))), []).append(str(c))
+    return [f"{v[0]}: LINT_DUP_NUMBER: number used twice: {', '.join(v)}" for v in seen.values() if len(v) > 1]
+
+
 def lint(paths: list[str]) -> list[str]:
     """Return 'path: CODE: detail' findings for spec files under paths."""
     files: list[Path] = []
     dirs: set[Path] = set()
-    findings_missing: list[str] = []
+    early: list[str] = []
     for p in map(Path, paths):
         if p.is_file():
             files.append(p)
         elif not p.exists():
-            findings_missing.append(f"{p}: LINT_MISSING: path does not exist")
+            early.append(f"{p}: LINT_MISSING: path does not exist")
         elif p.is_dir():
             found = sorted(p.rglob("*.md"))
             files += [f for f in found if f.name == "spec.md" or f.name.startswith("slice-")]
             dirs |= {f.parent for f in found if f.name == "spec.md"}
-    findings = findings_missing + [f"{f}: {c}: {d}" for f in files for c, d in lint_file(f)]
+            early += dup_numbers(p)
+    findings = early + [f"{f}: {c}: {d}" for f in files for c, d in lint_file(f)]
     for d in sorted(dirs):
         if not any(d.glob("slice-*.md")):
             findings.append(f"{d}: LINT_NO_SLICES: spec has no slice files")

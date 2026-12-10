@@ -7,15 +7,16 @@
 # edit the checker that judges it. Residual, by design of `pull_request`: this workflow
 # YAML itself comes from the PR head, so a PR could edit or delete it. Close that with
 # repo settings, not code: (1) a required status check named `jig-check`, (2) CODEOWNERS
-# on .github/workflows/ and the plugin path (see CODEOWNERS.example), and (3) where the
-# org allows it, a "required workflows" ruleset, which runs the YAML from the base.
+# on .github/workflows/ and the plugin path (see CODEOWNERS.example), (3) where the
+# org allows it, a "required workflows" ruleset, which runs the YAML from the base, and
+# (4) "Require branches to be up to date before merging" (ADR-0076 section 6): the duplicate-number
+# lint sees both numbers only if the PR head contains the base, since CI checks out the head.
 # We do not use `pull_request_target`: it would run this YAML from the base, but this job
 # executes PR code (`jig check` runs the Jig-Teeth test command), which is the textbook
 # unsafe use of that trigger (write token + secrets exposed to PR-controlled code).
 # Repo settings this job relies on (probed in spec 132-07; see v3/ci/README.md): keep the squash
 # merge "Default commit message" on COMMIT_MESSAGES (the PR_TITLE title variant is fine), so the
-# trailers stay the last paragraph of the squashed commit; and turn on "Require branches to be up
-# to date before merging" (ADR-0076 section 6).
+# trailers stay the last paragraph of the squashed commit.
 # First adoption: the PR that adds the plugin has no base copy and fails closed below;
 # merge it with an owner override.
 name: jig-check

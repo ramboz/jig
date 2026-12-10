@@ -229,6 +229,43 @@ class Lint(FeatureRepo):
         self.assertEqual(self.lint(f"{self.spec_dir}/slice-01-a.md").returncode, 0)
         self.assertRule(self.lint(f"{self.spec_dir}/slice-02-b.md"), "LINT_STATUS")
 
+    def test_duplicate_spec_number(self):
+        self.write("docs/specs/1-dup/spec.md", SPEC)
+        r = self.lint()
+        self.assertRule(r, "LINT_DUP_NUMBER")
+        self.assertIn("001-demo", r.stdout)
+        self.assertIn("1-dup", r.stdout)
+
+    def test_unnumbered_spec_dirs_are_ignored(self):
+        self.write("docs/specs/notes/a.md", "x\n")
+        self.write("docs/specs/archive/a.md", "x\n")
+        self.assertEqual(self.lint().returncode, 0)
+
+    def test_duplicate_adr_number_by_default_and_explicit_path(self):
+        self.write("docs/decisions/adr-0007-a.md", "x\n")
+        self.write("docs/decisions/adr-7-b.md", "x\n")
+        for args in ((), ("docs/decisions",)):
+            r = self.lint(*args)
+            self.assertRule(r, "LINT_DUP_NUMBER")
+            self.assertIn("adr-0007-a.md", r.stdout)
+            self.assertIn("adr-7-b.md", r.stdout)
+
+    def test_decisions_root_alone_is_checked(self):
+        self.g("rm", "-rq", "docs/specs")
+        self.write("docs/decisions/adr-0007-a.md", "x\n")
+        self.write("docs/decisions/adr-0007-b.md", "x\n")
+        self.assertRule(self.lint(), "LINT_DUP_NUMBER")
+
+    def test_adr_reviews_subdir_is_not_a_duplicate(self):
+        self.write("docs/decisions/adr-0007-a.md", "x\n")
+        self.write("docs/decisions/reviews/adr-0007-frame-critique.md", "x\n")
+        self.assertEqual(self.lint().returncode, 0)
+
+    def test_distinct_adr_numbers_pass(self):
+        self.write("docs/decisions/adr-0007-a.md", "x\n")
+        self.write("docs/decisions/adr-0008-b.md", "x\n")
+        self.assertEqual(self.lint().returncode, 0)
+
 
 def snapshot(root):
     h = hashlib.sha256()
@@ -294,6 +331,10 @@ class Shipped(unittest.TestCase):
         text = self.skill("review").read_text()
         self.assertIn("Jig-Review:", text)
         self.assertIn("code-review", text)
+
+    def test_header_lists_up_to_date_branches_as_item_4(self):
+        head = (V3 / "ci" / "jig-check.yml").read_text().split("name: jig-check")[0]
+        self.assertRegex(head, r"\(4\) \"Require branches to be up to date before merging\"")
 
     def test_ci_template_lints_specs(self):
         self.assertIn("bin/jig\" lint", (V3 / "ci" / "jig-check.yml").read_text())
