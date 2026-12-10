@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: []
+dependencies: [adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -14,7 +15,7 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. `fix`: `git fetch` and start the fix branch from `origin/<default>`, so the merge-base is the tip and an already-fixed bug shows as `TEETH_VACUOUS`; the red on the base must be the bug's symptom, not an error in the test; cover the edge cases named in the report, not only the reproduction.
+1. `fix`: `git fetch` and start the fix branch from `origin/<default>`, so the merge-base is the tip and an already-fixed bug shows as `TEETH_VACUOUS`; always re-pin `git config jig.base $(git rev-parse HEAD)` (replacing any earlier pin); skip the fetch when there is no remote; if the symptom does not reproduce on `origin/<default>`, check `git log` for the fix and report it already fixed instead of rewriting the test; the red on the base must be the bug's symptom, not an error in the test; cover the edge cases named in the report, not only the reproduction.
 2. `build`: cover the edge cases named in the slice's ACs.
 3. `review`: prefer a native host review agent or an installed review skill when present (replaces ADR-0040's config channel); check the base failure is the symptom.
 4. `spec`: list open questions before marking a spec `ready` (the `clarify` merge).

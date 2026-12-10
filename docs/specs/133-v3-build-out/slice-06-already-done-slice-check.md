@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: []
+dependencies: [adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -18,7 +19,8 @@ claimed_by:
 2. The new code is added to `reasons.py` and reuses `spec.status_at`.
 3. `--turn` mode does not run this check (test).
 4. A test builds a repo where the default branch marks slice X done after the feature branch forked, and expects the block; a second test with X not done at the tip expects no block.
-5. Kernel growth ≤ 15 lines.
+5. The check also blocks when the merge-base already has the slice `done` and a commit in `git log --no-merges base..HEAD` changes its `status:` to `done`, so an "Update branch" merge does not clear the gate; a test pins this. A slice renamed on the base is a known residual (note it).
+6. Kernel growth ≤ 25 lines.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`
 

@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: [133-05, 133-08]
+dependencies: [133-05, 133-08, adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -17,9 +18,10 @@ claimed_by:
 1. `v3/plugin/skills/adopt/SKILL.md` exists, ≤ 150 lines, with a trigger description.
 2. It copies `v3/ci/jig-check.yml` to `.github/workflows/` with `JIG_PLUGIN` set, and `CODEOWNERS.example` into `.github/CODEOWNERS` with the owner filled in.
 3. It tells the owner the required repo settings: required `jig-check` status check, code-owner review, "require branches to be up to date before merging" (slice 08), and that the first adoption PR needs an owner override (`jig-check.yml` header).
-4. For a repo with existing specs, it explains how to give slices a `status:` and numbered ACs so `jig lint` passes; it does not ship a migration helper.
+4. For a repo with existing specs, it explains how to give slices a `status:` and numbered ACs so `jig lint` passes; it does not ship a migration helper. It covers what jig's own corpus needs: mapping `DEFERRED`/`IN_PROGRESS` to `draft`/`ready`/`done`, single-file specs, missing frontmatter, v2 `reviews/slice-*` files and `docs/decisions/lightweight-decisions.md`. Record the before and after `jig lint` counts on jig's corpus as evidence.
+4a. `jig lint` treats only top-level `docs/specs/NNN-*/slice-*.md` as slices (same rule as `SLICE_PATH`), ignoring `reviews/`; kernel growth ≤ 2 lines.
 5. `index.md` lists the skill in one line.
-6. A test in `v3/tests` runs `jig lint` on a small fixture laid out as the skill describes and expects it clean.
+6. A test in `v3/tests` runs `jig lint` on a small fixture laid out as the skill describes, including a `reviews/slice-01-compliance.md` and a mapped v2 `DEFERRED` slice, and expects it clean.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`
 

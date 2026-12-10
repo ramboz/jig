@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: []
+dependencies: [adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -14,7 +15,7 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. A new test counts lines of every non-test file under `v3/plugin` (`*.py`, `*.md`, `*.json`, `bin/jig`) and fails above 2,000.
+1. A new test counts lines of every regular non-test file under `v3/plugin` (hidden folders such as `.claude-plugin/` included, `__pycache__` excluded) and fails above 2,000. 2,000 is ADR-0076's all-files measure of the release plan's ~2K appetite, stricter than its 3K hard stop on purpose; raising it needs an ADR-0076 amendment.
 2. The same test fails when any `v3/plugin/skills/*/SKILL.md` is longer than 150 lines.
 3. The failure message names the file or total and the limit.
 4. The test reads sizes only; it does not pin any SKILL.md text (release plan no-go).

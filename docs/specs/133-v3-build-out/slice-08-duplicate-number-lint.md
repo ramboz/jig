@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: []
+dependencies: [adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -15,9 +16,10 @@ claimed_by:
 **Acceptance Criteria:**
 
 1. `jig lint` with no paths checks `docs/specs/` and `docs/decisions/`, each if present (today it checks `docs/specs` only, `cli.py:41`).
+1a. Numbers compare as integers (`064` equals `64`); directories without a numeric prefix are ignored; the check runs per root for default and explicit paths.
 2. Two `docs/specs/NNN-*` directories with the same `NNN` give `LINT_DUP_NUMBER` naming both.
-3. Two `docs/decisions/adr-NNNN-*.md` files with the same `NNNN` give `LINT_DUP_NUMBER` naming both.
-4. The `jig-check.yml` header's repo-settings list gains "(4) require branches to be up to date before merging", with one line on why (the lint sees both numbers only if the head contains the base).
+3. Two top-level `docs/decisions/adr-NNNN-*.md` files (not `reviews/` or other subdirectories; a fixture with `reviews/adr-NNNN-frame-critique.md` gives no finding) with the same `NNNN` give `LINT_DUP_NUMBER` naming both.
+4. The `jig-check.yml` header's repo-settings list promotes the existing sentence to item (4), "require branches to be up to date before merging", with one line on why (the lint sees both numbers only if the head contains the base).
 5. No reservation, ref or network call is added.
 6. Kernel growth ≤ 12 lines.
 

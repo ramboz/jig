@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: []
+dependencies: [adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -15,8 +16,8 @@ claimed_by:
 **Acceptance Criteria:**
 
 1. `git push` with a `+refspec` argument (for example `git push origin +main`) is denied like `--force`.
-2. `git clean` with `-f` and `-d` or `-x` in any order (for example `-fdx`, `-xfd`, `-f -d`) is denied.
-3. `git push origin main` and `git clean -n` are still allowed (tests).
+2. `git clean` with any force flag (`-f`, `-ff`, `--force`, or a bundle containing `f` such as `-fd`, `-xfd`) is denied.
+3. `git push origin main`, `git clean -n`, `git clean --dry-run` and `git push origin main && echo +1` are still allowed (tests). Delete refspecs (`:main`, `--delete`) are not covered; record that as accepted residual risk beside AC5.
 4. `v3/ci/CODEOWNERS.example` lists `/docs/conventions.md`.
 5. Shell-redirect edits of protected files stay allowed in-session; this is the accepted risk in ADR-0076 §2.
 6. Kernel growth ≤ 6 lines.

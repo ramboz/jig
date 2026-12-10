@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0075]
 last_verified: 2026-12-09
 frame_review: true
@@ -9,7 +9,9 @@ frame_review: true
 
 ## Status
 
-Proposed (2026-12-09)
+Accepted (2026-12-09) — the owner accepted it after a fresh Opus alignment review
+(`docs/specs/133-v3-build-out/reviews/opus-review.md`). No frame-critique evidence file
+exists, so acceptance used `JIG_REVIEW_EVIDENCE_GATE=0`, as ADR-0075 did.
 
 ## Summary
 

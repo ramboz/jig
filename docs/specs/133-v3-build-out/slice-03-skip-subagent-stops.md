@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 kind: feature
-dependencies: [133-02]
+dependencies: [133-02, adr-0076]
+frame_review: true
 last_verified:
 claimed_by:
 ---
@@ -14,11 +15,11 @@ claimed_by:
 
 **Acceptance Criteria:**
 
-1. If slice 02 found a field in the `agentStop` payload that marks a subagent: `stop()` returns no decision for a subagent stop, before running `check`. If `agentStop` no longer fires for subagents on the probed CLI version, close with a version note and no code.
-2. If slice 02 found nothing that tells them apart: close this slice with no code change and a note; the blocks stay as accepted noise (ADR-0076 §1). `NO_SUBJECT` is never dropped in turn mode.
+1. If slice 02 found any reliable signal that marks a subagent (a payload field, a value that differs from the one recorded at `sessionStart`, or a matching `subagentStop`): `stop()` returns no decision for a subagent stop, before running `check`. If `agentStop` no longer fires for subagents on the probed CLI version, close with a version note and no code.
+2. A correlation-based skip fails open (runs the check) when two sessions share a `cwd`. If slice 02 found nothing that tells them apart: close this slice with no code change and a note; the blocks stay as accepted noise (ADR-0076 §1). `NO_SUBJECT` is never dropped in turn mode.
 3. A test feeds a recorded subagent payload and expects no block.
 4. A test shows the main-agent stop still blocks on `NO_SUBJECT`, `UNCOMMITTED` and `SECRET_COMMITTED`.
-5. If slice 02 found that the exit-0 deny JSON shows the reason on Copilot and still denies, the Copilot `pre-tool-use` path uses it, with a test; the Claude Code and Codex paths are unchanged.
+5. If slice 02 found that the exit-0 deny JSON shows the reason on Copilot and still denies, the Copilot `pre-tool-use` path uses it, selected by an explicit host marker in `copilot-hooks.json` (for example `hook pre-tool-use --host copilot`), never inferred from payload shape, with a test that the Claude Code path still exits 2; the Claude Code and Codex paths are unchanged.
 6. Kernel growth ≤ 15 lines.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`
