@@ -1,0 +1,31 @@
+---
+status: DRAFT
+kind: feature
+dependencies: []
+last_verified:
+claimed_by:
+---
+
+## Slice 133-06 — Already-done slice check (CI)
+
+**Implements:** [ADR-0076](../../decisions/adr-0076-v3-architecture.md) §4 features.
+
+**Goal:** `jig check --pr` refuses a PR that flips a slice to `done` when that slice is already `done` at the base-branch tip (ADR-0058 Class A, feature side).
+
+**Acceptance Criteria:**
+
+1. In `--pr` mode, when a base ref is given (`--base-ref` or `GITHUB_BASE_REF`) and its tip differs from the merge-base, each flipped slice whose status at the tip is `done` blocks as `SLICE_ALREADY_DONE`, naming the slice.
+2. The new code is added to `reasons.py` and reuses `spec.status_at`.
+3. `--turn` mode does not run this check (test).
+4. A test builds a repo where the default branch marks slice X done after the feature branch forked, and expects the block; a second test with X not done at the tip expects no block.
+5. Kernel growth ≤ 15 lines.
+
+**Check:** `python3 -m unittest discover -s v3/tests -q`
+
+**Anti-horizontal-phasing check:** Check, reason code and tests together; slice 07 reuses the tip lookup.
+
+**DoD:**
+
+- [ ] Acceptance criteria met, with the test or probe evidence named.
+- [ ] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
+- [ ] Fresh review recorded; `check-board` clean.

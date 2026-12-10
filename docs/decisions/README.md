@@ -71,6 +71,7 @@
 - [ADR-0068: The custom test command is the runner extension point](adr-0068-no-per-framework-runner-adapters.md) — jig does not add a built-in test-runner adapter for Gradle or for any other framework it does not use itself; a project on another stack connects its tests through `.jig/test-command`, and that command's exit code now follows the same three-state contract as `tdd.py`: only exit 1 is a failing test. (2026-11-20, Accepted)
 - [ADR-0069: Owner review: a human-attested pass in the REVIEWED evidence set](adr-0069-owner-review-human-attested-evidence.md) — GitHub issue 254 (`ramboz/jig`) reports a slice that implemented three UX decisions taken on paper. (2026-11-25, Accepted)
 - [ADR-0075: v3 proof of concept — go/no-go](adr-0075-v3-poc-go-no-go.md) — Spec 132 built v3 on branch `v3-poc` and compared it with v2 against acceptance bars and kill criteria fixed before any scored run. (2026-12-09, Accepted)
+- [ADR-0076: v3 architecture — what v3 keeps, fixes, delegates and drops](adr-0076-v3-architecture.md) — - ADR-0075 is Accepted (2026-12-09): go on direction; v2 is removed only after the A-4 squash-trailer probe and one live CI run with the required `jig-check` check and CODEOWNERS pass. (2026-12-09, Proposed)
 
 ## Lightweight decisions
 

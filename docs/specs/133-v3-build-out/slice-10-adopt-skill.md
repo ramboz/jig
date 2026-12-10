@@ -1,0 +1,32 @@
+---
+status: DRAFT
+kind: feature
+dependencies: [133-05]
+last_verified:
+claimed_by:
+---
+
+## Slice 133-10 — `adopt` skill
+
+**Implements:** [ADR-0076](../../decisions/adr-0076-v3-architecture.md) §8 scaffold-init and migrate rows.
+
+**Goal:** One skill sets v3 up in a repo: copy the CI job and CODEOWNERS, explain the required settings, and map an existing spec corpus by hand.
+
+**Acceptance Criteria:**
+
+1. `v3/plugin/skills/adopt/SKILL.md` exists, ≤ 150 lines, with a trigger description.
+2. It copies `v3/ci/jig-check.yml` to `.github/workflows/` with `JIG_PLUGIN` set, and `CODEOWNERS.example` into `.github/CODEOWNERS` with the owner filled in.
+3. It tells the owner the required repo settings: required `jig-check` status check, code-owner review, and that the first adoption PR needs an owner override (`jig-check.yml` header).
+4. For a repo with existing specs, it explains how to give slices a `status:` and numbered ACs so `jig lint` passes; it does not ship a migration helper.
+5. `index.md` lists the skill in one line.
+6. A test in `v3/tests` runs `jig lint` on a small fixture laid out as the skill describes and expects it clean.
+
+**Check:** `python3 -m unittest discover -s v3/tests -q`
+
+**Anti-horizontal-phasing check:** Skill, index line and one fixture test land together.
+
+**DoD:**
+
+- [ ] Acceptance criteria met, with the test or probe evidence named.
+- [ ] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
+- [ ] Fresh review recorded; `check-board` clean.

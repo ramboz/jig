@@ -366,6 +366,17 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-04 — Safeguard hardening (secret scan and CI gate) | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-05 — Claude Code and Codex host parity | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-06 — Host-harness leverage | **DONE** |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number lint | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | DRAFT |  |
 
 ## Deferred slices
 
