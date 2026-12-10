@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 kind: feature
 dependencies: [133-06, adr-0076]
 frame_review: true
 last_verified: 2026-12-09
-claimed_by: spec-133-07-already-fixed-bug-check
 ---
 
 ## Slice 133-07 — Already-fixed bug check (CI)
