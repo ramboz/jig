@@ -272,7 +272,8 @@ skills. None of them protects a named outcome, so v3 core ships without them.
   code-health also take their helper code with them). Users who relied on them add the skill back
   as an add-on, or use the native host feature named in the map.
 - Copilot deny-reason delivery and the subagent-stop fix depend on a payload probe
-  (spec 133 slice 02). *Result note:* the probe found the subagent field (`agentId`/`parentAgentId` on `agentStop`), so slice 03 takes the signal branch.
+  (spec 133 slice 02). If no subagent field exists, subagent stop blocks stay as noise.
+  *Result note (spec 133 slice 02):* the probe found the subagent field (`agentId`/`parentAgentId` on `agentStop`), so slice 03 takes the signal branch.
 
 ## Assumptions
 
