@@ -13,14 +13,15 @@ a path to this plugin's `bin/jig`, run with `python3`.
 
 ## 1. Pin the base and understand the report
 
-- Run `git fetch` (skip it when there is no remote). If you are on the default branch,
-  or the report names merged behaviour, start the fix branch from `origin/<default>`
-  so the merge-base is the tip and an already-fixed bug shows as `TEETH_VACUOUS`. Then
-  pin `git config jig.base $(git rev-parse origin/<default>)`, replacing any earlier
-  pin, and `git config jig.base-branch <new branch>` in the same step. Otherwise stay on
-  the current branch, which may hold the unmerged bug. If `jig.base` is empty and
-  `JIG_BASE` is unset, pin `git config jig.base $(git rev-parse HEAD)` before you change
-  anything.
+- Run `git fetch` (skip it when there is no remote; then use the local default branch
+  wherever `origin/<default>` appears below). If you are on the default branch, or the
+  report names merged behaviour, create the fix branch from `origin/<default>`
+  (`git switch -c <branch> origin/<default>`) so the merge-base is the tip and an
+  already-fixed bug shows as `TEETH_VACUOUS`. Then pin
+  `git config jig.base $(git rev-parse origin/<default>)`, replacing any earlier pin,
+  and `git config jig.base-branch <branch>` in the same step. Otherwise stay on the
+  current branch, which may hold the unmerged bug; if `jig.base` is empty and `JIG_BASE`
+  is unset, pin `git config jig.base $(git rev-parse HEAD)` before you change anything.
 - If the symptom does not reproduce, say "already fixed" only when
   `git log origin/<default>` shows a commit touching the faulty code. Otherwise say it
   does not reproduce and ask.
@@ -47,7 +48,9 @@ a path to this plugin's `bin/jig`, run with `python3`.
 - Commit the fix and the test in one commit. No uncommitted code may remain.
 - Run `<jig> teeth -- <the one test command>`. It checks the test fails by
   assertion on the base and passes now. If it refuses, read the code it prints:
-  - `TEETH_VACUOUS`: the test passes without your fix. Rewrite the test.
+  - `TEETH_VACUOUS`: the test passes without your fix. If the bug is already gone, take
+    the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
+    when it does not assert the reported symptom, never just to get a red.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.

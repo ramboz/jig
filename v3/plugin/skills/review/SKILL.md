@@ -6,7 +6,7 @@ description: Get a fresh-context review of finished work against its spec or bug
 # Review the work
 
 The reviewer must not be you. Prefer a native host review agent or an installed review
-skill when one is present. Start a fresh reviewer: the host's `code-review` agent
+skill when one is present, run in a fresh context. Start a fresh reviewer: the host's `code-review` agent
 (Copilot), `/code-review`, or a new subagent with no access to this conversation (Claude), or Codex `codex review --base <base>`. Give it only
 the prompt below (a native reviewer may add its own format; you still record the verdict); the point is that it did not watch you build.
 `<jig>` is the jig command from the session context.
