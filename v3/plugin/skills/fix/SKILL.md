@@ -16,7 +16,7 @@ a path to this plugin's `bin/jig`, run with `python3`.
 - Run `git fetch` (skip it when there is no remote; then use the local default branch
   wherever `origin/<default>` appears below). If you are on the default branch, or the
   report names merged behaviour, create the fix branch from `origin/<default>`
-  (`git switch -c <branch> origin/<default>`) so the merge-base is the tip and an
+  (commit or stash loose work first, then `git switch -c <branch> origin/<default>`) so the merge-base is the tip and an
   already-fixed bug shows as `TEETH_VACUOUS`. Then pin
   `git config jig.base $(git rev-parse origin/<default>)`, replacing any earlier pin,
   and `git config jig.base-branch <branch>` in the same step. Otherwise stay on the
