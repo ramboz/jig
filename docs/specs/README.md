@@ -369,7 +369,7 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-07 — A-4 squash probe and live CI gate | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-08 — Installable v3 plugin beside v2 | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | READY_FOR_IMPLEMENTATION |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | RECONCILED (solid-enigma) |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | **DONE** |  |

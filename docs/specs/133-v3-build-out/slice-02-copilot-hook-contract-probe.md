@@ -1,9 +1,9 @@
 ---
-status: IN_PROGRESS
+status: RECONCILED
 kind: spike
 dependencies: [adr-0076]
 frame_review: true
-last_verified:
+last_verified: 2026-12-09
 claimed_by: solid-enigma
 ---
 
@@ -27,38 +27,63 @@ claimed_by: solid-enigma
 
 **DoD:**
 
-- [ ] Acceptance criteria met, with the test or probe evidence named.
-- [ ] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
-- [ ] Fresh review recorded; `check-board` clean.
+- [x] Acceptance criteria met, with the test or probe evidence named (live probe, `## Findings`).
+- [x] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
+- [x] Fresh review recorded; `check-board` clean.
 
 ## Findings
 
-**Outcome: live probe NOT RUN (blocked by the host); ACs 1-3 are unanswered, not passed.** Slice 03 must follow its AC 2 branch (no stateless signal established: close with no code change, subagent stops stay accepted noise per ADR-0076 §1) unless the owner re-runs the probe below on a working Copilot account first. Nothing here is a pass for the live questions.
+**Outcome: live probe RAN (5 of 6 runs); ACs 1-5 answered.** Signal for slice 03: **a subagent `agentStop` payload carries `agentId`, `agentType` and `parentAgentId`; a main-agent `agentStop` carries none of them.** Slice 03 can skip a stop when `agentId`/`parentAgentId` is present. CLI `1.0.125-0`, macOS arm64, 2026-12-09, model forced to `gpt-6.1-sol` by an administrator setting.
 
-**Environment.** Copilot CLI `1.0.125-0` (macOS, arm64). Date 2026-12-09.
+**Earlier blocked attempts (kept for the record).** The first live `copilot -p` attempts failed with `Error: Access denied by policy settings` (default model, `claude-haiku-4.5`, `gpt-5.3-codex`) and a `--plugin-dir` run logged `server policy fetch skipped: no authenticated GitHub host available`. Cause: the shell's `GH_TOKEN` belongs to a different account than Copilot's stored login. Retrying one command at a time as `env -u GH_TOKEN -u GITHUB_TOKEN -u COPILOT_GITHUB_TOKEN copilot -p ...` used Copilot's own stored login and worked. No login/logout/config command was run and no global setting was touched.
 
-**Why it did not run.** Every live `copilot -p` failed before the first model call, on three consecutive attempts across three models (default, `claude-haiku-4.5`, `gpt-5.3-codex`): `Error: Access denied by policy settings`. A `--log-dir` run with the scratch plugin loaded via `--plugin-dir` logged `server policy fetch skipped: no authenticated GitHub host available` and no hook fired (`sessionStart` included), so the scratch hooks never ran. The shell's `GH_TOKEN` belongs to a different GitHub account than the one Copilot is set up for; no account was switched, no global plugin or account setting was touched, and no credits were spent. Hence no raw `agentStop` / `subagentStop` / `preToolUse` payloads exist to paste.
+**Method.** Scratch plugin copy outside the repo (shim and diff below), run from a throwaway git repo with `PROBE_LOG=<file>`, `--allow-all-tools --plugin-dir <copy>`. Runs: (1) `explore` subagent; (2) `PROBE_DENY=exit2`; (3) `PROBE_DENY=exit0`; (4) `general-purpose` then `code-review` subagents in one session; (5) `rubber-duck` subagent. One run of the 6-run time-box was left unused (the earlier policy-denied attempts never reached a model or hook and are not counted).
 
-**What the installed CLI documents (`copilot help hooks`, 1.0.125-0; declared contract, not observed).**
+**AC 1 - subagent stop signal.** Payloads (secrets none; `transcriptPath` and `response` elided; ids are session-local):
 
-- A hook reads one JSON event on stdin: `sessionId`, `timestamp`, `cwd` plus event fields (`toolName`, `toolArgs` for tool events). "A tool call made by a subagent also has `agentId`, `agentType` and `parentAgentId`." That sentence is about tool-call events; the help text does not say `agentStop` carries those fields.
-- Claude Code event names (`PreToolUse`, `Stop`, `SubagentStop`, ...) get snake_case fields (`session_id`, `tool_name`, `tool_input`, `agent_id`, `agent_type`, `parent_agent_id`). Other events (`SubagentStart`, `PermissionRequest`, `Notification`) keep camelCase, with `agent_id`/`agent_type`/`parent_agent_id` for a subagent. Both `agentStop` and a Claude-named `SubagentStop` are named as valid event names; a camelCase `subagentStop` is not listed in `copilot help hooks` (it appears in spec 113 slice 01's event list).
-- "To respond, exit 0 and print JSON on stdout. A `preToolUse` hook blocks the call with `{"permissionDecision": "deny", "permissionDecisionReason": "why"}`." So the documented deny path is exit 0 plus JSON; v3's exit-2 path is not the documented one. "A `preToolUse` hook that fails denies the call; one that times out lets it run."
+```
+# run 1, explore subagent
+preToolUse {"sessionId": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "timestamp": 1796866831996, "cwd": "<tmp git repo>", "toolCallId": "call_a967933bb95e40ad8531dba84f7ae9c7", "toolName": "task", "toolArgs": {"description": "List current directory files", "prompt": "List the files and directories immediately within /private/tmp/jigprobe/w (the current working directory), including hidden entries. Use a read-only directory listing; do not recurse or modify anything. Return the listing and stop.", "agent_type": "explore", "name": "directory-listing", "mode": "sync", "model": "claude-sonnet-5.5", "context_tier": "default"}}
+SubagentStart {"sessionId": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "timestamp": 1796866832808, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentName": "explore", "agent_id": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "agent_type": "explore", "parent_agent_id": "febb4afc-ca36-4fb8-b288-811eeb2972e4"}
+preToolUse {"sessionId": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "timestamp": 1796866838186, "cwd": "<tmp git repo>", "toolCallId": "toolu_015yAEN7bRTDmPLkhT8VqpNB", "toolName": "bash", "toolArgs": {"command": "ls -la /private/tmp/jigprobe/w", "description": "List directory including hidden entries"}, "agentId": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "agentType": "explore", "parentAgentId": "febb4afc-ca36-4fb8-b288-811eeb2972e4"}
+agentStop {"sessionId": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "timestamp": 1796866840674, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "stopReason": "end_turn", "stop_hook_active": false, "agentId": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "agentType": "explore", "parentAgentId": "febb4afc-ca36-4fb8-b288-811eeb2972e4"}
+subagentStop {"sessionId": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "timestamp": 1796866844664, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentId": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "agentType": "explore", "agentName": "explore", "response": "<elided>", "stopReason": "end_turn", "stop_hook_active": false, "parentAgentId": "febb4afc-ca36-4fb8-b288-811eeb2972e4"}
+SubagentStop {"hook_event_name": "SubagentStop", "session_id": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "timestamp": "2026-12-10T01:40:44.664Z", "cwd": "<tmp git repo>", "agent_id": "af9ce1d0-b8b0-4336-9db9-688ed206065a", "agent_type": "explore", "parent_agent_id": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "transcript_path": "<events.jsonl>", "agent_name": "explore", "last_assistant_message": "<elided>", "stop_reason": "end_turn", "stop_hook_active": false}
+agentStop {"sessionId": "febb4afc-ca36-4fb8-b288-811eeb2972e4", "timestamp": 1796866847283, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "stopReason": "end_turn", "stop_hook_active": false}
 
-**Per AC.**
+# run 4, general-purpose then code-review (excerpt: the `SubagentStop` lines are omitted for brevity; both names fired; raw log `r2.jsonl` is scratch, outside the repo)
+SubagentStart {"sessionId": "316544b0-5b35-4c44-a6f6-57aee5a84607", "timestamp": 1796866935475, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentName": "general-purpose", "agent_id": "fc2a53e2-f3bb-448d-9aec-f9b43a99456d", "agent_type": "general-purpose", "parent_agent_id": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+agentStop {"sessionId": "fc2a53e2-f3bb-448d-9aec-f9b43a99456d", "timestamp": 1796866956487, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "stopReason": "end_turn", "stop_hook_active": false, "agentId": "fc2a53e2-f3bb-448d-9aec-f9b43a99456d", "agentType": "general-purpose", "parentAgentId": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+subagentStop {"sessionId": "316544b0-5b35-4c44-a6f6-57aee5a84607", "timestamp": 1796866970522, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentId": "fc2a53e2-f3bb-448d-9aec-f9b43a99456d", "agentType": "general-purpose", "agentName": "general-purpose", "response": "<elided>", "stopReason": "end_turn", "stop_hook_active": false, "parentAgentId": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+SubagentStart {"sessionId": "316544b0-5b35-4c44-a6f6-57aee5a84607", "timestamp": 1796866983621, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentName": "code-review", "agent_id": "e6c59e97-5ebb-487d-96a1-057a5f45632a", "agent_type": "code-review", "parent_agent_id": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+agentStop {"sessionId": "e6c59e97-5ebb-487d-96a1-057a5f45632a", "timestamp": 1796867012451, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "stopReason": "end_turn", "stop_hook_active": false, "agentId": "e6c59e97-5ebb-487d-96a1-057a5f45632a", "agentType": "code-review", "parentAgentId": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+subagentStop {"sessionId": "316544b0-5b35-4c44-a6f6-57aee5a84607", "timestamp": 1796867025758, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "agentId": "e6c59e97-5ebb-487d-96a1-057a5f45632a", "agentType": "code-review", "agentName": "code-review", "response": "<elided>", "stopReason": "end_turn", "stop_hook_active": false, "parentAgentId": "316544b0-5b35-4c44-a6f6-57aee5a84607"}
+agentStop {"sessionId": "316544b0-5b35-4c44-a6f6-57aee5a84607", "timestamp": 1796867032594, "cwd": "<tmp git repo>", "transcriptPath": "<events.jsonl>", "stopReason": "end_turn", "stop_hook_active": false}
 
-1. *Subagent stop signal: unanswered.* Not captured: main vs subagent `agentStop` payloads, whether `subagentStop` fires, event order, per-subagent-type coverage (general-purpose included). Second-hand only: the 132-03 comparison ([slice-03-comparison.md](../132-v3-poc/slice-03-comparison.md): "12 subagent stops, all blocked with `NO_SUBJECT`"; the 132-01 smoke block "carries `parentToolCallId` and the code-review agent id") suggests a subagent marker exists, but the raw payload was not retained, the field name differs from the documented `agentId`/`parentAgentId`, and it was seen for a code-review agent, not general-purpose. That does not meet the AC's bar (on the `agentStop` payload, every blocking subagent type), so no signal is named.
-2. *Deny reason shown to the agent: partially known, not for the variant.* Exit-2 path: the 132-03 live runs recorded that a deny "shows the agent only 'hook exited with code 2'" (slice-03-comparison.md, P1 probes), i.e. the reason is not delivered today. Exit-0-with-JSON variant (the documented path): not run, so whether it shows the reason and still denies is unknown. The probe shim below emits both variants (`PROBE_DENY=exit2|exit0`) with the marker `PROBE-DENY-REASON-7f3a` to grep for in the transcript.
-3. *`preToolUse` shape: documented, not observed.* For camelCase `preToolUse` (what `copilot-hooks.json` registers) the docs imply `{sessionId, timestamp, cwd, toolName, toolArgs}` with `toolArgs` a JSON string, matching the shape captured in the 132-01 smoke and the fixtures in `v3/tests/test_hooks.py` (`COPILOT_CAMEL`). v3 does not register PascalCase `PreToolUse` for Copilot, so A-2 does not apply to v3; "closed for v3" rests on the docs plus the 132-01 capture, not a fresh live capture.
+# run 5, rubber-duck
+agentStop {"sessionId": "3de21b95-6726-4b4b-8398-c22c171205a4", "timestamp": 1796867445008, "cwd": "<tmp git repo>", "stopReason": "end_turn", "stop_hook_active": false, "agentId": "3de21b95-6726-4b4b-8398-c22c171205a4", "agentType": "rubber-duck", "parentAgentId": "4749a826-08b6-4795-8916-0e8863dba305"}
+subagentStop {"sessionId": "4749a826-08b6-4795-8916-0e8863dba305", "timestamp": 1796867453666, "cwd": "<tmp git repo>", "agentId": "3de21b95-6726-4b4b-8398-c22c171205a4", "agentType": "rubber-duck", "agentName": "rubber-duck", "stopReason": "end_turn", "stop_hook_active": false, "parentAgentId": "4749a826-08b6-4795-8916-0e8863dba305"}
+agentStop {"sessionId": "4749a826-08b6-4795-8916-0e8863dba305", "timestamp": 1796867456622, "cwd": "<tmp git repo>", "stopReason": "end_turn", "stop_hook_active": false}
+```
 
-**Local evidence that was possible.** The shim was exercised offline with synthetic payloads: it logs one JSON line per event, `PROBE_DENY=exit0` prints the deny JSON and exits 0, `PROBE_DENY=exit2` prints it and exits 2 (verified rc 0 / 0 / 2). This shows the probe is ready; it says nothing about Copilot's behaviour.
+- Main-agent `agentStop` (last line of run 4): `{sessionId, timestamp, cwd, transcriptPath, stopReason, stop_hook_active}`. No `agentId`, `agentType`, `parentAgentId`.
+- Subagent `agentStop` additionally has `agentId`, `agentType`, `parentAgentId`; its `sessionId` is the subagent's id. Held for all four types probed: `explore`, `general-purpose`, `code-review`, `rubber-duck`. The POC doc counts 12 subagent blocks without naming their types, so covering "every type that blocked in the POC" rests on the assumption that these (the review agents named in slice 132-06 plus `general-purpose` and `explore`) are those types; slice 03 should treat any other subagent type as unverified, though the field is set by the CLI per subagent, not per type. The signal sits on the `agentStop` payload itself, so no state between hooks is needed.
+- `agentStop` fires for subagents (before `subagentStop`). The camelCase `subagentStop` and the Claude-named `SubagentStop` both fire, plus `SubagentStart` (a PascalCase event name with camelCase `sessionId`/`agentName` and snake_case `agent_id`/`agent_type`/`parent_agent_id`). Order per subagent (by payload `timestamp`, not hook dispatch time): `SubagentStart` -> subagent `agentStop` -> `subagentStop` / `SubagentStop` -> (later) main `agentStop`.
+- Open edge: a subagent type that never blocked in the POC and was not probed here (not needed for the AC bar).
 
-**To finish the probe (6 live runs max) on a working account.**
+**AC 2 - deny reason.** Both variants deny the call and show the agent the reason: transcript lines `✗ Shell List current directory contents Denied by preToolUse hook: PROBE-DENY-REASON-7f3a` (exit 2 + stderr + JSON, run 2) and `✗ Shell Run ls Denied by preToolUse hook: PROBE-DENY-REASON-7f3a` (exit 0 + JSON, run 3). The agent quoted the marker back in both. So today's exit-2 path delivers the reason, and a Copilot-only exit-0 variant is not needed to show it; the 132-03 note that the agent saw only "hook exited with code 2" held for a hook that wrote no JSON. Run 2 reproduced today's path exactly (`hook.py:238-241` also writes stderr, prints the deny JSON on stdout and returns 2); the transcript lines are in the sessions' own event logs (`~/.copilot/session-state/aeaeeb58-4ae6-4b4c-9fec-0983b9521cbb/events.jsonl` for run 2, `.../22a6d133-c552-4f43-bd24-1bb47b47ac1e/events.jsonl` for run 3; the marker occurs in each); the CLI stdout was not saved separately. Consequence for slice 03: ADR-0076 §3 and slice 03 AC 5 say to switch the Copilot path to exit 0 "if the variant shows the reason". Read literally that trigger was met (run 3). But today's exit-2 path (with the JSON) shows the same reason (run 2), so the switch has no benefit and adds a host-specific branch. This slice does not change the ADR or slice 03 AC 5; it reports the finding and recommends slice 03 treat AC 5 as satisfied without code, which needs the slice 03 owner or an ADR amendment (see Deviation log). Not isolated: whether stderr alone (no JSON) would be shown, since both variants printed the JSON.
 
-1. Apply the scratch diff below to a copy of `v3/plugin`, run `copilot -p ... --plugin-dir <copy> --allow-all-tools` from a throwaway git repo with `PROBE_LOG=<file>`.
-2. Run 1-2: main-agent turn with one `task` subagent each of `general-purpose`, `explore`, `code-review`; read the log for `agentStop`/`subagentStop` payloads and order.
-3. Run 3-4: `PROBE_DENY=exit2` then `PROBE_DENY=exit0` with a prompt that makes the agent run `ls`; grep the transcript for the marker and check whether `ls` ran.
-4. Paste payloads here with secrets removed; revert the copy.
+**AC 3 - `preToolUse` shape (closes A-2 for v3).** camelCase `preToolUse` through `copilot-hooks.json` receives `{sessionId, timestamp, cwd, toolCallId, toolName, toolArgs}` with `toolArgs` a JSON **object** (not a string), e.g.:
+
+```
+preToolUse {"sessionId": "22a6d133-c552-4f43-bd24-1bb47b47ac1e", "timestamp": 1796866893918, "cwd": "<tmp git repo>", "toolCallId": "call_3e78313d1fb84ed99bb1bc2774576631", "toolName": "bash", "toolArgs": {"command": "ls", "description": "Run ls"}}
+```
+
+Subagent tool calls also carry `agentId`, `agentType`, `parentAgentId` (run 1). No PascalCase shape is involved because v3 registers only camelCase.
+
+**AC 4.** ADR-0076 §1, §3, Consequences and Assumptions carry result notes; no decision changed.
+
+**AC 5.** No file under `v3/plugin` changed; the scratch copy lives outside the repo. Deviations from the AC 5 wording are listed below the diff (shim replaces `jig hook` instead of chaining; `agentStop` timeout 10 s instead of 600 s; 5 of 6 runs used).
 
 **Scratch shim (`probe/dump.py`, uncommitted, in a temp copy outside the repo):**
 
@@ -125,7 +150,7 @@ if sys.argv[1] == "preToolUse" and mode:
 +    "SubagentStart": [
 +      {
 +        "type": "command",
-+        "bash": "python3 \"$COPILOT_PLUGIN_ROOT/probe/dump.py\" subagentStart",
++        "bash": "python3 \"$COPILOT_PLUGIN_ROOT/probe/dump.py\" SubagentStart",
 +        "timeoutSec": 10
 +      }
      ]
@@ -133,8 +158,29 @@ if sys.argv[1] == "preToolUse" and mode:
  }
 ```
 
-The shim replaces `jig hook ...` in the scratch copy rather than chaining to it (AC 5 wording: "logs each payload before `jig hook ..."`): payload capture does not need jig's own verdicts, and chaining would mix jig's stop blocks into the subagent behaviour being observed. Add a `python3 "$COPILOT_PLUGIN_ROOT/bin/jig" hook <event>` call after the dump if a re-run wants both.
+The shim replaces `jig hook ...` in the scratch copy rather than chaining to it (AC 5 wording: "logs each payload before `jig hook ..."`): payload capture does not need jig's own verdicts, and chaining would mix jig's stop blocks into the subagent behaviour being observed. The scratch hooks also set the `agentStop` timeout to 10 s instead of 600 s. Add a `python3 "$COPILOT_PLUGIN_ROOT/bin/jig" hook <event>` call after the dump if a re-run wants both.
 
-**Closure decision (deviation from the DoD).** DoD item 1 ("Acceptance criteria met") is **not met** for ACs 1-3; AC 4 is met only for what could be recorded and AC 5 is met (no plugin change, scratch copy outside the repo). The slice is closed as a spike whose outcome is "host blocked, fallback applies": ADR-0076 §1 already says that with no signal the blocks stay accepted noise, and slice 03 AC 2 closes with no code in that case, so no later slice is stuck. The live questions stay open until the probe above is re-run on a working account; slice 133-03 or 132-08 may pick the re-run up. This is recorded as a deviation, not as a pass.
 
-**ADR-0076.** §1 and §3 carry result notes (no decision changed). `v3/plugin` is untouched in this slice.
+**ADR-0076.** §1, §3 and Assumptions carry result notes (no decision changed). `v3/plugin` is untouched in this slice.
+
+### Deviation log
+
+- The shim replaces `jig hook ...` in the scratch copy instead of logging before it (AC 5 wording): payload capture does not need jig's verdicts and chaining would mix jig's stop blocks into the behaviour observed.
+- The scratch hooks set the `agentStop` timeout to 10 s (not 600 s) and additionally register `SubagentStop` and `SubagentStart` (AC 5 named only `subagentStop`), so a missing event is told apart from a wrongly named one.
+- 5 of the 6 time-boxed runs were used.
+- Run environment: an administrator setting forced model `gpt-6.1-sol`; the shell `GH_TOKEN` (a different account) was bypassed per command with `env -u GH_TOKEN -u GITHUB_TOKEN -u COPILOT_GITHUB_TOKEN`, no login/config change.
+- The POC's blocking subagent types were inferred, not read from a record (see AC 1).
+- The scratch copy stays under `/tmp/jigprobe` outside the repo (nothing to revert in the repo); AC 2 transcript evidence is in the Copilot session event logs named above.
+- Slice 03 inherits: the stateless skip signal (`agentId`/`parentAgentId` on `agentStop`). The exit-0 switch (slice 03 AC 5) is literally triggered but has no benefit; recommendation: close AC 5 without code. This does not change the ADR; it needs the slice 03 owner's or an ADR amendment's decision.
+- `toolArgs` arrives as an object, whereas the 132-01 AC 7 smoke recorded a JSON string. `hook.py` `normalize` handles both, but its tests use only the string form; slice 03 should add an object-form fixture.
+
+### Reconciliation sweep
+
+- ADR-0076: result notes added in §1, §3, Consequences and Assumptions; no decision changed.
+- `docs/specs/README.md`: regenerated by `status-board`.
+- Slice 03 (not edited, owned by another agent): AC 2's "misses general-purpose subagents" reason is disproved (`subagentStop` fires for general-purpose, though the stateless signal still wins); AC 5 per above. Reported to the coordinator.
+- `docs/refinement-todo.md` A-2 / risk 17: closure left to the ADR-0075/0076 owner, not touched (v2 file outside this spec).
+- `docs/architecture.md`: no v3 or Copilot hook content; no change.
+- Deferred to slice 03: the `hook.py:4` docstring (`toolArgs` is an object on Copilot) and the `hook.py:239` comment "Copilot CLI drops stderr on exit 2" (unverified: stderr-only was not isolated).
+- Out of scope: branch-level changes outside this spec's files, the ADR-0076 notes and the boards are not this slice's work. Review records `reviews/slice-02-*.md` are standard artifacts.
+- Beyond AC 4's "§1/§3 only": result notes also went into ADR-0076 Consequences and Assumptions (notes only, no decision changed).
