@@ -18,6 +18,8 @@ COLLECT_RE = re.compile(
     r"_FailedTest|SyntaxError|Cannot find module|ERR_MODULE_NOT_FOUND|"
     r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError"
 )
+# `python -m X` with X absent: no traceback, so COLLECT_RE misses it (a test-module import error has one)
+RUNNER_MISSING_RE = re.compile(r"^.*No module named ", re.M)
 TEST_FILE_RE = re.compile(
     r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.(test|spec)\.[^/]*|tests?\.py)$", re.I)
 LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plus git overhead
@@ -37,6 +39,8 @@ def run_leg(cwd: Path, argv: list[str]) -> str:
         return "pass"
     if COLLECT_RE.search(text):
         return "collection-error"
+    if RUNNER_MISSING_RE.search(text):
+        return "env"
     return "assertion" if r.returncode == 1 else "env"
 
 
@@ -69,7 +73,7 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None) -> None
     if "no-tests" in (base_k, head_k):
         raise Block("TEETH_NO_TESTS", "the test command matched 0 tests")
     if "env" in (base_k, head_k):
-        raise Block("TEETH_ENV", "the test command could not run")
+        raise Block("TEETH_ENV", "the test command could not run (the test runner or a dependency is not installed in this environment)")
     if base_k == "pass":
         raise Block("TEETH_VACUOUS", "the test passes on the base; it does not exercise the bug")
     if base_k == "collection-error":

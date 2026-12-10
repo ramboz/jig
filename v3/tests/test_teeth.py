@@ -112,6 +112,38 @@ class Teeth(Repo):
             teeth.prove(self.dir, self.root, slow)
         self.assertEqual(cm.exception.code, "TEETH_ENV")
 
+    def _teeth(self):
+        import sys
+        from pathlib import Path
+        from support import V3
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig import teeth
+        return teeth, Path(self.dir)
+
+    def test_missing_runner_module_is_env(self):
+        teeth, cwd = self._teeth()
+        self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "nonexistent_module_xyz", "tests/x.py"]), "env")
+
+    def test_import_error_inside_test_stays_collection_error(self):
+        teeth, cwd = self._teeth()
+        (cwd / "t_imp.py").write_text("import nonexistent_dep_xyz\n")
+        self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "unittest", "t_imp"]), "collection-error")
+
+    def test_assertion_stays_assertion(self):
+        teeth, cwd = self._teeth()
+        (cwd / "t_fail.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(1, 2)\n")
+        self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "unittest", "t_fail"]), "assertion")
+
+    def test_missing_runner_block_names_the_environment(self):
+        teeth, _ = self._teeth()
+        from jig.reasons import Block
+        self.commit_fix()
+        with self.assertRaises(Block) as cm:
+            teeth.prove(self.dir, self.root, ["python3", "-m", "nonexistent_module_xyz", "test_mod.py"])
+        self.assertEqual(cm.exception.code, "TEETH_ENV")
+        self.assertIn("not installed", str(cm.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

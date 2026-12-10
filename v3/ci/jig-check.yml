@@ -47,8 +47,9 @@ jobs:
         run: |
           echo .jig-base >> .git/info/exclude
           test -f ".jig-base/$JIG_PLUGIN/bin/jig" || { echo "no jig plugin at the PR base ($JIG_PLUGIN); the adoption PR needs an owner override"; exit 1; }
-      # Install the project's test dependencies here; `jig check` runs the test
-      # command named in the Jig-Teeth trailer (same trust as running the PR's tests).
+      # Install the project's test dependencies (including the test runner, e.g. pytest)
+      # here, before `jig check`: it runs the test command named in the Jig-Teeth trailer
+      # (same trust as running the PR's tests). Without them it blocks with TEETH_ENV.
       # lint runs before check: `jig check` executes the PR's Jig-Teeth command, which
       # could rewrite .jig-base; nothing from the base checkout runs after that.
       - name: jig lint

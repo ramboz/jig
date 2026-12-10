@@ -17,6 +17,11 @@ probed on a real repo in spec 132-07.
    trailers are lost. If an org forces one of those, put the trailers (`Jig-Bug`/`Jig-Spec`,
    `Jig-Teeth`, `Jig-Review`) as the last paragraph of the PR description.
 
+5. **Install your test dependencies before `jig check` runs.** The teeth legs execute the
+   `Jig-Teeth` command recorded in the PR, so the runner (pytest, jest, ...) and the project's
+   dependencies must be installed in the CI job. If they are missing, `jig check` blocks with
+   `TEETH_ENV` (the test command could not run) instead of proving anything.
+
 Solo setups get no protection for the protected files (`docs/conventions.md`, workflows, `.github/CODEOWNERS`, `v3/plugin/`) without "Include administrators": the owner's login can skip review and the required check.
 
 Branch protection needs a public repo or a paid plan on GitHub.
