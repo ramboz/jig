@@ -7,6 +7,7 @@ from pathlib import Path
 from .gitx import git
 
 SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
+SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_PATH shape, matched anywhere in a path
 STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
@@ -91,11 +92,11 @@ def lint(paths: list[str]) -> list[str]:
             early.append(f"{p}: LINT_MISSING: path does not exist")
         elif p.is_dir():
             found = sorted(p.rglob("*.md"))
-            files += [f for f in found if f.name == "spec.md" or f.name.startswith("slice-")]
+            files += [f for f in found if f.name == "spec.md" or SLICE_FILE.search(f.absolute().as_posix())]
             dirs |= {f.parent for f in found if f.name == "spec.md"}
             early += dup_numbers(p)
     findings = early + [f"{f}: {c}: {d}" for f in files for c, d in lint_file(f)]
     for d in sorted(dirs):
-        if not any(d.glob("slice-*.md")):
+        if not any(SLICE_FILE.search(s.absolute().as_posix()) for s in d.glob("slice-*.md")):
             findings.append(f"{d}: LINT_NO_SLICES: spec has no slice files")
     return findings

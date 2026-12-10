@@ -57,6 +57,8 @@ Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 
 `<jig> status` lists specs, slice states and the trailer evidence (read-only).
 
+Use the `adopt` skill to set jig up in a repo: CI job, CODEOWNERS, and mapping old specs so `<jig> lint` passes.
+
 ## Recording a decision
 
 Use the `decide` skill to record a decision (full ADR, one-line entry, or supersede).
