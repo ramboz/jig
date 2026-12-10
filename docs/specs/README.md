@@ -368,17 +368,17 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-06 — Host-harness leverage | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-07 — A-4 squash probe and live CI gate | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-08 — Installable v3 plugin beside v2 | **DONE** |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | DRAFT |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | DRAFT |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | READY_FOR_IMPLEMENTATION |  |
 
 ## Deferred slices
 
