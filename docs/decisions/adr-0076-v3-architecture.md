@@ -260,6 +260,13 @@ skills. None of them protects a named outcome, so v3 core ships without them.
   such hole: after the update the merge-base leg itself passes, giving `TEETH_VACUOUS`.
   Closing the feature hole would mean blocking every PR that names an already-done
   slice, which also blocks legitimate follow-ups; not done until a miss is seen.
+  *Result note (spec 133 slice 06, no decision changed):* AC5 added a narrower own-flip
+  rule, `log_flips` (`spec.py:46`, used at `check.py:129`), so `SLICE_ALREADY_DONE` now
+  also fires when the PR itself flips a slice that is already `done` at the base tip
+  after the branch is updated from the base. It does not block every PR that names a
+  done slice. Its cost: a deliberate reopen-and-redo of a done slice
+  (`done→ready→done` in `base..HEAD`) now blocks with no bypass (slice 06 deviation log
+  item 4).
 - v3 slices have three states (`draft`, `ready`, `done`; `spec.py:10`). v2's
   `DEFERRED`, `IN_PROGRESS` and review states have no v3 equivalent; `adopt`'s
   map-by-hand step decides where each one goes (jig's own corpus has `DEFERRED` and
