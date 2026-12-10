@@ -1,7 +1,7 @@
 """Hook entry points: one command, three events. Pure stdlib; payload-shape tolerant.
 
 Copilot sends snake_case for PascalCase event names (tool_name/tool_input) and
-camelCase (toolName/toolArgs as a JSON string) for camelCase names; both are read.
+camelCase (toolName/toolArgs, an object or a JSON string) for camelCase names; both are read.
 """
 from __future__ import annotations
 
@@ -209,6 +209,10 @@ def _record_blocks(f: Path | None, n: int | None) -> None:
 
 
 def stop(data: dict) -> dict | None:
+    # A Copilot subagent's agentStop carries agentId/parentAgentId; the main agent's carries neither (spec 133-02 probe).
+    # Claude Code subagents fire SubagentStop, not this hook, so snake_case agent_id is deliberately not matched.
+    if data.get("agentId") or data.get("parentAgentId"):
+        return None
     cwd = data.get("cwd") or os.getcwd()
     f = _counter(cwd)
     try:
@@ -238,7 +242,7 @@ def main(event: str, plugin_root: Path) -> int:
             reason = pre_tool_use(data)
             if reason:
                 sys.stderr.write(reason + "\n")
-                # Copilot CLI drops stderr on exit 2; the JSON gives it a second path to the agent.
+                # Copilot may not surface stderr on exit 2; the JSON gives the agent the reason (probe: spec 133-02).
                 print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
                 return 2
         elif event == "session-start":

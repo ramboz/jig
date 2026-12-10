@@ -370,7 +370,7 @@
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-08 — Installable v3 plugin beside v2 | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-01 — Size guard | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 🔬 133-02 — Copilot hook-contract probe | **DONE** |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-03 — Skip subagent stops | REVIEWED (skip-subagent-stops) |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-04 — Teeth timeout margin | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | **DONE** |  |
@@ -420,7 +420,7 @@
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
-- **0** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
+- **1** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
 - **28** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review

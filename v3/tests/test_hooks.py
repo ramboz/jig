@@ -193,6 +193,48 @@ class SessionAndStop(Repo):
         fresh = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
         self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
 
+    def test_stop_skips_a_subagent(self):
+        # Shape recorded in 133-02: subagent agentStop carries agentId/agentType/parentAgentId; the main agent's carries none.
+        self.commit_fix()  # would block the main agent with NO_SUBJECT
+        for extra in ({"agentId": "a1", "agentType": "explore", "parentAgentId": "p1"}, {"agentId": "a1"},
+                      {"parentAgentId": "p1"}):
+            with self.subTest(extra=extra):
+                r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, sessionId="s", **extra))
+                self.assertEqual(r.stdout, "")
+        recorded = payload(  # slice 02 Findings, run 4 (general-purpose subagent), cwd swapped for the test repo
+            sessionId="fc2a53e2-f3bb-448d-9aec-f9b43a99456d", timestamp=1796866956487, cwd=self.dir,
+            transcriptPath="<events.jsonl>", stopReason="end_turn", stop_hook_active=False,
+            agentId="fc2a53e2-f3bb-448d-9aec-f9b43a99456d", agentType="general-purpose",
+            parentAgentId="316544b0-5b35-4c44-a6f6-57aee5a84607")
+        self.assertEqual(self.jig("hook", "stop", stdin=recorded).stdout, "")
+        main = self.jig("hook", "stop", stdin=payload(cwd=self.dir, sessionId="s"))
+        self.assertIn("NO_SUBJECT", json.loads(main.stdout)["reason"])
+
+    def test_stop_skips_a_subagent_on_uncommitted_code_but_blocks_the_main_agent(self):
+        self.good_fix()
+        self.write("mod.py", open(self.dir + "/mod.py").read() + "# wip\n")
+        sub = self.jig("hook", "stop", stdin=payload(cwd=self.dir, agentId="a1", parentAgentId="p1"))
+        self.assertEqual(sub.stdout, "")
+        main = self.jig("hook", "stop", stdin=payload(cwd=self.dir))
+        self.assertIn("UNCOMMITTED", json.loads(main.stdout)["reason"])
+
+    def test_stop_skips_a_subagent_even_with_a_committed_secret(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        sub = self.jig("hook", "stop", stdin=payload(cwd=self.dir, agentId="a1", parentAgentId="p1"),
+                       env={"JIG_BASE": self.root})
+        self.assertEqual(sub.stdout, "")
+        main = self.jig("hook", "stop", stdin=payload(cwd=self.dir), env={"JIG_BASE": self.root})
+        self.assertIn("SECRET_COMMITTED", json.loads(main.stdout)["reason"])
+
+    def test_pre_tool_use_reads_tool_args_given_as_an_object(self):
+        body = payload(sessionId="s", cwd=self.dir, toolName="create",
+                       toolArgs={"path": "a.txt", "file_text": f"k={AWS}\n"})
+        r = self.jig("hook", "pre-tool-use", stdin=body)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("secret", json.loads(r.stdout)["permissionDecisionReason"])
+
     def test_stop_never_releases_a_committed_secret(self):
         self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
         self.g("add", "-A")
