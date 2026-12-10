@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 kind: feature
 dependencies: [adr-0076]
 frame_review: true
@@ -28,6 +28,21 @@ claimed_by: v3-skill-prose-rubric
 
 **DoD:**
 
-- [ ] Acceptance criteria met, with the test or probe evidence named.
-- [ ] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
-- [ ] Fresh review recorded; `check-board` clean.
+- [x] Acceptance criteria met, with the test or probe evidence named: prose-only; compliance and craft reviews passed (reviews/), suite 125 tests OK.
+- [x] `python3 -m unittest discover -s v3/tests -q` passes (includes the slice 01 size guard).
+- [x] Fresh review recorded; `check-board` clean.
+
+### Deviation log (after reconciliation)
+
+The original slice is preserved above. Implementation notes:
+
+1. First review round (compliance and craft, both `needs-changes`): `fix` step 4 still said "Rewrite the test" on `TEETH_VACUOUS`, contradicting AC 1. Fixed (`TEETH_VACUOUS` now routes to the already-fixed path; rewrite only if the test does not assert the symptom); a fresh pair of reviewers then passed.
+2. Beyond AC 1, on purpose: no-remote fallback (use the local default branch), an explicit `git switch -c` command, and the older HEAD pin kept for the stay-on-branch path when `jig.base` is empty.
+3. Beyond AC 3, on purpose: reviewer prompt item 5 also checks the report's edge cases; "run in a fresh context" for installed review skills.
+4. `v3/plugin/jig/hook.py:163`: comment corrected (the `jig.base-branch` key is now also written by the `fix` skill). No behaviour change.
+5. Nits left for a later prose pass: `review` SKILL.md opening repeats the native-reviewer instruction; `fix` step 1 first bullet is dense; no stash/commit reminder before `git switch -c`.
+6. No architecture.md change (no module boundary moved). Check: `python3 -m unittest discover -s v3/tests -q` 125 tests OK before the final comment edit (re-run below).
+
+### Reconciliation sweep
+
+Live docs touched: `docs/releases/jig-v3.md` (rubric line). No other doc names the changed prose.
