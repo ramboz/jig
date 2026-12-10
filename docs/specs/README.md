@@ -375,7 +375,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-05 — Destructive patterns and CODEOWNERS | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | READY_FOR_IMPLEMENTATION |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | REVIEWED (v3-duplicate-number-check) |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | **DONE** |  |

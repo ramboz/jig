@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 kind: feature
 dependencies: [adr-0076]
 frame_review: true
 last_verified: 2026-12-09
-claimed_by: v3-duplicate-number-check
 ---
 
 ## Slice 133-08 — Duplicate-number check
