@@ -1,9 +1,9 @@
 ---
-status: REVIEWED
+status: RECONCILED
 kind: feature
 dependencies: [133-08, adr-0076]
 frame_review: true
-last_verified:
+last_verified: 2026-12-09
 claimed_by: v3-decide-skill
 ---
 
@@ -33,11 +33,11 @@ claimed_by: v3-decide-skill
 - [x] Fresh review recorded; `check-board` clean.
 - [x] Deviation log produced under this slice heading.
 - [x] Reconciliation sweep produced under this slice heading.
-- [ ] Reconciliation review passed.
+- [x] Reconciliation review passed.
 
 ### Deviation log (after reconciliation)
 
-**Evidence per criterion.** AC1: `Shipped.test_skills_exist_short_and_discoverable` (≤ 150 lines, name, description; the file is 125 lines). AC2–AC5: `DecideSkill` tests in `v3/tests/test_feature.py` (ADR path and six sections, at-least-two-options rule, frame critique as prose with no gate, light-entry format, supersede changes both `status:` and `## Status`, hand-added README index line, `jig lint` for duplicate numbers). AC6: `Shipped.test_index_names_every_skill_and_the_feature_trailers`.
+**Evidence per criterion.** AC1: `Shipped.test_skills_exist_short_and_discoverable` (≤ 150 lines, name, description; the file is 126 lines). AC2–AC5: `DecideSkill` tests in `v3/tests/test_feature.py` (ADR path and six sections, at-least-two-options rule, frame critique as prose with no gate, light-entry format, supersede changes both `status:` and `## Status`, hand-added README index line, `jig lint` for duplicate numbers). AC6: `Shipped.test_index_names_every_skill_and_the_feature_trailers`.
 
 **Deviations from the planned shape.**
 
@@ -63,4 +63,4 @@ claimed_by: v3-decide-skill
 | `docs/memory/**` | `no-op` | Nothing durable beyond the deviation log. |
 | `docs/decisions/README.md` / ADR index | `no-op` | No ADRs touched. |
 | `v3/plugin/index.md` | `updated` | One line, under a new short section heading, lists the `decide` skill. |
-| Additional live prose / generated templates touched by this slice | `no-op` | None beyond `v3/`. Earlier `v3-poc` branch work accounts for the wider `main...HEAD` list; this slice's changes are the files under `v3/`, this slice file, its review records and the boards. |
+| Additional live prose / generated templates touched by this slice | `no-op` | None beyond `v3/`. Earlier `v3-poc` branch work accounts for the wider `main...HEAD` list; this slice's changes are the files under `v3/`, this slice file, its review records and the spec status board (`docs/specs/README.md`). |
