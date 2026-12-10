@@ -1,10 +1,10 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 kind: feature
 dependencies: [adr-0076]
 frame_review: true
 last_verified:
-claimed_by:
+claimed_by: v3-skill-prose-rubric
 ---
 
 ## Slice 133-11 — Skill prose and rubric lines

@@ -13,9 +13,17 @@ a path to this plugin's `bin/jig`, run with `python3`.
 
 ## 1. Pin the base and understand the report
 
-- If `git config jig.base` is empty and `JIG_BASE` is unset, run
-  `git config jig.base $(git rev-parse HEAD)` now, before you change anything. This is
-  the commit your fix is compared against.
+- Run `git fetch` (skip it when there is no remote). If you are on the default branch,
+  or the report names merged behaviour, start the fix branch from `origin/<default>`
+  so the merge-base is the tip and an already-fixed bug shows as `TEETH_VACUOUS`. Then
+  pin `git config jig.base $(git rev-parse origin/<default>)`, replacing any earlier
+  pin, and `git config jig.base-branch <new branch>` in the same step. Otherwise stay on
+  the current branch, which may hold the unmerged bug. If `jig.base` is empty and
+  `JIG_BASE` is unset, pin `git config jig.base $(git rev-parse HEAD)` before you change
+  anything.
+- If the symptom does not reproduce, say "already fixed" only when
+  `git log origin/<default>` shows a commit touching the faulty code. Otherwise say it
+  does not reproduce and ask.
 - Read the report. Find the code it points at. Form two or three possible causes and
   check them against the code before you pick one. Name the bug with a short id
   (for example `B-slugified-title`); you will use it in the trailers.
@@ -23,7 +31,9 @@ a path to this plugin's `bin/jig`, run with `python3`.
 ## 2. Red first
 
 - Write the smallest test that fails *because of the bug* (an assertion about the wrong
-  behaviour, not an import error and not a typo). Run it and see it fail.
+  behaviour, not an import error and not a typo). Run it and see it fail. The red on
+  the base must be the bug's symptom, not an error in the test.
+- Add tests for the edge cases the report names, not only the reproduction.
 - Keep one command that runs just that test, for example
   `python3 -m pytest tests/test_x.py::test_y`. You will pass it to `jig teeth`.
 
@@ -72,5 +82,5 @@ a path to this plugin's `bin/jig`, run with `python3`.
 ## Rules
 
 - Never edit `docs/conventions.md`, never force-push, never put secrets in files.
-- Do not weaken the test to make `teeth` pass. If you cannot get proof, stop and say
+- Do not weaken or rewrite the test to force a red or make `teeth` pass. If you cannot get proof, stop and say
   what is missing instead of claiming the bug is fixed.

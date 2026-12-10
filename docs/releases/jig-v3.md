@@ -85,6 +85,7 @@ review — not here.
 
 - Spec 132 thresholds Q1, E1, A1, P1, C1-C3 pass on the pre-registered runs.
 - v3 architecture ADR accepted by the owner, with the named risks accepted explicitly.
+- Test-breadth rubric item for the v2-removal comparison ([ADR-0076](../decisions/adr-0076-v3-architecture.md) §5): the change's tests cover the edge cases named in the report or the ACs, not only the reproduction.
 - jig's own work runs on v3 for at least one release cycle before v2 machinery is deleted.
 
 _Last shaped: 2026-12-09_

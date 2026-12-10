@@ -5,7 +5,8 @@ description: Get a fresh-context review of finished work against its spec or bug
 
 # Review the work
 
-The reviewer must not be you. Start a fresh reviewer: the host's `code-review` agent
+The reviewer must not be you. Prefer a native host review agent or an installed review
+skill when one is present. Start a fresh reviewer: the host's `code-review` agent
 (Copilot), `/code-review`, or a new subagent with no access to this conversation (Claude), or Codex `codex review --base <base>`. Give it only
 the prompt below (a native reviewer may add its own format; you still record the verdict); the point is that it did not watch you build.
 `<jig>` is the jig command from the session context.
@@ -30,6 +31,8 @@ Check, in order:
 3. Tests that pass without checking anything (no assertion, mock of the thing under
    test, always-true condition). Name them.
 4. Existing behaviour broken. Run the test suite yourself.
+5. For a fix: the test's failure on the base is the reported symptom, not an error in
+   the test, and the edge cases the report names are covered.
 Reply with one line first: `pass` or `fail`. Then findings, each tagged blocker or nit
 with file:line. `pass` means no blockers. Be specific; do not praise.
 ```

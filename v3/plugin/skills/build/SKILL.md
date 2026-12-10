@@ -24,6 +24,8 @@ For each AC, in order:
 3. Break the new code on purpose (revert a line, flip a condition). The test must go red.
    Restore it. A test that stays green proves nothing; tighten it.
 
+Cover the edge cases the slice's ACs name, not only the happy path.
+
 Feature tests are attested by you and the reviewer, not by a `Jig-Teeth` proof. Do not
 write one for a feature.
 

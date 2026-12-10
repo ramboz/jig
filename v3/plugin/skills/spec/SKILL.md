@@ -48,7 +48,8 @@ or `done` (built and reviewed). Only the `build` skill sets `done`.
    autopilot or coordinator auto-approval.
 7. Run `<jig> lint` once the files are written (it cannot run in plan mode). It exits 0
    or names the file and rule that is wrong. Fix and rerun.
-8. Set `status: ready`. If the owner must approve first, ask once and wait.
+8. List any open questions before marking the spec `ready`; resolve or ask about each.
+   Then set `status: ready`. If the owner must approve first, ask once and wait.
 
 ## Rules
 
