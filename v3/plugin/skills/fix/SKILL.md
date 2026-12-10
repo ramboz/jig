@@ -54,6 +54,8 @@ a path to this plugin's `bin/jig`, run with `python3`.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
+  - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test. Rebase onto
+    it and take the "already fixed" path from step 1.
   - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run.
 - Keep the `Jig-Teeth:` line it prints.
 
