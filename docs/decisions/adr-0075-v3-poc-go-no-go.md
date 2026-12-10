@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: []
 last_verified: 2026-12-09
 frame_review: true
@@ -9,7 +9,7 @@ frame_review: true
 
 ## Status
 
-Proposed (2026-12-09)
+Accepted (2026-12-09)
 
 ## Owner decision
 
@@ -20,6 +20,17 @@ can." In plain words, four conditions: (1) close the commit secret-check bypass,
 the CI checker from the base so a PR cannot edit its own gate, (3) Claude host parity,
 (4) Codex parity if feasible. Follow-ups: slice 132-04 (conditions 1 and 2, built and closed `DONE`
 after a cross-review fixed its scan gaps; see risks 7, 8, 15) and slice 132-05 (conditions 3 and 4). Status stays Proposed.
+
+2026-12-09: **Accepted: go on direction (Option A).** Owner's words: "yes, do the
+rewording and approve it." v2 is not removed until (1) the A-4 squash-merge trailer
+probe passes on a throwaway repo and (2) one live CI run with the required `jig-check`
+check and CODEOWNERS enabled passes. These are removal gates, not new scoring bars added
+after the runs. Option B as written (bug-path-only, or go only once open probes pass)
+was not chosen: the feature path met every bar, and the conditional-go fixes (slices
+132-04..06) are done. v3 is built out on the dedicated `v3-poc` branch; the owner will
+install it as a Copilot plugin from that branch and compare v2/v3 by toggling the plugin
+or by running two profiles in parallel. The follow-on architecture decisions are in
+[ADR-0076](adr-0076-v3-architecture.md).
 
 ## Context
 
@@ -152,12 +163,13 @@ probes also exposed defects that are not P1 failures but bear on how the layer w
 
 **(f) Unknowns.**
 - **Judge cost** is unknown, not zero: the host does not report subagent credits.
-- **Open probes A-2, A-4, A-5 and the Claude Code live probe were not run** (slice
-  132-01 AC 7, deferred):
+- **Open probes A-2 and A-4 are still not run** (slice 132-01 AC 7, deferred):
   - A-2: PascalCase `PreToolUse` payloads on Copilot. Synthetic tests only.
-  - A-4: trailers surviving a squash merge.
-  - A-5: Codex `.agents/skills`.
-  - Claude Code live probe: nothing ran on Claude Code.
+  - A-4: trailers surviving a squash merge. Being run in slice 132-07.
+  - Closed since the scored runs (slice 132-05): the Claude Code live probes ran (the
+    five safeguard probes plus one bug task end to end), and A-5 is met through the
+    plugin (Codex discovers the skills from the plugin; a bare `.agents/skills`
+    directory was not needed).
 
 **(g) Small n, no generalisation.**
 - n is 4 bugs × 2 reps and 2 features × 2 reps per arm, plus 4 lite runs, all on jig's
@@ -267,8 +279,9 @@ Draft spec 131 / ADR-0074 (reduced bug-fix workflow, unmerged branch
   - Code: about 761 lines of v3 against 2,296 lines of v2 code replaced on the bug path
     alone (an upper bound).
   - Instruction text: 12–18% of the v2 SKILL.md text it replaces.
-  - Host trees: one plugin tree instead of three generated ones. This is **untested on
-    Claude Code and Codex**: the tree ran only on Copilot CLI.
+  - Host trees: one plugin tree instead of three generated ones. The scored runs used
+    Copilot CLI only; slice 132-05 later loaded the same tree on Claude Code (parity
+    met) and Codex (works, with named gaps).
 - **Higher evidence completion.** On these tasks v3 finished with valid evidence 12/12
   times. v2 finished 5/8 bugs and 0/4 features within the cap. v3 features cost about
   38% of the credits and half the wall time of the capped v2 runs.
@@ -320,8 +333,9 @@ New, from the POC results; each needs explicit acceptance:
    (`v3/ci/CODEOWNERS.example`) and org required workflows; `pull_request_target` was
    rejected as unsafe because the job runs PR code. CI teeth fall back to attested where no runnable test
    environment exists.
-9. **Open probes A-2, A-4, A-5 and the Claude live probe.** A-4 bears directly on the
-   evidence model: trailers must survive a squash merge.
+9. **Open probes A-2 and A-4.** A-4 bears directly on the evidence model: trailers must
+   survive a squash merge (being run in slice 132-07). The Claude live probes and A-5
+   were covered by slice 132-05.
 10. **Feature-quality parity rests on capped v2 runs, a ceiling rubric and weak
     blinding.** It is not evidence that v3 matches a v2 feature run that finishes.
 11. **Small n, jig's own fixtures, one host and one model, no adopter data.**
@@ -381,8 +395,9 @@ New, from the POC results; each needs explicit acceptance:
    probes show the hooks *can* fire (deny paths, main-agent stop block), but the stop
    block is soft (risk 6) and the deny reason is hidden (risk 17). The follow-on
    architecture ADR must decide and state its grounds.
-2. Run the deferred probes (A-2, A-4, A-5, Claude live) and a live CI exercise before
-   any v2 removal, or after? A-4 is the most load-bearing.
+2. Run the deferred probes (A-2, A-4) and a live CI exercise before any v2 removal, or
+   after? A-4 is the most load-bearing. (The Claude live probes and A-5 ran in slice
+   132-05.) Answered by the owner decision: A-4 and one live CI run are removal gates.
 3. For ADR-0058 Class A (already-integrated work), what v3 mechanism catches
    already-merged work, or is its loss recorded explicitly?
 4. Should a later comparison add a rubric item for test breadth? v2's tests were judged
