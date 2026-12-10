@@ -273,7 +273,7 @@ class SessionAndStop(Repo):
     def test_stop_enforces_with_the_ci_workflow_config_or_a_trailer(self):
         self.commit_fix()
         self.write(".github/workflows/jig-check.yml", "name: jig\n")
-        self.assertIn("NO_SUBJECT", json.loads(self.stop().stdout)["reason"])
+        self.assertEqual(json.loads(self.stop().stdout)["decision"], "block")
         os.remove(self.dir + "/.github/workflows/jig-check.yml")
         self.assertEqual(self.stop().stdout, "")
         self.adopt()
