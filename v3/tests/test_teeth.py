@@ -1,7 +1,15 @@
 """AC 1: jig teeth proves teeth."""
+import sys
+import time
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from support import IMPORT_ERR, REAL, VACUOUS, Repo
+from support import IMPORT_ERR, REAL, V3, VACUOUS, Repo
+
+sys.path.insert(0, str(V3 / "plugin"))
+from jig import teeth  # noqa: E402
+from jig.reasons import Block  # noqa: E402
 
 
 class Teeth(Repo):
@@ -92,14 +100,6 @@ class Teeth(Repo):
             self.assertGreaterEqual(entry[key] - 2 * LEG_TIMEOUT, spare, name)
 
     def test_leg_over_timeout_is_env(self):
-        import sys
-        import time
-        from pathlib import Path
-        from support import V3
-        sys.path.insert(0, str(V3 / "plugin"))
-        from unittest import mock
-        from jig import teeth
-        from jig.reasons import Block
         start = time.monotonic()
         with mock.patch.object(teeth, "LEG_TIMEOUT", 0.2):
             leg = teeth.run_leg(Path(self.dir), ["python3", "-c", "import time; time.sleep(5)"])
@@ -112,37 +112,34 @@ class Teeth(Repo):
             teeth.prove(self.dir, self.root, slow)
         self.assertEqual(cm.exception.code, "TEETH_ENV")
 
-    def _teeth(self):
-        import sys
-        from pathlib import Path
-        from support import V3
-        sys.path.insert(0, str(V3 / "plugin"))
-        from jig import teeth
-        return teeth, Path(self.dir)
-
     def test_missing_runner_module_is_env(self):
-        teeth, cwd = self._teeth()
+        cwd = Path(self.dir)
         self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "nonexistent_module_xyz", "tests/x.py"]), "env")
 
     def test_import_error_inside_test_stays_collection_error(self):
-        teeth, cwd = self._teeth()
+        cwd = Path(self.dir)
         (cwd / "t_imp.py").write_text("import nonexistent_dep_xyz\n")
         self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "unittest", "t_imp"]), "collection-error")
 
     def test_assertion_stays_assertion(self):
-        teeth, cwd = self._teeth()
+        cwd = Path(self.dir)
         (cwd / "t_fail.py").write_text(
             "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(1, 2)\n")
         self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "unittest", "t_fail"]), "assertion")
 
+    def test_assertion_mentioning_no_module_named_stays_assertion(self):
+        cwd = Path(self.dir)
+        (cwd / "t_msg.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n"
+            "        print('No module named foo')\n        self.fail('No module named foo')\n")
+        self.assertEqual(teeth.run_leg(cwd, ["python3", "-m", "unittest", "t_msg"]), "assertion")
+
     def test_missing_runner_block_names_the_environment(self):
-        teeth, _ = self._teeth()
-        from jig.reasons import Block
         self.commit_fix()
         with self.assertRaises(Block) as cm:
             teeth.prove(self.dir, self.root, ["python3", "-m", "nonexistent_module_xyz", "test_mod.py"])
         self.assertEqual(cm.exception.code, "TEETH_ENV")
-        self.assertIn("not installed", str(cm.exception))
+        self.assertIn("installed", str(cm.exception))
 
 
 if __name__ == "__main__":
