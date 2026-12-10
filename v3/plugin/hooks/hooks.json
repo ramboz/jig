@@ -8,7 +8,7 @@
        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/jig\" hook pre-tool-use", "timeout": 10}]}
     ],
     "Stop": [
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/jig\" hook stop", "timeout": 600}]}
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/jig\" hook stop", "timeout": 660}]}
     ]
   }
 }

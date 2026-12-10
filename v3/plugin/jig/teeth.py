@@ -20,12 +20,13 @@ COLLECT_RE = re.compile(
 )
 TEST_FILE_RE = re.compile(
     r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.(test|spec)\.[^/]*|tests?\.py)$", re.I)
+LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plus git overhead
 
 
 def run_leg(cwd: Path, argv: list[str]) -> str:
     """pass | assertion | collection-error | no-tests | env"""
     try:
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300,
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=LEG_TIMEOUT,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})  # keep the tree clean for --turn
     except (OSError, subprocess.TimeoutExpired):
         return "env"

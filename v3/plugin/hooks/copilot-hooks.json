@@ -8,7 +8,7 @@
       {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook pre-tool-use", "timeoutSec": 10}
     ],
     "agentStop": [
-      {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook stop", "timeoutSec": 600}
+      {"type": "command", "bash": "python3 \"$COPILOT_PLUGIN_ROOT/bin/jig\" hook stop", "timeoutSec": 660}
     ]
   }
 }

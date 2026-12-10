@@ -76,6 +76,42 @@ class Teeth(Repo):
         self.g("config", "jig.base", self.root)
         self.assertEqual(self.jig("teeth", "--", *REAL).returncode, 0)
 
+    def test_stop_timeouts_leave_margin_for_two_legs(self):
+        import json
+        import sys
+        from support import V3
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig.teeth import LEG_TIMEOUT
+        spare = 60  # a margin for git overhead, not a bound: git calls have no timeout
+        for name, event, key in (("hooks.json", "Stop", "timeout"), ("copilot-hooks.json", "agentStop", "timeoutSec")):
+            data = json.loads((V3 / "plugin" / "hooks" / name).read_text())
+            entries = [h for e in data["hooks"][event] for h in e.get("hooks", [e])
+                       if "hook stop" in (h.get("command") or h.get("bash") or "")]
+            self.assertEqual(len(entries), 1, name)
+            entry = entries[0]
+            self.assertGreaterEqual(entry[key] - 2 * LEG_TIMEOUT, spare, name)
+
+    def test_leg_over_timeout_is_env(self):
+        import sys
+        import time
+        from pathlib import Path
+        from support import V3
+        sys.path.insert(0, str(V3 / "plugin"))
+        from unittest import mock
+        from jig import teeth
+        from jig.reasons import Block
+        start = time.monotonic()
+        with mock.patch.object(teeth, "LEG_TIMEOUT", 0.2):
+            leg = teeth.run_leg(Path(self.dir), ["python3", "-c", "import time; time.sleep(5)"])
+        self.assertEqual(leg, "env")
+        self.assertLess(time.monotonic() - start, 4)  # the timeout cut the sleep short, not a spawn failure
+
+        self.commit_fix()
+        slow = ["python3", "-c", "import time; time.sleep(5)  # test_mod"]
+        with mock.patch.object(teeth, "LEG_TIMEOUT", 0.2), self.assertRaises(Block) as cm:
+            teeth.prove(self.dir, self.root, slow)
+        self.assertEqual(cm.exception.code, "TEETH_ENV")
+
 
 if __name__ == "__main__":
     unittest.main()
