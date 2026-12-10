@@ -376,7 +376,7 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-06 — Already-done slice check (CI) | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-07 — Already-fixed bug check (CI) | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-08 — Duplicate-number check | **DONE** |  |
-| [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | READY_FOR_IMPLEMENTATION |  |
+| [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | REVIEWED (v3-decide-skill) |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | READY_FOR_IMPLEMENTATION |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | **DONE** |  |
 
@@ -421,7 +421,7 @@
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
 - **1** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
-- **28** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
+- **29** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
   - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:quality-gate

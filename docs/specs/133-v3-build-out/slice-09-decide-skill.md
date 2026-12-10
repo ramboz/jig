@@ -33,7 +33,7 @@ claimed_by: v3-decide-skill
 - [x] Fresh review recorded; `check-board` clean.
 - [x] Deviation log produced under this slice heading.
 - [x] Reconciliation sweep produced under this slice heading.
-- [x] Reconciliation review passed.
+- [ ] Reconciliation review passed.
 
 ### Deviation log (after reconciliation)
 
