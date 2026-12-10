@@ -64,3 +64,9 @@ The original spec is preserved above. Implementation notes:
 | `docs/decisions/README.md` / ADR index | `no-op` | No ADR added; the ADR-0076 §2 row was extended as the slice instructs. |
 | `docs/decisions/adr-0076-v3-architecture.md` | `updated` | §2 destructive/protected row records the solo-admin and delete-refspec residuals. |
 | `v3/ci/README.md`, `v3/ci/CODEOWNERS.example` | `updated` | Solo-setup line and `/docs/conventions.md` entry. |
+
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): the original record above is preserved; dated entries below record later corrections.
+
+- 2026-12-09 (owner-approved): The DoD tick "passes (includes the slice 01 size guard)" was not true when this slice closed — `v3/tests/test_size.py` was not yet in its base. Verified on the merged v3-poc tree at a4a0f23b: 159 tests OK, size guard included.

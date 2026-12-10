@@ -65,3 +65,9 @@ The original spec is preserved above. Implementation notes:
 | `v3/ci/` (`jig-check.yml`, `CODEOWNERS.example`, `README.md`) | `no-op` | Checked; the skill's install and settings steps match them. Unchanged. |
 | `v3/plugin/index.md`, `v3/plugin/skills/adopt/SKILL.md` | `updated` | New skill and its one index line. |
 | Additional live prose / generated templates touched by this slice | `no-op` | None beyond `v3/`; this slice's changes are `v3/plugin/jig/spec.py`, `v3/plugin/index.md`, `v3/plugin/skills/adopt/`, `v3/tests/test_adopt.py`, this slice file, its review records and the board. |
+
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): the original record above is preserved; dated entries below record later corrections.
+
+- 2026-12-09 (owner-approved): The DoD tick "passes (includes the slice 01 size guard)" was not true when this slice closed — `v3/tests/test_size.py` was not yet in its base. The tick also contradicts this slice's own deviation item 6, which records that the size guard was not built yet. Verified on the merged v3-poc tree at a4a0f23b: 159 tests OK, size guard included.

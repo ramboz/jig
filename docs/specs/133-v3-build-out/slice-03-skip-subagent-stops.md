@@ -64,3 +64,9 @@ last_verified: 2026-12-09
 | `v3/plugin/index.md`, `v3/plugin/skills/*/SKILL.md` | checked; only mention reviewer subagents, no stale claim |
 | `docs/specs/133-v3-build-out/reviews/slice-03-*.md` | updated (review evidence: frame-critique, compliance, craft, reconciliation) |
 | `docs/specs/README.md` | regenerated |
+
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): the original record above is preserved; dated entries below record later corrections.
+
+- 2026-12-09 (owner-approved): The DoD tick "passes (includes the slice 01 size guard)" was not true when this slice closed — `v3/tests/test_size.py` was not yet in its base. Verified on the merged v3-poc tree at a4a0f23b: 159 tests OK, size guard included.

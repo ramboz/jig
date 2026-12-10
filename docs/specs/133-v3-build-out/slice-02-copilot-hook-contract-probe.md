@@ -183,3 +183,9 @@ The shim replaces `jig hook ...` in the scratch copy rather than chaining to it 
 - Deferred to slice 03: the `hook.py:4` docstring (`toolArgs` is an object on Copilot) and the `hook.py:239` comment "Copilot CLI drops stderr on exit 2" (unverified: stderr-only was not isolated).
 - Out of scope: branch-level changes outside this spec's files, the ADR-0076 notes and the boards are not this slice's work. Review records `reviews/slice-02-*.md` are standard artifacts.
 - Beyond AC 4's "§1/§3 only": result notes also went into ADR-0076 Consequences and Assumptions (notes only, no decision changed).
+
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): the original record above is preserved; dated entries below record later corrections.
+
+- 2026-12-09 (owner-approved): The DoD tick "passes (includes the slice 01 size guard)" was not true when this slice closed — `v3/tests/test_size.py` was not yet in its base. Verified on the merged v3-poc tree at a4a0f23b: 159 tests OK, size guard included.
