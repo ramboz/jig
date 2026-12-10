@@ -1,9 +1,9 @@
 ---
-status: REVIEWED
+status: RECONCILED
 kind: feature
 dependencies: [adr-0076]
 frame_review: true
-last_verified:
+last_verified: 2026-12-09
 claimed_by: v3-skill-prose-rubric
 ---
 
