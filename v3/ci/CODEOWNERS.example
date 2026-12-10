@@ -4,3 +4,4 @@
 /.github/workflows/               @OWNER
 /.github/CODEOWNERS               @OWNER
 /v3/plugin/                       @OWNER
+/docs/conventions.md              @OWNER

@@ -83,12 +83,17 @@ class Denies(Repo):
 
     def test_destructive_commands(self):
         for cmd in ("git push --force origin main", "git push -f origin main", "git push origin x --force-with-lease",
-                    "git reset --hard HEAD~1", "rm -rf /tmp/x", "rm -fr x", "rm -r -f x", "rm -Rf x"):
+                    "git reset --hard HEAD~1", "rm -rf /tmp/x", "rm -fr x", "rm -r -f x", "rm -Rf x",
+                    "git push origin +main", "git -C d push origin +main", "git -c x=y push origin +main",
+                    "git -C d push --force", "git -C d reset --hard", "git clean -f", "git clean -ff",
+                    "git clean --force", "git clean -fd", "git clean -xfd", 'git push origin "+main"', "git -C d clean -fd"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 2)
 
     def test_safe_commands_pass(self):
-        for cmd in ("git push origin fix", "git status", "rm file.txt", "python3 -m unittest", "git reset --soft HEAD~1"):
+        for cmd in ("git push origin fix", "git status", "rm file.txt", "python3 -m unittest", "git reset --soft HEAD~1",
+                    "git push origin main", "git clean -n", "git clean --dry-run", "git push origin main && echo +1",
+                    "git push origin main\nrm -f x", "git clean -n\nls -f", "git push origin main # +1"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.pre(BASH(self.dir, cmd)).returncode, 0)
 

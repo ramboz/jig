@@ -17,4 +17,6 @@ probed on a real repo in spec 132-07.
    trailers are lost. If an org forces one of those, put the trailers (`Jig-Bug`/`Jig-Spec`,
    `Jig-Teeth`, `Jig-Review`) as the last paragraph of the PR description.
 
+Solo setups get no protection for the protected files (`docs/conventions.md`, workflows, `.github/CODEOWNERS`, `v3/plugin/`) without "Include administrators": the owner's login can skip review and the required check.
+
 Branch protection needs a public repo or a paid plan on GitHub.

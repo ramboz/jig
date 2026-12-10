@@ -17,9 +17,11 @@ from .gitx import NoBase, git, resolve_base
 from .reasons import Block
 from .scan import scan_text
 
+GIT = r"\bgit\b(?:\s+-\S+(?:\s+[^\s;&|-]\S*)?)*\s+"  # skips global options like -C d, -c x=y
 DESTRUCTIVE = [re.compile(p) for p in (
-    r"git\s+push\b.*(?:\s-f\b|--force)",  # --force and --force-with-lease
-    r"git\s+reset\s+--hard",
+    GIT + r"push\b[^;&|\n#]*(?:\s-f\b|--force|[\s:][\"']?\+\S)",  # --force, --force-with-lease, +refspec
+    GIT + r"reset\s+--hard",
+    GIT + r"clean\b[^;&|\n#]*(?:\s-[a-zA-Z]*f|\s--force)",
     r"(?i:\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|--recursive\s+--force)\b)",
 )]
 PROTECTED = ("docs/conventions.md",)
@@ -73,7 +75,7 @@ def _one(data: dict) -> str | None:
     if name in SHELL_TOOLS:
         cmd = str(args.get("command") or "")
         if any(p.search(cmd) for p in DESTRUCTIVE):
-            return "Blocked destructive command (force-push, hard reset, recursive force delete). Ask the owner."
+            return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). Ask the owner."
         commit = _commit_segment(cmd)
         if commit is not None and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             added = "\n".join(l[1:] for l in (git(cwd, "diff", *_scan_scope(cmd, commit), "-U0") or "").splitlines()
@@ -116,7 +118,7 @@ def _stages(cmd: str) -> bool:
     return bool(re.search(r"\bgit\s+add\b", cmd))
 
 
-COMMIT_RE = re.compile(r"\bgit\b(?:\s+-\S+(?:\s+[^\s;&|-]\S*)?)*\s+commit\b([^;&|]*)")
+COMMIT_RE = re.compile(GIT + r"commit\b([^;&|]*)")
 VALUE_OPTS = {"-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--template", "--cleanup"}
 
 
