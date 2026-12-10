@@ -1,7 +1,7 @@
 {
   "name": "jig-v3",
-  "version": "3.0.0-poc",
-  "description": "jig v3 proof of concept: proven bug fixes",
+  "version": "3.0.0-beta.1",
+  "description": "jig v3 beta: proven bug fixes",
   "skills": "skills",
   "hooks": "hooks/copilot-hooks.json"
 }

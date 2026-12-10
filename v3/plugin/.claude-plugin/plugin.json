@@ -1,6 +1,6 @@
 {
   "name": "jig-v3",
-  "description": "jig v3 proof of concept: proven bug fixes",
-  "version": "3.0.0-poc",
+  "description": "jig v3 beta: proven bug fixes",
+  "version": "3.0.0-beta.1",
   "author": {"name": "ramboz"}
 }

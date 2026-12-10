@@ -1,1 +1,1 @@
-"""jig kernel (v3 proof of concept). Stdlib only."""
+"""jig kernel (v3 beta). Stdlib only."""

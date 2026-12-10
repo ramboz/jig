@@ -5,7 +5,7 @@
     {
       "name": "jig-v3",
       "source": "./v3/plugin",
-      "description": "jig v3 proof of concept: proven bug fixes"
+      "description": "jig v3 beta: proven bug fixes"
     }
   ]
 }

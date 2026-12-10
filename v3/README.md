@@ -1,9 +1,18 @@
-# jig v3 (proof of concept)
+# jig v3 (beta)
+
+> **Beta (`3.0.0-beta.1`).** Expect rough edges; report them.
 
 The v3 plugin lives in `v3/plugin/` on the `v3-poc` branch. It is named **`jig-v3`**, so it
 installs next to the v2 plugin (`jig`) in the same profile. Skills are namespaced by plugin
 (`jig-v3:fix` vs. v2's `jig:bug-fix`), and hooks are per plugin, so nothing collides.
 Disable one of the two when comparing, or both sets of hooks will fire.
+
+## Known Copilot CLI quirk
+
+In non-interactive runs (`copilot -p ...`), calls to the plugin's `jig` CLI by its absolute
+installed path (for example `jig teeth`) are denied by Copilot's permission layer unless you
+allow the plugin directory: add `--add-dir <installed plugin dir>`. Interactive sessions just
+ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` removed the denials.)
 
 ## Install (Copilot CLI)
 
