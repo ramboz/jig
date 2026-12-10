@@ -1,7 +1,7 @@
 """AC 2 + AC 6: jig check refuses unproven work, on the turn path and the PR path."""
 import unittest
 
-from support import REAL, VACUOUS, Repo, jig, run
+from support import BUG_SRC, REAL, VACUOUS, Repo, jig, run
 
 
 class CheckBase(Repo):
@@ -226,6 +226,48 @@ class Acceptances(CheckBase):
         self.assertIn("(substantive)", self.jig("check", "--pr").stderr)
         self.g("checkout", "-q", "main")
         self.assertIn("(overhead)", self.jig("check", "--pr").stderr)
+
+
+class AlreadyFixedAtTip(CheckBase):
+    """AC 133-07: a bug PR whose test already passes on the base branch tip is refused."""
+
+    def base_commits(self, rel, text, rename_from=None):
+        self.g("checkout", "-q", "main")
+        if rename_from:
+            self.g("mv", rename_from, rel)
+        self.write(rel, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "base moves on")
+        self.g("checkout", "-q", "fix")
+
+    def pr(self, mode="--pr"):
+        return self.jig("check", mode, "--base-ref", "main")
+
+    def test_base_fixed_after_fork_blocks(self):
+        self.good_fix()
+        self.base_commits("mod.py", "def add(a, b):\n    return a + b\n")
+        self.assertBlocked(self.pr(), "TEETH_ALREADY_FIXED")
+
+    def test_base_still_buggy_passes(self):
+        self.good_fix()
+        self.base_commits("other.py", "x = 1\n")
+        self.assertEqual(self.pr().returncode, 0)
+
+    def test_base_renamed_import_is_not_a_block(self):
+        self.good_fix()
+        self.base_commits("core.py", BUG_SRC, rename_from="mod.py")
+        self.assertEqual(self.pr().returncode, 0)
+
+    def test_turn_and_teeth_run_no_tip_leg(self):
+        self.good_fix()
+        self.base_commits("mod.py", "def add(a, b):\n    return a + b\n")
+        self.assertEqual(self.pr("--turn").returncode, 0)
+        self.assertEqual(self.jig("teeth", "--base", self.root, "--", *REAL).returncode, 0)
+
+    def test_no_base_ref_runs_no_tip_leg(self):
+        self.good_fix()
+        self.base_commits("mod.py", "def add(a, b):\n    return a + b\n")
+        self.assertEqual(self.jig("check", "--pr").returncode, 0)
 
 
 class CiTemplate(Repo):

@@ -155,5 +155,5 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv)  # trailer base is ignored on purpose
+        teeth.prove(repo, base, argv, tip)  # trailer base is ignored on purpose
     _check_review(repo, tr, specs | set(flipped) | ({bug} if bug else set()))

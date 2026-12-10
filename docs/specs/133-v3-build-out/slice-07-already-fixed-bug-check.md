@@ -1,10 +1,10 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 kind: feature
 dependencies: [133-06, adr-0076]
 frame_review: true
 last_verified:
-claimed_by:
+claimed_by: spec-133-07-already-fixed-bug-check
 ---
 
 ## Slice 133-07 — Already-fixed bug check (CI)

@@ -55,8 +55,10 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
             git(repo, "worktree", "remove", "--force", str(wt))
 
 
-def prove(repo: str, base: str, argv: list[str]) -> None:
-    """Raise Block unless the test is red-by-assertion on base and green on HEAD."""
+def prove(repo: str, base: str, argv: list[str], tip: str | None = None) -> None:
+    """Raise Block unless the test is red-by-assertion on base and green on HEAD.
+
+    tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it."""
     overlay = [p for p in changed_files(repo, base)
                if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
     named = [p for p in overlay if Path(p).stem in " ".join(argv)]
@@ -74,6 +76,8 @@ def prove(repo: str, base: str, argv: list[str]) -> None:
         raise Block("TEETH_COLLECTION_ERROR", "the base fails on an import/collection error, not an assertion")
     if head_k != "pass":
         raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
+    if tip and tip != base and leg_at_base(repo, tip, overlay, argv) == "pass":
+        raise Block("TEETH_ALREADY_FIXED", "the test already passes on the base branch tip without this fix")
 
 
 def trailer(base: str, argv: list[str]) -> str:

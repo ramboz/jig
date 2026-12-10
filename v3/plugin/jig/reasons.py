@@ -10,6 +10,7 @@ REASONS = {
     "TEETH_VACUOUS": "substantive",
     "TEETH_COLLECTION_ERROR": "substantive",
     "TEETH_HEAD_NOT_GREEN": "substantive",
+    "TEETH_ALREADY_FIXED": "substantive",
     "REVIEW_MISSING": "substantive",
     "REVIEW_VERDICT": "substantive",
     "REVIEW_COVERS": "substantive",
