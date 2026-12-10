@@ -420,8 +420,8 @@
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
-- **2** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
-- **29** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
+- **1** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
+- **30** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
   - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:quality-gate

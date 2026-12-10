@@ -3,10 +3,9 @@ slice: 133-07 — Already-fixed bug check (CI)
 pass: craft
 verdict: pass
 reviewer: claude-opus-5.5
-reviewed_at: 2026-12-10T02:20:34Z
-prompt_source: review.py
-substrate: not-shown
-applied_skill: none
+reviewed_at: 2026-12-10T02:30:47Z
+prompt_source: review.py pr-review --non-interactive --richer-skill none
+substrate: non-interactive
 ---
 
 Craft review (pr-review), slice 133-07, reviewer claude-opus-5.5 (fresh subagent). VERDICT: pass.
