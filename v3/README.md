@@ -1,6 +1,6 @@
 # jig v3 (beta)
 
-> **Beta (`3.0.0-beta.3`).** Expect rough edges; report them.
+> **Beta (`3.0.0-beta.4`).** Expect rough edges; report them.
 >
 > The Stop hook enforces only in jig-adopted repos (`.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer). Elsewhere only a committed secret blocks.
 

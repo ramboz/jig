@@ -90,7 +90,7 @@ def _patch(repo: str, *args: str) -> str:
 
 
 def owner_allow_path() -> str:
-    return os.environ.get("JIG_SECRET_ALLOW_FILE") or os.path.expanduser("~/.config/jig/secret-allow")
+    return os.environ.get("JIG_SECRET_ALLOW_FILE") or os.path.expanduser("~/.jig/secret-allow")
 
 
 def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:

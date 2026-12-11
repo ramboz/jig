@@ -122,6 +122,17 @@ def entry(path, text, rule=PEM_RULE, reason="inert detector fixture"):
 
 class ExactContentApproval(CheckBase):
     """An owner-approved false positive is exact path + rule + full content; everything else still blocks."""
+
+    def test_default_owner_file_is_under_home_dot_jig(self):
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig.check import owner_allow_path
+        old = {k: os.environ.pop(k, None) for k in ("JIG_SECRET_ALLOW_FILE",)}
+        try:
+            self.assertEqual(owner_allow_path(), os.path.expanduser("~/.jig/secret-allow"))
+        finally:
+            for k, v in old.items():
+                if v is not None:
+                    os.environ[k] = v
     P = "rig/fixture.test.mjs"
 
     def setUp(self):
