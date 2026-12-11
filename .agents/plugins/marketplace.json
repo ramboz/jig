@@ -1,14 +1,14 @@
 {
-  "name": "jig",
+  "name": "jig-v3",
   "interface": {
-    "displayName": "jig"
+    "displayName": "jig-v3"
   },
   "plugins": [
     {
-      "name": "jig",
+      "name": "jig-v3",
       "source": {
         "source": "local",
-        "path": "./hosts/codex/plugins/jig"
+        "path": "./v3/plugin"
       },
       "policy": {
         "installation": "AVAILABLE",

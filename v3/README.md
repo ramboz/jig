@@ -16,27 +16,31 @@ installed path (for example `jig teeth`) are denied by Copilot's permission laye
 allow the plugin directory: add `--add-dir <installed plugin dir>`. Interactive sessions just
 ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` removed the denials.)
 
-## Install (Copilot CLI)
+## Install from a GitHub tag (all hosts)
 
-The repo root has `.plugin/marketplace.json` on this branch (name `jig-v3`, plugin source
-`./v3/plugin`). Copilot reads it before the v2 `.github/plugin/marketplace.json`.
+Each host now has a v3 marketplace pointer at the repo root, so a pinned tag install works
+without cloning. Example tag: `v3.0.0-beta.2`.
+
+### Copilot CLI
 
 ```sh
-copilot plugin marketplace add ramboz/jig#v3-poc   # owner/repo#ref pins the branch
+copilot plugin marketplace add ramboz/jig#v3.0.0-beta.2
 copilot plugin install jig-v3@jig-v3
 ```
 
-The `#v3-poc` ref is stored as `"ref": "v3-poc"` in `settings.json` (verified against a git URL).
-Installing from GitHub is **unverified**: `origin/v3-poc` still holds the archived pre-rebuild tip (no
-`.plugin/marketplace.json`), so until the rebuilt branch is force-pushed the add resolves to v2's marketplace.
-Until then, test the same flow from this checkout:
+### Claude Code
 
-```sh
-copilot plugin marketplace add /path/to/jig-checkout   # on the v3-poc branch
-copilot plugin install jig-v3@jig-v3                   # live: edits apply next session
+```text
+/plugin marketplace add ramboz/jig#v3.0.0-beta.2
+/plugin install jig-v3@jig-v3
 ```
 
-`owner/repo:path` has no documented ref syntax, which is why the marketplace route is used.
+### Codex
+
+```sh
+codex plugin marketplace add ramboz/jig#v3.0.0-beta.2
+codex plugin add jig-v3@jig-v3
+```
 
 ## Toggle v2 and v3
 
@@ -54,7 +58,7 @@ copilot plugin list
 
 ```sh
 mkdir -p ~/.copilot-v3 && cp ~/.copilot/config.json ~/.copilot-v3/
-COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3-poc
+COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3.0.0-beta.2
 COPILOT_HOME=~/.copilot-v3 copilot plugin install jig-v3@jig-v3
 COPILOT_HOME=~/.copilot-v3 copilot plugin disable <v2 jig name>   # the copied config lists v2 as installed
 COPILOT_HOME=~/.copilot-v3 copilot        # v3 run; plain `copilot` stays on v2
@@ -70,6 +74,5 @@ python3 -m unittest discover -s v3/tests -q
 ## Claude Code
 
 `claude --plugin-dir v3/plugin` loads it (the manifest `v3/plugin/.claude-plugin/plugin.json` is named
-`jig-v3` too). The Claude marketplace file in `.claude-plugin/` still describes v2, so there is no
-marketplace install route for v3 on Claude yet. Toggle with `claude plugin disable|enable`.
-Not run here: this was not exercised on Claude.
+`jig-v3` too). This local path mode remains useful for rapid edits, but tagged marketplace
+installs now work too (see "Install from a GitHub tag").

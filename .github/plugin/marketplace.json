@@ -1,13 +1,11 @@
 {
-  "name": "jig",
-  "owner": {
-    "name": "ramboz"
-  },
+  "name": "jig-v3",
+  "owner": {"name": "ramboz"},
   "plugins": [
     {
-      "name": "jig",
-      "source": "./hosts/copilot",
-      "description": "Spec-driven, review-enforced, hook-gated AI-native development workflow for GitHub Copilot CLI"
+      "name": "jig-v3",
+      "source": "./v3/plugin",
+      "description": "jig v3 beta: proven bug fixes"
     }
   ]
 }

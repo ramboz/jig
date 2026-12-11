@@ -1,17 +1,15 @@
 {
-  "name": "jig",
-  "owner": {
-    "name": "ramboz"
-  },
+  "name": "jig-v3",
+  "owner": {"name": "ramboz"},
   "plugins": [
     {
-      "name": "jig",
+      "name": "jig-v3",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/ramboz/jig.git",
-        "path": "hosts/claude"
+        "path": "v3/plugin"
       },
-      "description": "Spec-driven, review-enforced, hook-gated AI-native development workflow for Claude Code"
+      "description": "jig v3 beta: proven bug fixes"
     }
   ]
 }

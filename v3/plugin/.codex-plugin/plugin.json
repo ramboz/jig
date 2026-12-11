@@ -1,0 +1,37 @@
+{
+  "name": "jig-v3",
+  "version": "3.0.0-beta.2",
+  "description": "jig v3 beta: proven bug fixes for Codex",
+  "author": {
+    "name": "ramboz"
+  },
+  "homepage": "https://github.com/ramboz/jig",
+  "repository": "https://github.com/ramboz/jig",
+  "keywords": [
+    "codex",
+    "workflow",
+    "bug-fix",
+    "review",
+    "hooks"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "jig-v3",
+    "shortDescription": "Proven bug-fix workflow for Codex",
+    "longDescription": "jig v3 focuses on proven bug fixes: failing test first, attested teeth proof, and independent review evidence.",
+    "developerName": "ramboz",
+    "category": "Engineering",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Fix this reported bug with proof",
+      "Run jig-v3 fix workflow",
+      "Review this bug fix against the report"
+    ],
+    "brandColor": "#2563EB",
+    "screenshots": []
+  }
+}
