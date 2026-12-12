@@ -50,8 +50,22 @@ def base_tip(cwd: str, base_ref: str | None) -> str | None:
     return git(cwd, "rev-parse", "--verify", "-q", f"{base_ref}^{{commit}}") if base_ref else None
 
 
+def _closing_trailers(msg: str) -> list[str]:
+    """The trailer lines that close a commit message: the run of last paragraphs made only of
+    `Key: value` lines, which may be split by blank lines. Prose stops the run, so a `Jig-*:`
+    line quoted in the body is not a trailer. The subject paragraph never is. As in git, an
+    indented line continues the one above, and `cherry-pick -x`'s note may sit in the block."""
+    block: list[str] = []
+    for para in reversed(re.split(r"\n\s*\n", msg.strip())[1:]):
+        lines = re.sub(r"\n[ \t]+", " ", para).splitlines()
+        if not all(re.match(r"[A-Za-z0-9][A-Za-z0-9-]*:|\(cherry picked from commit ", ln) for ln in lines):
+            break
+        block = lines + block
+    return block
+
+
 def _jig_lines(cwd: str, base: str) -> list[tuple[str, str]]:
-    """All `Jig-*:` lines over base..HEAD, newest commit first.
+    """All `Jig-*:` trailer lines over base..HEAD, newest commit first.
 
     We parse full commit bodies (`%B`) instead of `%(trailers:only)` so valid
     Jig trailer lines are still seen when users separate them with blank lines
@@ -60,7 +74,7 @@ def _jig_lines(cwd: str, base: str) -> list[tuple[str, str]]:
     out = git(cwd, "log", "--format=%B%x00", f"{base}..HEAD") or ""
     rows: list[tuple[str, str]] = []
     for msg in out.split("\x00"):
-        for line in msg.splitlines():
+        for line in _closing_trailers(msg):
             m = re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", line.rstrip())
             if m:
                 rows.append((m.group(1), m.group(2).strip()))

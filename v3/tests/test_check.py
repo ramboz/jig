@@ -334,6 +334,30 @@ class Acceptances(CheckBase):
         self.g("commit", "-q", "--amend", "-m", amended)
         self.ok()
 
+    QUOTED = "Jig-Review: pass tree:<tree> <reviewer> covers:<ids>"  # the template, quoted in prose
+
+    def test_jig_line_quoted_in_the_body_is_not_a_trailer(self):
+        self.commit_fix(f"fix: add\n\nThe review line looks like\n{self.QUOTED}\nonce recorded.")
+        self.amend_trailers(self.trailer_args())
+        self.ok()
+
+    def test_jig_line_quoted_in_a_later_commit_is_not_a_trailer(self):
+        self.good_fix()
+        self.g("commit", "-q", "--allow-empty", "-m", f"docs: note\n\nThe template:\n\n{self.QUOTED}\n\nEnd of quote.")
+        self.ok()
+
+    def test_cherry_pick_note_in_the_trailer_block_keeps_the_trailers(self):
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args() + [f"(cherry picked from commit {'a' * 40})"])
+        self.ok()
+
+    def test_folded_trailer_is_read_whole(self):
+        self.commit_fix()
+        bug, teeth, review = self.trailer_args()
+        head, tail = review.rsplit(" ", 1)
+        self.amend_trailers([bug, teeth, f"{head}\n {tail}"])
+        self.ok()
+
     def test_status_only_change_after_review_is_fine(self):
         self.good_fix()
         self.write("docs/specs/x.md", "---\nstatus: DONE\n---\nAC 1: a\n")
