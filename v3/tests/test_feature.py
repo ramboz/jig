@@ -1,6 +1,8 @@
 """Slice 132-02: the feature path (jig check on done slices, jig lint, jig status)."""
 import hashlib
 import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -324,7 +326,7 @@ class Shipped(unittest.TestCase):
         for name in self.SKILLS:
             with self.subTest(skill=name):
                 self.assertIn(f"`{name}` skill", index)
-        for token in ("Jig-Spec:", "Jig-Review:", "<jig> lint", "<jig> status"):
+        for token in ("Jig-Spec:", "Jig-Review:", "<jig> lint", "<jig> status", "<jig> where"):
             self.assertIn(token, index)
 
     def test_review_skill_records_the_trailer_and_uses_the_host_reviewer(self):
@@ -338,6 +340,11 @@ class Shipped(unittest.TestCase):
 
     def test_ci_template_lints_specs(self):
         self.assertIn("bin/jig\" lint", (V3 / "ci" / "jig-check.yml").read_text())
+
+    def test_where_prints_the_installed_command_path(self):
+        r = subprocess.run([sys.executable, str(V3 / "plugin" / "bin" / "jig"), "where"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout.strip(), r"^python3 .+/bin/jig$")
 
 
 class AlreadyDoneAtBaseTip(FeatureRepo):

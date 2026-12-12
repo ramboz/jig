@@ -50,15 +50,29 @@ def base_tip(cwd: str, base_ref: str | None) -> str | None:
     return git(cwd, "rev-parse", "--verify", "-q", f"{base_ref}^{{commit}}") if base_ref else None
 
 
+def _jig_lines(cwd: str, base: str) -> list[tuple[str, str]]:
+    """All `Jig-*:` lines over base..HEAD, newest commit first.
+
+    We parse full commit bodies (`%B`) instead of `%(trailers:only)` so valid
+    Jig trailer lines are still seen when users separate them with blank lines
+    while editing commit messages.
+    """
+    out = git(cwd, "log", "--format=%B%x00", f"{base}..HEAD") or ""
+    rows: list[tuple[str, str]] = []
+    for msg in out.split("\x00"):
+        for line in msg.splitlines():
+            m = re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", line.rstrip())
+            if m:
+                rows.append((m.group(1), m.group(2).strip()))
+    return rows
+
+
 def trailers(cwd: str, base: str) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
-    out = git(cwd, "log", "--format=%(trailers:only,unfold)%x00", f"{base}..HEAD") or ""
     found: dict[str, str] = {}
-    for block in out.split("\x00"):
-        for line in block.splitlines():
-            m = re.match(r"(Jig-[A-Za-z]+):\s*(.*)$", line.strip())
-            if m and m.group(1) not in found:
-                found[m.group(1)] = m.group(2)
+    for k, v in _jig_lines(cwd, base):
+        if k not in found:
+            found[k] = v
     return found
 
 
@@ -74,10 +88,8 @@ def is_code(path: str) -> bool:
 
 def trailer_values(cwd: str, base: str, key: str) -> list[str]:
     """Every value of one trailer key over base..HEAD, newest first, comma-split."""
-    out = git(cwd, "log", "--format=%(trailers:only,unfold)%x00", f"{base}..HEAD") or ""
     vals: list[str] = []
-    for line in out.replace("\x00", "\n").splitlines():
-        m = re.match(rf"{re.escape(key)}:\s*(.*)$", line.strip())
-        if m:
-            vals += [v.strip() for v in m.group(1).split(",") if v.strip()]
+    for k, v in _jig_lines(cwd, base):
+        if k == key:
+            vals += [x.strip() for x in v.split(",") if x.strip()]
     return vals

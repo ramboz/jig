@@ -42,6 +42,8 @@ codex plugin marketplace add ramboz/jig#v3.0.0-beta.5
 codex plugin add jig-v3@jig-v3
 ```
 
+After install, run `jig where` once to print the exact command path jig expects.
+
 ## Toggle v2 and v3
 
 ```sh

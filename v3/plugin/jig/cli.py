@@ -1,4 +1,4 @@
-"""jig command line: teeth | check | scan | lint | status | hook."""
+"""jig command line: teeth | check | scan | lint | status | where | hook."""
 from __future__ import annotations
 
 import argparse
@@ -31,6 +31,7 @@ def main(argv: list[str]) -> int:
     ln = sub.add_parser("lint")
     ln.add_argument("paths", nargs="*")
     sub.add_parser("status")
+    sub.add_parser("where")
     h = sub.add_parser("hook")
     h.add_argument("event", choices=["session-start", "pre-tool-use", "stop"])
     a = p.parse_args(argv)
@@ -43,6 +44,9 @@ def main(argv: list[str]) -> int:
         return 1 if found else 0
     if a.cmd == "status":
         sys.stdout.write(status.render("."))
+        return 0
+    if a.cmd == "where":
+        print(f"python3 {PLUGIN_ROOT / 'bin' / 'jig'}")
         return 0
     if a.cmd == "scan":
         text = Path(a.path).read_text() if a.path else sys.stdin.read()

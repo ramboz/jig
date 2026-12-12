@@ -64,7 +64,8 @@ Jig-Spec: <NNN-MM>[,<NNN-MM>]
 Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 ```
 
-`<jig> status` lists specs, slice states and the trailer evidence (read-only).
+`<jig> status` lists specs, slice states and the trailer evidence (read-only). `<jig> where`
+prints the exact command path jig expects you to run when host aliases are unclear.
 
 Use the `adopt` skill to set jig up in a repo: CI job, CODEOWNERS, and mapping old specs so `<jig> lint` passes.
 
