@@ -26,12 +26,14 @@ demoable value on its own (not "just the data model" / "just the parser").
 3. Evidence that v3 holds: blinded comparison against v2 on fixtures, seeded faults and host probes, ending in a go/no-go ADR (spec 132-03).
 4. Decisions and adoption on v3: record decisions and set up or migrate a v2 project (new spec, after the go).
 5. jig dogfoods v3, v2 machinery removed from main, 3.0 released (new spec, after the go).
+6. Beta reliability hardening from field use: stable `jig` command discoverability, robust `Jig-Review` trailer parsing/hints, clearer `covers:` semantics, and faster/progressive `jig check --turn` feedback.
 ## Risks / Rabbit Holes
 
 - In-session enforcement is bounded: Copilot ends the turn after 8 consecutive blocks and a timed-out hook lets it end. Matters because in-session enforcement is not a guarantee. Retirement: CI is the hard backstop; probe the cap in 132-01/132-03.
 - Removed concurrency protections (claims, reservations) are an accepted risk, not proven unnecessary. Retirement: owner accepts explicitly at the ADR; revisit if duplicate work recurs.
 - Small samples (2 reps per cell) make the POC directional. Retirement: fixed thresholds and kill criteria before any run; no tuning and re-running.
 - CI teeth re-run needs a runnable test environment. Retirement: where none exists, teeth falls back to attested, disclosed.
+- `jig check --turn` can feel opaque/slow in large repos, and trailer parsing/coverage rules can fail in ways users read as brittle. Retirement: add progress/fast-path feedback and tighten parser/error hints before broad rollout.
 ## No-Gos
 
 - Drop the core principles: determinism, execution proofs, extensibility.
@@ -46,6 +48,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 | Item | Evidence | Rationale |
 |---|---|---|
 | Scopes 1-3 (POC) | Stage 1/2 bug-fix runs | Prove or kill the hypothesis before any migration cost |
+| Beta reliability hardening (scope 6) | Field findings from live use: missing `jig` discoverability; trailer paragraph/format sensitivity; `REVIEW_COVERS` surprise on historical bug IDs; slow/opaque turn checks | Directly reduces friction and "false-brittle" failures while preserving proof gates |
 
 ### Defer
 
@@ -88,4 +91,4 @@ review — not here.
 - Test-breadth rubric item for the v2-removal comparison ([ADR-0076](../decisions/adr-0076-v3-architecture.md) §5): the change's tests cover the edge cases named in the report or the ACs, not only the reproduction.
 - jig's own work runs on v3 for at least one release cycle before v2 machinery is deleted.
 
-_Last shaped: 2026-12-09_
+_Last shaped: 2026-12-12_
