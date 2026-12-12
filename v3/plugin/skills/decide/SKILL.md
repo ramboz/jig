@@ -7,6 +7,7 @@ description: Record a decision as a plain file so a future agent does not undo i
 
 Decisions live in `docs/decisions/`. Nothing here is generated or gated: you write
 plain markdown. `<jig>` is the jig command from the session context.
+First run `<jig> tag task=architecture` (see "Tagging work" in the context).
 
 ## Pick the right home
 

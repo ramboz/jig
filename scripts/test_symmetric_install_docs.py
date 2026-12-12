@@ -46,29 +46,33 @@ def _install_section(text: str) -> str:
 
 
 class RootCodexMarketplaceTests(unittest.TestCase):
-    """The repo-root Codex marketplace must route remote installs to Codex."""
+    """The repo-root Codex marketplace must route remote installs to a Codex
+    plugin. On the v3-poc branch that is the v3 beta."""
 
-    def test_root_codex_marketplace_points_at_codex_package(self) -> None:
+    def test_root_codex_marketplace_points_at_v3_plugin(self) -> None:
         data = json.loads(ROOT_CODEX_MARKETPLACE.read_text(encoding="utf-8"))
         plugins = data.get("plugins", [])
         self.assertEqual(len(plugins), 1)
-        self.assertEqual(plugins[0].get("name"), "jig")
+        self.assertEqual(plugins[0].get("name"), "jig-v3")
         self.assertEqual(
             plugins[0].get("source"),
-            {"source": "local", "path": "./hosts/codex/plugins/jig"},
+            {"source": "local", "path": "./v3/plugin"},
         )
+        plugin_root = (REPO_ROOT / "v3" / "plugin").resolve()
+        self.assertTrue((plugin_root / ".codex-plugin" / "plugin.json").is_file())
 
 
 class RootCopilotMarketplaceTests(unittest.TestCase):
-    """The repo-root Copilot marketplace must route installs to Copilot."""
+    """The repo-root Copilot marketplace must route installs to a Copilot
+    plugin. On the v3-poc branch that is the v3 beta."""
 
-    def test_root_copilot_marketplace_points_at_copilot_package(self) -> None:
+    def test_root_copilot_marketplace_points_at_v3_plugin(self) -> None:
         data = json.loads(ROOT_COPILOT_MARKETPLACE.read_text(encoding="utf-8"))
         plugins = data.get("plugins", [])
         self.assertEqual(len(plugins), 1)
-        self.assertEqual(plugins[0].get("name"), "jig")
+        self.assertEqual(plugins[0].get("name"), "jig-v3")
         source = plugins[0].get("source")
-        self.assertEqual(source, "./hosts/copilot")
+        self.assertEqual(source, "./v3/plugin")
         plugin_root = (REPO_ROOT / source).resolve()
         self.assertTrue(
             (plugin_root / ".plugin" / "plugin.json").is_file(),

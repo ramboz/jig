@@ -9,7 +9,8 @@ You are done only when `jig check --turn` prints `jig check: ok`. The stop hook 
 CI job run the same check, so do not try to talk past it.
 
 `<jig>` below is the jig command given in the session context ("`<jig>` is ..."). It is
-a path to this plugin's `bin/jig`, run with `python3`.
+a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, run
+`<jig> tag task=debug item=<bug id>` (see "Tagging work" in the context).
 
 ## 1. Pin the base and understand the report
 
@@ -26,8 +27,8 @@ a path to this plugin's `bin/jig`, run with `python3`.
   `git log origin/<default>` shows a commit touching the faulty code. Otherwise say it
   does not reproduce and ask.
 - Read the report. Find the code it points at. Form two or three possible causes and
-  check them against the code before you pick one. Name the bug with a short id
-  (for example `B-slugified-title`); you will use it in the trailers.
+  check them against the code before you pick one. Name the bug for the trailers: the
+  tracker key if the report has one (`SITES-1234`), else a short `B-slugified-title`.
 
 ## 2. Red first
 

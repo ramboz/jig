@@ -119,7 +119,7 @@ def _one(data: dict) -> str | None:
         rule = None
         for chunk in re.split(r"^\*\*\* (?=Add File:|Update File:|Move to:)", patch, flags=re.M)[1:]:
             head, _, body = chunk.partition("\n")
-            rule = rule or scan_text("\n".join(l[1:] for l in body.splitlines() if l.startswith("+")),
+            rule = rule or scan_text("\n".join(ln[1:] for ln in body.splitlines() if ln.startswith("+")),
                                      _rel(head.split(":", 1)[1].strip(), cwd), _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked patch: contains a secret ({rule}). Use an env var or a *.example file."

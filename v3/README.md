@@ -73,6 +73,80 @@ copilot --plugin-dir v3/plugin      # loads without installing
 python3 -m unittest discover -s v3/tests -q
 ```
 
+## What the work costs
+
+```sh
+python3 v3/tools/cost.py                            # per host: project, task, ticket, agent
+python3 v3/tools/cost.py --by project,task          # nested
+python3 v3/tools/cost.py --host claude --by spec,agent --project jig --since 2026-12-01
+python3 v3/tools/cost.py --by tag.phase             # any key passed to `jig tag`
+```
+
+A tool in this repo, not part of the plugin. It reads each host's own session logs, with or
+without jig, and reports each host apart in the unit that host records:
+
+| Host | Unit | What the host records |
+|---|---|---|
+| Copilot CLI | credits | a price on every model call |
+| Claude Code | dollars | a running total per model; the report splits it over that model's calls by their tokens, at per-token prices fitted to those totals |
+| Codex | tokens | token counts only, no price |
+
+Task and ticket come from the strongest source at hand, and each table says how much spend
+rests on each source:
+
+1. **Tag.** `jig tag task=review item=SITES-1234` (the `spec`, `build`, `fix`, `review` and
+   `decide` skills run it). It only prints its arguments: the host keeps the command in the
+   session log, so the label lasts as long as the log. It covers the same agent's work
+   until the owner's next message; a subagent keeps every tag but `task`. Any agent can run it,
+   jig or not, and `: jig tag …` works without jig installed.
+2. **What the host recorded.** The subagent's type (`jig:reviewer` is review, `Explore` is
+   research, `Plan` is architecture) or the skill loaded in the same request. A name with
+   no kind in it (`general-purpose`) falls through.
+3. **A guess** from the tools used, the request's wording and subagent descriptions.
+
+Kinds: research, architecture, spec, implement, debug, review, ship, docs, coordinate, plus
+`compaction` where the host prices it apart. Measured on one owner's logs, September to
+December 2026:
+
+| | Copilot CLI | Claude Code | Codex |
+|---|---|---|---|
+| Total | 1,153,357 credits, 1,030 sessions | $3,217.79, 426 sessions | 1.6M tokens, 15 sessions |
+| Against the host's own totals | about 0.6% above (compactions it leaves out) | within $0.01 | — |
+| Task from a subagent's type or a skill | 20% | 19% | 0% |
+| Task guessed | 73% | 76% | 100% |
+| Not itemised | 4% (older versions) | 5% (the host's own side calls, and calls in sessions forked within one process) | — |
+
+Codex over all its history (March to December 2026): 8.4 billion tokens in 1,698 sessions,
+22% of them with a task from the subagent's role. Older Codex versions open a forked thread
+with a copy of its parent's history; the copy is not counted again. No tags existed yet in those logs, so the
+tag share starts at zero.
+
+Claude Code's prices are fitted per model from its own cost records, so no price table needs
+upkeep. They reproduce its recorded totals within 5% for 99.7% of the dollars. Calls are
+split by input, output, cache reads, cache writes and web searches; cache writes are charged
+at each session's own average, because the transcript and the totals split them by lifetime
+differently. A model seen in few sessions fits less well (Fable 5.1, 8 sessions), and one
+seen too rarely to fit is split by fixed ratios between token kinds ($0.04 here). The guess is rough:
+right on 34 of the 65 Copilot calls on which two blind raters agreed, its shares within 14
+points of either rater. Use it for shares of a large total, never for one ticket. Ticket,
+against commits that name one item: the spec or bug file in hand is right 90% of the time
+(574 of 637), the ids in the request 70% (156 of 222).
+
+Project is the repository the host recorded (Copilot, Codex), else `owner/name` from the
+git config of the repository a worktree was made from, which outlives the worktree. Labels
+never live in a worktree, a branch or a jig file: a deleted worktree loses nothing.
+
+Limits. A Claude Code session has a dollar total only once Claude Code writes one (it does
+so periodically); a running session or one from an older version is left out, and the
+report says how many. One Claude Code process keeps one running total across the sessions
+it runs in turn (`/clear`), so each session is charged what it added; runs that only share
+a start time (several `claude -p` at once) are told apart because each one's recorded output
+is all in its own transcript. A commit is credited
+with all the work since the previous one, however long that was. A session with no recorded
+repository whose folder is gone shows under the folder's name (1.9% of Codex tokens). Codex
+threads it starts on its own (`guardian`, which checks commands) count as review. Commands
+a Codex script builds at run time are not read (about 1% of its scripts).
+
 ## Claude Code
 
 `claude --plugin-dir v3/plugin` loads it (the manifest `v3/plugin/.claude-plugin/plugin.json` is named

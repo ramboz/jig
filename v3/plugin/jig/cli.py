@@ -1,8 +1,9 @@
-"""jig command line: teeth | check | scan | lint | status | where | hook."""
+"""jig command line: teeth | check | scan | lint | status | tag | where | hook."""
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -30,7 +31,8 @@ def main(argv: list[str]) -> int:
     s.add_argument("path", nargs="?")
     ln = sub.add_parser("lint")
     ln.add_argument("paths", nargs="*")
-    sub.add_parser("status")
+    sub.add_parser("status").add_argument("--all", action="store_true")
+    sub.add_parser("tag").add_argument("pairs", nargs="+", metavar="key=value")
     sub.add_parser("where")
     h = sub.add_parser("hook")
     h.add_argument("event", choices=["session-start", "pre-tool-use", "stop"])
@@ -42,8 +44,15 @@ def main(argv: list[str]) -> int:
         found = spec.lint(a.paths or [d for d in ("docs/specs", "docs/decisions") if os.path.isdir(d)])
         print("\n".join(found))
         return 1 if found else 0
+    if a.cmd == "tag":  # the host logs the command; cost reports read it back
+        bad = [x for x in a.pairs if not re.fullmatch(r"[a-z][a-z0-9_-]*=[^\s;&|'\"`()<>$*\\]+", x)]
+        if bad:
+            print(f"jig tag: expected lowercase key=value: {' '.join(bad)}", file=sys.stderr)
+            return 2
+        print("jig tag: " + " ".join(a.pairs))
+        return 0
     if a.cmd == "status":
-        sys.stdout.write(status.render("."))
+        sys.stdout.write(status.render(".", a.all))
         return 0
     if a.cmd == "where":
         print(f"python3 {PLUGIN_ROOT / 'bin' / 'jig'}")
@@ -63,7 +72,7 @@ def main(argv: list[str]) -> int:
             try:
                 base = resolve_base(".", a.base)
             except NoBase as e:
-                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`")
+                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
             teeth.prove(".", base, argv_t)
             print(teeth.trailer(base, argv_t))
         else:

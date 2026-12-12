@@ -9,7 +9,6 @@ from pathlib import Path
 from support import BUG_SRC, REAL, V3, VACUOUS, Repo, jig, run
 
 
-
 def digest(text):
     return hashlib.sha256(text.rstrip("\n").encode()).hexdigest()
 

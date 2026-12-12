@@ -1,13 +1,12 @@
 """AC 3 + AC 7 (deterministic part): hook denies, payload shapes, session start, stop."""
-import json
 import hashlib
+import json
 import os
 import subprocess
 import sys
 import unittest
 
-from support import FIXED_SRC, Repo, V3, jig, payload
-
+from support import FIXED_SRC, V3, Repo, payload
 
 
 def digest(text):
@@ -61,7 +60,6 @@ class Denies(Repo):
         self.assertEqual(self.pre(BASH(self.dir, "git commit -m wip")).returncode, 0)  # nothing staged
 
     def test_option_clusters_are_not_pathspecs(self):
-        import sys
         sys.path.insert(0, str(V3 / "plugin"))
         from jig.hook import _pathspec_or_all as f
         for a in (" -qm wip", " -sm 'fix'", " -mwip", " -m wip"):
@@ -372,7 +370,6 @@ class Shipped(unittest.TestCase):
     def test_reason_map_covers_every_emitted_code(self):
         import re
         sys_path = str(V3 / "plugin")
-        import sys
         sys.path.insert(0, sys_path)
         from jig.reasons import REASONS
         src = "".join(p.read_text() for p in (V3 / "plugin" / "jig").glob("*.py") if p.name != "reasons.py")
