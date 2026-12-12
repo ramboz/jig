@@ -275,6 +275,33 @@ def snapshot(root):
     return h.hexdigest()
 
 
+class AfterDeploySlice(FeatureRepo):
+    """Slice 134-01: an after-deploy check closes with no code, but not without proof."""
+
+    def test_done_flip_without_code_needs_both_trailers(self):
+        self.build(2, code=False)
+        self.assertBlocked(self.jig("check", "--turn"), "REVIEW_MISSING")
+        self.review("001-02")
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)
+
+    def test_tracker_key_works_as_the_bug_id(self):
+        self.good_fix(bug="SITES-1234", covers="SITES-1234")
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)
+
+
+class Tag(FeatureRepo):
+    def test_tag_prints_its_pairs_and_changes_nothing(self):
+        before = self.g("status", "--porcelain")
+        r = self.jig("tag", "task=review", "item=SITES-1234")
+        self.assertEqual((r.returncode, r.stdout), (0, "jig tag: task=review item=SITES-1234\n"))
+        self.assertEqual(self.g("status", "--porcelain"), before)
+
+    def test_tag_refuses_keys_and_values_a_cost_report_could_not_read(self):
+        punctuation = ("item=a;b", "item=$(x)", "item=a>b")
+        for bad in ("Task=review", "taSk=review", "task", "task=", *punctuation):
+            self.assertEqual(self.jig("tag", bad).returncode, 2, bad)
+
+
 class Status(FeatureRepo):
     def test_prints_spec_and_slices_from_files_and_trailers(self):
         self.build(1)
@@ -288,6 +315,79 @@ class Status(FeatureRepo):
         self.assertIn("reviewed:pass", row1)
         self.assertIn("ready", row2)
         self.assertNotIn("reviewed", row2)
+
+    def rows(self, *args):
+        out = self.jig("status", *args).stdout.splitlines()
+        return [line.split()[0] for line in out if line.startswith("  ")]
+
+    def add_spec(self, num, **slices):
+        """Commit a spec on main with slices in these statuses; bring the branch up to it."""
+        self.g("checkout", "-q", "main")
+        self.write(f"docs/specs/{num}-more/spec.md", SPEC)
+        for key, status in slices.items():
+            n = key[1:]
+            text = SLICE.format(status=status, sid=f"{num}-{n}", name="x")
+            self.write(f"docs/specs/{num}-more/slice-{n}-x.md", text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"docs: spec {num}")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--ff-only", "main")
+        self.g("config", "jig.base", self.sha())
+
+    def test_done_slices_on_the_base_are_hidden_and_counted(self):
+        self.add_spec("002", s01="done", s02="done")
+        self.add_spec("003", s01="done", s02="ready")
+        out = self.jig("status").stdout
+        self.assertNotIn("002-more", out)
+        self.assertEqual(self.rows(), ["001-01", "001-02", "003-02"])
+        self.assertEqual(out.splitlines()[-1], "3 done slices hidden; jig status --all")
+
+    def test_nothing_hidden_prints_no_count(self):
+        self.assertNotIn("hidden", self.jig("status").stdout)
+
+    def test_closest_to_done_comes_first(self):
+        self.add_spec("002", s01="draft", s02="ready", s03="ready", s04="ready")
+        self.write("feat.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: three\n\nJig-Spec: 002-03,002-04")
+        self.review("002-04")
+        self.assertEqual(self.rows(), ["002-04", "002-03", "001-01", "001-02", "002-02", "002-01"])
+
+    def test_a_failed_review_is_not_closer_to_done(self):
+        self.add_spec("002", s01="ready", s02="ready")
+        self.write("feat.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: two\n\nJig-Spec: 002-01,002-02")
+        self.review("002-02", verdict="fail")
+        self.assertEqual(self.rows()[:2], ["002-01", "002-02"])
+
+    def test_slice_finished_on_this_branch_stays_listed(self):
+        self.build(1)
+        self.review("001-01")
+        self.assertEqual(self.rows(), ["001-01", "001-02"])
+
+    def test_all_prints_everything_in_number_order(self):
+        self.add_spec("002", s01="done", s02="ready")
+        out = self.jig("status", "--all").stdout
+        self.assertEqual(self.rows("--all"), ["001-01", "001-02", "002-01", "002-02"])
+        self.assertLess(out.index("001-demo"), out.index("002-more"))
+        self.assertNotIn("hidden", out)
+
+    def test_a_new_spec_without_slices_is_listed(self):
+        self.write("docs/specs/002-new/spec.md", SPEC.replace("ready", "draft"))
+        self.assertIn("  no slices yet  draft  (002-new)", self.jig("status").stdout.splitlines())
+
+    def test_nothing_open_says_so(self):
+        self.g("rm", "-rq", "docs/specs/001-demo")
+        self.write("docs/specs/002-old/spec.md", SPEC.replace("ready", "done"))
+        self.assertEqual(self.jig("status").stdout, "nothing open\n")
+
+    def test_everything_done(self):
+        self.g("checkout", "-q", "main")
+        self.g("rm", "-rq", "docs/specs/001-demo")
+        self.add_spec("002", s01="done")
+        r = self.jig("status")
+        self.assertEqual((r.returncode, r.stdout), (0, "1 done slice hidden; jig status --all\n"))
 
     def test_writes_nothing(self):
         self.build(1)
