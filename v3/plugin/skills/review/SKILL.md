@@ -10,6 +10,7 @@ skill when one is present, run in a fresh context. Start a fresh reviewer: the h
 (Copilot), `/code-review`, or a new subagent with no access to this conversation (Claude), or Codex `codex review --base <base>`. Give it only
 the prompt below (a native reviewer may add its own format; you still record the verdict); the point is that it did not watch you build.
 `<jig>` is the jig command from the session context.
+First run `<jig> tag task=review item=<slice or bug id>` (see "Tagging work" in the context).
 
 ## 1. Commit first
 

@@ -8,6 +8,7 @@ description: Turn a feature request into a spec with numbered acceptance criteri
 A spec is a few files in `docs/specs/NNN-name/`. If the owner already gave you spec
 text, put it in these files rather than rewriting it, and ask only about real gaps.
 `<jig>` is the jig command from the session context.
+First run `<jig> tag task=spec item=<NNN>` (see "Tagging work" in the context).
 
 ## Layout
 
@@ -39,6 +40,9 @@ or `done` (built and reviewed). Only the `build` skill sets `done`.
 3. Write `spec.md`: the problem in plain words, what is in scope, what is explicitly not.
 4. Cut the work into slices. Each slice is a thin end-to-end piece that can be built,
    tested and reviewed alone. Prefer two or three slices to ten.
+   If something can only be seen after a deploy, make it its own last slice: its criteria
+   say who checks what, and where. It needs no code and stays `ready` until the check has
+   passed; `build` then records it.
 5. In each slice file, write an `## Acceptance Criteria` section with numbered items.
    Each item is one observable behaviour that a test can check ("1. `--limit 0` prints
    nothing and exits 0"). Include the awkward cases: empty input, bad input, existing

@@ -379,6 +379,11 @@
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-09 — `decide` skill | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-10 — `adopt` skill | **DONE** |  |
 | [133-v3-build-out](133-v3-build-out/spec.md) | 133-11 — Skill prose and rubric lines | **DONE** |  |
+| [134-houston-ideas-and-cost](134-houston-ideas-and-cost/spec.md) | 134-01 — Ticket keys, owner decisions, after-deploy slices | **DONE** |  |
+| [134-houston-ideas-and-cost](134-houston-ideas-and-cost/spec.md) | 134-02 — `jig status` shows open work first | **DONE** |  |
+| [134-houston-ideas-and-cost](134-houston-ideas-and-cost/spec.md) | 134-03 — Cost report from the host's own prices | **DONE** |  |
+| [134-houston-ideas-and-cost](134-houston-ideas-and-cost/spec.md) | 134-04 — Task from tags and host records before guessing | **DONE** |  |
+| [134-houston-ideas-and-cost](134-houston-ideas-and-cost/spec.md) | 134-05 — Claude Code and Codex, in their own units | **DONE** |  |
 
 ## Deferred slices
 

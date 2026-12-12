@@ -64,9 +64,24 @@ Jig-Spec: <NNN-MM>[,<NNN-MM>]
 Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 ```
 
-`<jig> status` lists specs, slice states and the trailer evidence (read-only).
+`<jig> status` lists the open slices with their trailer evidence, closest to done first
+(`--all` adds the done ones; read-only).
 
 Use the `adopt` skill to set jig up in a repo: CI job, CODEOWNERS, and mapping old specs so `<jig> lint` passes.
+
+## Tagging work
+
+`<jig> tag task=<kind> item=<id>` only prints its arguments; write them without quotes. The
+host keeps the command in its session log, where cost reports read it back, so the label
+lasts as long as the log. It labels the work that follows in the same agent until the
+owner's next message; a later tag replaces only the keys it names, and a subagent you start
+keeps every tag but `task`. Run it again when you resume after the owner replies. Kinds: research, architecture, spec, implement, debug, review, ship, docs,
+coordinate. Other `key=value` pairs are kept too.
+
+## Asking the owner
+
+When you need a decision, state it in one sentence, give two or three options, and say
+which you recommend and why. The owner should be able to answer in one line.
 
 ## Recording a decision
 

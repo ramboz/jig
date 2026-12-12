@@ -7,10 +7,13 @@ description: Implement a feature slice from its spec with tests first, then reco
 
 You are done with a slice only when `<jig> check --turn` prints `jig check: ok`.
 `<jig>` is the jig command from the session context.
+First run `<jig> tag task=implement item=<slice id>` (see "Tagging work" in the context).
 
 ## 1. Before you edit
 
 - Pin the base if `git config jig.base` is empty: `git config jig.base $(git rev-parse HEAD)`.
+- An after-deploy check has nothing to build: tell the owner what to check and where, and
+  leave it `ready`. Once they say it passed, record it from step 3 on.
 - Read the slice and its `spec.md`. Take its acceptance criteria (ACs) as the contract.
 - Leave `status` alone until the end; you flip it to `done` last.
 
@@ -47,8 +50,8 @@ write one for a feature.
   every `Jig-Spec` id is a real slice file.
 - A `Jig-Review: pass` for the current tree that covers every slice you finished.
 
-Slices already `done` on the base are not re-checked. `<jig> status` shows each slice's
-state and evidence without changing anything.
+Slices already `done` on the base are not re-checked. `<jig> status` shows each open
+slice's state and evidence without changing anything (`--all` adds the done ones).
 
 ## Rules
 
