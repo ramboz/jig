@@ -120,11 +120,11 @@ class RemotePointerTests(unittest.TestCase):
         (mp / "marketplace.json").write_text(
             json.dumps(
                 {
-                    "name": "jig",
+                    "name": claude_install_smoke.ROOT_PLUGIN,
                     "owner": {"name": "ramboz"},
                     "plugins": [
                         {
-                            "name": "jig",
+                            "name": claude_install_smoke.ROOT_PLUGIN,
                             "source": {
                                 "source": "git-subdir",
                                 "url": "https://example/jig.git",
@@ -138,11 +138,16 @@ class RemotePointerTests(unittest.TestCase):
         )
         return self.tmp
 
-    def test_hosts_claude_path_passes(self):
-        root = self._write_marketplace("hosts/claude")
+    def test_root_path_passes(self):
+        root = self._write_marketplace(claude_install_smoke.ROOT_PATH)
         result = claude_install_smoke._validate_remote_pointer(root)
         self.assertEqual(result.status, claude_install_smoke.PASS, result.message)
-        self.assertIn("hosts/claude", result.message)
+        self.assertIn(claude_install_smoke.ROOT_PATH, result.message)
+
+    def test_v2_package_path_fails(self):
+        root = self._write_marketplace("hosts/claude")
+        result = claude_install_smoke._validate_remote_pointer(root)
+        self.assertEqual(result.status, claude_install_smoke.FAIL)
 
     def test_dot_path_fails(self):
         root = self._write_marketplace(".")
