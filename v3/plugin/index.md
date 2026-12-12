@@ -65,7 +65,8 @@ Jig-Review: pass tree:<tree> <reviewer> covers:<NNN-MM>[,<NNN-MM>]
 ```
 
 `<jig> status` lists the open slices with their trailer evidence, closest to done first
-(`--all` adds the done ones; read-only).
+(`--all` adds the done ones; read-only). `<jig> where` prints the exact command path jig
+expects you to run when host aliases are unclear.
 
 Use the `adopt` skill to set jig up in a repo: CI job, CODEOWNERS, and mapping old specs so `<jig> lint` passes.
 

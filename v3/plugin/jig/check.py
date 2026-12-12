@@ -1,6 +1,8 @@
 """jig check: refuse code changes that lack execution proof or a valid review."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import shlex
@@ -56,7 +58,9 @@ def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
     missing = required - set(covers.split(","))
     if missing:
-        raise Block("REVIEW_COVERS", f"review covers {covers!r}, missing {', '.join(sorted(missing))}")
+        need = ", ".join(sorted(required))
+        miss = ", ".join(sorted(missing))
+        raise Block("REVIEW_COVERS", f"review covers {covers!r}, missing {miss}. Required in this range: {need}")
 
 
 def _added_by_path(patch: str) -> dict[str, str]:
@@ -93,6 +97,33 @@ def owner_allow_path() -> str:
     return os.environ.get("JIG_SECRET_ALLOW_FILE") or os.path.expanduser("~/.jig/secret-allow")
 
 
+def _cache_path(repo: str) -> Path:
+    rel = git(repo, "rev-parse", "--git-path", "jig-secret-scan-cache.json") or ".git/jig-secret-scan-cache.json"
+    p = Path(rel)
+    return p if p.is_absolute() else Path(repo) / p
+
+
+def _allow_fingerprint(allow: frozenset) -> str:
+    txt = "\n".join(repr(x) for x in sorted(allow, key=repr)).encode()
+    return hashlib.sha256(txt).hexdigest()[:16]
+
+
+def _read_cache(path: Path) -> dict[str, list[str]]:
+    try:
+        raw = json.loads(path.read_text())
+    except Exception:
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _write_cache(path: Path, cache: dict[str, list[str]]) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cache, separators=(",", ":"), sort_keys=False))
+    except OSError:
+        pass
+
+
 def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
     """Is `base` something the candidate branch cannot have authored? An explicit JIG_BASE (CI's PR base)
     counts; otherwise it must sit in the history of the remote default branch. A base that is the branch's
@@ -115,7 +146,7 @@ def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozen
     return parse_allow(owner) | parse_allow(at_base)
 
 
-def _committed_secret(repo: str, base: str, explicit: bool = False) -> tuple[str, str, str] | None:
+def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str, str] | None:
     """First (rule, path, digest) of a secret committed over base..HEAD, or None.
 
     Deterministic backstop for the pre-execution commit scan, which cannot see a
@@ -127,7 +158,6 @@ def _committed_secret(repo: str, base: str, explicit: bool = False) -> tuple[str
     blob with no readable secret pattern passes, since there is nothing to match.
     A finding the owner approved for that exact path, rule and content (`trusted_allow`) is skipped.
     """
-    allow = trusted_allow(repo, base, explicit)
     flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
     for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
                   _patch(repo, "diff", *flags, base, "HEAD")):
@@ -138,6 +168,25 @@ def _committed_secret(repo: str, base: str, explicit: bool = False) -> tuple[str
     return None
 
 
+def _committed_secret_cached(repo: str, base: str, explicit: bool = False) -> tuple[str, str, str] | None:
+    allow = trusted_allow(repo, base, explicit)
+    head = git(repo, "rev-parse", "HEAD") or ""
+    key = f"{base}:{head}:{_allow_fingerprint(allow)}"
+    path = _cache_path(repo)
+    cache = _read_cache(path)
+    if key in cache:
+        row = cache[key]
+        if isinstance(row, list) and len(row) == 3:
+            return row[0], row[1], row[2]
+        return None
+    hit = _committed_secret(repo, base, allow)
+    cache[key] = [hit[0], hit[1], hit[2]] if hit else []
+    while len(cache) > 64:
+        cache.pop(next(iter(cache)))
+    _write_cache(path, cache)
+    return hit
+
+
 def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
     try:
@@ -145,7 +194,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
     if mode == "pr" or os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-        leaked = _committed_secret(repo, base, bool(base_ref))
+        leaked = _committed_secret_cached(repo, base, bool(base_ref))
         if leaked:
             rule, path, d = leaked
             raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({rule} in {path}); rewrite it "

@@ -1,5 +1,6 @@
 """AC 2 + AC 6: jig check refuses unproven work, on the turn path and the PR path."""
 import hashlib
+import json
 import os
 import sys
 import unittest
@@ -108,6 +109,23 @@ class CommittedSecrets(CheckBase):
         self.leak("docs/creds.txt")  # docs are not code, so only the secret layer can object
         self.assertEqual(self.jig("check", "--turn", env={"JIG_SECRET_SCAN_APPROVED": "1"}).returncode, 0)
         self.assertBlocked(self.jig("check", "--pr", env={"JIG_SECRET_SCAN_APPROVED": "1"}), "SECRET_COMMITTED")
+
+    def cache_rows(self):
+        rel = self.g("rev-parse", "--git-path", "jig-secret-scan-cache.json")
+        return json.loads(Path(self.dir, rel).read_text())
+
+    def test_secret_scan_writes_cache_hit_rows(self):
+        self.leak("docs/creds.txt")
+        self.blocked("SECRET_COMMITTED")
+        rows = list(self.cache_rows().values())
+        self.assertTrue(any(isinstance(r, list) and len(r) == 3 and r[1] == "docs/creds.txt" for r in rows), rows)
+
+    def test_secret_scan_writes_empty_cache_rows_for_clean_ranges(self):
+        self.write("docs/a.md", "notes\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: notes")
+        self.assertEqual(self.jig("check", "--pr").returncode, 0)
+        self.assertIn([], list(self.cache_rows().values()))
 
 
 HDR = "-----BEGIN " + "PRIVATE KEY-----"  # assembled so this file holds no key header literal
@@ -274,6 +292,12 @@ class Refusals(CheckBase):
         self.good_fix(covers="B2")
         self.blocked("REVIEW_COVERS")
 
+    def test_review_missing_message_lists_required_ids(self):
+        self.good_fix(covers="B2")
+        r = self.jig("check", "--pr")
+        self.assertBlocked(r, "REVIEW_COVERS")
+        self.assertIn("Required in this range: B1", r.stderr)
+
     def test_uncommitted_code_blocks_turn_only(self):
         self.good_fix()
         self.write("mod.py", open(self.dir + "/mod.py").read() + "# wip\n")
@@ -297,6 +321,17 @@ class Acceptances(CheckBase):
         self.commit_fix()
         self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")
         self.amend_trailers(self.trailer_args())
+        self.ok()
+
+    def test_trailer_lines_split_by_blank_lines_are_accepted(self):
+        self.commit_fix()
+        msg = self.g("log", "-1", "--format=%B").rstrip("\n")
+        lines = self.trailer_args()
+        amended = (
+            f"{msg}\n\nContext paragraph.\n\n"
+            f"{lines[0]}\n\n{lines[1]}\n\n{lines[2]}\n"
+        )
+        self.g("commit", "-q", "--amend", "-m", amended)
         self.ok()
 
     def test_status_only_change_after_review_is_fine(self):
