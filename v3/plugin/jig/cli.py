@@ -68,7 +68,7 @@ def main(argv: list[str]) -> int:
             try:
                 base = resolve_base(".", a.base)
             except NoBase as e:
-                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`")
+                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
             teeth.prove(".", base, argv_t)
             print(teeth.trailer(base, argv_t))
         else:

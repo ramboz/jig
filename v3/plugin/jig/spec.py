@@ -25,7 +25,7 @@ def frontmatter(text: str) -> dict[str, str] | None:
         return None
     for i, line in enumerate(lines[1:], 1):
         if line.strip() == "---":
-            kv = (l.partition(":") for l in lines[1:i])
+            kv = (ln.partition(":") for ln in lines[1:i])
             return {k.strip(): v.strip().lower() for k, _, v in kv if _}
     return None
 

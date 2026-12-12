@@ -58,6 +58,7 @@ class Teeth(Repo):
 
     def test_test_file_pattern_is_path_aware(self):
         import sys
+
         from support import V3
         sys.path.insert(0, str(V3 / "plugin"))
         from jig.teeth import TEST_FILE_RE
@@ -87,6 +88,7 @@ class Teeth(Repo):
     def test_stop_timeouts_leave_margin_for_two_legs(self):
         import json
         import sys
+
         from support import V3
         sys.path.insert(0, str(V3 / "plugin"))
         from jig.teeth import LEG_TIMEOUT

@@ -9,9 +9,9 @@ from pathlib import Path
 
 from . import teeth
 from .gitx import NoBase, base_tip, changed_files, git, is_code, resolve_base, trailer_values, trailers
-from .spec import done_flips, log_flips, slice_id, status_at
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
+from .spec import done_flips, log_flips, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -22,7 +22,7 @@ def _without_status(text: str) -> str:
     lines = text.split("\n")
     if lines and lines[0] == "---" and "---" in lines[1:]:
         end = lines.index("---", 1)
-        lines = [l for i, l in enumerate(lines) if not (0 < i < end and STATUS_LINE.match(l))]
+        lines = [ln for i, ln in enumerate(lines) if not (0 < i < end and STATUS_LINE.match(ln))]
     return "\n".join(lines)
 
 
@@ -143,7 +143,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
-        raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`")
+        raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
     if mode == "pr" or os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
         leaked = _committed_secret(repo, base, bool(base_ref))
         if leaked:

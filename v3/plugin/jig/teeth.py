@@ -1,10 +1,10 @@
 """jig teeth: a test must fail by assertion on the base and pass on HEAD."""
 from __future__ import annotations
 
+import os
 import re
 import shlex
 import shutil
-import os
 import subprocess
 import tempfile
 from pathlib import Path

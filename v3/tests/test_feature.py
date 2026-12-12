@@ -1,6 +1,5 @@
 """Slice 132-02: the feature path (jig check on done slices, jig lint, jig status)."""
 import hashlib
-import os
 import unittest
 from pathlib import Path
 
@@ -18,7 +17,7 @@ class FeatureRepo(Repo):
         self.g("checkout", "-q", "main")
         self.spec_dir = "docs/specs/001-demo"
         self.write(f"{self.spec_dir}/spec.md", SPEC)
-        for n, name in ((1, "a"), (2, "b")):
+        for n in (1, 2):
             self.set_slice(n, "ready")
         self.g("add", "-A")
         self.g("commit", "-qm", "docs: add spec")
@@ -308,8 +307,8 @@ class Status(FeatureRepo):
         self.review("001-01")
         out = self.jig("status").stdout
         self.assertIn("001-demo", out)
-        row1 = next(l for l in out.splitlines() if "001-01" in l)
-        row2 = next(l for l in out.splitlines() if "001-02" in l)
+        row1 = next(ln for ln in out.splitlines() if "001-01" in ln)
+        row2 = next(ln for ln in out.splitlines() if "001-02" in ln)
         self.assertIn("done", row1)
         self.assertIn("spec-trailer", row1)
         self.assertIn("reviewed:pass", row1)

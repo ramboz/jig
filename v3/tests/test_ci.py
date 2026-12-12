@@ -6,7 +6,7 @@ import unittest
 from support import JIG, V3, Repo, run
 
 WORKFLOW = (V3 / "ci" / "jig-check.yml").read_text()
-STEPS = "\n".join(l for l in WORKFLOW.splitlines() if not l.lstrip().startswith("#"))
+STEPS = "\n".join(ln for ln in WORKFLOW.splitlines() if not ln.lstrip().startswith("#"))
 
 
 class Workflow(unittest.TestCase):
