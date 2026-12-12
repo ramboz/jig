@@ -317,6 +317,14 @@ class Status(FeatureRepo):
         self.assertIn("ready", row2)
         self.assertNotIn("reviewed", row2)
 
+    def test_quoted_review_line_keeps_the_reviewed_mark(self):
+        self.build(1)
+        self.review("001-01")
+        quote = "Jig-Review: pass tree:<tree> <reviewer> covers:<ids>"
+        self.g("commit", "-q", "--allow-empty", "-m", f"docs: note\n\nThe template is\n{quote}\nin the skill.")
+        row1 = next(ln for ln in self.jig("status").stdout.splitlines() if "001-01" in ln)
+        self.assertIn("reviewed:pass", row1)
+
     def rows(self, *args):
         out = self.jig("status", *args).stdout.splitlines()
         return [line.split()[0] for line in out if line.startswith("  ")]
