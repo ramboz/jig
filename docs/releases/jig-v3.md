@@ -2,7 +2,10 @@
 
 ## Status
 
-`candidate`
+`committed`
+
+Committed on 2026-12-13 by owner decision, after the conditional go in
+[ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md) and slice 132-03's close.
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user decision.
