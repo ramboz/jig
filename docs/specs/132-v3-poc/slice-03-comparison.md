@@ -316,8 +316,13 @@ and `PROBES-s3.md` / `probes-s3/` (the forced P1 probes, `4288d6b`).
       feature, watch the test go red, restore).
       _No new tests, so nothing to mutate (no code changed). The evidence is
       the run records and ADR-0075._
-- [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
+- [x] Reviewed by `reviewer` subagent. Reviewer prompt built by
       `review.py`.
+      _The reviewers were fresh `general-purpose` subagents, the type
+      `review.py subagent-type` returns when jig runs from source. The
+      prompts came from `review.py implementation` (compliance) and
+      `review.py pr-review` (craft), as the verdict files in `reviews/`
+      record._
 - [x] Implementation review passed.
 - [x] Deviation log produced under this slice heading.
 - [x] Reconciliation sweep produced under this slice heading.
@@ -460,16 +465,28 @@ The original spec is preserved above. Implementation notes:
   - Added disclosure (h) and counted the subagent blocks as overhead.
 
   No verdict file exists; the commit is the record.
-- **Probe re-score (deeee8a5).** P1 met with a named risk, kill criterion 2 not
-  tripped, risks 6, 7 and 17 added, provisional framing dropped.
+- **Probe re-score (deeee8a5).** P1 met with a named risk and kill criterion 2 not
+  tripped. Risk 6 was rewritten as the soft end-of-turn block and risk 7 as the
+  compound-commit bypass; both date from the 8971a225 draft. Risk 17 was the only new
+  risk. The provisional framing was dropped.
 - **Accuracy fix (d47e85f0).** The 9-block loop ended at the run's
   `--max-autopilot-continues 8`, not at an isolated A-1 host cap. P1's named risks are
   risk 7 plus the unprobed forms in risk 15.
 - **Later ADR-0075 edits came from sibling slices and the owner, not from 132-03.**
-  - 132-04 (e59940ef, then the cross-review fixes e4acabfa and 0be0bf3f) updated risks
-    7, 8 and 15.
-  - 132-05/06 (6e587e84) updated risk 6 and the ADR-0018 row.
-  - 9ed2baa7 recorded the acceptance.
+  - **e59940ef (132-04)** created the `## Owner decision` section (the conditional go,
+    first dated 2026-12-10) and updated the P1 row and risks 7, 8 and 15.
+  - **6e587e84 (132-05/06)** changed the conditional-go date to 2026-12-09 and
+    rewrote the ADR-0018 row.
+  - **e4acabfa (132-04 cross-review, carrying 132-05's stop cap)** revised:
+    - the owner-decision paragraph;
+    - the P1 row;
+    - disclosure (d), adding the stop-loop cap;
+    - the ADR-0018 row;
+    - risk 6 (the cap);
+    - risk 7 (scan hardening).
+  - **0be0bf3f** touched only risk 7.
+  - **9ed2baa7** recorded the acceptance. It also carried 132-05's results into
+    disclosure (f), risk 9, open question 2 and the Consequences host-trees bullet.
   - ADR-0076 §4 records that ADR-0075's ADR-0037 row ("fresh-main verdict") is
     inaccurate. It is a correction there, not an amendment here (ADR-0010).
 - **This slice's implementation review.** Compliance and craft both passed on
@@ -478,7 +495,10 @@ The original spec is preserved above. Implementation notes:
     close-out list and the ADR-0075 sweep row.
   - Craft's nits are folded in as the refinement-todo DoD note, the release-plan entries
     (§1 item 13, sweep) and the conditional-go vs acceptance wording.
-  - The reconciliation review is still to run.
+  - The reconciliation review (`reviews/slice-03-reconciliation.md`, 2026-12-13)
+    returned needs-changes. Its findings are folded in: the ADR-0075 commit credits
+    above, the deeee8a5 wording, the completed ADR-0075 sweep row, the reviewer DoD
+    tick, the cd4c06fa and 96e4fb67 doc edits in §3, and memory candidate (1).
 
 **3. Doc updates.**
 
@@ -490,15 +510,25 @@ The original spec is preserved above. Implementation notes:
 - **`docs/refinement-todo.md`:** the 132-01 entry was re-routed to ADR-0075 (94e8e075)
   and extended with the three probe defects (deeee8a5).
 - **`docs/specs/README.md`:** the 132-03 row was moved to IN_PROGRESS (8971a225).
+- **`docs/releases/jig-v3.md`:** the Appetite's live-run stop went from 900 to 1,050
+  credits, with frame-critique round 1 (cd4c06fa).
 - **Close-out commit bccc9810:**
   - This file's DoD, deviation log and sweep.
   - `spec.md` `## Slices` gains 132-04, 132-05 and 132-06.
   - The `docs/refinement-todo.md` 132-01 entry is marked RESOLVED.
   - `docs/releases/jig-v3.md` Status goes from `candidate` to `committed`, by the
     owner's decision (§1 item 13).
-- **No code or tests changed.** No 132-03 commit changes code or tests. The harness (`run_s3.py`, `post_s3.py`, `feature-fixtures/v3_fixtures.py`,
-  `build_v3_arms.py`) and all run evidence live in `jig-stage1-evidence`: `16a1b3c`
-  (runs), `4288d6b` (probes) and `663fb89` (judging).
+- **Review fold-in commit 96e4fb67:**
+  - The compliance and craft verdicts are recorded; status moves to REVIEWED.
+  - In `docs/refinement-todo.md`, the RESOLVED heading gets its date (2026-12-13).
+    The superseded Deferred, Re-routed and Resolution-trigger lines are struck. The
+    resolution now cites the acceptance as "go on direction" (Option A).
+  - The `docs/releases/jig-v3.md` Status line now cites ADR-0075's acceptance, not the
+    conditional go.
+- **No code or tests changed.** No 132-03 commit changes code or tests. The harness
+  (`run_s3.py`, `post_s3.py`, `feature-fixtures/v3_fixtures.py`, `build_v3_arms.py`)
+  and all run evidence live in `jig-stage1-evidence`: `16a1b3c` (runs), `4288d6b`
+  (probes) and `663fb89` (judging).
 
 **4. Plan adherence.**
 
@@ -549,11 +579,11 @@ whether coverage and rationales are honest.
 | `docs/architecture.md` | `no-op` | Checked: v2 module boundaries only. This spike changed no module or contract. v3's architecture is ADR-0076, which defers ADR status changes to the v2-removal change. |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | This slice closes spec 132. Checked `CLAUDE.md`, `AGENTS.md`, `templates/CLAUDE.md.template` and `templates/AGENTS.md.template`: none has a spec 132 or v3 entry, so there is nothing to compress. No new skill. Branch routing: see the roadmap row. |
 | `docs/inbox.md` | `no-op` | Checked: no v3 or spec 132 item to resolve. |
-| `docs/refinement-todo.md` | `updated` | Updated during the slice (94e8e075, deeee8a5). At close, the entry "v3 bug-path open probes and kernel limits (spec 132-01)" had met its trigger (ADR-0075 Accepted on 2026-12-09; A-4 ran in 132-07), so the close-out commit bccc9810 marks it RESOLVED with pointers to 132-04, 132-05, 132-07, 133-02..04 and ADR-0076 §2-3. |
-| `docs/memory/**` | `deferred` | memory-sync not run. Two candidate learnings, not yet in `learnings.md`: (1) a hook block can come from a subagent, because Copilot `agentStop` fires for subagents (check `parentToolCallId`); the first ADR-0075 draft counted the 132-01 smoke's subagent block as a main-agent block (94e8e075). (2) "Never fired in the scored runs" is not "can't fire": force an unscored probe before scoring a fire-or-name bar. Owner: `/jig:memory-sync` at close-out. |
+| `docs/refinement-todo.md` | `updated` | Updated during the slice (94e8e075, deeee8a5). At close, the entry "v3 bug-path open probes and kernel limits (spec 132-01)" had met its trigger (ADR-0075 Accepted on 2026-12-09; A-4 ran in 132-07), so the close-out commit bccc9810 marks it RESOLVED with pointers to 132-04, 132-05, 132-07, 133-02..04 and ADR-0076 §2-3. 96e4fb67 dates the heading, strikes the superseded lines and cites the acceptance as "go on direction" (Option A). |
+| `docs/memory/**` | `deferred` | memory-sync not run. Two candidate learnings, not yet in `learnings.md`: (1) a hook block can come from a subagent, because Copilot `agentStop` fires for subagents. The hook can tell from its own payload: a subagent's `agentStop` carries `agentId` / `parentAgentId` and a main-agent stop carries neither (133-02); 133-03 skips subagent stops on that signal. In the transcript (`events.jsonl`), the marker is `parentToolCallId`. The first ADR-0075 draft counted the 132-01 smoke's subagent block as a main-agent block (94e8e075). (2) "Never fired in the scored runs" is not "can't fire": force an unscored probe before scoring a fire-or-name bar. Owner: `/jig:memory-sync` at close-out. |
 | `docs/decisions/README.md` / ADR index | `updated` | ADR-0075 was indexed in 8971a225 and changed to Accepted in 9ed2baa7. Checked: the line reads "(2026-12-09, Accepted)". |
 | Additional live prose / generated templates touched by this slice | `deferred` | Itemised in the rows below. No generated template was touched, and nothing under `v3/` changed. |
 | `docs/specs/132-v3-poc/spec.md` | `updated` | Touched by this slice (owner decision 4, ef6aa9e9). The close-out commit adds the missing 132-04, 132-05 and 132-06 to `## Slices`; `workflow.py status-board` rolls the frontmatter status up to DONE once this slice is DONE. |
-| `docs/decisions/adr-0075-v3-poc-go-no-go.md` | `deferred` | An Accepted record whose text later work has overtaken. Places that still describe the decision as pending: "Status stays Proposed" ends the first owner-decision paragraph (line 22), and "The decision stays **Proposed**" (Recommended Decision, line 239). The Accepted paragraph calls "132-04..06" the conditional-go fixes (lines 29–30), but 132-06 was not one of the four conditions. Probes still called open: A-4 is "being run in slice 132-07" in disclosure (f) and risk 9 (lines 166–168, 336–337), and risk 8 says CI never ran live (line 327); 132-07 did both. A-2 is still called open in disclosure (f) (line 166), risk 9 (line 336) and open question 2 (line 398), though 133-02 (DONE) closed it for v3 (its AC 3). The ADR-0018 row has a run-together sentence ("no end-to-end Codex task run Per-host manifest files only", line 258). ADR-0076 §4 corrects the ADR-0037 row's "fresh-main verdict" (line 252). Amending the record needs explicit owner approval (ADR-0010, spec 102). Owner: repo owner. Trigger: approval of an `## Amendments` entry. |
-| `docs/releases/jig-v3.md` | `deferred` | Scope 3 is this slice. The close-out commit bccc9810 moved Status from `candidate` to `committed`, by the owner's decision of 2026-12-13 (§1 item 13). The reconciliation commit rewords the Status line to cite ADR-0075's acceptance (go on direction, Option A, with two removal gates) rather than "the conditional go". Three parts are still out of date: (1) the Defer row "Codex and Claude live parity … No v3 runs there" (132-05 ran both); (2) "Scopes 4-5 … None yet" (spec 133 exists); (3) the JIG Handoff's "slices 132-01..03". Owner: the release-plan owner, through a `shaper:shape-release` re-shape. |
+| `docs/decisions/adr-0075-v3-poc-go-no-go.md` | `deferred` | An Accepted record. **Rule:** list every passage that states as current something later work (the acceptance, 132-04..08, 133-02..05) made untrue or incomplete. Passages that record what the POC observed at the time are left out. Line numbers are as of 96e4fb67. **Decision status:** "Status stays Proposed" (line 22); "The decision stays **Proposed**" (line 239); the Accepted paragraph calls "132-04..06" the conditional-go fixes (lines 29–30), though 132-06 was not one of the four conditions. **Probes:** A-4 "being run in slice 132-07" in disclosure (f) (line 168) and risk 9 (line 337), and risk 8's "never exercised live" (line 327); 132-07 ran A-4 and a live CI gate. A-2 is called open in disclosure (f) (lines 166–167), risk 9 (line 336) and open question 2 (line 398); 133-02 AC 3 closed it for v3. **Hooks:** risk 6 "It also blocks every subagent stop" (line 316); 133-03 skips subagent stops. "Agent sees only 'hook exited with code 2'" appears in disclosure (d) (lines 146–147) and risk 17 (lines 366–368), and "the deny reason is hidden" in open question 1 (line 396). 132-04 added the deny JSON, and 133-02 AC 2 found Copilot shows the reason on the exit-2 path; Claude Code and Codex show it too (132-05). "Copilot's `stop_hook_active` is unknown" in disclosure (d) (line 144) and risk 6 (lines 315–316) should be **reworded, not dropped**: 133-02 recorded the field on Copilot `agentStop` payloads, but whether the cap works on Copilot is still unverified. **Kernel limits (risk 15):** "600 s timeout equals the two 300 s teeth legs" (lines 352–354); 133-04 raised the Stop hook timeout to 660 s, and the fail-open part stands as accepted in ADR-0076 §2. "`+refspec` pushes and `git clean -fdx` are not covered" (lines 361–362); 133-05 denies both, and delete refspecs remain an accepted residual. **Other:** the ADR-0018 row has a run-together sentence ("no end-to-end Codex task run Per-host manifest files only", line 258); the ADR-0037 row's "fresh-main verdict" (line 252) is corrected in ADR-0076 §4. Amending the record needs explicit owner approval (ADR-0010, spec 102). Owner: repo owner. Trigger: approval of an `## Amendments` entry. |
+| `docs/releases/jig-v3.md` | `deferred` | Scope 3 is this slice. Frame-critique round 1 raised the Appetite's live-run stop from 900 to 1,050 credits (cd4c06fa). The close-out commit bccc9810 moved Status from `candidate` to `committed`, by the owner's decision of 2026-12-13 (§1 item 13). 96e4fb67 rewords the Status line to cite ADR-0075's acceptance (go on direction, Option A, with two removal gates) rather than "the conditional go". Three parts are still out of date: (1) the Defer row "Codex and Claude live parity … No v3 runs there" (132-05 ran both); (2) "Scopes 4-5 … None yet" (spec 133 exists); (3) the JIG Handoff's "slices 132-01..03". Owner: the release-plan owner, through a `shaper:shape-release` re-shape. |
 | `docs/roadmap.md` / `CLAUDE.md` branch routing | `deferred` | Both say `main` is the sole active line. Since ADR-0075's acceptance (go on direction, 2026-12-09), v3 has been built on `v3-poc` (`3.0.0-beta` tags). Changing that is not this spike's job. Owner: the v3 release work (release scope 5), once routing v3 to `main` is decided. |
