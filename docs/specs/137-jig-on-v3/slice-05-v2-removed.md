@@ -25,9 +25,10 @@ and CI runs v3's checks. Lands with slice 06 in one PR, tested live before it me
    question 5 chose, and the root marketplaces for Claude Code, Codex and Copilot serve
    it. A v3 test checks each marketplace's name and path. Until slice 07's release PR
    pins it, the Claude Code entry has no `ref` and follows `main`. If open question 4
-   moves the directory, the move lands first in its own PR under this slice, with
-   `JIG_PLUGIN` still at the old path (the checker runs from the PR's base); this
-   slice's main PR then points `JIG_PLUGIN` at the new path.
+   moves the directory, the move lands in its own PR under this slice, after ACs 1 and
+   3 and with `JIG_PLUGIN` still at the old path (the checker runs from the PR's base).
+   A one-line PR right after it points `JIG_PLUGIN` at the new path, and nothing else
+   merges in between, since every PR fails closed while the two disagree.
 5. Before the PR merges, the plugin from the PR's branch installs on Claude Code, Codex
    and Copilot in a throwaway home, and on each host a natural-prompt bug fix ends with
    `jig check --pr` ok.

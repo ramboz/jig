@@ -137,5 +137,5 @@ All eight are answered before the spec is `ready`.
    diff changes only version strings, the Claude Code marketplace entry's `ref`, and
    `CHANGELOG.md`. A manifest change that drops a hook or skill registration therefore
    gets no exemption. The same rule goes into `v3/ci/jig-check.yml` for adopters, the one
-   v3 change this spec makes. The alternative is an owner override on every release
+   new v3 feature this spec adds. The alternative is an owner override on every release
    PR.
