@@ -40,7 +40,9 @@ write one for a feature.
 2. Run the `review` skill on the whole diff. Fix what it finds, commit, and review again
    until it says `pass`. Any code change after a `pass` makes that review stale.
 3. When the review passes, change the slice's frontmatter to `status: done` and amend the
-   commit. A status-only change does not invalidate the review. Any other doc edit does.
+   commit. A status-only change does not invalidate the review: the `status:` line, and
+   the slice's status cell if you regenerate a `docs/specs/README.md` board. Any other
+   doc edit does.
 4. Run `<jig> check --turn`. It must say ok.
 
 ## What the check verifies

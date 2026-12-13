@@ -20,7 +20,8 @@ after the review.
    (`REVIEW_STALE`): a changed spec, slice or notes cell, a status cell with other text in
    it, or a changed line that is not a board row.
 3. Adding, removing or moving lines in the board after the review makes it stale, even
-   when every row that remains is unchanged.
+   when every row that remains is unchanged. (Blank lines at the very start or end of the
+   file are not lines here: `jig check` trims those from every file it compares, as today.)
 4. The rule covers only `docs/specs/README.md`. The same row change in any other file (a
    slice file, `spec.md`) is still stale, and adding or deleting the board after the review
    is still stale.

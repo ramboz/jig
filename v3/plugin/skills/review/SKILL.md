@@ -60,7 +60,8 @@ covers all the slices. Amending only the message keeps the tree, so the review s
 git commit --amend --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
 ```
 
-Then run `<jig> check --turn`. Flipping a slice's `status:` line afterwards is allowed;
-any other change to the tree makes the review stale and you must review again.
+Then run `<jig> check --turn`. Flipping a slice's `status:` line afterwards is allowed,
+and so is the status cell of its row in a generated `docs/specs/README.md` board; any
+other change to the tree makes the review stale and you must review again.
 
 In the Copilot App, open the governing spec or ADR in the side panel while reviewing.

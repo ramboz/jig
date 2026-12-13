@@ -24,7 +24,7 @@ use v3 for a release cycle, so every slice finished here hits it.
 
 | # | Slice | Where |
 |---|---|---|
-| 01 | A board row whose only change is its status cell is status-only drift | `v3/plugin/jig/check.py` |
+| 01 | A board row whose only change is its status cell is status-only drift | `v3/plugin/jig/check.py`, one line each in the `build` and `review` skills |
 
 ## Not in scope
 
