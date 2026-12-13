@@ -181,7 +181,7 @@ whether coverage and rationales are honest.
   (`NO_SUBJECT`, before trailers were added) and the agent then complied", which reads as
   the main agent being blocked. [Slice 132-03](slice-03-comparison.md) (Judging phase, P1)
   found that this block carries `parentToolCallId` and the code-review agent id: it was the
-  reviewer subagent's stop. So this smoke run did not show AC 5's main-agent half (a stop
+  reviewer subagent's stop. So this smoke run did not show AC 5's first clause (a stop
   blocked without evidence, and the agent continuing). 132-03's forced P1 probe later did:
   the main-agent stop block fired live, though as a soft block (9 blocks, then the run's
   `--max-autopilot-continues 8` limit ended the session; the host's 8-block cap, A-1, was
