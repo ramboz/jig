@@ -27,8 +27,11 @@ class Progress:
 
     def _write(self, text: str) -> None:
         if self.out:
-            self.out.write(text)
-            self.out.flush()
+            try:
+                self.out.write(text)
+                self.out.flush()
+            except (OSError, ValueError):  # the reader left (`2>&1 | head -1`): progress must not change the result
+                self.out = None
 
 
 QUIET = Progress()

@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from jig.cli import main  # noqa: E402
 
-sys.exit(main(sys.argv[1:]))
+code = main(sys.argv[1:])
+for stream in (sys.stdout, sys.stderr):
+    if stream is None:  # closed before start (`>&-`): Python left nothing to flush
+        continue
+    try:
+        stream.flush()
+    except BrokenPipeError:  # the reader left (`2>&1 | head -1`): drop the unread rest so the exit flush keeps `code`
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+sys.exit(code)

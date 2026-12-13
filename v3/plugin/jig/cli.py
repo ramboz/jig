@@ -17,6 +17,14 @@ from .scan import scan_text
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _result(line: str) -> None:
+    """A reader that left (`2>&1 | head -1`, unbuffered) misses the line; the exit code still says it."""
+    try:
+        print(line)
+    except BrokenPipeError:
+        pass
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="jig")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -76,12 +84,12 @@ def main(argv: list[str]) -> int:
             except NoBase as e:
                 raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
             teeth.prove(".", base, argv_t, progress=progress)
-            print(teeth.trailer(base, argv_t))
+            _result(teeth.trailer(base, argv_t))
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
             check(".", "turn" if a.turn else "pr", ref, progress)
-            print("jig check: ok")
+            _result("jig check: ok")
         return 0
     except Block as b:
-        print(f"jig {a.cmd}: BLOCK {b.code} ({REASONS[b.code]}): {b.detail}", file=sys.stderr)
+        progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here
         return 1

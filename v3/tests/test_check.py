@@ -2,11 +2,12 @@
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from support import BUG_SRC, REAL, V3, VACUOUS, Repo, jig, run
+from support import BUG_SRC, JIG, REAL, V3, VACUOUS, Repo, clean_env, jig, run
 
 
 def digest(text):
@@ -550,6 +551,79 @@ class Progress(CheckBase):
         self.assertEqual(r.stdout, f"Jig-Teeth: base:{self.root[:12]} cmd:{shlex.join(REAL)}\n", r.stderr)
         self.timed(r, f"jig teeth: test on base {self.root[:12]}")
         self.timed(r, "jig teeth: test on HEAD")
+
+
+class ClosedPipe(CheckBase):
+    """B-progress-closed-pipe: a reader that leaves early (`jig check --turn 2>&1 | head -1`) must not change the result."""
+
+    cases = [(mode, unbuffered) for mode in CheckBase.modes for unbuffered in (False, True)]
+
+    def jig_gone(self, *args, both=False, unbuffered=False):
+        """Run jig with stderr, and with `both` stdout too, on a pipe whose reader is already gone.
+        PYTHONUNBUFFERED is pinned, not inherited: with it a print fails at once instead of at exit."""
+        r, w = os.pipe()
+        os.close(r)  # every write to w now fails with EPIPE
+        env = clean_env({"PYTHONUNBUFFERED": "1"})
+        if not unbuffered:
+            del env["PYTHONUNBUFFERED"]
+        try:
+            return subprocess.run([sys.executable, str(JIG), *args], cwd=self.dir, env=env, text=True,
+                                  stdout=w if both else subprocess.PIPE, stderr=w)
+        finally:
+            os.close(w)
+
+    def test_ok_keeps_its_result_when_stderr_is_gone(self):
+        self.good_fix()
+        for mode, unbuffered in self.cases:
+            with self.subTest(mode=mode, unbuffered=unbuffered):
+                r = self.jig_gone("check", mode, unbuffered=unbuffered)
+                self.assertEqual((r.returncode, r.stdout), (0, "jig check: ok\n"))
+
+    def test_block_keeps_its_exit_code_when_stderr_is_gone(self):
+        self.good_fix(teeth=VACUOUS)
+        for mode, unbuffered in self.cases:
+            with self.subTest(mode=mode, unbuffered=unbuffered):
+                self.assertEqual(self.jig_gone("check", mode, unbuffered=unbuffered).returncode, 1)
+
+    def test_exit_code_survives_when_the_merged_stream_is_gone(self):  # the `2>&1 | head -1` shape
+        self.good_fix()
+        for mode, unbuffered in self.cases:
+            with self.subTest(mode=mode, unbuffered=unbuffered):
+                self.assertEqual(self.jig_gone("check", mode, both=True, unbuffered=unbuffered).returncode, 0)
+
+    def test_teeth_keeps_its_result_when_its_readers_are_gone(self):
+        import shlex
+        self.commit_fix()
+        for unbuffered in (False, True):
+            with self.subTest(unbuffered=unbuffered):
+                r = self.jig_gone("teeth", "--", *REAL, unbuffered=unbuffered)
+                self.assertEqual((r.returncode, r.stdout), (0, f"Jig-Teeth: base:{self.root[:12]} cmd:{shlex.join(REAL)}\n"))
+                self.assertEqual(self.jig_gone("teeth", "--", *REAL, both=True, unbuffered=unbuffered).returncode, 0)
+
+    def test_a_stream_closed_from_the_start_changes_nothing(self):  # `>&-`: Python sets sys.stdout to None
+        self.good_fix()
+        for mode in self.modes:
+            for closed, out in ((">&-", ""), ("2>&-", "jig check: ok\n")):
+                with self.subTest(mode=mode, closed=closed):
+                    r = subprocess.run(["sh", "-c", f'exec "$0" "$@" {closed}', sys.executable, str(JIG), "check", mode],
+                                       cwd=self.dir, env=clean_env(), capture_output=True, text=True)
+                    self.assertEqual((r.returncode, r.stdout), (0, out), r.stderr)
+
+    def test_a_failed_time_write_does_not_hide_the_steps_own_error(self):
+        import io
+        sys.path.insert(0, str(V3 / "plugin"))
+        self.addCleanup(sys.path.remove, str(V3 / "plugin"))
+        from jig.progress import Progress as Steps
+
+        class Gone(io.StringIO):
+            def write(self, s):  # the label gets out; the reader leaves before the time
+                if self.getvalue():
+                    raise BrokenPipeError
+                return super().write(s)
+
+        with self.assertRaises(Exception) as cm, Steps(Gone()).step("test on HEAD"):
+            raise ValueError("the step's own error")
+        self.assertIsInstance(cm.exception, ValueError)
 
 
 class CiTemplate(Repo):

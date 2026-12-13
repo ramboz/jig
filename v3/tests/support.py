@@ -26,11 +26,15 @@ VACUOUS = ["python3", "-m", "unittest", "test_mod.TestVac"]
 IMPORT_ERR = ["python3", "-m", "unittest", "test_mod.TestImp"]
 
 
-def run(args, cwd, env=None, stdin=None):
+def clean_env(env=None):
     e = {k: v for k, v in os.environ.items() if k not in ENV_KEYS}
     e["JIG_SECRET_ALLOW_FILE"] = "/nonexistent/jig-secret-allow"  # never read the developer's real approvals
     e.update(env or {})
-    return subprocess.run(args, cwd=cwd, env=e, input=stdin, capture_output=True, text=True)
+    return e
+
+
+def run(args, cwd, env=None, stdin=None):
+    return subprocess.run(args, cwd=cwd, env=clean_env(env), input=stdin, capture_output=True, text=True)
 
 
 def jig(cwd, *args, env=None, stdin=None):
