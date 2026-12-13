@@ -2,7 +2,7 @@
 status: DRAFT
 ---
 
-## Slice 137-03 — Cycle review and the removal decision
+## Slice 137-04 — Cycle review and the removal decision
 
 **Goal:** the owner decides from evidence whether v2 comes off `main`: how the cycle's
 work went on v3, how it compares with v2-era work, and whether anything v2 protected
@@ -17,22 +17,26 @@ something if work actually ran in parallel during it.
 **Acceptance Criteria:**
 
 1. After the cycle ends, a report `docs/specs/137-jig-on-v3/cycle-review.md` lists every
-   spec slice and bug fix merged to `main` during the cycle: its PR, and whether
-   `jig-check` passed without an owner override.
-2. A reviewer that did not build the work scores each one on a single rubric that
-   includes ADR-0076 §5's item: the change's tests cover the edge cases named in the
-   report or the ACs, not only the reproduction. The same reviewer scores an equal number
-   of v2-era slices and bug fixes merged before 2026-12-08, as the baseline.
+   spec slice and bug fix merged to `main` during the cycle: its PR, whether its
+   `jig-check` run checked evidence or found nothing to check, and whether it merged with
+   an owner override (an admin merge, or a failing `jig-check` bypassed).
+2. A reviewer that did not build the work scores each item on the rubric below, and
+   scores the v2-era baseline picked by the rule below.
 3. The report counts the incidents where a dropped protection would have mattered: a
    duplicate number, merged work redone, work on a stale base, two sessions on one slice.
-   It also says how many branches and sessions ran at once during the cycle, so a count
-   of zero can be read: with no parallel work, the protection was not exercised.
+   It also says how many PRs were open at once during the cycle (from GitHub's open and
+   merge times), so a count of zero can be read: with no parallel work, the protection
+   was not exercised.
 4. The report answers ADR-0076 open question 1: which dropped skill, if any, should
    return as an add-on, naming the task where its absence cost something the rubric sees.
-5. The report lists every v3 gap the cycle found, each filed as its own bug or spec, and
-   says which must close before removal.
+5. The report lists every v3 gap the cycle found, each filed as a GitHub issue or a spec,
+   and says which must close before removal.
 6. The owner's decision (remove v2 now, extend the cycle, or stop) is recorded with
-   `decide` and cites the report. Slice 04 starts only on "remove".
+   `decide` and cites the report. Slice 05 starts only on "remove".
+
+## Rubric and baseline
+
+Written in slice 03 (its AC 3), before the cycle starts.
 
 **Check:** owner check. The slice stays `ready` until AC 6 is recorded; `build` then
 marks it done.

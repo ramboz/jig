@@ -27,62 +27,100 @@ Three things gate v2's removal:
 The first is met. This spec does the rest in order: put v3 on `main` beside v2, move
 jig's own work to it, review the cycle, then remove v2 and release 3.0.
 
-`main` is still v2 2.18.1 (6ec0d264). `v3-poc` is 113 commits ahead and `main` has no
-commit of its own since, so landing v3 is a fast-forward in git. It is not one in
-effect: release-please, Copilot's marketplace lookup and the `jig-check` lint each react
-to v3's files on `main` (slices 01 and 02 say how).
+`main` is still v2 2.18.1 (6ec0d264). `v3-poc` is 113 commits ahead and `main` has none
+of its own, yet landing v3 is more than a fast-forward:
+
+- On `v3-poc`, commit ca3feeab switched all three root marketplaces (Claude Code, Codex,
+  Copilot) to serve the `jig-v3` beta, and v2's install tests were changed to expect it.
+- release-please would release v3's commits as v2 2.19.0.
+- CI does not run v3's tests; they have only run by hand.
+- This repo's own `.claude/` config runs 15 v2 hooks and exposes all 20 v2 skills in
+  every session, whichever plugin is installed.
 
 ## Scope
 
 | # | Slice | Depends on |
 |---|---|---|
 | 01 | [v3 on `main` beside v2](slice-01-v3-on-main.md) | — |
-| 02 | [jig's own work on v3](slice-02-jig-on-v3.md) | 01 |
-| 03 | [Cycle review and the removal decision](slice-03-cycle-review.md) | 02, then one release cycle |
-| 04 | [v2 machinery removed](slice-04-v2-removed.md) | 03 (the owner's "remove") |
-| 05 | [Docs and decisions describe v3](slice-05-docs-and-decisions.md) | 04 |
-| 06 | [3.0 released](slice-06-release.md) | 05 |
+| 02 | [jig's corpus and CI on v3](slice-02-corpus-and-ci.md) | 01 |
+| 03 | [jig's sessions on v3; the cycle starts](slice-03-sessions-and-cycle.md) | 02 |
+| 04 | [Cycle review and the removal decision](slice-04-cycle-review.md) | 03, then one release cycle |
+| 05 | [v2 removed](slice-05-v2-removed.md) | 04 (the owner's "remove") |
+| 06 | [Docs describe v3](slice-06-docs.md) | 05 |
+| 07 | [3.0 released](slice-07-release.md) | 06 |
 
 Each slice that changes code ends with `python3 -m unittest discover -s v3/tests -q`
-green, the size guard (133-01) included. Until slice 04, v2's CI must stay green too.
-Slices 03 and 06 end in owner checks: they stay `ready` until the owner has done them.
+green, the size guard (133-01) included. Until slice 05, v2's product checks (its skill,
+hook and script tests, skill routing, manifests, host packages, ruff) stay green too.
+
+Slices 05 and 06 are reviewed separately but land on `main` in one PR, and slice 07's
+release PR merges right after it. So `main` is without both v2 and a 3.0 tag only
+between those two merges.
+
+Owner checks: slice 01 ACs 3 and 4, slice 02 AC 4, slice 03 ACs 4 and 6, slice 04 AC 6,
+and all of slice 07. Slices 04 and 07 stay `ready` until the owner has done them.
 
 ## Not in scope
 
-- New v3 features. A gap the cycle finds becomes its own spec or bug; slice 03 lists them.
+- New v3 features. A gap the cycle finds becomes its own spec or GitHub issue; slice 04
+  lists them.
 - Closing Codex's named parity gaps (slice 132-05). The release plan keeps Codex parity
   variable.
+- Rewriting v2-era records (old specs, ADRs, bug records, learnings). They stay as
+  history; only their status lines and indexes change.
 - Updating the ai-pegboard hub catalog, which points at v2's host paths. That happens in
-  its own repo after slice 06.
+  its own repo, timed with slice 07.
 - Adopting v3 in other repos. Each owner runs `adopt` (slice 133-10).
 
 ## Assumptions
 
 - `main` gets no new v2 work during this spec except v2 bug fixes, which still release as
   2.18.x.
-- From slice 02 on, the owner's own sessions in this repo load the v3 plugin, not v2. That
-  is the owner's setup; no slice can check it.
+- The owner's user-level plugin setup (v2's `jig` off, `jig-v3` on) is outside the repo;
+  slice 03 covers the repo's own config.
 - Repo settings (required check, code-owner review, up-to-date branches, the squash
   message) are owner-only and set by hand, as `adopt` says.
-- `docs/conventions.md` changes only with the owner's explicit approval.
+- `docs/conventions.md` changes, and the text of any amendment to a closed record, need
+  the owner's explicit approval.
 
 ## Open questions
 
-1. **What counts as one release cycle?** Recommended: from slice 02's merge to the next
+All seven are answered before the spec is `ready`.
+
+1. **What counts as one release cycle?** Recommended: from slice 03's merge to the next
    v3 pre-release tag cut from `main` (for example `v3.0.0-rc.1`), with at least three
-   spec slices or bug fixes merged through `jig-check` in between. Work on `v3-poc` since
-   beta.1 would not count: it ran without the required check, CODEOWNERS or v2 alongside,
-   which is what the cycle tests.
-2. **What form does the v2-removal comparison take?** Recommended: slice 03's review of
+   spec slices or bug fixes merged in between whose `jig-check` run checked evidence
+   (not "nothing to check"). Work on `v3-poc` since beta.1 would not count: it ran
+   without the required check, CODEOWNERS or v2 alongside, which is what the cycle tests.
+2. **What form does the v2-removal comparison take?** Recommended: slice 04's review of
    the cycle's merged work against v2-era work on one rubric, plus a count of incidents
-   where a protection v3 dropped would have mattered. A fresh blinded run like slice
-   132-03 (876 credits) only if the owner wants a scored number.
-3. **Where does the plugin live after removal: `v3/plugin` or the repo root?**
-   Recommended: the root. 3.0 is a major version, the one time an install path can
-   change, and `ramboz/jig` then installs the plugin as it does for v2. Recorded with
-   `decide` before slice 04 starts.
-4. **How are 3.x versions cut: release-please, as v2's are, or hand tags, as the betas
-   were?** Recommended: release-please, with 3.0.0 forced by a `Release-As` footer, so
-   3.x fixes follow the flow v2 uses.
-5. **What happens to v2 after 3.0?** Recommended: frozen at its last tag and installable
-   by that ref, with no maintenance branch.
+   where a protection v3 dropped would have mattered. The rubric and the baseline's
+   selection rule are fixed before the cycle starts (slice 03). A fresh blinded run like
+   slice 132-03 (876 credits) only if the owner wants a scored number.
+3. **When does jig's own corpus move to v3?** Recommended: at slice 02, when `jig-check`
+   arrives. The CI template lints the whole tree and fails 39 times on the v2 corpus
+   today, and v2's index checks fail whenever a v3 skill adds a spec, slice or ADR. Moving
+   the corpus at the start keeps the template unchanged (its duplicate-number lint
+   replaces number reservation, ADR-0076 §6) and makes the cycle a real dogfood. The
+   cost: v2's three generated indexes freeze at slice 02 instead of slice 05. The
+   alternative, scoping the lint to new specs until slice 05, departs from the template
+   and loses duplicate-number coverage for the old specs.
+4. **Which directory holds the plugin after removal?** Recommended: its own directory,
+   never the repo root. ADR-0018 found that installing the root ships the whole
+   repository, and the size guard counts every file under the plugin directory. Keeping
+   `v3/plugin` works; moving `v3/` up (`plugin/`, `tests/`, `ci/`) reads better once v2
+   is gone and costs one rename in slice 05.
+5. **What are the plugin and its marketplaces called at 3.0?** `jig` means existing v2
+   installs update into a breaking release; `jig-v3` keeps 3.0 opt-in and leaves v2
+   installs with nothing to update from. Recommended: `jig`, with a last v2 release whose
+   notes announce 3.0 and say how to stay on v2, published before slice 05 lands. This
+   also decides the skill names (`jig:fix` or `jig-v3:fix`).
+6. **How are 3.x versions cut and shipped?** Recommended: release-please, as v2's are,
+   with 3.0.0 forced by a `Release-As` footer; the tag is the install unit, as for all
+   eight betas, and v2's per-host release zips stop. This shapes slice 01 AC 2 and
+   slice 05 AC 6.
+7. **What happens to v2 after 3.0?** Recommended: frozen at its last tag, with no
+   maintenance branch. Risk: at 2.18.1 the Claude Code marketplace entry names
+   `hosts/claude` with no `ref`, so it may resolve against `main` and break once
+   `hosts/` is gone. If slice 07 AC 4 shows that, the fallback is a final v2 release
+   whose marketplace entries pin their own tag.
