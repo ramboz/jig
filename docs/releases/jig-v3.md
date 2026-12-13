@@ -74,7 +74,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 
 | Item | Evidence | Rationale |
 |---|---|---|
-| Enforcement without agent-called gates (scope 1 probes) | 0/4 natural skill activation in Stage 1 | If this fails, the whole shape fails; test it first |
+| Enforcement without agent-called gates (scope 1 probes) | Settled by the go ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md), Accepted 2026-12-09): `jig teeth` ran before the first stop in 8/8 v3 bug runs (A1a; v2 natural-prompt baseline 0/4); E1 passed (8/8 bugs, 4/4 features with `jig check --pr`); P1 met with named risks. Stage 1 had shown 0/4 natural skill activation | Retired: the shape held. The hooks layer's own value was not shown (row L), so enforcement rests on `jig check` and CI, which is not yet a hard backstop (see Risks) |
 
 ## JIG Handoff
 
