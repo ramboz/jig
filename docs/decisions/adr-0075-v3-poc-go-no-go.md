@@ -408,9 +408,10 @@ New, from the POC results; each needs explicit acceptance:
 ### 2026-12-13 — Status lines, probes and risks overtaken by the follow-on slices
 
 Owner-approved correction (2026-12-13), listed in the close-out sweep of
-[slice 132-03](../specs/132-v3-poc/slice-03-comparison.md). The decision is unchanged. The
-passages below state as current something that the acceptance, slices 132-04..08 or
-133-02..05 later made untrue or incomplete; two are errors present before acceptance.
+[slice 132-03](../specs/132-v3-poc/slice-03-comparison.md), plus disclosure (c), which the
+owner added the same day. The decision is unchanged. The passages below state as current
+something that the acceptance, slices 132-04..08 or 133-02..05 later made untrue or
+incomplete; two are errors present before acceptance.
 Original prose preserved above; read each passage as corrected here.
 
 - **Decision status.** "Status stays Proposed" (Owner decision, conditional-go paragraph)
@@ -418,12 +419,14 @@ Original prose preserved above; read each passage as corrected here.
   ADR was Accepted on 2026-12-09. In the acceptance paragraph, "the conditional-go fixes
   (slices 132-04..06)" should read 132-04 and 132-05: 132-06 (host-harness leverage) was
   follow-on work, not one of the four conditions.
-- **Probes A-4 and A-2** (disclosure f, risks 8 and 9, open question 2). A-4 is no longer
-  "being run in slice 132-07":
+- **Probes A-4 and A-2** (disclosures c and f, risks 8 and 9, open question 2). A-4 is no
+  longer "being run in slice 132-07":
   [132-07](../specs/132-v3-poc/slice-07-a4-squash-probe.md) ran it and one live CI gate, so
-  risk 8's "never exercised live" and "still no live Actions run" no longer hold. A-2 is no
-  longer open: [133-02](../specs/133-v3-build-out/slice-02-copilot-hook-contract-probe.md)
-  AC 3 closed it for v3.
+  risk 8's "never exercised live" and "still no live Actions run" no longer hold, nor does
+  disclosure (c)'s closing "CI was never exercised live either" (its row L reading, "not
+  shown", stands). A-2 is no longer open:
+  [133-02](../specs/133-v3-build-out/slice-02-copilot-hook-contract-probe.md) AC 3 closed it
+  for v3.
 - **Subagent stops** (risk 6). "It also blocks every subagent stop" no longer holds:
   [133-03](../specs/133-v3-build-out/slice-03-skip-subagent-stops.md) skips a stop whose
   payload carries `agentId` or `parentAgentId`. "Copilot's `stop_hook_active` is unknown"
