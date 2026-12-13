@@ -10,6 +10,7 @@ from pathlib import Path
 from . import hook, spec, status, teeth
 from .check import check
 from .gitx import NoBase, resolve_base
+from .progress import Progress
 from .reasons import REASONS, Block
 from .scan import scan_text
 
@@ -63,6 +64,7 @@ def main(argv: list[str]) -> int:
         if rule:
             print(f"SECRET: {rule}", file=sys.stderr)
         return 1 if rule else 0
+    progress = Progress(sys.stderr, f"jig {a.cmd}: ")  # stdout keeps only the result line
     try:
         if a.cmd == "teeth":
             argv_t = a.test[1:] if a.test[:1] == ["--"] else a.test
@@ -73,11 +75,11 @@ def main(argv: list[str]) -> int:
                 base = resolve_base(".", a.base)
             except NoBase as e:
                 raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
-            teeth.prove(".", base, argv_t)
+            teeth.prove(".", base, argv_t, progress=progress)
             print(teeth.trailer(base, argv_t))
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
-            check(".", "turn" if a.turn else "pr", ref)
+            check(".", "turn" if a.turn else "pr", ref, progress)
             print("jig check: ok")
         return 0
     except Block as b:

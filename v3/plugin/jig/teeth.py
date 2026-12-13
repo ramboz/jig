@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .gitx import changed_files, git
+from .progress import QUIET, Progress
 from .reasons import Block
 
 ZERO_RE = re.compile(r"Ran 0 tests|collected 0 items|no tests ran|# tests 0|unresolved selector", re.I)
@@ -59,7 +60,7 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
             git(repo, "worktree", "remove", "--force", str(wt))
 
 
-def prove(repo: str, base: str, argv: list[str], tip: str | None = None) -> None:
+def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET) -> None:
     """Raise Block unless the test is red-by-assertion on base and green on HEAD.
 
     tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it."""
@@ -68,8 +69,10 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None) -> None
     named = [p for p in overlay if Path(p).stem in " ".join(argv)]
     if not named:
         raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
-    base_k = leg_at_base(repo, base, overlay, argv)
-    head_k = run_leg(Path(repo), argv)
+    with progress.step(f"test on base {base[:12]}"):
+        base_k = leg_at_base(repo, base, overlay, argv)
+    with progress.step("test on HEAD"):
+        head_k = run_leg(Path(repo), argv)
     if "no-tests" in (base_k, head_k):
         raise Block("TEETH_NO_TESTS", "the test command matched 0 tests")
     if "env" in (base_k, head_k):
@@ -80,8 +83,11 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None) -> None
         raise Block("TEETH_COLLECTION_ERROR", "the base fails on an import/collection error, not an assertion")
     if head_k != "pass":
         raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
-    if tip and tip != base and leg_at_base(repo, tip, overlay, argv) == "pass":
-        raise Block("TEETH_ALREADY_FIXED", "the test already passes on the base branch tip without this fix")
+    if tip and tip != base:
+        with progress.step(f"test on branch tip {tip[:12]}"):
+            tip_k = leg_at_base(repo, tip, overlay, argv)
+        if tip_k == "pass":
+            raise Block("TEETH_ALREADY_FIXED", "the test already passes on the base branch tip without this fix")
 
 
 def trailer(base: str, argv: list[str]) -> str:

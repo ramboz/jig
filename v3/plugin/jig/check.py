@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import teeth
 from .gitx import NoBase, base_tip, changed_files, git, is_code, resolve_base, trailer_values, trailers
+from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import done_flips, log_flips, slice_id, status_at
@@ -186,18 +187,21 @@ def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str,
     return None
 
 
-def _committed_secret_cached(repo: str, base: str, explicit: bool = False) -> tuple[str, str, str] | None:
+def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
+                             progress: Progress = QUIET) -> tuple[str, str, str] | None:
     allow = trusted_allow(repo, base, explicit)
     head = git(repo, "rev-parse", "HEAD") or ""
     key = f"{base}:{head}:{_allow_fingerprint(allow)}"
     path = _cache_path(repo)
     cache = _read_cache(path)
     if key in cache:
+        progress.note("secret scan: cached")
         row = cache[key]
         if isinstance(row, list) and len(row) == 3:
             return row[0], row[1], row[2]
         return None
-    hit = _committed_secret(repo, base, allow)
+    with progress.step("secret scan"):
+        hit = _committed_secret(repo, base, allow)
     cache[key] = [hit[0], hit[1], hit[2]] if hit else []
     while len(cache) > 64:
         cache.pop(next(iter(cache)))
@@ -205,14 +209,17 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False) -> tu
     return hit
 
 
-def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
+def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
     """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
-    if mode == "pr" or os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-        leaked = _committed_secret_cached(repo, base, bool(base_ref))
+    progress.note(f"base {base[:12]}")
+    if mode == "turn" and os.environ.get("JIG_SECRET_SCAN_APPROVED") == "1":
+        progress.note("secret scan: skipped (JIG_SECRET_SCAN_APPROVED=1)")
+    else:
+        leaked = _committed_secret_cached(repo, base, bool(base_ref), progress)
         if leaked:
             rule, path, d = leaked
             raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({rule} in {path}); rewrite it "
@@ -230,6 +237,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
             raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
                         "or start a fresh branch, and drop the commit that flips it")
     if not committed and not flipped:
+        progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     tr = trailers(repo, base)
     bug = tr.get("Jig-Bug")
@@ -254,5 +262,5 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None) -> None:
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv, tip)  # trailer base is ignored on purpose
+        teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
     _check_review(repo, tr, specs | set(flipped) | ({bug} if bug else set()))
