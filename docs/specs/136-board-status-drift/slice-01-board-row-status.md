@@ -1,5 +1,5 @@
 ---
-status: READY
+status: DONE
 ---
 
 ## Slice 136-01 — A board row whose only change is its status cell is status-only drift

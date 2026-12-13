@@ -65,6 +65,11 @@ class Accepted(BoardStatusDrift):
         self.finish()
         self.ok()
 
+    def test_board_frontmatter_status_line_is_still_fine(self):  # AC 5: the board is spec markdown too
+        self.reviewed("---\nstatus: draft\n---\n" + board())
+        self.finish("---\nstatus: done\n---\n" + board(row(1, "**DONE**"), row(2)))
+        self.ok()
+
 
 class Stale(BoardStatusDrift):
     def test_notes_cell_change(self):  # AC 2
@@ -84,6 +89,22 @@ class Stale(BoardStatusDrift):
 
     def test_changed_line_that_is_not_a_board_row(self):  # AC 2
         self.stale_after(board(preamble=PREAMBLE.replace("Maintained", "Hand-kept")))
+
+    def test_old_status_cell_with_other_text(self):  # AC 2: one word before, too
+        for cell in ("IN_PROGRESS (claude/x)", "READY, AC 2 pending"):
+            with self.subTest(cell=cell):
+                self.setUp()
+                self.reviewed(board(row(1, cell), row(2)))
+                self.finish(board(row(1, "**DONE**"), row(2)))
+                self.blocked("REVIEW_STALE")
+
+    def test_valid_flip_does_not_carry_another_change(self):  # AC 2: every changed line, not any
+        flip = row(1, "**DONE**")
+        for text in (board(flip, row(2, "READY", "sneaked")), board(row(2, "READY"), flip),
+                     board(flip, row(2), preamble=PREAMBLE.replace("Maintained", "Hand-kept"))):
+            with self.subTest(text=text):
+                self.setUp()
+                self.stale_after(text)
 
     def test_four_cell_row_without_a_spec_link(self):  # AC 2: the row shape, not any 4-cell line
         plain = PREAMBLE + "| a | b | READY | c |\n\n"

@@ -41,8 +41,8 @@ write one for a feature.
    until it says `pass`. Any code change after a `pass` makes that review stale.
 3. When the review passes, change the slice's frontmatter to `status: done` and amend the
    commit. A status-only change does not invalidate the review: the `status:` line, and
-   the slice's status cell if you regenerate a `docs/specs/README.md` board. Any other
-   doc edit does.
+   the status cells a regenerated `docs/specs/README.md` board changes. Any other doc
+   edit does.
 4. Run `<jig> check --turn`. It must say ok.
 
 ## What the check verifies

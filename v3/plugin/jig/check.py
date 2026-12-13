@@ -55,7 +55,8 @@ def _only_status_drift(repo: str, a: str, b: str) -> bool:
         old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
         if old is None or new is None:
             return False
-        if not (_board_status_only(old, new) if path == BOARD else _without_status(old) == _without_status(new)):
+        old, new = _without_status(old), _without_status(new)
+        if not (_board_status_only(old, new) if path == BOARD else old == new):
             return False
     return True
 

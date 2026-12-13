@@ -1,5 +1,5 @@
 ---
-status: READY
+status: DONE
 ---
 
 # Spec 136: a regenerated status board is status-only drift
