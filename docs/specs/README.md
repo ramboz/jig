@@ -384,6 +384,7 @@
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-03 — Cost report from the host's own prices | **DONE** |  |
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-04 — Task from tags and host records before guessing | **DONE** |  |
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-05 — Claude Code and Codex, in their own units | **DONE** |  |
+| [136-board-status-drift](136-board-status-drift/spec.md) | 136-01 — A board row whose only change is its status cell is status-only drift | READY |  |
 
 ## Deferred slices
 
