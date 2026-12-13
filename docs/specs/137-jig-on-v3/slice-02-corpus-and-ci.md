@@ -33,9 +33,9 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 4. `jig-check` fails, each shown by one live PR closed unmerged, on: a slice flipped to
    done without `Jig-Spec` and `Jig-Review` trailers; a code change with no `Jig-Spec` or
    `Jig-Bug` subject; a new spec that reuses a spec number.
-5. A release-please release PR passes `jig-check` by the rule spec open question 8 chose,
-   and a PR that also changes any other file gets no exemption. A docs-only PR passes
-   `jig-check`.
+5. A release-please release PR merges as spec open question 8 chose. If that is the
+   exemption, a PR whose diff changes anything beyond what it exempts gets none, shown
+   by a live PR. A docs-only PR passes `jig-check`.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`, `jig lint`, and v2's product
 checks (`scripts/run_tests.py`, `scripts/validate_manifests.py`,

@@ -63,8 +63,8 @@ slice 04 AC 6, slice 05 ACs 1, 3 and 5, and all of slice 07. Slices 04 and 07 st
 
 ## Not in scope
 
-- New v3 features. A gap the cycle finds becomes its own spec or GitHub issue; slice 04
-  lists them.
+- New v3 features, except open question 8's exemption in the CI template. A gap the cycle
+  finds becomes its own spec or GitHub issue; slice 04 lists them.
 - Closing Codex's named parity gaps (slice 132-05). The release plan keeps Codex parity
   variable.
 - Rewriting v2-era records (old specs, ADRs, bug records, learnings). They stay as
@@ -122,8 +122,10 @@ All eight are answered before the spec is `ready`.
    with 3.0.0 forced by a `Release-As` footer, and no per-host zips. A tag is an install
    unit only if each release pins the Claude Code marketplace entry's `ref` to its own
    tag: an entry with no `ref`, as at `v3.0.0-beta.8`, fetches the plugin from the
-   default branch (spec 090). So the release flow pins it. This shapes slice 01 AC 5 and
-   slice 05 ACs 4 and 7.
+   default branch (spec 090). The pin has to be inside the tagged tree, so the release
+   PR writes it. No mechanism is proven yet: release-please's `json` updater writes the
+   bare version, while the tags start with `v`, and spec 090, the prior work, is parked.
+   This shapes slice 01 AC 5 and slice 05 ACs 4 and 7.
 7. **What happens to v2 after 3.0?** Recommended: frozen at its last tag, with no
    maintenance branch. At 2.18.1 the Claude Code entry names `hosts/claude` with no
    `ref`, so it would follow `main` and break once `hosts/` is gone. The last v2 release
@@ -131,7 +133,9 @@ All eight are answered before the spec is `ready`.
 8. **How does a release-please PR pass `jig-check`?** It changes version files, which
    `jig check` counts as code, and its commits carry no `Jig-Spec` or `Jig-Bug` trailer,
    so it blocks with `NO_SUBJECT`; trailers in its description do not count. Recommended:
-   a narrow exemption in the workflow for a PR whose diff touches only release files
-   (the release-please manifest, the plugin manifests and `CHANGELOG.md`), so it cannot
-   carry a code change past the check. The same rule goes into `v3/ci/jig-check.yml` for
-   adopters. The alternative is an owner override on every release PR.
+   a narrow exemption in the workflow, judged by content rather than by file: the PR's
+   diff changes only version strings, the Claude Code marketplace entry's `ref`, and
+   `CHANGELOG.md`. A manifest change that drops a hook or skill registration therefore
+   gets no exemption. The same rule goes into `v3/ci/jig-check.yml` for adopters, the one
+   v3 change this spec makes. The alternative is an owner override on every release
+   PR.
