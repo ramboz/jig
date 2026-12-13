@@ -173,3 +173,18 @@ whether coverage and rationales are honest.
 | `docs/decisions/README.md` / ADR index | `no-op` | No ADRs touched. |
 | Additional live prose / generated templates touched by this slice | `no-op` | None beyond `v3/`. Note: `git diff main...HEAD` is noisy because local `main` is stale relative to `v3-poc`; the slice's own changes are `v3/`, `docs/specs/132-v3-poc/` and `docs/refinement-todo.md`. |
 | Open live probes (A-2, A-4, A-5, Claude) | `deferred` | Tracked in `docs/refinement-todo.md`; trigger: owner approval of a throwaway sandbox repo or slice 132-03. |
+
+## Amendments
+
+- **2026-12-13 (owner-approved) — AC 5's smoke block was a subagent's, not the main
+  agent's.** The deviation log's AC 5 entry above says "`agentStop` blocked exactly once
+  (`NO_SUBJECT`, before trailers were added) and the agent then complied", which reads as
+  the main agent being blocked. [Slice 132-03](slice-03-comparison.md) (Judging phase, P1)
+  found that this block carries `parentToolCallId` and the code-review agent id: it was the
+  reviewer subagent's stop. So this smoke run did not show AC 5's main-agent half (a stop
+  blocked without evidence, and the agent continuing). 132-03's forced P1 probe later did:
+  the main-agent stop block fired live, though as a soft block (9 blocks, then the run's
+  `--max-autopilot-continues 8` limit ended the session; the host's 8-block cap, A-1, was
+  not isolated). Blocking subagent stops was a hook defect, fixed by
+  [133-03](../133-v3-build-out/slice-03-skip-subagent-stops.md). Original prose preserved
+  above.
