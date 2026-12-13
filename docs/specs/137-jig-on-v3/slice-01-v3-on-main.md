@@ -9,9 +9,10 @@ someone who installs or updates v2.
 
 Today `v3-poc` serves the v3 beta from all three root marketplaces and has v2's install
 tests expecting it (commit ca3feeab). The betas install from their tags
-(`ramboz/jig#v3.0.0-beta.8`), and those tags keep working. A tag cut from `main` after
-this slice must not serve v3 from the root, though, because no-ref v2 installs read the
-same files.
+(`ramboz/jig#v3.0.0-beta.8`). On Copilot and Codex those tags keep working. On Claude
+Code the beta entry has no `ref`, so it fetches `v3/plugin` from the default branch,
+which still has it after this slice. A tag cut from `main` after this slice must not
+serve v3 under v2's name, though, because no-ref v2 installs read the same files.
 
 **Acceptance Criteria:**
 
@@ -25,13 +26,14 @@ same files.
    (`scripts/claude_install_smoke.py`, `scripts/test_validate_manifests.py`,
    `scripts/test_verify_install.py`).
 3. A live no-ref `marketplace add ramboz/jig` on each of Claude Code, Codex and Copilot,
-   in a throwaway home, offers v2's `jig` and not `jig-v3`. Checked from the landing
-   branch before the push.
+   in a throwaway home, installs v2 under the name `jig`; a `jig-v3` entry beside it is
+   allowed. Checked from the landing branch before the push.
 4. v3 installs on Claude Code, Codex and Copilot, beside v2, with the commands
    `v3/README.md` gives, from `main` or from a tag cut from `main`. The two plugins toggle
    as in slice 132-08. Checked in a throwaway home for each host.
-5. Every v2 release made while this spec runs lists no v3 commit (`feat`, `fix` or
-   `docs`) and takes its version from the last v2 tag, not from a `v3.*` tag. Shown on
+5. Every v2 release made while this spec runs takes its version from the last v2 tag,
+   not from a `v3.*` tag. It lists no commit from before the landing, and no `feat` or
+   `fix` that changes only `v3/`; docs commits about v3 may appear. Shown on
    release-please's first release PR after the landing, or by a dry run against `main`.
 6. CI runs v3's suite on every PR to `main`, beside v2's checks, on each Python version
    in CI's matrix. Both pass on `main`.

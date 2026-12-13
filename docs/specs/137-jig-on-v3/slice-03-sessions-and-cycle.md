@@ -7,17 +7,19 @@ status: DRAFT
 **Goal:** a session in this repo runs v3's hooks and skills only, its agents are told to
 use them, and the release cycle starts with its review rules already fixed.
 
-`.claude/settings.json` registers 15 v2 hooks straight from `hooks/scripts/` (among them
-the git-freshness nudge, the entry gate, the spec gate and the claim check), and
-`.claude/skills/` links all 20 v2 skills, whichever plugin is installed. Left on, they
-would compete with v3's `fix` on natural prompts, and the git-freshness nudge, one of the
-protections v3 dropped, would keep firing, so the cycle could not see its absence.
+`.claude/settings.json` registers 19 hook commands from 16 v2 scripts under
+`hooks/scripts/` (among them the git-freshness nudge, the entry gate, the spec gate and
+the claim check), plus an inline one that exports `CLAUDE_PLUGIN_ROOT` to every Bash
+call. `.claude/skills/` links all 20 v2 skills, whichever plugin is installed. Left on,
+they would compete with v3's `fix` on natural prompts, and the git-freshness nudge, one
+of the protections v3 dropped, would keep firing, so the cycle could not see its
+absence.
 
 **Acceptance Criteria:**
 
 1. A session in this repo loads no v2 hook, skill or agent from the repo's own config:
-   `.claude/settings.json` registers no hook under `hooks/scripts/`, and `.claude/`
-   exposes no v2 skill or agent.
+   `.claude/settings.json` registers no v2 hook (none under `hooks/scripts/`, and not
+   the inline `CLAUDE_PLUGIN_ROOT` export), and `.claude/` exposes no v2 skill or agent.
 2. `CLAUDE.md` and `AGENTS.md` route new specs, bugs, reviews and decisions to v3's
    `spec`, `build`, `fix`, `review` and `decide` skills. Neither tells an agent to run
    v2's `workflow.py`, `bug.py`, `review.py`, `adr.py`, `land.py` or `memory.py` for new

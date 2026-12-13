@@ -23,7 +23,7 @@ something if work actually ran in parallel during it.
 2. A reviewer that did not build the work scores each item on the rubric below, and
    scores the v2-era baseline picked by the rule below.
 3. The report counts the incidents where a dropped protection would have mattered: a
-   duplicate number, merged work redone, work on a stale base, two sessions on one slice.
+   duplicate number, merged work redone, work on a stale base, two PRs for one slice.
    It also says how many PRs were open at once during the cycle (from GitHub's open and
    merge times), so a count of zero can be read: with no parallel work, the protection
    was not exercised.

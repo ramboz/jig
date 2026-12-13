@@ -16,13 +16,13 @@ hosts, and tells a v2 user what changed.
    adopt v3 (`adopt`), and how to stay on v2 (its last tag).
 3. The owner installs 3.0.0 in a fresh home on Claude Code, Codex and Copilot, with no
    ref and by tag. On each host, a natural-prompt bug fix ends with `jig check --pr` ok.
-   Codex's named gaps (slice 132-05) may show; any other failure stops the release.
-4. The last v2 release still installs by its tag on all three hosts. If it does not,
-   spec open question 7's fallback is applied.
-5. The ai-pegboard hub catalog update is ready in that repo when the release PR merges,
-   and its link is recorded here.
-6. The release plan's status moves to `shipped`, and each release-check criterion is
+   The by-tag check on Claude Code runs once `main` has a commit after the tag, so it
+   shows the pinned `ref` works. A failure is fixed in a 3.0.x release (slice 05 AC 5
+   already ran this check before v2 left `main`).
+4. The last v2 release still installs by its tag on all three hosts, as slice 05 AC 1
+   pinned it.
+5. The release plan's status moves to `shipped`, and each release-check criterion is
    marked met with a pointer to its evidence.
 
-**Check:** owner check. The slice stays `ready` until ACs 3 to 5 are done; `build` then
+**Check:** owner check. The slice stays `ready` until ACs 3 and 4 are done; `build` then
 marks it done.

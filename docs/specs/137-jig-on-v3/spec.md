@@ -34,8 +34,8 @@ of its own, yet landing v3 is more than a fast-forward:
   Copilot) to serve the `jig-v3` beta, and v2's install tests were changed to expect it.
 - release-please would release v3's commits as v2 2.19.0.
 - CI does not run v3's tests; they have only run by hand.
-- This repo's own `.claude/` config runs 15 v2 hooks and exposes all 20 v2 skills in
-  every session, whichever plugin is installed.
+- This repo's own `.claude/` config runs 19 hook commands from 16 v2 hook scripts and
+  exposes all 20 v2 skills in every session, whichever plugin is installed.
 
 ## Scope
 
@@ -57,8 +57,9 @@ Slices 05 and 06 are reviewed separately but land on `main` in one PR, and slice
 release PR merges right after it. So `main` is without both v2 and a 3.0 tag only
 between those two merges.
 
-Owner checks: slice 01 ACs 3 and 4, slice 02 AC 4, slice 03 ACs 4 and 6, slice 04 AC 6,
-and all of slice 07. Slices 04 and 07 stay `ready` until the owner has done them.
+Owner and live checks: slice 01 ACs 3 and 4, slice 02 ACs 4 and 5, slice 03 ACs 4 and 6,
+slice 04 AC 6, slice 05 ACs 1, 3 and 5, and all of slice 07. Slices 04 and 07 stay
+`ready` until the owner has done them.
 
 ## Not in scope
 
@@ -67,9 +68,10 @@ and all of slice 07. Slices 04 and 07 stay `ready` until the owner has done them
 - Closing Codex's named parity gaps (slice 132-05). The release plan keeps Codex parity
   variable.
 - Rewriting v2-era records (old specs, ADRs, bug records, learnings). They stay as
-  history; only their status lines and indexes change.
-- Updating the ai-pegboard hub catalog, which points at v2's host paths. That happens in
-  its own repo, timed with slice 07.
+  history and change only as far as `adopt`'s mapping needs (status lines, frontmatter,
+  added slice files and placeholder ACs); their indexes freeze.
+- Changing the ai-pegboard hub catalog, which points at v2's host paths. That change is
+  made in its own repo; slice 05 only requires it before those paths go.
 - Adopting v3 in other repos. Each owner runs `adopt` (slice 133-10).
 
 ## Assumptions
@@ -85,7 +87,7 @@ and all of slice 07. Slices 04 and 07 stay `ready` until the owner has done them
 
 ## Open questions
 
-All seven are answered before the spec is `ready`.
+All eight are answered before the spec is `ready`.
 
 1. **What counts as one release cycle?** Recommended: from slice 03's merge to the next
    v3 pre-release tag cut from `main` (for example `v3.0.0-rc.1`), with at least three
@@ -100,27 +102,36 @@ All seven are answered before the spec is `ready`.
 3. **When does jig's own corpus move to v3?** Recommended: at slice 02, when `jig-check`
    arrives. The CI template lints the whole tree and fails 39 times on the v2 corpus
    today, and v2's index checks fail whenever a v3 skill adds a spec, slice or ADR. Moving
-   the corpus at the start keeps the template unchanged (its duplicate-number lint
-   replaces number reservation, ADR-0076 §6) and makes the cycle a real dogfood. The
-   cost: v2's three generated indexes freeze at slice 02 instead of slice 05. The
+   the corpus at the start keeps the template's lint step unchanged (its duplicate-number
+   lint replaces number reservation, ADR-0076 §6) and makes the cycle a real dogfood.
+   The cost: v2's three generated indexes freeze at slice 02 instead of slice 05. The
    alternative, scoping the lint to new specs until slice 05, departs from the template
    and loses duplicate-number coverage for the old specs.
 4. **Which directory holds the plugin after removal?** Recommended: its own directory,
    never the repo root. ADR-0018 found that installing the root ships the whole
    repository, and the size guard counts every file under the plugin directory. Keeping
    `v3/plugin` works; moving `v3/` up (`plugin/`, `tests/`, `ci/`) reads better once v2
-   is gone and costs one rename in slice 05.
+   is gone. The rename lands in its own PR before slices 05 and 06, because `jig-check`
+   runs the checker from the PR's base.
 5. **What are the plugin and its marketplaces called at 3.0?** `jig` means existing v2
    installs update into a breaking release; `jig-v3` keeps 3.0 opt-in and leaves v2
    installs with nothing to update from. Recommended: `jig`, with a last v2 release whose
    notes announce 3.0 and say how to stay on v2, published before slice 05 lands. This
    also decides the skill names (`jig:fix` or `jig-v3:fix`).
 6. **How are 3.x versions cut and shipped?** Recommended: release-please, as v2's are,
-   with 3.0.0 forced by a `Release-As` footer; the tag is the install unit, as for all
-   eight betas, and v2's per-host release zips stop. This shapes slice 01 AC 2 and
-   slice 05 AC 6.
+   with 3.0.0 forced by a `Release-As` footer, and no per-host zips. A tag is an install
+   unit only if each release pins the Claude Code marketplace entry's `ref` to its own
+   tag: an entry with no `ref`, as at `v3.0.0-beta.8`, fetches the plugin from the
+   default branch (spec 090). So the release flow pins it. This shapes slice 01 AC 5 and
+   slice 05 ACs 4 and 7.
 7. **What happens to v2 after 3.0?** Recommended: frozen at its last tag, with no
-   maintenance branch. Risk: at 2.18.1 the Claude Code marketplace entry names
-   `hosts/claude` with no `ref`, so it may resolve against `main` and break once
-   `hosts/` is gone. If slice 07 AC 4 shows that, the fallback is a final v2 release
-   whose marketplace entries pin their own tag.
+   maintenance branch. At 2.18.1 the Claude Code entry names `hosts/claude` with no
+   `ref`, so it would follow `main` and break once `hosts/` is gone. The last v2 release
+   (slice 05 AC 1) therefore pins its own tag.
+8. **How does a release-please PR pass `jig-check`?** It changes version files, which
+   `jig check` counts as code, and its commits carry no `Jig-Spec` or `Jig-Bug` trailer,
+   so it blocks with `NO_SUBJECT`; trailers in its description do not count. Recommended:
+   a narrow exemption in the workflow for a PR whose diff touches only release files
+   (the release-please manifest, the plugin manifests and `CHANGELOG.md`), so it cannot
+   carry a code change past the check. The same rule goes into `v3/ci/jig-check.yml` for
+   adopters. The alternative is an owner override on every release PR.
