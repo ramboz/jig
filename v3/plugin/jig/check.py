@@ -17,6 +17,8 @@ from .spec import done_flips, log_flips, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
+BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
+BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
 
 
 def _without_status(text: str) -> str:
@@ -28,8 +30,21 @@ def _without_status(text: str) -> str:
     return "\n".join(lines)
 
 
+def _board_status_only(old: str, new: str) -> bool:
+    """Same lines in the same order; each changed line is a board row before and after whose
+    spec, slice and notes cells are equal, so only its one-word status cell moved."""
+    a, b = old.split("\n"), new.split("\n")
+    if len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        mx, my = BOARD_ROW.match(x), BOARD_ROW.match(y)
+        if x != y and not (mx and my and mx.groups() == my.groups()):
+            return False
+    return True
+
+
 def _only_status_drift(repo: str, a: str, b: str) -> bool:
-    """True when trees a and b differ only in `status:` lines of spec markdown."""
+    """True when trees a and b differ only in `status:` lines of spec markdown and status cells of the board."""
     names = git(repo, "diff", "--name-status", a, b)
     if names is None:
         return False
@@ -38,7 +53,10 @@ def _only_status_drift(repo: str, a: str, b: str) -> bool:
         if kind != "M" or not (path.startswith("docs/specs/") and path.endswith(".md")):
             return False
         old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
-        if old is None or new is None or _without_status(old) != _without_status(new):
+        if old is None or new is None:
+            return False
+        old, new = _without_status(old), _without_status(new)
+        if not (_board_status_only(old, new) if path == BOARD else old == new):
             return False
     return True
 
