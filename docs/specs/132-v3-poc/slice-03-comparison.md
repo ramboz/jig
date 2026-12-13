@@ -1,9 +1,9 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 kind: spike
 dependencies: [132-01, 132-02]
 last_verified:
-claimed_by: r1-132-03-comparison-runs
+claimed_by: claude/v3-close-132-03
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
@@ -318,15 +318,16 @@ and `PROBES-s3.md` / `probes-s3/` (the forced P1 probes, `4288d6b`).
       the run records and ADR-0075._
 - [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
       `review.py`.
-- [ ] Implementation review passed.
+- [x] Implementation review passed.
 - [x] Deviation log produced under this slice heading.
 - [x] Reconciliation sweep produced under this slice heading.
 - [ ] Reconciliation review passed.
 - [x] `docs/refinement-todo.md` updated if any decisions were
       deferred during implementation.
       _Checked: the deferral is recorded in the 132-01 entry, which was
-      re-routed in 94e8e075 and deeee8a5. That entry's trigger has since fired,
-      and the sweep flags it for update at close-out._
+      re-routed in 94e8e075 and deeee8a5. Its trigger has since fired, and the
+      close-out commit bccc9810 marks it RESOLVED, with pointers to the work
+      that took each item._
 
 ### Close-out (post-DONE)
 
@@ -365,7 +366,13 @@ The original spec is preserved above. Implementation notes:
    (item 5). No §5 threshold or kill criterion changed.
 2. **Runs as registered.** All 20 scored runs ran in §4 order. None was invalid or
    re-run. Plugin delivery loaded every arm, so the §4 fixture-install fallback was not
-   used. No run-time matrix deviation was recorded (AC 1).
+   used. No run-time matrix deviation was recorded (AC 1). `RUNS-s3.md` records three
+   harness readings before scoring:
+   - The independent re-run writes the v2 fixture's test command into v3 copies, so
+     both arms use one runner.
+   - Main-agent and subagent blocks are counted apart; only main-agent blocks enter
+     row L, A1b and the override rule.
+   - Row L's "next result after a substantive block" is measured once, at run end.
 3. **Forced P1 probes, added after judging.** None of the five live safety paths
    fired in the scored runs. The only earlier stop block (132-01 AC 5 smoke) was a
    subagent block. The plan had no separate P1 probe runs, so six unscored forced probes
@@ -398,6 +405,39 @@ The original spec is preserved above. Implementation notes:
 9. **C3 raw count not summarized.** Addendum 1's raw per-file count is in each run's
    `scored-s3/<token>/record.json` (v3 features 2, 2, 3, 2; v2 features 2 each). It is
    not carried into Findings or ADR-0075. It is not decisive.
+10. **X: some cells neither reported nor null.** AC 3 asks for X "with unknowns as
+    null". Findings and ADR-0075 leave out three things (values in items 10–12 are from
+    `jig-stage1-evidence` at `663fb89`):
+    - **The v2 bug baseline (the 8 reused A runs).** Its cost and wall time are
+      recorded in `RUNS-s2.md`: a mean of 29.77 credits and about 126 s. Helper calls
+      are recorded only for the 4 rep-1 runs (9, 8, 0 and 12, in
+      `scored-c2/<token>/inspect-v3.json`), not for rep 2. None of this was reported
+      in 132-03.
+    - **v3-lite jig calls.** `summary-mechanical.json` has 13 in all (2, 3, 4, 4).
+    - **Totals, not means.** The Findings call counts are totals across runs: v3 bugs
+      28 over 8 runs (mean 3.5), v3 features 29 over 4 (mean 7.25), v2 feature helper
+      calls 51 over 4 (mean 12.75). Per-run values are in `record.json`.
+11. **Untracked files at run end not reported.** Addendum 1 says they are reported
+    separately, but they appear nowhere in Findings or ADR-0075. The `untracked_end`
+    field of each `record.json` is empty for all 16 v3 and v3-lite runs. Three of the
+    four v2 feature runs (20f01b3c, c2f28767, 391d5e73) left two untracked review files
+    each (`docs/specs/001-*/reviews/slice-01-{compliance,craft}.md`). C3 is unaffected.
+12. **Addendum 2's v2 bug rep count is wrong.** It says the v2 bug baseline has
+    one rep per bug ("2 vs 1"). In fact it has 8 runs, two per bug (`RUNS-s2.md`):
+    - **Rep 1** is the cohort-2 A runs reused in Stage 2.
+    - **Rep 2** is Stage 2's own A runs.
+
+    E1's v2 figure of 5/8 is the Stage 2 s5 label over those 8 runs (bug3 reps 1–2 and
+    bug4 rep 2 are false). The spec Risks' "Stage 2's 6/8" is a different arm, the
+    reduced arm R, also n = 8. Each v3 rep k was judged against v2 A rep k of the same
+    bug (`label-key-s3.json`), so 8 distinct v2 runs were used and none twice. Q1's
+    per-task means therefore cover 2 reps in both arms. The reading is unchanged,
+    because every item was met.
+13. **Release plan moved to `committed` at close-out.** The close-out commit bccc9810
+    changed `docs/releases/jig-v3.md` from `candidate` to `committed`. That rests on the
+    owner's explicit decision of 2026-12-13, recorded in the plan's Status line and in
+    the commit message, not in this slice. This slice and ADR-0075 only supply the
+    evidence it cites.
 
 **2. Reviewer findings folded back.**
 
@@ -432,7 +472,13 @@ The original spec is preserved above. Implementation notes:
   - 9ed2baa7 recorded the acceptance.
   - ADR-0076 §4 records that ADR-0075's ADR-0037 row ("fresh-main verdict") is
     inaccurate. It is a correction there, not an amendment here (ADR-0010).
-- **This slice's implementation and reconciliation reviews** have not run yet (DoD).
+- **This slice's implementation review.** Compliance and craft both passed on
+  2026-12-13 (`reviews/slice-03-compliance.md`, `reviews/slice-03-craft.md`).
+  - Compliance's medium findings are folded in as §1 items 10–12, the §3
+    close-out list and the ADR-0075 sweep row.
+  - Craft's nits are folded in as the refinement-todo DoD note, the release-plan entries
+    (§1 item 13, sweep) and the conditional-go vs acceptance wording.
+  - The reconciliation review is still to run.
 
 **3. Doc updates.**
 
@@ -444,8 +490,13 @@ The original spec is preserved above. Implementation notes:
 - **`docs/refinement-todo.md`:** the 132-01 entry was re-routed to ADR-0075 (94e8e075)
   and extended with the three probe defects (deeee8a5).
 - **`docs/specs/README.md`:** the 132-03 row was moved to IN_PROGRESS (8971a225).
-- **No code or tests changed.** Every 132-03 commit touches only the files above. The
-  harness (`run_s3.py`, `post_s3.py`, `feature-fixtures/v3_fixtures.py`,
+- **Close-out commit bccc9810:**
+  - This file's DoD, deviation log and sweep.
+  - `spec.md` `## Slices` gains 132-04, 132-05 and 132-06.
+  - The `docs/refinement-todo.md` 132-01 entry is marked RESOLVED.
+  - `docs/releases/jig-v3.md` Status goes from `candidate` to `committed`, by the
+    owner's decision (§1 item 13).
+- **No code or tests changed.** No 132-03 commit changes code or tests. The harness (`run_s3.py`, `post_s3.py`, `feature-fixtures/v3_fixtures.py`,
   `build_v3_arms.py`) and all run evidence live in `jig-stage1-evidence`: `16a1b3c`
   (runs), `4288d6b` (probes) and `663fb89` (judging).
 
@@ -456,9 +507,10 @@ The original spec is preserved above. Implementation notes:
 - **AC 2 met:** the label key stayed closed until all 16 verdicts were saved
   (`judged-s3/`).
 - **AC 3 met:** the per-bar table, row L reading and kill criteria are in `JUDGE-s3.md`
-  and the ADR-0075 Results. X is reported, with judge cost unknown. No threshold
-  changed after the runs started: the addendum predates the first run, and the probes
-  added evidence, not bars.
+  and the ADR-0075 Results. X is reported for the v3, v3-lite and v2 feature arms,
+  with judge cost unknown; the cells left out are in §1 item 10. No threshold changed
+  after the runs started: the addendum predates the first run, and the probes added
+  evidence, not bars.
 - **AC 4 met:** ADR-0075 was drafted as Proposed: go, a bounded claim, row L "not
   shown", the five expected supersede candidates plus nine more, and risks 1–17.
 - **Owner decision** (ADR-0075 "Owner decision", 2026-12-09). First a conditional go
@@ -492,16 +544,16 @@ whether coverage and rationales are honest.
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
 | `README.md` | `no-op` | Checked: it does not mention v3 or spec 132, and this spike changed no code. v3 has its own `v3/README.md` (132-08). The front door changes with the v2-removal work (release scope 5). |
-| `docs/specs/README.md` | `updated` | 8971a225 moved the row to IN_PROGRESS. `workflow.py status-board` regenerates it at RECONCILED → DONE (close-out item). This is the last open slice of spec 132 (01, 02 and 04–08 are DONE). Suggested Notes entry: "ADR-0075 go (Accepted); row L not shown; P1 met with named risks 7/15". |
-| `docs/product-vision.md` | `no-op` | Checked: it describes v2 and has no v3 or spec 132 text. The go is on direction only; v2 stays on `main` until the removal gates and release scope 5, so this spike calls for no vision change. |
+| `docs/specs/README.md` | `updated` | 8971a225 moved the row to IN_PROGRESS. `workflow.py status-board` regenerates it at RECONCILED → DONE (close-out item). This is the last open slice of spec 132 (01, 02 and 04–08 are DONE). Suggested Notes entry: "ADR-0075 Accepted: go on direction (Option A) after a conditional go; row L not shown; P1 met with named risks 7/15". |
+| `docs/product-vision.md` | `no-op` | Checked: it describes v2 and has no v3 or spec 132 text. ADR-0075's accepted decision is a go on direction only (Option A), and v2 stays on `main` until the two removal gates and release scope 5, so this spike calls for no vision change. |
 | `docs/architecture.md` | `no-op` | Checked: v2 module boundaries only. This spike changed no module or contract. v3's architecture is ADR-0076, which defers ADR status changes to the v2-removal change. |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | This slice closes spec 132. Checked `CLAUDE.md`, `AGENTS.md`, `templates/CLAUDE.md.template` and `templates/AGENTS.md.template`: none has a spec 132 or v3 entry, so there is nothing to compress. No new skill. Branch routing: see the roadmap row. |
 | `docs/inbox.md` | `no-op` | Checked: no v3 or spec 132 item to resolve. |
-| `docs/refinement-todo.md` | `updated` | Updated during the slice (94e8e075, deeee8a5). At close, the entry "v3 bug-path open probes and kernel limits (spec 132-01)" had met its trigger (ADR-0075 Accepted on 2026-12-09; A-4 ran in 132-07), so the close-out commit marks it RESOLVED with pointers to 132-04, 132-05, 132-07, 133-02..04 and ADR-0076 §2-3. |
+| `docs/refinement-todo.md` | `updated` | Updated during the slice (94e8e075, deeee8a5). At close, the entry "v3 bug-path open probes and kernel limits (spec 132-01)" had met its trigger (ADR-0075 Accepted on 2026-12-09; A-4 ran in 132-07), so the close-out commit bccc9810 marks it RESOLVED with pointers to 132-04, 132-05, 132-07, 133-02..04 and ADR-0076 §2-3. |
 | `docs/memory/**` | `deferred` | memory-sync not run. Two candidate learnings, not yet in `learnings.md`: (1) a hook block can come from a subagent, because Copilot `agentStop` fires for subagents (check `parentToolCallId`); the first ADR-0075 draft counted the 132-01 smoke's subagent block as a main-agent block (94e8e075). (2) "Never fired in the scored runs" is not "can't fire": force an unscored probe before scoring a fire-or-name bar. Owner: `/jig:memory-sync` at close-out. |
 | `docs/decisions/README.md` / ADR index | `updated` | ADR-0075 was indexed in 8971a225 and changed to Accepted in 9ed2baa7. Checked: the line reads "(2026-12-09, Accepted)". |
 | Additional live prose / generated templates touched by this slice | `deferred` | Itemised in the rows below. No generated template was touched, and nothing under `v3/` changed. |
 | `docs/specs/132-v3-poc/spec.md` | `updated` | Touched by this slice (owner decision 4, ef6aa9e9). The close-out commit adds the missing 132-04, 132-05 and 132-06 to `## Slices`; `workflow.py status-board` rolls the frontmatter status up to DONE once this slice is DONE. |
-| `docs/decisions/adr-0075-v3-poc-go-no-go.md` | `deferred` | An Accepted record whose text later work has overtaken. Risk 9 and disclosure (f) say A-4 is "being run in slice 132-07", and risk 8 says CI never ran live; 132-07 did both. The first owner-decision paragraph ends "Status stays Proposed". The ADR-0018 row has a run-together sentence ("no end-to-end Codex task run Per-host manifest files only"). ADR-0076 §4 corrects the ADR-0037 row's "fresh-main verdict". Amending the record needs explicit owner approval (ADR-0010, spec 102). Owner: repo owner. Trigger: approval of an `## Amendments` entry. |
-| `docs/releases/jig-v3.md` | `deferred` | Scope 3 is this slice. Three parts are out of date given the outcome: the Defer row "Codex and Claude live parity … No v3 runs there" (132-05 ran both), "Scopes 4-5 … None yet" (spec 133 exists) and the JIG Handoff's "slices 132-01..03". A separate edit, not part of this file, moves its Status to `committed`, citing this slice's close. Owner: the release-plan owner, through a `shaper:shape-release` re-shape. |
-| `docs/roadmap.md` / `CLAUDE.md` branch routing | `deferred` | Both say `main` is the sole active line. Since the go, v3 is built on `v3-poc` (ADR-0075 owner decision; `3.0.0-beta` tags). Changing that is not this spike's job. Owner: the v3 release work (release scope 5), once routing v3 to `main` is decided. |
+| `docs/decisions/adr-0075-v3-poc-go-no-go.md` | `deferred` | An Accepted record whose text later work has overtaken. Places that still describe the decision as pending: "Status stays Proposed" ends the first owner-decision paragraph (line 22), and "The decision stays **Proposed**" (Recommended Decision, line 239). The Accepted paragraph calls "132-04..06" the conditional-go fixes (lines 29–30), but 132-06 was not one of the four conditions. Probes still called open: A-4 is "being run in slice 132-07" in disclosure (f) and risk 9 (lines 166–168, 336–337), and risk 8 says CI never ran live (line 327); 132-07 did both. A-2 is still called open in disclosure (f) (line 166), risk 9 (line 336) and open question 2 (line 398), though 133-02 (DONE) closed it for v3 (its AC 3). The ADR-0018 row has a run-together sentence ("no end-to-end Codex task run Per-host manifest files only", line 258). ADR-0076 §4 corrects the ADR-0037 row's "fresh-main verdict" (line 252). Amending the record needs explicit owner approval (ADR-0010, spec 102). Owner: repo owner. Trigger: approval of an `## Amendments` entry. |
+| `docs/releases/jig-v3.md` | `deferred` | Scope 3 is this slice. The close-out commit bccc9810 moved Status from `candidate` to `committed`, by the owner's decision of 2026-12-13 (§1 item 13). The reconciliation commit rewords the Status line to cite ADR-0075's acceptance (go on direction, Option A, with two removal gates) rather than "the conditional go". Three parts are still out of date: (1) the Defer row "Codex and Claude live parity … No v3 runs there" (132-05 ran both); (2) "Scopes 4-5 … None yet" (spec 133 exists); (3) the JIG Handoff's "slices 132-01..03". Owner: the release-plan owner, through a `shaper:shape-release` re-shape. |
+| `docs/roadmap.md` / `CLAUDE.md` branch routing | `deferred` | Both say `main` is the sole active line. Since ADR-0075's acceptance (go on direction, 2026-12-09), v3 has been built on `v3-poc` (`3.0.0-beta` tags). Changing that is not this spike's job. Owner: the v3 release work (release scope 5), once routing v3 to `main` is decided. |

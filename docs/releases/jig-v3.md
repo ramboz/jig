@@ -4,8 +4,10 @@
 
 `committed`
 
-Committed on 2026-12-13 by owner decision, after the conditional go in
-[ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md) and slice 132-03's close.
+Committed on 2026-12-13 by the owner's explicit decision, given in the same request
+that closed slice 132-03. The go it rests on is
+[ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md), Accepted on 2026-12-09 as "go on
+direction" (Option A) with two removal gates.
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user decision.
