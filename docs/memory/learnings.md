@@ -1588,3 +1588,9 @@ create/edit content `file_text`/`new_str`, so every enforcing hook saw nothing
 and allowed. Validate a host adapter against the payload the host actually
 sends (session events), not just its docs, and have enforcing mode deny when it
 cannot identify the call it was given.
+
+## Spec 132-03: a hook block can come from a subagent
+On Copilot CLI, `agentStop` also fires when a subagent stops, and v3's Stop hook judged that stop by the main session's evidence. Slice 132-01's AC 5 smoke recorded one `NO_SUBJECT` block and read it as the main agent being blocked; slice 132-03 found that block carried `parentToolCallId` and the code-review agent id, so it was the reviewer subagent's stop, and in the scored runs all 12 blocks were subagent stops. **Before counting a hook block as main-agent evidence, check the subagent marker**: `agentId` / `parentAgentId` in the hook payload, `parentToolCallId` in the session transcript. Slice 133-03 now skips subagent stops, and slice 132-01 carries an owner-approved amendment.
+
+## Spec 132-03: a check that never fired has not been shown unable to fire
+None of v3's five live enforcement paths (main-agent stop block, destructive-command deny, secret scan on write, secret scan on commit, protected-file deny) fired in slice 132-03's scored runs: the runs never exercised them. A quiet run says nothing about a gate's reach. P1 asks whether a path *can't* fire, so 132-03 decided it by forcing each path in an unscored probe; that probe is what found the real gap (a single compound write-add-commit command got past the commit secret scan). **When the question is whether a guard works, provoke it on purpose; do not infer it from a run where nothing tripped it.** The same probe also showed the stop block was a soft block, not a hard stop.

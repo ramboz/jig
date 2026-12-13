@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 skill:
 use_cases: []
 ---
@@ -315,5 +315,8 @@ enforcement), so no slice is "just the kernel".
 - [132-01 — Bug-fix path on v3](slice-01-bug-path.md)
 - [132-02 — Feature path on v3](slice-02-feature-path.md)
 - [132-03 — Comparison runs and go/no-go](slice-03-comparison.md)
+- [132-04 — Safeguard hardening (secret scan and CI gate)](slice-04-safeguard-hardening.md)
+- [132-05 — Claude Code and Codex host parity](slice-05-host-parity.md)
+- [132-06 — Host-harness leverage](slice-06-host-harness-leverage.md)
 - [132-07 — A-4 squash probe and live CI gate](slice-07-a4-squash-probe.md)
 - [132-08 — Installable v3 plugin beside v2](slice-08-installable-plugin.md)

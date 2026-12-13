@@ -362,7 +362,7 @@
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 132-01 — Bug-fix path on v3 | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 132-02 — Feature path on v3 | **DONE** |  |
-| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | IN_PROGRESS (r1-132-03-comparison-runs) |  |
+| [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-03 — Comparison runs and go/no-go | **DONE** | ADR-0075 Accepted: go on direction (Option A) after a conditional go; row L not shown; P1 met with named risks 7/15 |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-04 — Safeguard hardening (secret scan and CI gate) | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-05 — Claude Code and Codex host parity | **DONE** |  |
 | [132-v3-poc](132-v3-poc/spec.md) | 🔬 132-06 — Host-harness leverage | **DONE** |  |
@@ -429,7 +429,7 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
 
 - **1** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
 - **31** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
-- **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
+- **25** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
   - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:quality-gate
   - `113-copilot-third-host/slice-02-arch.md` — applied `none`; declined: arch-review
@@ -454,3 +454,4 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
   - `123-custom-test-command-contract/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `124-owner-acceptance-review/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `124-owner-acceptance-review/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `132-v3-poc/slice-03-craft.md` — applied `none`; declined: pr-review

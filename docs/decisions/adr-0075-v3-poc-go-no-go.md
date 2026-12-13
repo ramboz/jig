@@ -1,7 +1,7 @@
 ---
 status: Accepted
 dependencies: []
-last_verified: 2026-12-09
+last_verified: 2026-12-13
 frame_review: true
 ---
 
@@ -402,3 +402,56 @@ New, from the POC results; each needs explicit acceptance:
    already-merged work, or is its loss recorded explicitly?
 4. Should a later comparison add a rubric item for test breadth? v2's tests were judged
    broader in 8/12 pairs, and the current rubric cannot see that.
+
+## Amendments
+
+### 2026-12-13 — Status lines, probes and risks overtaken by the follow-on slices
+
+Owner-approved correction (2026-12-13), listed in the close-out sweep of
+[slice 132-03](../specs/132-v3-poc/slice-03-comparison.md), plus disclosure (c), which the
+owner added the same day. The decision is unchanged. The passages below state as current
+something that the acceptance, slices 132-04..08 or 133-02..05 later made untrue or
+incomplete; two are errors present before acceptance.
+Original prose preserved above; read each passage as corrected here.
+
+- **Decision status.** "Status stays Proposed" (Owner decision, conditional-go paragraph)
+  and "The decision stays **Proposed**" (Recommended Decision) were true when written; the
+  ADR was Accepted on 2026-12-09. In the acceptance paragraph, "the conditional-go fixes
+  (slices 132-04..06)" should read 132-04 and 132-05: 132-06 (host-harness leverage) was
+  follow-on work, not one of the four conditions.
+- **Probes A-4 and A-2** (disclosures c and f, risks 8 and 9, open question 2). A-4 is no
+  longer "being run in slice 132-07":
+  [132-07](../specs/132-v3-poc/slice-07-a4-squash-probe.md) ran it and one live CI gate, so
+  risk 8's "never exercised live" and "still no live Actions run" no longer hold, nor does
+  disclosure (c)'s closing "CI was never exercised live either" (its row L reading, "not
+  shown", stands). A-2 is no longer open:
+  [133-02](../specs/133-v3-build-out/slice-02-copilot-hook-contract-probe.md) AC 3 closed it
+  for v3.
+- **Subagent stops** (risk 6). "It also blocks every subagent stop" no longer holds:
+  [133-03](../specs/133-v3-build-out/slice-03-skip-subagent-stops.md) skips a stop whose
+  payload carries `agentId` or `parentAgentId`. "Copilot's `stop_hook_active` is unknown"
+  (disclosure d, risk 6) should read: Copilot sends the field on `agentStop` payloads
+  (133-02), but whether jig's stop-loop cap works on Copilot is unverified.
+- **Deny reason** (disclosure d, risk 17). "The agent sees only 'hook exited with code 2'"
+  no longer holds: slice 132-04 added the deny JSON, 133-02 AC 2 found that Copilot shows
+  the reason on the exit-2 path, and Claude Code and Codex show it too (slice 132-05).
+- **Kernel limits** (risk 15). The Stop hook timeout is now 660 s, above the two 300 s
+  teeth legs ([133-04](../specs/133-v3-build-out/slice-04-teeth-timeout-margin.md)); the
+  fail-open part stands as accepted in [ADR-0076](adr-0076-v3-architecture.md) §2.
+  `+refspec` pushes and forced `git clean` (including `-fdx`) are now denied
+  ([133-05](../specs/133-v3-build-out/slice-05-destructive-patterns-codeowners.md)); delete refspecs remain an accepted residual.
+- **ADR-0018 row** (What a go would supersede). Its Relevance clause "One tree was tested
+  on Copilot CLI only" is contradicted by its own fate cell, which records 132-05's
+  Claude Code and Codex runs. In the fate cell, "no end-to-end Codex task run Per-host
+  manifest files only" is two sentences run together (present before acceptance).
+- **ADR-0037 row.** Its "fresh-main verdict" was inaccurate against the code from the
+  draft on; [ADR-0076](adr-0076-v3-architecture.md) §4 corrects it.
+
+Not amended: passages that record what the POC observed or measured at the time (for
+example risk 13's index size), and open questions 1, 3 and 4 and the supersede fates for
+ADR-0048, ADR-0015, ADR-0053 and ADR-0040, which this ADR forwards to ADR-0076.
+
+- Links: [slice 132-03](../specs/132-v3-poc/slice-03-comparison.md),
+  [ADR-0076](adr-0076-v3-architecture.md); authorization per
+  [ADR-0010](adr-0010-amendment-scope-records-vs-live-prose.md) and
+  [spec 102](../specs/102-amendment-authorization-guardrail/spec.md).

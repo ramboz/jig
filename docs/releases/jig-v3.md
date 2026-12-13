@@ -2,7 +2,12 @@
 
 ## Status
 
-`candidate`
+`committed`
+
+Committed on 2026-12-13 by the owner's explicit decision, given in the same request
+that closed slice 132-03. The go it rests on is
+[ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md), Accepted on 2026-12-09 as "go on
+direction" (Option A) with two removal gates.
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user decision.
@@ -29,7 +34,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 6. Beta reliability hardening from field use: stable `jig` command discoverability, robust `Jig-Review` trailer parsing/hints, clearer `covers:` semantics, and faster/progressive `jig check --turn` feedback.
 ## Risks / Rabbit Holes
 
-- In-session enforcement is bounded: Copilot ends the turn after 8 consecutive blocks and a timed-out hook lets it end. Matters because in-session enforcement is not a guarantee. Retirement: CI is the hard backstop; probe the cap in 132-01/132-03.
+- In-session enforcement is bounded: Copilot ends the turn after 8 consecutive blocks and a timed-out hook lets it end. Matters because in-session enforcement is not a guarantee. Retirement: CI is the backstop (132-07 ran it live; it is not yet a hard one, because the workflow comes from the PR head, ADR-0075 risk 8). The host's 8-block cap was not isolated in 132-01 or 132-03; since 132-05, jig lets the agent stop after 3 consecutive blocks (except `SECRET_COMMITTED`; verified on Claude Code only) and leaves the rest to `jig check` and CI.
 - Removed concurrency protections (claims, reservations) are an accepted risk, not proven unnecessary. Retirement: owner accepts explicitly at the ADR; revisit if duplicate work recurs.
 - Small samples (2 reps per cell) make the POC directional. Retirement: fixed thresholds and kill criteria before any run; no tuning and re-running.
 - CI teeth re-run needs a runnable test environment. Retirement: where none exists, teeth falls back to attested, disclosed.
@@ -48,14 +53,16 @@ demoable value on its own (not "just the data model" / "just the parser").
 | Item | Evidence | Rationale |
 |---|---|---|
 | Scopes 1-3 (POC) | Stage 1/2 bug-fix runs | Prove or kill the hypothesis before any migration cost |
+| Scope 4 (decisions and adoption) | Built in spec 133: `decide` (133-09) and `adopt` (133-10) | The go was accepted ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md)) |
+| Scope 5 (jig on v3, v2 machinery removed, 3.0) | Go accepted (ADR-0075); 132-07 ran the A-4 and live-CI probes behind its two v2-removal gates | Needs a new spec; the release check also requires jig's own work on v3 for a release cycle before v2 is deleted |
+| Claude Code and Codex live parity | 132-05: Claude Code parity met; Codex works, with named gaps | Owner conditions 3 and 4 of the conditional go |
 | Beta reliability hardening (scope 6) | Field findings from live use: missing `jig` discoverability; trailer paragraph/format sensitivity; `REVIEW_COVERS` surprise on historical bug IDs; slow/opaque turn checks | Directly reduces friction and "false-brittle" failures while preserving proof gates |
 
 ### Defer
 
 | Item | Evidence | Rationale |
 |---|---|---|
-| Scopes 4-5 | None yet | Only worth building after a POC go |
-| Codex and Claude live parity | No v3 runs there | POC runs on Copilot CLI only |
+| _None now_ | Scopes 4-5 and Claude/Codex parity moved to Include after the go | |
 
 ### Split
 
@@ -67,11 +74,11 @@ demoable value on its own (not "just the data model" / "just the parser").
 
 | Item | Evidence | Rationale |
 |---|---|---|
-| Enforcement without agent-called gates (scope 1 probes) | 0/4 natural skill activation in Stage 1 | If this fails, the whole shape fails; test it first |
+| Enforcement without agent-called gates (scope 1 probes) | Settled by the go ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md), Accepted 2026-12-09): `jig teeth` ran before the first stop in 8/8 v3 bug runs (A1a; v2 natural-prompt baseline 0/4); E1 passed (8/8 bugs, 4/4 features with `jig check --pr`); P1 met with named risks. Stage 1 had shown 0/4 natural skill activation | Retired: the shape held. The hooks layer's own value was not shown (row L), so enforcement rests on `jig check` and CI, which is not yet a hard backstop (see Risks) |
 
 ## JIG Handoff
 
-- Spec 132-v3-poc on branch v3-poc owns the architecture, the POC design, thresholds and slices 132-01..03 (scopes 1-3). jig decides any ADR after the go/no-go. Scopes 4 and 5 become new specs only after a go. Draft spec 131 (reduced bug-fix workflow, unmerged branch) is superseded by this release.
+- Spec 132-v3-poc on branch v3-poc owned the architecture, the POC design, thresholds and scopes 1-3 (slices 132-01..03), plus follow-on slices 132-04..08 (conditional-go fixes 132-04 and 132-05, host-harness leverage 132-06, removal-gate probes 132-07, installable plugin 132-08). It is DONE: the go is [ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md) (Accepted) and the architecture is [ADR-0076](../decisions/adr-0076-v3-architecture.md). Scope 4 was built in spec 133; scope 6 landed as spec 135 and fixes on v3-poc. Scope 5 needs a new spec. Draft spec 131 (reduced bug-fix workflow, unmerged branch) is superseded by this release.
 
 ### Architecture appetite
 
@@ -91,4 +98,4 @@ review — not here.
 - Test-breadth rubric item for the v2-removal comparison ([ADR-0076](../decisions/adr-0076-v3-architecture.md) §5): the change's tests cover the edge cases named in the report or the ACs, not only the reproduction.
 - jig's own work runs on v3 for at least one release cycle before v2 machinery is deleted.
 
-_Last shaped: 2026-12-12_
+_Last shaped: 2026-12-13_
