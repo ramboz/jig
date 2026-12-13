@@ -384,6 +384,7 @@
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-03 — Cost report from the host's own prices | **DONE** |  |
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-04 — Task from tags and host records before guessing | **DONE** |  |
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-05 — Claude Code and Codex, in their own units | **DONE** |  |
+| [135-turn-check-progress](135-turn-check-progress/spec.md) | 135-01 — `jig check` and `jig teeth` report each step | **DONE** |  |
 
 ## Deferred slices
 

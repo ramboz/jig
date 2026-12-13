@@ -448,6 +448,110 @@ class AlreadyFixedAtTip(CheckBase):
         self.assertEqual(self.jig("check", "--pr").returncode, 0)
 
 
+class Progress(CheckBase):
+    """Spec 135-01: jig check and jig teeth say on stderr what they are doing and how long each slow step took."""
+
+    def uncache(self):
+        Path(self.dir, self.g("rev-parse", "--git-path", "jig-secret-scan-cache.json")).unlink(missing_ok=True)
+
+    def timed(self, r, label):
+        hits = [ln for ln in r.stderr.splitlines() if label in ln]
+        self.assertEqual(len(hits), 1, r.stderr)
+        self.assertRegex(hits[0], r"\.\.\. \d+\.\d+s$")
+
+    def test_check_names_the_base_and_times_each_slow_step(self):  # AC 1, 2, 5
+        self.good_fix()
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                self.uncache()
+                r = self.jig("check", mode)
+                self.assertEqual((r.returncode, r.stdout), (0, "jig check: ok\n"), r.stderr)
+                self.assertEqual(r.stderr.splitlines()[0], f"jig check: base {self.root[:12]}")
+                for label in ("jig check: secret scan", f"jig check: test on base {self.root[:12]}", "jig check: test on HEAD"):
+                    self.timed(r, label)
+
+    def test_pr_times_the_run_on_the_base_branch_tip(self):  # AC 2
+        self.good_fix()
+        self.g("checkout", "-q", "main")
+        self.write("other.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "base moves on")
+        tip = self.sha()
+        self.g("checkout", "-q", "fix")
+        r = self.jig("check", "--pr", "--base-ref", "main")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.timed(r, f"test on branch tip {tip[:12]}")
+        turn = self.jig("check", "--turn", "--base-ref", "main")
+        self.assertEqual(turn.returncode, 0, turn.stderr)
+        self.timed(turn, "test on HEAD")  # the turn check reached the test runs, and ran none on the tip
+        self.assertNotIn("branch tip", turn.stderr)
+
+    def test_each_time_covers_its_test_run(self):  # AC 2: the time is the run's, not just the line's
+        self.write("test_slow.py", "import time\nimport unittest\nimport mod\n\n\nclass TestSlow(unittest.TestCase):\n"
+                   "    def test_slow(self):\n        time.sleep(0.3)\n        self.assertEqual(mod.add(2, 3), 5)\n")
+        self.commit_fix()
+        self.amend_trailers(self.trailer_args(teeth=["python3", "-m", "unittest", "test_slow"]))
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for label in ("test on base", "test on HEAD"):
+            line = next(ln for ln in r.stderr.splitlines() if label in ln)
+            self.assertGreaterEqual(float(line.rsplit(" ", 1)[1].rstrip("s")), 0.3, line)
+
+    def test_block_line_comes_last_after_the_timed_runs(self):  # AC 2, 5
+        self.good_fix(teeth=VACUOUS)
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode)
+                self.assertBlocked(r, "TEETH_VACUOUS")
+                self.assertEqual(r.stdout, "")
+                self.timed(r, "test on HEAD")
+                self.assertTrue(r.stderr.splitlines()[-1].startswith("jig check: BLOCK TEETH_VACUOUS"), r.stderr)
+
+    def test_cached_and_skipped_scans_say_so(self):  # AC 3
+        self.good_fix()
+        self.uncache()
+        self.timed(self.jig("check", "--turn"), "secret scan")
+        self.assertIn("jig check: secret scan: cached", self.jig("check", "--turn").stderr.splitlines())
+        r = self.jig("check", "--turn", env={"JIG_SECRET_SCAN_APPROVED": "1"})
+        self.assertIn("jig check: secret scan: skipped (JIG_SECRET_SCAN_APPROVED=1)", r.stderr.splitlines())
+        self.assertEqual(r.stderr.count("secret scan"), 1, r.stderr)
+
+    def test_nothing_to_check_says_so(self):  # AC 4
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode)
+                self.assertEqual(r.stdout, "jig check: ok\n")
+                self.assertIn("jig check: nothing to check: no code change and no slice flipped to done since the base",
+                              r.stderr.splitlines())
+                self.assertNotIn("test on", r.stderr)
+
+    def test_a_step_shows_its_label_while_it_runs_and_ends_its_line_when_it_raises(self):  # AC 2
+        import io
+        sys.path.insert(0, str(V3 / "plugin"))
+        self.addCleanup(sys.path.remove, str(V3 / "plugin"))
+        from jig.progress import Progress as Steps
+
+        class Stream(io.StringIO):
+            shown = ""  # what a reader of the stream has seen: the text as of the last flush
+
+            def flush(self):
+                self.shown = self.getvalue()
+
+        out = Stream()
+        with self.assertRaises(ValueError), Steps(out, "jig check: ").step("secret scan"):
+            self.assertEqual(out.shown, "jig check: secret scan... ")  # visible before the step's work runs
+            raise ValueError
+        self.assertRegex(out.shown, r"^jig check: secret scan\.\.\. \d+\.\d+s\n$")
+
+    def test_teeth_times_its_two_runs_and_keeps_stdout_to_the_trailer(self):  # AC 6
+        import shlex
+        self.commit_fix()
+        r = self.jig("teeth", "--", *REAL)
+        self.assertEqual(r.stdout, f"Jig-Teeth: base:{self.root[:12]} cmd:{shlex.join(REAL)}\n", r.stderr)
+        self.timed(r, f"jig teeth: test on base {self.root[:12]}")
+        self.timed(r, "jig teeth: test on HEAD")
+
+
 class CiTemplate(Repo):
     """AC 6: the workflow template's command, run as CI runs it (PR base ref, no config)."""
 

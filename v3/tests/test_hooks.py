@@ -307,6 +307,17 @@ class SessionAndStop(Repo):
     def stop(self):
         return self.jig("hook", "stop", stdin=payload(cwd=self.dir))
 
+    def test_stop_writes_no_progress(self):  # spec 135-01 AC 7: only the decision, on stdout
+        self.adopt()
+        self.good_fix()
+        r = self.stop()
+        self.assertEqual((r.stdout, r.stderr), ("", ""))
+        self.write("other.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: other")
+        r = self.stop()
+        self.assertEqual((json.loads(r.stdout)["decision"], r.stderr), ("block", ""))
+
     def test_stop_ignores_unsubjected_work_in_a_non_adopted_repo(self):
         self.commit_fix()
         self.assertEqual(self.stop().stdout, "")
@@ -366,6 +377,10 @@ class Shipped(unittest.TestCase):
         self.assertEqual(set(claude), {"SessionStart", "PreToolUse", "Stop"})
         copilot = json.loads((V3 / "plugin" / "hooks" / "copilot-hooks.json").read_text())["hooks"]
         self.assertEqual(set(copilot), {"sessionStart", "preToolUse", "agentStop"})
+
+    def test_stop_hook_shows_a_status_message(self):  # spec 135-01 AC 8 (Claude Code and Codex read hooks.json)
+        stop = json.loads((V3 / "plugin" / "hooks" / "hooks.json").read_text())["hooks"]["Stop"][0]["hooks"][0]
+        self.assertIn("jig: checking", stop.get("statusMessage", ""))
 
     def test_reason_map_covers_every_emitted_code(self):
         import re
