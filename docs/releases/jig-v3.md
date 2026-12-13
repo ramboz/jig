@@ -54,7 +54,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 |---|---|---|
 | Scopes 1-3 (POC) | Stage 1/2 bug-fix runs | Prove or kill the hypothesis before any migration cost |
 | Scope 4 (decisions and adoption) | Built in spec 133: `decide` (133-09) and `adopt` (133-10) | The go was accepted ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md)) |
-| Scope 5 (jig on v3, v2 machinery removed, 3.0) | Go accepted (ADR-0075); 132-07 ran the A-4 and live-CI probes behind its two v2-removal gates | Needs a new spec; the release check also requires jig's own work on v3 for a release cycle before v2 is deleted |
+| Scope 5 (jig on v3, v2 machinery removed, 3.0) | Go accepted (ADR-0075); 132-07 ran the A-4 and live-CI probes behind its two v2-removal gates | [Spec 137](../specs/137-jig-on-v3/spec.md) (draft); the release check also requires jig's own work on v3 for a release cycle before v2 is deleted |
 | Claude Code and Codex live parity | 132-05: Claude Code parity met; Codex works, with named gaps | Owner conditions 3 and 4 of the conditional go |
 | Beta reliability hardening (scope 6) | Field findings from live use: missing `jig` discoverability; trailer paragraph/format sensitivity; `REVIEW_COVERS` surprise on historical bug IDs; slow/opaque turn checks | Directly reduces friction and "false-brittle" failures while preserving proof gates |
 
@@ -78,7 +78,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 
 ## JIG Handoff
 
-- Spec 132-v3-poc on branch v3-poc owned the architecture, the POC design, thresholds and scopes 1-3 (slices 132-01..03), plus follow-on slices 132-04..08 (conditional-go fixes 132-04 and 132-05, host-harness leverage 132-06, removal-gate probes 132-07, installable plugin 132-08). It is DONE: the go is [ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md) (Accepted) and the architecture is [ADR-0076](../decisions/adr-0076-v3-architecture.md). Scope 4 was built in spec 133; scope 6 landed as spec 135 and fixes on v3-poc. Scope 5 needs a new spec. Draft spec 131 (reduced bug-fix workflow, unmerged branch) is superseded by this release.
+- Spec 132-v3-poc on branch v3-poc owned the architecture, the POC design, thresholds and scopes 1-3 (slices 132-01..03), plus follow-on slices 132-04..08 (conditional-go fixes 132-04 and 132-05, host-harness leverage 132-06, removal-gate probes 132-07, installable plugin 132-08). It is DONE: the go is [ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md) (Accepted) and the architecture is [ADR-0076](../decisions/adr-0076-v3-architecture.md). Scope 4 was built in spec 133; scope 6 landed as spec 135 and fixes on v3-poc. Scope 5 is [spec 137](../specs/137-jig-on-v3/spec.md) (draft). Draft spec 131 (reduced bug-fix workflow, unmerged branch) is superseded by this release.
 
 ### Architecture appetite
 
@@ -90,7 +90,7 @@ review — not here.
 
 - Investment posture (upper bound — "at most", never "at least"): At most about 2K non-test lines of deterministic code for the bug and feature paths (hard stop at 3K); core skill instructions at most about 150 lines each.
 - Over-investment no-gos (over-builds to refuse): Per-host generated trees and drift scripts.; A stored status board or a multi-state lifecycle state machine.; Tests that pin SKILL.md wording.
-- Spike (architectural risk to retire early): Whether execution proofs can be enforced on Copilot CLI without the agent having to call a gate (spec 132-01 probes, 132-03 runs).
+- Spike (architectural risk to retire early): Whether execution proofs can be enforced on Copilot CLI without the agent having to call a gate (spec 132-01 probes, 132-03 runs). Retired by the go ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md)); see the Risk-First row.
 ## Release-Check Criteria
 
 - Spec 132 thresholds Q1, E1, A1, P1, C1-C3 pass on the pre-registered runs.
