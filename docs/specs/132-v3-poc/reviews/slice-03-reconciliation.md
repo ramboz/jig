@@ -1,10 +1,12 @@
 ---
 slice: 132-03 — Comparison runs and go/no-go
 pass: reconciliation
-verdict: needs-changes
+verdict: pass
 reviewer: general-purpose
-reviewed_at: 2026-12-13T18:52:13Z
+reviewed_at: 2026-12-13T19:02:01Z
 prompt_source: review.py reconciliation docs/specs/132-v3-poc/spec.md 132-03
 ---
 
-Needs changes. The deviation log's figures check out against the evidence repo at 663fb89 (credits 876.16; v2 bug baseline 29.77 credits / ~126 s and 5/8; call totals 28/29/51/13; C3 raw counts; untracked review files on three v2 feature runs; rep-k pairing), every 132-03 commit is docs-only, and every no-op sweep row is true. To fix: §2 credits several ADR-0075 edits to the wrong commits (e59940ef, e4acabfa, 6e587e84, 9ed2baa7); the owner's ADR-0075 stale-text list misses passages that 133-02..05 overtook (risk 6 subagent stops, risk 15 timeout and +refspec / clean -fdx, risk 17 and disclosure (d) deny reason, Copilot stop_hook_active) though it includes A-2; the reviewer-subagent DoD box is unticked with no reason; §3 and the release-plan row omit cd4c06fa's Appetite edit and 96e4fb67's refinement-todo and Status-line edits; deeee8a5 "risks 6, 7 and 17 added" should say only 17 was new; memory candidate (1) should name the agentId / parentAgentId hook-payload signal as well as the transcript's parentToolCallId. Not a slice defect: the gate's "files changed" list was computed against stale local main; the board regeneration is deferred to the DONE close-out.
+Pass (second reconciliation review; the first returned needs-changes and 6d22ebf5 folded it in). Each earlier finding is fixed and checked against git: the §2 credits match the ADR-0075 diffs (e59940ef, 6e587e84, e4acabfa, 0be0bf3f, 9ed2baa7); the deeee8a5 wording is right; the reviewer DoD tick matches the verdict files and review.py's subagent type; §3 lists cd4c06fa and 96e4fb67; memory candidate (1) names both subagent signals; every line number in the ADR-0075 stale-text list is correct. Spot checks in the evidence repo at 663fb89 agree with the log, all 11 commits tagged 132-03 are docs-only, and every no-op sweep row is true.
+
+Low-impact notes, folded in after this pass: 94e8e075 also added risk 16 and disclosure (h); the ADR-0075 list should state its exclusion of what ADR-0076 answers and add risk 8 line 331, the ADR-0018 Relevance clause and a call on risk 13's index size; the sweep should list the reviews/ verdict files and make the "Additional live prose" row a no-op or give it an owner; the claimed_by hand-over should be logged; the release-plan row should add its line 37.
