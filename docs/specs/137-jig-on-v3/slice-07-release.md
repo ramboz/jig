@@ -10,7 +10,7 @@ hosts, and tells a v2 user what changed.
 **Acceptance Criteria:**
 
 1. The release PR merges right after the PR that lands slices 05 and 06. v3's plugin
-   manifests say `3.0.0`, set by the flow spec open question 6 chose, and tag `v3.0.0`
+   manifests say `3.0.0`, set by release-please (spec decision 6), and tag `v3.0.0`
    points at a commit on `main`.
 2. The release notes tell a v2 user what was dropped or delegated (ADR-0076 §8), how to
    adopt v3 (`adopt`), and how to stay on v2 (its last tag).

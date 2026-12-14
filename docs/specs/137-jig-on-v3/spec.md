@@ -5,7 +5,11 @@ status: DRAFT
 # Spec 137: jig on v3, v2 removed, 3.0 released
 
 > Scope 5 of the [jig-v3 release plan](../../releases/jig-v3.md). Drafted on a branch off
-> `v3-poc` (98e48259).
+> `v3-poc` (98e48259). Approved by the owner on 2026-12-14 (see Decisions).
+>
+> Status stays `DRAFT` until slice 02. While v2's board runs, its rollup rewrites a spec
+> with `ready` slices as `IN_PROGRESS`, which v3's lint rejects, so `draft` and `done` are
+> the only statuses both accept. Slice 02 sets this spec's unbuilt slices to `ready`.
 
 ## Why
 
@@ -63,7 +67,7 @@ slice 04 AC 6, slice 05 ACs 1, 3 and 5, and all of slice 07. Slices 04 and 07 st
 
 ## Not in scope
 
-- New v3 features, except open question 8's exemption in the CI template. A gap the cycle
+- New v3 features, except decision 8's exemption in the CI template. A gap the cycle
   finds becomes its own spec or GitHub issue; slice 04 lists them.
 - Closing Codex's named parity gaps (slice 132-05). The release plan keeps Codex parity
   variable.
@@ -85,40 +89,41 @@ slice 04 AC 6, slice 05 ACs 1, 3 and 5, and all of slice 07. Slices 04 and 07 st
 - `docs/conventions.md` changes, and the text of any amendment to a closed record, need
   the owner's explicit approval.
 
-## Open questions
+## Decisions
 
-All eight are answered before the spec is `ready`.
+The owner accepted all eight recommendations on 2026-12-14. Each question is kept with
+its answer and reasoning; the slices cite them as decision 1 to 8.
 
-1. **What counts as one release cycle?** Recommended: from slice 03's merge to the next
+1. **What counts as one release cycle?** Decided: from slice 03's merge to the next
    v3 pre-release tag cut from `main` (for example `v3.0.0-rc.1`), with at least three
    spec slices or bug fixes merged in between whose `jig-check` run checked evidence
    (not "nothing to check"). Work on `v3-poc` since beta.1 would not count: it ran
    without the required check, CODEOWNERS or v2 alongside, which is what the cycle tests.
-2. **What form does the v2-removal comparison take?** Recommended: slice 04's review of
+2. **What form does the v2-removal comparison take?** Decided: slice 04's review of
    the cycle's merged work against v2-era work on one rubric, plus a count of incidents
    where a protection v3 dropped would have mattered. The rubric and the baseline's
-   selection rule are fixed before the cycle starts (slice 03). A fresh blinded run like
-   slice 132-03 (876 credits) only if the owner wants a scored number.
-3. **When does jig's own corpus move to v3?** Recommended: at slice 02, when `jig-check`
+   selection rule are fixed before the cycle starts (slice 03). No fresh blinded run like
+   slice 132-03 (876 credits).
+3. **When does jig's own corpus move to v3?** Decided: at slice 02, when `jig-check`
    arrives. The CI template lints the whole tree and fails 39 times on the v2 corpus
    today, and v2's index checks fail whenever a v3 skill adds a spec, slice or ADR. Moving
    the corpus at the start keeps the template's lint step unchanged (its duplicate-number
    lint replaces number reservation, ADR-0076 §6) and makes the cycle a real dogfood.
    The cost: v2's three generated indexes freeze at slice 02 instead of slice 05. The
-   alternative, scoping the lint to new specs until slice 05, departs from the template
-   and loses duplicate-number coverage for the old specs.
-4. **Which directory holds the plugin after removal?** Recommended: its own directory,
+   rejected alternative, scoping the lint to new specs until slice 05, departs from the
+   template and loses duplicate-number coverage for the old specs.
+4. **Which directory holds the plugin after removal?** Decided: its own directory,
    never the repo root. ADR-0018 found that installing the root ships the whole
    repository, and the size guard counts every file under the plugin directory. Keeping
    `v3/plugin` works; moving `v3/` up (`plugin/`, `tests/`, `ci/`) reads better once v2
-   is gone. The rename lands in its own PR before slices 05 and 06, because `jig-check`
-   runs the checker from the PR's base.
+   is gone. Which of the two is slice 05's choice. A move lands in its own PR before
+   slices 05 and 06, because `jig-check` runs the checker from the PR's base.
 5. **What are the plugin and its marketplaces called at 3.0?** `jig` means existing v2
    installs update into a breaking release; `jig-v3` keeps 3.0 opt-in and leaves v2
-   installs with nothing to update from. Recommended: `jig`, with a last v2 release whose
+   installs with nothing to update from. Decided: `jig`, with a last v2 release whose
    notes announce 3.0 and say how to stay on v2, published before slice 05 lands. This
    also decides the skill names (`jig:fix` or `jig-v3:fix`).
-6. **How are 3.x versions cut and shipped?** Recommended: release-please, as v2's are,
+6. **How are 3.x versions cut and shipped?** Decided: release-please, as v2's are,
    with 3.0.0 forced by a `Release-As` footer, and no per-host zips. A tag is an install
    unit only if each release pins the Claude Code marketplace entry's `ref` to its own
    tag: an entry with no `ref`, as at `v3.0.0-beta.8`, fetches the plugin from the
@@ -126,16 +131,16 @@ All eight are answered before the spec is `ready`.
    PR writes it. No mechanism is proven yet: release-please's `json` updater writes the
    bare version, while the tags start with `v`, and spec 090, the prior work, is parked.
    This shapes slice 01 AC 5 and slice 05 ACs 4 and 7.
-7. **What happens to v2 after 3.0?** Recommended: frozen at its last tag, with no
+7. **What happens to v2 after 3.0?** Decided: frozen at its last tag, with no
    maintenance branch. At 2.18.1 the Claude Code entry names `hosts/claude` with no
    `ref`, so it would follow `main` and break once `hosts/` is gone. The last v2 release
    (slice 05 AC 1) therefore pins its own tag.
 8. **How does a release-please PR pass `jig-check`?** It changes version files, which
    `jig check` counts as code, and its commits carry no `Jig-Spec` or `Jig-Bug` trailer,
-   so it blocks with `NO_SUBJECT`; trailers in its description do not count. Recommended:
+   so it blocks with `NO_SUBJECT`; trailers in its description do not count. Decided:
    a narrow exemption in the workflow, judged by content rather than by file: the PR's
    diff changes only version strings, the Claude Code marketplace entry's `ref`, and
    `CHANGELOG.md`. A manifest change that drops a hook or skill registration therefore
    gets no exemption. The same rule goes into `v3/ci/jig-check.yml` for adopters, the one
-   new v3 feature this spec adds. The alternative is an owner override on every release
-   PR.
+   new v3 feature this spec adds. The rejected alternative was an owner override on
+   every release PR.
