@@ -132,6 +132,13 @@ class V3BesideV2Tests(unittest.TestCase):
             git("merge-base", "--is-ancestor", boundary, "HEAD").returncode, 0,
             f"last-release-sha {boundary} is not in HEAD's history",
         )
+        # An earlier one lists v3. This is the last commit of the landing that
+        # v2's notes would show; those after it are `ci`, `chore` or `test`.
+        last_visible = "fff8238cd9eee5e432e67b24adb1e73e1c8ca7d2"
+        self.assertEqual(
+            git("merge-base", "--is-ancestor", last_visible, boundary).returncode, 0,
+            f"last-release-sha {boundary} is from before v3 landed",
+        )
 
 
 # ---------------------------------------------------------------------------

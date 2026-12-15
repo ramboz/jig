@@ -3,7 +3,7 @@
   "release-type": "simple",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
-  "last-release-sha": "1e2c4a7e7af72475d1d9c3b75f7e848ffbdc2adf",
+  "last-release-sha": "4f5e18d212641fc62139d7b178ef581528fd3fb4",
   "packages": {
     ".": {
       "exclude-paths": ["v3", "docs"],
