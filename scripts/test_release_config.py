@@ -12,6 +12,7 @@ decision until removed post-release.
 """
 
 import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -88,6 +89,48 @@ class ReleasePleaseConfigTests(unittest.TestCase):
             },
             "expected release-please to version both root plugin manifests AND "
             f"all three committed host-package copies, got {extra!r}",
+        )
+
+
+# ---------------------------------------------------------------------------
+# Spec 137-01: v2 releases from a `main` that also carries v3
+# ---------------------------------------------------------------------------
+
+
+class V3BesideV2Tests(unittest.TestCase):
+    """v3's commits share v2's `main` but must not reach v2's version or notes."""
+
+    def setUp(self):
+        self.config = json.loads(CONFIG_PATH.read_text())
+
+    def test_commits_that_ship_nothing_in_v2_are_skipped(self):
+        # v2's host packages hold neither directory. `docs` is here because a v3
+        # slice edits its own spec, and release-please skips a commit only when
+        # every file it touches is excluded.
+        self.assertEqual(
+            self.config["packages"]["."].get("exclude-paths"), ["v3", "docs"]
+        )
+
+    def test_first_release_after_the_landing_starts_at_the_landing(self):
+        # v3's history reached `main` after v2.18.1, so without this boundary the
+        # next release would list all of it. Any later release stops at its
+        # predecessor's commit first, so the setting is then inert.
+        if json.loads(MANIFEST_PATH.read_text())["."] != "2.18.1":
+            self.skipTest("a v2 release after the landing is the boundary now")
+        boundary = self.config.get("last-release-sha", "")
+        self.assertRegex(boundary, r"^[0-9a-f]{40}$")
+
+        def git(*args):
+            return subprocess.run(
+                ["git", "-C", str(REPO_ROOT), *args], capture_output=True, text=True
+            )
+
+        if git("rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+            self.skipTest("needs the full git history")
+        # A SHA that left the history (a rebased landing) is ignored in silence.
+        self.assertEqual(
+            git("merge-base", "--is-ancestor", boundary, "HEAD").returncode, 0,
+            f"last-release-sha {boundary} is not in HEAD's history",
         )
 
 

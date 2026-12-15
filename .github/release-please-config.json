@@ -3,8 +3,10 @@
   "release-type": "simple",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
+  "last-release-sha": "1e2c4a7e7af72475d1d9c3b75f7e848ffbdc2adf",
   "packages": {
     ".": {
+      "exclude-paths": ["v3", "docs"],
       "extra-files": [
         {
           "type": "json",
