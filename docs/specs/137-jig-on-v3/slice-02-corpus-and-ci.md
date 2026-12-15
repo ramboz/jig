@@ -1,0 +1,44 @@
+---
+status: DRAFT
+---
+
+## Slice 137-02 — jig's corpus and CI on v3
+
+**Goal:** jig adopts v3 with its own `adopt` skill: `jig-check` checks every PR to
+`main`, and jig's specs and decisions follow v3's rules, while v2 the product still
+ships from the same tree (spec decision 3).
+
+Today v3's lint fails 39 times on jig's corpus: 18 specs with no slice file, 14 slices
+and one `spec.md` with a v2-only status, 4 files with bad frontmatter and 2 slices with no
+numbered ACs. v2's index checks (`scripts/test_board_integrity.py`) fail whenever a spec,
+slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.md`,
+`docs/bugs/README.md` or `docs/decisions/README.md`.
+
+**Acceptance Criteria:**
+
+1. The repo has `.github/workflows/jig-check.yml` (from `v3/ci/`, with `JIG_PLUGIN` set
+   to the v3 plugin's path) and `.github/CODEOWNERS` naming the owner, set up by
+   following `adopt`. An `adopt` step that did not fit this repo is filed as a GitHub
+   issue against `adopt`, not worked around silently.
+2. `jig lint` with no arguments reports nothing. v2 statuses are mapped with `adopt`'s
+   table, and each v2 `DEFERRED` slice keeps its resolution trigger in its body, so the
+   deferral is not lost when its status becomes `draft`. This spec's own unbuilt slices
+   become `ready` (they stay `DRAFT` until then; see the spec's header).
+3. CI no longer runs v2's checks on jig's own docs. A v2 test that reads this repo's
+   docs rather than v2's product is a docs check: `scripts/spec_lint.py`,
+   `scripts/test_board_integrity.py` and `scripts/test_lean_primer.py` (which pins
+   `CLAUDE.md`) among them, and the PR lists every one it retires. The three generated
+   indexes are frozen: they stay as files, are no longer generated or checked, and each
+   starts with a line saying so and where to look now (`jig status` for specs). Their
+   Notes stay as history. v2's product checks still pass.
+4. `jig-check` fails, each shown by one live PR closed unmerged, on: a slice flipped to
+   done without `Jig-Spec` and `Jig-Review` trailers; a code change with no `Jig-Spec` or
+   `Jig-Bug` subject; a new spec that reuses a spec number.
+5. A release-please release PR passes `jig-check` by spec decision 8's exemption, and a
+   PR whose diff changes anything beyond what it exempts gets none, shown by a live PR.
+   A docs-only PR passes `jig-check`.
+
+**Check:** `python3 -m unittest discover -s v3/tests -q`, `jig lint`, and v2's product
+checks (`scripts/run_tests.py`, `scripts/validate_manifests.py`,
+`scripts/build_host_packages.py --check`, `uvx ruff check .`). ACs 4 and 5 are live
+checks on GitHub.

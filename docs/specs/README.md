@@ -386,6 +386,13 @@
 | [134-workflow-additions-and-cost](134-workflow-additions-and-cost/spec.md) | 134-05 — Claude Code and Codex, in their own units | **DONE** |  |
 | [135-turn-check-progress](135-turn-check-progress/spec.md) | 135-01 — `jig check` and `jig teeth` report each step | **DONE** |  |
 | [136-board-status-drift](136-board-status-drift/spec.md) | 136-01 — A board row whose only change is its status cell is status-only drift | **DONE** |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-01 — v3 on `main` beside v2 | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-02 — jig's corpus and CI on v3 | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-03 — jig's sessions on v3; the cycle starts | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-04 — Cycle review and the removal decision | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-05 — v2 removed | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-06 — Docs describe v3 | DRAFT |  |
+| [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-07 — 3.0 released | DRAFT |  |
 
 ## Deferred slices
 
