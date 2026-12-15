@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_tip, changed_files, git, is_code, resolve_base, trailer_values, trailers
+from .gitx import NoBase, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -209,8 +209,31 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
     return hit
 
 
+def _pin_note(repo: str) -> str:
+    """The choice to add to a block when the base was pinned on another branch, else "".
+
+    jig cannot tell whose commits are in the range, so it says what may be there and leaves the choice open.
+    It names no ref: after `git push -u`, the upstream is this branch's own copy, with the work still to prove."""
+    pin = read_pin(repo)
+    if os.environ.get("JIG_BASE") or not pin or pin[1] == (git(repo, "branch", "--show-current") or ""):
+        return ""
+    where = f"`{pin[1]}`" if pin[1] else "a detached HEAD"
+    return (f". Note: the base was set on {where}, so this check may include commits from before this branch's work. "
+            "To leave them out, run `jig base <ref this branch started from>`. To take them in, prove and review them with yours")
+
+
 def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
     """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
+    try:
+        _check(repo, mode, base_ref, progress)
+    except Block as b:
+        # the first two do not depend on what is in the range; a secret must be removed, never left out of it
+        if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED", "SECRET_COMMITTED"):
+            raise
+        raise Block(b.code, b.detail + _pin_note(repo)) from b
+
+
+def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
