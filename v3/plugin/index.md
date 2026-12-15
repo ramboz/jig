@@ -13,8 +13,8 @@ If a stop hook says you are not done, do what it says; the message names the rul
 
 Use the `fix` skill (it uses the `review` skill too). In short:
 
-1. Pin the base: `git rev-parse HEAD` before you edit, if `git config jig.base` is
-   empty, then `git config jig.base <sha>`. (`JIG_BASE` overrides it.)
+1. Pin the base before you edit: if `<jig> base` shows `none`, run `<jig> base HEAD`.
+   The pin belongs to this worktree. (`JIG_BASE` overrides it.)
 2. Reproduce the bug with a failing test. Fix it. Run the whole suite.
 3. If the root cause looks repeatable, run a short bounded pattern sweep for sibling
    occurrences (same bug class), then include any real hits in the same fix.

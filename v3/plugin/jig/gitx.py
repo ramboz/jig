@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from pathlib import Path
 
 
 class NoBase(Exception):
@@ -17,17 +18,50 @@ def git(cwd: str, *args: str) -> str | None:
     return r.stdout.strip()
 
 
+def _pin_file(cwd: str) -> Path | None:
+    """The pin lives in this worktree's own git directory, so another worktree's session cannot move it."""
+    gd = git(cwd, "rev-parse", "--absolute-git-dir")
+    return Path(gd) / "jig-base" if gd else None
+
+
+def read_pin(cwd: str) -> tuple[str, str] | None:
+    """The pinned base and the branch it was pinned on ("" for a detached HEAD), or None."""
+    f = _pin_file(cwd)
+    try:
+        sha, _, branch = f.read_text().partition("\n") if f else ("", "", "")
+    except OSError:
+        return None
+    return (sha.strip(), branch.strip()) if sha.strip() else None
+
+
+def write_pin(cwd: str, sha: str, branch: str) -> bool:
+    f = _pin_file(cwd)
+    if not f:
+        return False
+    try:
+        f.write_text(f"{sha}\n{branch}\n")
+    except OSError:
+        return False
+    return True
+
+
+def clear_pin(cwd: str) -> None:
+    f = _pin_file(cwd)
+    if f:
+        f.unlink(missing_ok=True)
+
+
 def resolve_base(cwd: str, base_ref: str | None = None) -> str:
     """Return the commit the work started from, or raise NoBase.
 
-    Order: explicit ref (CI PR base), JIG_BASE, `git config jig.base`, merge-base
+    Order: explicit ref (CI PR base), JIG_BASE, this worktree's pin (`jig base`), merge-base
     with upstream / default branch. A candidate that is the current branch itself
     is skipped, otherwise a direct commit on main would be compared to itself.
     """
     head = git(cwd, "rev-parse", "HEAD")
     if not head:
         raise NoBase("not a git checkout with commits")
-    for ref in (base_ref, os.environ.get("JIG_BASE"), git(cwd, "config", "jig.base")):
+    for ref in (base_ref, os.environ.get("JIG_BASE"), (read_pin(cwd) or ("",))[0]):
         if ref:
             sha = git(cwd, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
             if not sha:

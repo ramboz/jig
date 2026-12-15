@@ -214,7 +214,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
-        raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
+        raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
     progress.note(f"base {base[:12]}")
     if mode == "turn" and os.environ.get("JIG_SECRET_SCAN_APPROVED") == "1":
         progress.note("secret scan: skipped (JIG_SECRET_SCAN_APPROVED=1)")

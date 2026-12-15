@@ -103,6 +103,11 @@ class Repo(unittest.TestCase):
     def jig(self, *args, **kw):
         return jig(self.dir, *args, **kw)
 
+    def pinned(self):
+        """This worktree's base pin as `jig base` shows it, or None."""
+        w = self.jig("base").stdout.split()
+        return None if w[2:3] == ["none"] else w[2]
+
     def assertBlocked(self, r, code):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn(f"BLOCK {code}", r.stderr)

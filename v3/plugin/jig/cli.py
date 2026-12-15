@@ -1,4 +1,4 @@
-"""jig command line: teeth | check | scan | lint | status | tag | where | hook."""
+"""jig command line: teeth | check | base | scan | lint | status | tag | where | hook."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import hook, spec, status, teeth
 from .check import check
-from .gitx import NoBase, resolve_base
+from .gitx import NoBase, git, read_pin, resolve_base, write_pin
 from .progress import Progress
 from .reasons import REASONS, Block
 from .scan import scan_text
@@ -36,6 +36,7 @@ def main(argv: list[str]) -> int:
     g.add_argument("--turn", action="store_true")
     g.add_argument("--pr", action="store_true")
     c.add_argument("--base-ref")
+    sub.add_parser("base").add_argument("ref", nargs="?")
     s = sub.add_parser("scan")
     s.add_argument("path", nargs="?")
     ln = sub.add_parser("lint")
@@ -60,6 +61,15 @@ def main(argv: list[str]) -> int:
             return 2
         print("jig tag: " + " ".join(a.pairs))
         return 0
+    if a.cmd == "base":  # this worktree's pin; JIG_BASE overrides it
+        if a.ref:
+            sha = git(".", "rev-parse", "--verify", "-q", f"{a.ref}^{{commit}}")
+            if not sha or not write_pin(".", sha, git(".", "branch", "--show-current") or ""):
+                print(f"jig base: cannot pin {a.ref!r}", file=sys.stderr)
+                return 2
+        pin = read_pin(".")
+        print(f"jig base: {pin[0]} (pinned on {pin[1] or 'a detached HEAD'})" if pin else "jig base: none")
+        return 0
     if a.cmd == "status":
         sys.stdout.write(status.render(".", a.all))
         return 0
@@ -82,7 +92,7 @@ def main(argv: list[str]) -> int:
             try:
                 base = resolve_base(".", a.base)
             except NoBase as e:
-                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or `git config jig.base <sha>`") from e
+                raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
             teeth.prove(".", base, argv_t, progress=progress)
             _result(teeth.trailer(base, argv_t))
         else:

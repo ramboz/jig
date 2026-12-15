@@ -2,11 +2,11 @@
 import hashlib
 import json
 import os
-import subprocess
+import shutil
 import sys
 import unittest
 
-from support import FIXED_SRC, V3, Repo, payload
+from support import FIXED_SRC, V3, Repo, jig, payload
 
 
 def digest(text):
@@ -95,7 +95,6 @@ class Denies(Repo):
         self.assertEqual(self.pre(BASH(self.dir, "git commit -m wip"), env).returncode, 0)
         self.g("add", "-A")
         self.g("commit", "-qm", "chore: own pushed branch as upstream")
-        subprocess.run(["git", "-C", self.dir, "config", "--unset", "jig.base"])  # resolve the base from the upstream
         self.g("branch", "pushed")
         self.g("branch", "--set-upstream-to=pushed")
         self.write(".jig/secret-allow", line)
@@ -198,14 +197,14 @@ class SessionAndStop(Repo):
         self.assertEqual(text, out["hookSpecificOutput"]["additionalContext"])
         self.assertIn("python3 " + str(V3 / "plugin" / "bin" / "jig"), text)
         self.assertNotIn("{{JIG}}", text)
-        self.assertEqual(self.g("config", "jig.base"), self.root)
+        self.assertEqual(self.pinned(), self.root)
 
     def test_session_start_keeps_existing_pin(self):
         self.commit_fix()
         mid = self.sha()
-        self.g("config", "jig.base", mid)  # a pin the harness set: no branch key, must be kept
+        self.jig("base", mid)  # a pin set on this branch before the session: must be kept
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
-        self.assertEqual(self.g("config", "jig.base"), mid)
+        self.assertEqual(self.pinned(), mid)
 
     def test_session_start_repins_our_pin_on_another_branch(self):
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
@@ -216,12 +215,46 @@ class SessionAndStop(Repo):
         later = self.sha()
         self.g("checkout", "-qb", "next")
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
-        self.assertEqual(self.g("config", "jig.base"), later)
+        self.assertEqual(self.pinned(), later)
 
     def test_session_start_pins_head_on_default_without_upstream(self):
         self.g("checkout", "-q", "main")
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
-        self.assertEqual(self.g("config", "jig.base"), self.root)
+        self.assertEqual(self.pinned(), self.root)
+
+    def test_a_session_in_another_worktree_leaves_this_worktrees_base(self):  # GH-275
+        self.g("checkout", "-q", "main")
+        self.write("earlier.py", "x = 1\n")  # work from before this session, with no trailer
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: earlier")
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))  # no upstream: pins HEAD
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)
+        other = self.dir + "-other"
+        self.addCleanup(shutil.rmtree, other, True)
+        self.g("worktree", "add", "-q", "-b", "other", other, self.root)
+        jig(other, "hook", "session-start", stdin=payload(cwd=other))
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(jig(other, "base").stdout.split()[2], self.root)  # the other session pinned its own
+
+    def test_an_old_pin_in_the_shared_git_config_is_ignored(self):  # GH-275
+        self.commit_fix()
+        self.g("config", "jig.base", self.sha())  # what an older jig left in the config all worktrees share
+        self.g("config", "jig.base-branch", "elsewhere")
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
+        self.assertEqual(self.pinned(), self.root)
+        self.assertEqual(self.g("config", "jig.base-branch"), "elsewhere")  # left for an older jig elsewhere
+
+    def test_base_command_shows_sets_and_replaces_the_pin(self):
+        self.assertEqual(self.jig("base").stdout.strip(), "jig base: none")
+        self.assertEqual(self.jig("base", "main").returncode, 0)
+        self.assertEqual(self.pinned(), self.root)
+        self.assertIn("(pinned on fix)", self.jig("base").stdout)
+        self.commit_fix()
+        self.jig("base", "HEAD")
+        self.assertEqual(self.pinned(), self.sha())
+        self.assertEqual(self.jig("base", "no-such-ref").returncode, 2)
+        self.assertEqual(self.pinned(), self.sha())  # a bad ref leaves the pin as it was
 
     def test_stop_blocks_code_without_evidence(self):
         self.adopt()
@@ -348,9 +381,9 @@ class SessionAndStop(Repo):
         r = self.jig("hook", "stop", stdin=payload(cwd=self.dir), env={"JIG_BASE": self.root})
         self.assertIn("SECRET_COMMITTED", json.loads(r.stdout)["reason"])
 
-    def test_stop_resolves_pinned_base_via_config(self):
+    def test_stop_resolves_the_pinned_base(self):
         self.g("checkout", "-q", "main")
-        self.g("config", "jig.base", self.root)
+        self.jig("base", self.root)
         self.good_fix()
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
 
