@@ -209,19 +209,26 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
     return hit
 
 
-def _pin_note(repo: str) -> str:
+def _pin_note(repo: str, secret: bool = False) -> str:
     """The choice to add to a block when the base was pinned on another branch, or was taken from the default
     branch because the upstream is this branch's own pushed copy, else "".
 
     jig cannot tell whose commits are in the range, so it says what may be there and leaves the choice open.
-    It names no ref: after `git push -u`, the upstream is this branch's own copy, with the work still to prove."""
+    It names no ref: after `git push -u`, the upstream is this branch's own copy, with the work still to prove.
+    This work's own secret must be removed, never left out, so a secret gets the choice only when jig took the base
+    from the default branch by itself: without it, the block would have someone else's commits rewritten."""
     pin = read_pin(repo)
     if not os.environ.get("JIG_BASE") and pin and pin[1] != (git(repo, "branch", "--show-current") or ""):
+        if secret:
+            return ""
         why = "the base was set on " + (f"`{pin[1]}`" if pin[1] else "a detached HEAD")
     elif base_note(repo) == "default":
         why = "the upstream is this branch's own pushed copy and jig took the base from the default branch instead"
     else:
         return ""
+    if secret:
+        return (f". Note: {why}. If the secret is in a commit from before this branch's work, do not rewrite that commit: "
+                "run `jig base <ref this work started from>`")
     return (f". Note: {why}, so this check may include commits from before this branch's work. "
             "To leave them out, run `jig base <ref this work started from>`. To take them in, prove and review them with yours")
 
@@ -231,10 +238,10 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
     try:
         _check(repo, mode, base_ref, progress)
     except Block as b:
-        # the first two do not depend on what is in the range; a secret must be removed, never left out of it
-        if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED", "SECRET_COMMITTED"):
+        # these two do not depend on what is in the range
+        if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
             raise
-        raise Block(b.code, b.detail + _pin_note(repo)) from b
+        raise Block(b.code, b.detail + _pin_note(repo, b.code == "SECRET_COMMITTED")) from b
 
 
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:

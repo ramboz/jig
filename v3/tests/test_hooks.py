@@ -542,6 +542,32 @@ class BlockAfterAPush(Repo):
         self.assertEqual(self.pinned(), self.root)
         self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT"))
 
+    def test_someone_elses_old_secret_can_be_left_out_and_your_own_cannot(self):
+        self.g("checkout", "-q", "poc")
+        self.commit("fixture.txt", f"k = '{AWS}'\n")
+        self.g("push", "-q")
+        self.g("checkout", "-q", "new")
+        self.g("merge", "-q", "poc")
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "new")
+        self.start()
+        detail = self.blocked("SECRET_COMMITTED")
+        self.assertIn(self.COPY, detail)
+        self.assertIn("do not rewrite that commit", detail)
+        self.assertIn(self.LEAVE_OUT, detail)
+        self.assertNotIn("take them in", detail)
+        self.jig("base", "origin/poc")
+        self.blocked("NO_SUBJECT")
+        self.commit("creds.txt", f"k = '{AWS}'\n")
+        self.assertNotIn("jig base", self.blocked("SECRET_COMMITTED"))
+
+    def test_after_a_switch_your_own_secret_gets_no_choice(self):
+        self.commit("creds.txt", f"k = '{AWS}'\n")
+        self.g("push", "-q", "-u", "origin", "new")
+        self.start()
+        self.g("checkout", "-q", "-b", "next", "--no-track")  # same session: the secret is from before `next`
+        self.assertNotIn("jig base", self.blocked("SECRET_COMMITTED"))
+
     def test_work_straight_on_a_shared_branch_can_leave_its_past_out(self):
         self.g("checkout", "-q", "poc")
         self.commit("mine.py")
@@ -590,6 +616,7 @@ class OnlyTheOwnCopyToCompareTo(Repo):
         self.dir = clone
         self.g("config", "user.email", "t@t")
         self.g("config", "user.name", "t")
+        self.g("config", "commit.gpgsign", "false")
         self.g("checkout", "-q", "-b", "next", "--track", "origin/new")
         self.commit("mine.py")
         self.g("push", "-q", "-u", "origin", "next")
