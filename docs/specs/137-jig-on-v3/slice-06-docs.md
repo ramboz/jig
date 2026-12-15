@@ -10,6 +10,8 @@ status: DRAFT
 
 1. `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/workflow.md`,
    `docs/architecture.md`, `docs/roadmap.md` and `docs/product-vision.md` describe v3.
+   `v3/README.md` is merged into them or updated for the renamed plugin, including what
+   the tags up to beta.8 install on Claude Code.
 2. `git grep -nE '(workflow|bug|review|adr|land|memory)\.py'` over those files and the
    plugin directory finds nothing. Records stay as history and are not searched: specs,
    ADRs, bug records, research notes, `docs/memory/` and `CHANGELOG.md`.

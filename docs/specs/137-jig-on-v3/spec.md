@@ -57,9 +57,10 @@ Each slice that changes code ends with `python3 -m unittest discover -s v3/tests
 green, the size guard (133-01) included. Until slice 05, v2's product checks (its skill,
 hook and script tests, skill routing, manifests, host packages, ruff) stay green too.
 
-Slices 05 and 06 are reviewed separately but land on `main` in one PR, and slice 07's
-release PR merges right after it. So `main` is without both v2 and a 3.0 tag only
-between those two merges.
+Slices 05 and 06 are reviewed separately but land on `main` in one PR, tagged as a 3.0
+pre-release (slice 05 AC 4), and slice 07's release PR merges right after it. So
+`main` is without both v2 and `v3.0.0` only until release-please creates that tag
+after the second merge.
 
 Owner and live checks: slice 01 ACs 3 and 4, slice 02 ACs 4 and 5, slice 03 ACs 4 and 6,
 slice 04 AC 6, slice 05 ACs 1, 3 and 5, and all of slice 07. Slices 04 and 07 stay
@@ -126,11 +127,20 @@ its answer and reasoning; the slices cite them as decision 1 to 8.
 6. **How are 3.x versions cut and shipped?** Decided: release-please, as v2's are,
    with 3.0.0 forced by a `Release-As` footer, and no per-host zips. A tag is an install
    unit only if each release pins the Claude Code marketplace entry's `ref` to its own
-   tag: an entry with no `ref`, as at `v3.0.0-beta.8`, fetches the plugin from the
-   default branch (spec 090). The pin has to be inside the tagged tree, so the release
-   PR writes it. No mechanism is proven yet: release-please's `json` updater writes the
-   bare version, while the tags start with `v`, and spec 090, the prior work, is parked.
-   This shapes slice 01 AC 5 and slice 05 ACs 4 and 7.
+   tag: an entry with no `ref`, as up to `v3.0.0-beta.8`, fetches the plugin from the
+   default branch (spec 090; ADR-0036 chose the same pin for v2). The pin has to be
+   inside the tagged tree, so the release PR writes it. (ADR-0036 was accepted but never
+   built: v2 has no `ref` at 2.18.1, see decision 7.) Amended on 2026-12-14 at the
+   owner's request: this holds for every v3 tag, the betas and release candidates as
+   well as 3.x, and a tag is cut only on the commit whose manifests name its version.
+   Since `v3.0.0-beta.9` each hand-cut bump writes the `ref` (PR 277), and
+   `v3/tests/test_release.py` fails when it is not `v` plus the plugin's version. On
+   2026-12-14 beta.9 installed from its GitHub tag on Claude Code, Codex and Copilot in
+   throwaway homes; Claude Code recorded the tag's commit (`gitCommitSha` in
+   `plugins/installed_plugins.json`) and its files matched the tag's. The release-please
+   route is still unproven: its `json` updater writes the bare version, while the tags
+   start with `v`, and spec 090, the prior work, is parked. This shapes slice 01 ACs 3
+   to 6, slice 05 ACs 4, 5 and 7, and slice 07 AC 3.
 7. **What happens to v2 after 3.0?** Decided: frozen at its last tag, with no
    maintenance branch. At 2.18.1 the Claude Code entry names `hosts/claude` with no
    `ref`, so it would follow `main` and break once `hosts/` is gone. The last v2 release
