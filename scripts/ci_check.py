@@ -6,8 +6,8 @@ Usage:
 
 This is intentionally broader than scripts/run_tests.py. The test wrapper is
 the fast unit-test gate; this script is the before-push gate that also runs the
-spec linter, manifest validator, code-health floor, and host package drift
-guard.
+spec linter, manifest validator, code-health floor, host package drift guard,
+and v3's suite.
 """
 
 from __future__ import annotations
@@ -54,6 +54,10 @@ def ci_steps(python: str = sys.executable) -> tuple[CheckStep, ...]:
         CheckStep(
             "Host-package drift guard",
             (python, "scripts/build_host_packages.py", "--check"),
+        ),
+        CheckStep(
+            "v3 test suite",
+            (python, "-m", "unittest", "discover", "-s", "v3/tests"),
         ),
     )
 
