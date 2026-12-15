@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 from pathlib import Path
+import fnmatch
 
 from . import teeth
 from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
@@ -20,6 +21,8 @@ REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
+SECTION_HEAD_RE = re.compile(r"^#+\s")
+DEVIATION_HEAD_RE = re.compile(r"^(?:#+\s*deviation(?:\s+log)?\b|\*\*deviation(?:\s+log)?\b)", re.I)
 
 
 def _without_status(text: str) -> str:
@@ -32,8 +35,7 @@ def _without_status(text: str) -> str:
 
 
 def _board_status_only(old: str, new: str) -> bool:
-    """Same lines in the same order; each changed line is a board row before and after whose
-    spec, slice and notes cells are equal, so only its one-word status cell moved."""
+    """True when only a status word changed inside board rows."""
     a, b = old.split("\n"), new.split("\n")
     if len(a) != len(b):
         return False
@@ -44,25 +46,94 @@ def _board_status_only(old: str, new: str) -> bool:
     return True
 
 
-def _only_status_drift(repo: str, a: str, b: str) -> bool:
-    """True when trees a and b differ only in `status:` lines of spec markdown and status cells of the board."""
-    names = git(repo, "diff", "--name-status", a, b)
-    if names is None:
+def _without_deviation(text: str) -> str:
+    out: list[str] = []
+    in_dev = False
+    for line in text.split("\n"):
+        if DEVIATION_HEAD_RE.match(line.strip()):
+            in_dev = True
+            continue
+        if in_dev and SECTION_HEAD_RE.match(line):
+            in_dev = False
+        if not in_dev:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _review_ignore_patterns(repo: str) -> tuple[str, ...]:
+    cfg = (git(repo, "config", "--get-all", "jig.reviewIgnorePath") or "").splitlines()
+    env = [p.strip() for p in (os.environ.get("JIG_REVIEW_IGNORE_PATHS") or "").split(",") if p.strip()]
+    return tuple(cfg + env)
+
+
+def _ignored(path: str, patterns: tuple[str, ...]) -> bool:
+    return any(fnmatch.fnmatch(path, pat) for pat in patterns)
+
+
+def _substantive_spec_doc_change(repo: str, a: str, b: str, path: str) -> bool:
+    old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
+    if old is None or new is None:
+        return True
+    ws_old = _without_status(old)
+    ws_new = _without_status(new)
+    if path == BOARD and _board_status_only(ws_old, ws_new):
         return False
-    for row in names.splitlines():
-        kind, _, path = row.partition("\t")
-        if kind != "M" or not (path.startswith("docs/specs/") and path.endswith(".md")):
-            return False
-        old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
-        if old is None or new is None:
-            return False
-        old, new = _without_status(old), _without_status(new)
-        if not (_board_status_only(old, new) if path == BOARD else old == new):
-            return False
+    if ws_old == ws_new:
+        return False
+    if _without_deviation(ws_old).strip() == _without_deviation(ws_new).strip():
+        return False
     return True
 
 
-def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
+def _substantive_path_change(repo: str, a: str, b: str, path: str, patterns: tuple[str, ...]) -> bool:
+    if _ignored(path, patterns):
+        return False
+    if is_code(path):
+        return True
+    if path.startswith("docs/specs/") and path.endswith(".md"):
+        return _substantive_spec_doc_change(repo, a, b, path)
+    return False
+
+
+def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
+    out = git(repo, "log", "--first-parent", "--format=%H %T", f"{base}..HEAD") or ""
+    for row in out.splitlines():
+        sha, _, tr = row.partition(" ")
+        if tr.startswith(tree):
+            return sha
+    return None
+
+
+def _non_merge_count(repo: str, reviewed_commit: str) -> int:
+    raw = git(repo, "rev-list", "--count", "--first-parent", "--no-merges", f"{reviewed_commit}..HEAD")
+    return int(raw or "0")
+
+
+def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
+    head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
+    if head_tree.startswith(reviewed_tree):
+        return False
+    patterns = _review_ignore_patterns(repo)
+    diff_out = git(repo, "diff", "--name-only", reviewed_tree, head_tree)
+    if diff_out is None:
+        return True
+    changed = diff_out.splitlines()
+    substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns)]
+    if not substantive:
+        return False
+    code = {p for p in substantive if is_code(p)}
+    if not code:
+        return True
+    reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
+    if not reviewed:
+        return True
+    scope = set((git(repo, "diff", "--name-only", base, reviewed) or "").splitlines())
+    if code & scope:
+        return True
+    return _non_merge_count(repo, reviewed) > 0
+
+
+def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str]) -> None:
     raw = tr.get("Jig-Review")
     if raw is None:
         raise Block("REVIEW_MISSING", "no Jig-Review trailer")
@@ -73,7 +144,7 @@ def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if not head_tree.startswith(tree) and not _only_status_drift(repo, tree, head_tree):
+    if _review_stale(repo, base, tree):
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
     missing = required - set(covers.split(","))
     if missing:
@@ -83,11 +154,7 @@ def _check_review(repo: str, tr: dict[str, str], required: set[str]) -> None:
 
 
 def _added_by_path(patch: str) -> dict[str, str]:
-    """Added lines of a unified diff, grouped by new path.
-
-    `+++ ` is a file header only between `diff --git` and that file's first `@@`;
-    anywhere else it is just an added line that starts with `++ `.
-    """
+    """Added lines from a unified diff grouped by path."""
     out: dict[str, list[str]] = {}
     path, header = "", False
     for line in patch.split("\n"):  # git ends lines at \n only; splitlines() also splits on \r, \x1c and more
@@ -103,9 +170,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
 
 
 def _patch(repo: str, *args: str) -> str:
-    """A diff as text with every file treated as text. A file git calls binary (a
-    `-diff` attribute, a NUL byte) must not hide what was committed. NULs are dropped
-    so UTF-16 content scans as the ASCII it spells; other bytes decode lossily."""
+    """Return a diff as text; force text mode and decode lossily."""
     r = subprocess.run(["git", "-C", repo, *args], capture_output=True)
     if r.returncode != 0:
         return ""
@@ -144,9 +209,7 @@ def _write_cache(path: Path, cache: dict[str, list[str]]) -> None:
 
 
 def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
-    """Is `base` something the candidate branch cannot have authored? An explicit JIG_BASE (CI's PR base)
-    counts; otherwise it must sit in the history of the remote default branch. A base that is the branch's
-    own pushed upstream does not qualify, or a pushed `.jig/secret-allow` would approve itself."""
+    """True when the base can be trusted as outside candidate-authored commits."""
     if explicit or os.environ.get("JIG_BASE"):
         return True
     return any(git(repo, "merge-base", "--is-ancestor", base, ref) is not None
@@ -155,8 +218,7 @@ def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
 
 
 def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozenset:
-    """Exact-content secret approvals from anchors the candidate work cannot write: the owner's
-    out-of-repo file, and `.jig/secret-allow` as committed at the base. Never HEAD or the worktree."""
+    """Secret approvals from owner file plus base-committed allowlist."""
     try:
         owner = Path(owner_allow_path()).read_text()
     except OSError:
@@ -166,17 +228,7 @@ def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozen
 
 
 def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str, str] | None:
-    """First (rule, path, digest) of a secret committed over base..HEAD, or None.
-
-    Deterministic backstop for the pre-execution commit scan, which cannot see a
-    file the same command creates, `git -C`, pathspec forms or anything else a
-    shell command can do before it commits. Scans every commit's added lines (so a
-    secret removed in a later commit is still caught: it stays in history, and merge
-    commits are diffed against each parent) and the net diff (so merge results are
-    covered). Content is scanned as text even if git would call it binary; a binary
-    blob with no readable secret pattern passes, since there is nothing to match.
-    A finding the owner approved for that exact path, rule and content (`trusted_allow`) is skipped.
-    """
+    """Return first secret hit in commit history or net diff since base."""
     flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
     for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
                   _patch(repo, "diff", *flags, base, "HEAD")):
@@ -210,13 +262,7 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
 
 
 def _pin_note(repo: str, secret: bool = False) -> str:
-    """The choice to add to a block when the base was pinned on another branch, or was taken from the default
-    branch because the upstream is this branch's own pushed copy, else "".
-
-    jig cannot tell whose commits are in the range, so it says what may be there and leaves the choice open.
-    It names no ref: after `git push -u`, the upstream is this branch's own copy, with the work still to prove.
-    This work's own secret must be removed, never left out, so a secret gets the choice only when jig took the base
-    from the default branch by itself: without it, the block would have someone else's commits rewritten."""
+    """Optional note for choosing an earlier base when range may include prior work."""
     pin = read_pin(repo)
     if not os.environ.get("JIG_BASE") and pin and pin[1] != (git(repo, "branch", "--show-current") or ""):
         if secret:
@@ -268,20 +314,21 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
     flipped = done_flips(repo, base)
+    local_flips = log_flips(repo, base)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
-    for sid, path in ({**flipped, **log_flips(repo, base)} if tip else {}).items():
+    for sid, path in (local_flips if tip else {}).items():
         if status_at(repo, tip, path) == "done":
             raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
                         "or start a fresh branch, and drop the commit that flips it")
-    if not committed and not flipped:
+    if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
-    tr = trailers(repo, base)
+    tr = trailers(repo, base, first_parent=True)
     bug = tr.get("Jig-Bug")
-    specs = set(trailer_values(repo, base, "Jig-Spec"))
+    specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
     if not bug and not specs:
         raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
-    unnamed = set(flipped) - specs
+    unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
     ids = {slice_id(p) for p in (git(repo, "ls-tree", "-r", "--name-only", "HEAD") or "").splitlines()}
@@ -300,4 +347,5 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
-    _check_review(repo, tr, specs | set(flipped) | ({bug} if bug else set()))
+    required_flips = set(local_flips)
+    _check_review(repo, base, tr, specs | required_flips | ({bug} if bug else set()))

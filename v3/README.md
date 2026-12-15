@@ -16,6 +16,14 @@ installed path (for example `jig teeth`) are denied by Copilot's permission laye
 allow the plugin directory: add `--add-dir <installed plugin dir>`. Interactive sessions just
 ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` removed the denials.)
 
+## Review-staleness tuning
+
+- `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
+- For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
+  - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
+  - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
+- The Stop hook now surfaces each non-secret block reason once per stop loop and frames it as a gate, not permission to spend a new review.
+
 ## Install from a GitHub tag (all hosts)
 
 Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
