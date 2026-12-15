@@ -1,6 +1,6 @@
 # jig v3 (beta)
 
-> **Beta (`3.0.0-beta.8`).** Expect rough edges; report them.
+> **Beta (`3.0.0-beta.9`).** Expect rough edges; report them.
 >
 > The Stop hook enforces only in jig-adopted repos (`.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer). Elsewhere only a committed secret blocks.
 
@@ -18,32 +18,32 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 
 ## Install from a GitHub tag (all hosts)
 
-Each host has a v3 marketplace pointer at the repo root. On Copilot and Codex a pinned tag
-install works without cloning (example tag: `v3.0.0-beta.8`); for Claude Code, see below.
+Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
+without cloning. Example tag: `v3.0.0-beta.9`.
 
 ### Copilot CLI
 
 ```sh
-copilot plugin marketplace add ramboz/jig#v3.0.0-beta.8
+copilot plugin marketplace add ramboz/jig#v3.0.0-beta.9
 copilot plugin install jig-v3@jig-v3
 ```
 
 ### Claude Code
 
-Tags up to `v3.0.0-beta.8` do not install on Claude Code (issue 274). Their marketplace entry
-has no `ref`, so Claude Code fetches the plugin from `main`, which has no `v3/`. Until the
-next tag, add the marketplace from the branch: its entry pins the plugin to the
-`v3.0.0-beta.8` tag, so you get exactly that release.
-
 ```text
-/plugin marketplace add ramboz/jig#v3-poc
+/plugin marketplace add ramboz/jig#v3.0.0-beta.9
 /plugin install jig-v3@jig-v3
 ```
+
+Claude Code fetches the plugin at the tag its marketplace entry names. Only `v3.0.0-beta.9`
+and later name one: earlier tags fail with "Subdirectory 'v3/plugin' not found" (issue 274).
+To move an existing install to a newer tag, add the marketplace again at that tag (it
+replaces the old source), run `/plugin update jig-v3@jig-v3`, and restart.
 
 ### Codex
 
 ```sh
-codex plugin marketplace add ramboz/jig#v3.0.0-beta.8
+codex plugin marketplace add ramboz/jig#v3.0.0-beta.9
 codex plugin add jig-v3@jig-v3
 ```
 
@@ -65,7 +65,7 @@ copilot plugin list
 
 ```sh
 mkdir -p ~/.copilot-v3 && cp ~/.copilot/config.json ~/.copilot-v3/
-COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3.0.0-beta.8
+COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3.0.0-beta.9
 COPILOT_HOME=~/.copilot-v3 copilot plugin install jig-v3@jig-v3
 COPILOT_HOME=~/.copilot-v3 copilot plugin disable <v2 jig name>   # the copied config lists v2 as installed
 COPILOT_HOME=~/.copilot-v3 copilot        # v3 run; plain `copilot` stays on v2
