@@ -18,8 +18,8 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 
 ## Install from a GitHub tag (all hosts)
 
-Each host now has a v3 marketplace pointer at the repo root, so a pinned tag install works
-without cloning. Example tag: `v3.0.0-beta.8`.
+Each host has a v3 marketplace pointer at the repo root. On Copilot and Codex a pinned tag
+install works without cloning (example tag: `v3.0.0-beta.8`); for Claude Code, see below.
 
 ### Copilot CLI
 
@@ -30,8 +30,13 @@ copilot plugin install jig-v3@jig-v3
 
 ### Claude Code
 
+Tags up to `v3.0.0-beta.8` do not install on Claude Code (issue 274). Their marketplace entry
+has no `ref`, so Claude Code fetches the plugin from `main`, which has no `v3/`. Until the
+next tag, add the marketplace from the branch: its entry pins the plugin to the
+`v3.0.0-beta.8` tag, so you get exactly that release.
+
 ```text
-/plugin marketplace add ramboz/jig#v3.0.0-beta.8
+/plugin marketplace add ramboz/jig#v3-poc
 /plugin install jig-v3@jig-v3
 ```
 
@@ -72,6 +77,10 @@ COPILOT_HOME=~/.copilot-v3 copilot        # v3 run; plain `copilot` stays on v2
 copilot --plugin-dir v3/plugin      # loads without installing
 python3 -m unittest discover -s v3/tests -q
 ```
+
+A version bump changes the three `v3/plugin/*/plugin.json` files and the `ref` of the Claude
+Code entry in the root `.claude-plugin/marketplace.json` together, to the tag about to be cut.
+`v3/tests/test_release.py` fails if they disagree. CI does not run the v3 tests yet.
 
 ## What the work costs
 
@@ -150,5 +159,5 @@ a Codex script builds at run time are not read (about 1% of its scripts).
 ## Claude Code
 
 `claude --plugin-dir v3/plugin` loads it (the manifest `v3/plugin/.claude-plugin/plugin.json` is named
-`jig-v3` too). This local path mode remains useful for rapid edits, but tagged marketplace
-installs now work too (see "Install from a GitHub tag").
+`jig-v3` too). This local path mode remains useful for rapid edits; marketplace installs work
+too (see "Install from a GitHub tag").

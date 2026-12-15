@@ -7,7 +7,8 @@
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/ramboz/jig.git",
-        "path": "v3/plugin"
+        "path": "v3/plugin",
+        "ref": "v3.0.0-beta.8"
       },
       "description": "jig v3 beta: proven bug fixes"
     }
