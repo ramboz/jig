@@ -264,18 +264,17 @@ class SessionAndStop(Repo):
         out = json.loads(r.stdout)
         self.assertEqual(out["decision"], "block")
         self.assertIn("NO_SUBJECT", out["reason"])
+        self.assertIn("not permission to spend a new review", out["reason"])
 
-    def test_stop_stops_blocking_a_loop_the_agent_will_not_resolve(self):
+    def test_stop_shows_a_block_once_per_reason_in_a_loop(self):
         self.adopt()
         self.commit_fix()
         first = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
         self.assertEqual(first["decision"], "block")
-        for _ in range(2):
-            again = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
-            self.assertEqual(again["decision"], "block")
-        last = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
-        self.assertNotIn("decision", last)
-        self.assertIn("NO_SUBJECT", last["systemMessage"])
+        again = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
+        self.assertNotIn("decision", again)
+        self.assertIn("NO_SUBJECT", again["systemMessage"])
+        self.assertIn("not a request to act now", again["systemMessage"])
         fresh = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
         self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
 

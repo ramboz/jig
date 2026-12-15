@@ -121,14 +121,17 @@ def _closing_trailers(msg: str) -> list[str]:
     return block
 
 
-def _jig_lines(cwd: str, base: str) -> list[tuple[str, str]]:
-    """All `Jig-*:` trailer lines over base..HEAD, newest commit first.
+def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, str]]:
+    """All `Jig-*:` lines over base..HEAD, newest commit first.
 
     We parse full commit bodies (`%B`) instead of `%(trailers:only)` so valid
     Jig trailer lines are still seen when users separate them with blank lines
     while editing commit messages.
     """
-    out = git(cwd, "log", "--format=%B%x00", f"{base}..HEAD") or ""
+    args = ["log", "--format=%B%x00", f"{base}..HEAD"]
+    if first_parent:
+        args.insert(1, "--first-parent")
+    out = git(cwd, *args) or ""
     rows: list[tuple[str, str]] = []
     for msg in out.split("\x00"):
         for line in _closing_trailers(msg):
@@ -138,10 +141,10 @@ def _jig_lines(cwd: str, base: str) -> list[tuple[str, str]]:
     return rows
 
 
-def trailers(cwd: str, base: str) -> dict[str, str]:
+def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
     found: dict[str, str] = {}
-    for k, v in _jig_lines(cwd, base):
+    for k, v in _jig_lines(cwd, base, first_parent=first_parent):
         if k not in found:
             found[k] = v
     return found
@@ -157,10 +160,10 @@ def is_code(path: str) -> bool:
     return not path.endswith(".md") and not path.startswith("docs/") and path != ".jig/secret-allow"
 
 
-def trailer_values(cwd: str, base: str, key: str) -> list[str]:
+def trailer_values(cwd: str, base: str, key: str, *, first_parent: bool = False) -> list[str]:
     """Every value of one trailer key over base..HEAD, newest first, comma-split."""
     vals: list[str] = []
-    for k, v in _jig_lines(cwd, base):
+    for k, v in _jig_lines(cwd, base, first_parent=first_parent):
         if k == key:
             vals += [x.strip() for x in v.split(",") if x.strip()]
     return vals

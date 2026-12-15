@@ -127,6 +127,13 @@ class DoneNeedsEvidence(FeatureRepo):
             status="done", sid="001-01", name="a").replace("It works.", "It works well.")})
         self.blocked("REVIEW_STALE")
 
+    def test_deviation_note_edit_after_review_is_not_stale(self):
+        self.build(1)
+        self.review("001-01")
+        body = SLICE.format(status="done", sid="001-01", name="a") + "\n## Deviation log\n- note 1\n"
+        self.commit_files("docs: add note", **{self.slice_path(1).replace("/", "__"): body})
+        self.ok()
+
     def test_status_flip_after_review_is_fine(self):
         self.build(1, done=False)
         self.review("001-01")
@@ -150,6 +157,19 @@ class DoneNeedsEvidence(FeatureRepo):
         self.build(2)
         self.review("001-02")
         self.ok()
+
+    def test_merge_imported_done_slice_does_not_expand_review_covers(self):
+        self.g("checkout", "-q", "main")
+        self.set_slice(1, "done")
+        self.write("feat1.py", "def f1():\n    return 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1 on main\n\nJig-Spec: 001-01")
+        self.g("checkout", "-q", "fix")
+        self.build(2)
+        self.review("001-02")
+        self.g("merge", "-q", "--no-ff", "main")
+        r = self.jig("check", "--turn", env={"JIG_BASE": self.root})
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_code_with_spec_trailer_but_no_review(self):
         self.build(1, done=False)

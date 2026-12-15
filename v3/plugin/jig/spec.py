@@ -44,8 +44,8 @@ def done_flips(repo: str, base: str) -> dict[str, str]:
 
 
 def log_flips(repo: str, base: str) -> dict[str, str]:
-    """Slice id -> path for slices a non-merge commit in base..HEAD flips to done."""
-    out = git(repo, "log", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
+    """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
+    out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
     flips = {}
     for block in out.split("\x00")[1:]:
         sha, *names = block.split("\n")

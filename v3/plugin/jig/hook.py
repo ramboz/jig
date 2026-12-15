@@ -1,8 +1,4 @@
-"""Hook entry points: one command, three events. Pure stdlib; payload-shape tolerant.
-
-Copilot sends snake_case for PascalCase event names (tool_name/tool_input) and
-camelCase (toolName/toolArgs, an object or a JSON string) for camelCase names; both are read.
-"""
+"""Hook entry points: one command, three events."""
 from __future__ import annotations
 
 import json
@@ -57,7 +53,7 @@ def _rel(path: str, cwd: str) -> str:
 
 
 def pre_tool_use(data: dict) -> str | None:
-    """Return a deny reason, or None to allow. Batched payloads are checked call by call."""
+    """Return a deny reason or None."""
     calls = data.get("toolCalls")
     if isinstance(calls, list):
         for c in calls:
@@ -74,12 +70,10 @@ _OWNER_BLOCK = "Blocked edit to the owner's secret approval file {path}. Only th
 
 def _is_owner_allow(path: str, cwd: str) -> bool:
     full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
-    # case-insensitive: macOS/Windows filesystems alias re-cased paths; over-blocking a variant elsewhere is harmless
     return full.lower() == os.path.realpath(owner_allow_path()).lower()
 
 
 def _allow(cwd: str) -> frozenset:
-    """Owner approvals plus the base-committed list; nothing the candidate work wrote counts."""
     try:
         base = resolve_base(cwd)
     except NoBase:
@@ -145,13 +139,11 @@ VALUE_OPTS = {"-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "
 
 
 def _commit_segment(cmd: str) -> str | None:
-    """Arguments of the first `git [opts] commit`, or None. Catches `git -C dir commit` too."""
     m = COMMIT_RE.search(cmd)
     return m.group(1) if m else None
 
 
 def _pathspec_or_all(args: str) -> bool:
-    """True when the commit takes the working tree, not just the index: -a/-i/-o or a pathspec."""
     try:
         toks = shlex.split(args)
     except ValueError:
@@ -179,7 +171,6 @@ def _pathspec_or_all(args: str) -> bool:
 
 
 def _scan_scope(cmd: str, commit: str) -> list[str]:
-    """What a commit will contain: the index, or the working tree when it stages as it commits."""
     return ["HEAD"] if re.search(r"\bgit\s+add\b", cmd) or _pathspec_or_all(commit) else ["--cached"]
 
 
@@ -208,21 +199,27 @@ MAX_STOP_BLOCKS = 3  # consecutive blocks in one stop loop before jig lets the a
 
 def _counter(cwd: str) -> Path | None:
     gd = git(cwd, "rev-parse", "--absolute-git-dir")
-    return Path(gd) / "jig-stop-blocks" if gd else None
+    return Path(gd) / "jig-stop-state.json" if gd else None
 
 
-def _blocks_so_far(f: Path | None, active: bool) -> int:
-    """Consecutive blocks in this stop loop; a fresh turn (stop_hook_active false) starts over."""
+def _state(f: Path | None, active: bool) -> tuple[int, str]:
+    if not active:
+        return 0, ""
     try:
-        return int(f.read_text()) if f and active else 0
-    except (OSError, ValueError):
-        return 0
+        if not f:
+            return 0, ""
+        raw = json.loads(f.read_text())
+        if not isinstance(raw, dict):
+            return 0, ""
+        return int(raw.get("count") or 0), str(raw.get("reason") or "")
+    except (OSError, ValueError, TypeError):
+        return 0, ""
 
 
-def _record_blocks(f: Path | None, n: int | None) -> None:
+def _record_state(f: Path | None, count: int | None, reason: str = "") -> None:
     try:
-        if f and n is not None:
-            f.write_text(str(n))
+        if f and count is not None:
+            f.write_text(json.dumps({"count": int(count), "reason": reason}))
         elif f and f.exists():
             f.unlink()
     except OSError:
@@ -230,9 +227,6 @@ def _record_blocks(f: Path | None, n: int | None) -> None:
 
 
 def _adopted(cwd: str) -> bool:
-    """The Stop hook enforces only where the repo opted into jig v3: the CI workflow `adopt` installs,
-    `git config jig.enforce true`, or work since base that already carries a Jig-Bug/Jig-Spec trailer.
-    Elsewhere (a global plugin in someone else's repo) only a committed secret blocks."""
     top = git(cwd, "rev-parse", "--show-toplevel")
     if top and (Path(top) / ".github" / "workflows" / "jig-check.yml").is_file():
         return True
@@ -242,12 +236,11 @@ def _adopted(cwd: str) -> bool:
         base = resolve_base(cwd)
     except NoBase:
         return False
-    return bool(trailers(cwd, base).get("Jig-Bug") or trailer_values(cwd, base, "Jig-Spec"))
+    return bool(trailers(cwd, base, first_parent=True).get("Jig-Bug")
+                or trailer_values(cwd, base, "Jig-Spec", first_parent=True))
 
 
 def stop(data: dict) -> dict | None:
-    # A Copilot subagent's agentStop carries agentId/parentAgentId; the main agent's carries neither (spec 133-02 probe).
-    # Claude Code subagents fire SubagentStop, not this hook, so snake_case agent_id is deliberately not matched.
     if data.get("agentId") or data.get("parentAgentId"):
         return None
     cwd = data.get("cwd") or os.getcwd()
@@ -257,15 +250,23 @@ def stop(data: dict) -> dict | None:
     except Block as b:
         if b.code != "SECRET_COMMITTED" and not _adopted(cwd):
             return None
-        n = _blocks_so_far(f, bool(data.get("stop_hook_active")))
+        n, last = _state(f, bool(data.get("stop_hook_active")))
+        if b.code == "SECRET_COMMITTED":
+            _record_state(f, n + 1, b.code)
+            return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
+        if b.code == last and n >= 1:
+            _record_state(f, n + 1, b.code)
+            return {"systemMessage": f"jig: check still failing ({b.code}). This is a gate, not a request to act now. "
+                                     "Ask the user before spending a fresh-context review."}
         if n >= MAX_STOP_BLOCKS and b.code != "SECRET_COMMITTED":  # a leaked secret is never released
-            _record_blocks(f, None)
+            _record_state(f, None)
             return {"systemMessage": f"jig: still not done after {MAX_STOP_BLOCKS} attempts, so jig is letting this stop. {b}. jig check and CI will fail until it is fixed."}
-        _record_blocks(f, n + 1)
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
+        _record_state(f, n + 1, b.code)
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (this is a check gate, "
+                                               "not permission to spend a new review; ask the user before launching one)."}
     except Exception:
         return None
-    _record_blocks(f, None)
+    _record_state(f, None)
     return None
 
 
@@ -281,7 +282,6 @@ def main(event: str, plugin_root: Path) -> int:
             reason = pre_tool_use(data)
             if reason:
                 sys.stderr.write(reason + "\n")
-                # Copilot may not surface stderr on exit 2; the JSON gives the agent the reason (probe: spec 133-02).
                 print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
                 return 2
         elif event == "session-start":
