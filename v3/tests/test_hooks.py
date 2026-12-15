@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 import unittest
+from pathlib import Path
 
 from support import FIXED_SRC, V3, Repo, jig, payload
 
@@ -393,6 +394,76 @@ class SessionAndStop(Repo):
         self.commit_fix()
         out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout)
         self.assertIn("JIG_BASE", out["reason"])
+
+
+class BlockAfterABranchSwitch(Repo):
+    """The session started on `fix`, so the base is pinned there. Then someone else's commit lands on main."""
+
+    LEAVE_OUT, TAKE_IN = "`jig base <ref this branch started from>`", "prove and review them with yours"
+
+    def setUp(self):
+        super().setUp()
+        self.g("config", "jig.enforce", "true")
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
+        self.g("checkout", "-q", "main")
+        self.commit("theirs.py")
+
+    def commit(self, name, text="x = 1\n"):
+        self.write(name, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"add {name}")
+
+    def blocked(self, code, *args, env=None):
+        """The block as `jig check` prints it. The Stop hook must give the same detail."""
+        r = self.jig("check", *(args or ("--turn",)), env=env)
+        self.assertBlocked(r, code)
+        detail = r.stderr.split(f"BLOCK {code} ", 1)[1].split(": ", 1)[1].strip()
+        if not args:
+            out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir), env=env).stdout)
+            self.assertIn(f"{code}: {detail}. Fix this", out["reason"])
+        return detail
+
+    def test_the_block_says_where_the_base_was_set_and_gives_the_choice(self):
+        self.g("checkout", "-q", "-b", "next")  # same session: no new session start
+        detail = self.blocked("NO_SUBJECT")
+        self.assertIn("the base was set on `fix`", detail)
+        self.assertIn(self.LEAVE_OUT, detail)
+        self.assertIn(self.TAKE_IN, detail)
+        self.jig("base", "main")  # leave it out
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)
+        self.commit("mine.py")
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))  # the pin is this branch's own now
+
+    def test_other_peoples_trailers_in_the_range_get_the_choice_too(self):
+        self.good_fix()  # on main: theirs, proven and reviewed
+        self.g("checkout", "-q", "-b", "next")
+        self.commit("mine.py")
+        self.assertIn(self.LEAVE_OUT, self.blocked("REVIEW_STALE"))
+
+    def test_a_base_that_is_not_another_branchs_pin_gets_no_choice(self):
+        self.g("checkout", "-q", "-b", "next")
+        for args, env in (((), {"JIG_BASE": self.root}), (("--turn", "--base-ref", self.root), None), (("--pr",), None)):
+            with self.subTest(args=args, env=env):
+                self.assertNotIn("jig base", self.blocked("NO_SUBJECT", *args, env=env))
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "main")
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+
+    def test_a_block_the_base_does_not_explain_gets_no_choice(self):
+        self.g("checkout", "-q", "-b", "next")
+        self.write("loose.py", "x = 1\n")
+        self.assertNotIn("jig base", self.blocked("UNCOMMITTED"))
+        self.commit("loose.py", f"k = '{AWS}'\n")
+        self.assertNotIn("jig base", self.blocked("SECRET_COMMITTED"))
+        Path(self.dir, ".git", "jig-base").write_text("3" * 40 + "\nfix\n")  # a commit that is gone
+        self.assertNotIn("the base was set on", self.blocked("NO_BASE"))
+
+    def test_a_pin_set_on_a_detached_head_reads_well(self):
+        self.g("checkout", "-q", "--detach")
+        self.jig("base", self.root)
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+        self.g("checkout", "-q", "-b", "next")
+        self.assertIn("the base was set on a detached HEAD, so", self.blocked("NO_SUBJECT"))
 
 
 class Shipped(unittest.TestCase):
