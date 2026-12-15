@@ -66,8 +66,9 @@ versions take precedence over the plugin's.
 
 The repo ships a marketplace descriptor at
 [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)
-that registers this checkout as a single-plugin marketplace named
-`jig`. Installing from it is equivalent to installing jig from
+that registers this checkout as a marketplace named `jig`. (It also
+lists the v3 beta, `jig-v3`; see [v3/README.md](v3/README.md).)
+Installing from it is equivalent to installing jig from
 source, but it exercises the same plugin-resolution path an external
 user would hit, so the three subagent definitions under
 [`agents/`](agents/) become reachable as `subagent_type` values.
@@ -222,9 +223,9 @@ python3 scripts/ci_check.py
 ```
 
 That command mirrors [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
-tests, spec lint, manifest validation, the code-health floor, and host package
-drift checks. The code-health floor reads [`.jig/lint-command`](.jig/lint-command),
-which currently pins ruff via `pipx run --spec ruff==0.15.16 ...`; install
+tests, spec lint, manifest validation, the code-health floor, host package
+drift checks, and v3's suite (several minutes on its own). The code-health
+floor reads [`.jig/lint-command`](.jig/lint-command), which currently pins ruff via `pipx run --spec ruff==0.15.16 ...`; install
 `pipx` locally so this gate exercises the same ruff path as CI.
 
 When you add a new skill or top-level `scripts/`-style dir, make sure

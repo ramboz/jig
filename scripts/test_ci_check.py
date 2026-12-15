@@ -24,6 +24,7 @@ class CiCheckTests(unittest.TestCase):
                 "Validate manifests",
                 "Code-health floor",
                 "Host-package drift guard",
+                "v3 test suite",
             ],
         )
         # Routing gate runs FIRST so a regression fails the NAMED step; its floor
@@ -41,6 +42,10 @@ class CiCheckTests(unittest.TestCase):
         self.assertEqual(
             steps[5].argv,
             ("python3", "scripts/build_host_packages.py", "--check"),
+        )
+        self.assertEqual(
+            steps[6].argv,
+            ("python3", "-m", "unittest", "discover", "-s", "v3/tests"),
         )
 
     def test_routing_regression_fails_named_gate_before_suite(self):

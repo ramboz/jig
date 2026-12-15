@@ -56,6 +56,17 @@ packaging and install paths.
 | 059 — codex-port-polish _(on `main`)_ | Parity polish after the core port: host-aware migrate, hook-trust onboarding, install smoke, override deferral, role-capability dogfood | **DONE** (all slices) |
 | 061 — dual-host-plugin-artifacts _(on `main`)_ | Symmetric Claude + Codex plugin packages, drift guard, host-explicit release zips (ADR-0018) | **DONE** |
 
+### 3.0 — Skills first, fewer scripts _(beta · on `main`, beside v2)_
+
+A rewrite: a few short skills, plus a small checker that verifies the proofs kept in git.
+It replaces v2. Until 3.0 ships, `main` holds both: v2 in the root tree, v3 under `v3/`.
+
+- **Branch:** `main`. The `v3-poc` branch, where the betas were built, has landed and is closed.
+- **Released:** pre-releases only (`v3.0.0-beta.*`), installed as `jig-v3`; see
+  [v3/README.md](../v3/README.md). v2 stays `jig` and keeps releasing as 2.18.x, for bug fixes.
+- **Plan:** [jig-v3 release plan](releases/jig-v3.md). What is left is
+  [spec 137](specs/137-jig-on-v3/spec.md).
+
 ### Future — Federation & beyond _(exploring)_
 
 Longer-horizon work that builds on the multi-host foundation but is not gated
@@ -67,8 +78,7 @@ into 2.0.
 
 ## Working model
 
-- **`main` is the sole active trunk.** All capability work — 1.x single-host and
-  the 2.0 multi-host line — lands here directly and ships from `main` (latest
-  tag `v2.10.0`).
-- **The `v2` integration branch has merged and is closed.** Its specs' DONE rows
-  flow through `main`'s board; don't route new work to `v2`.
+- **`main` is the only active line.** v2 and v3 work both land here and ship from
+  `main`: v2 as `v2.*` tags, v3 as `v3.*` pre-release tags.
+- **The `v2` and `v3-poc` integration branches have merged and are closed.** Their
+  specs' rows flow through `main`'s board; don't route new work to either.

@@ -9,7 +9,7 @@ Always-loaded primer, kept lean per [spec 055/057](docs/specs/055-context-cost-d
 
 ### Project codenames / active work
 - **jig** = this skill pack repo (the plugin itself).
-- **Branch routing** — `main` is the sole active line: 1.x and the 2.0 multi-host work both shipped here (latest tag `v2.10.0`). The legacy `v2` branch is closed — don't route work to it. See [docs/roadmap.md](docs/roadmap.md).
+- **Branch routing** — `main` is the only active line, for v2 (released) and v3 (beta, in `v3/`, spec 137). The legacy `v2` branch is closed, and so is `v3-poc`: don't route work to them. See [docs/roadmap.md](docs/roadmap.md).
 - **Active specs:** none in-flight (088 `/jig:orient` skill shipped + closed; 091 bug-fix repository-closure shipped + closed). **Bug-fix repository closure** — [ADR-0037](docs/decisions/adr-0037-bug-fix-repository-closure-evidence.md) (Accepted) / [spec 091](docs/specs/091-bug-fix-repository-closure/spec.md) — two marker-keyed closure gates on the bug lifecycle; `JIG_BUG_CLOSURE_GATE=0`. Per-slice invariants live in the status-board Notes column. **Long-horizon-autonomy bridge (oh-my-cli follow-on):** spec 106 — autonomy governance plane & identity separation ([ADR-0051](docs/decisions/adr-0051-autonomy-governance-plane.md), Accepted) is **built**; spec 105 — durable failure-quarantine jig-half ([ADR-0050](docs/decisions/adr-0050-durable-failure-quarantine.md), Proposed) is still **recorded, not built**. servo halves live in `ramboz/servo` (servo specs 023/024/025, ADR-0029/0030) — not yet built. See [docs/specs/README.md](docs/specs/README.md). Deferred → [docs/refinement-todo.md](docs/refinement-todo.md).
 
 ### Key terms (one-line index — full defs via `/jig:explain <term>`)
