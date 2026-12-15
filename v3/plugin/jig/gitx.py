@@ -24,22 +24,22 @@ def _pin_file(cwd: str) -> Path | None:
     return Path(gd) / "jig-base" if gd else None
 
 
-def read_pin(cwd: str) -> tuple[str, str] | None:
-    """The pinned base and the branch it was pinned on ("" for a detached HEAD), or None."""
+def read_pin(cwd: str) -> tuple[str, str, str] | None:
+    """The pinned base, the branch it was pinned on ("" for a detached HEAD) and `fallback_base`'s note, or None."""
     f = _pin_file(cwd)
     try:
-        sha, _, branch = f.read_text().partition("\n") if f else ("", "", "")
+        sha, branch, note = ((f.read_text() if f else "") + "\n\n\n").split("\n")[:3]
     except OSError:
         return None
-    return (sha.strip(), branch.strip()) if sha.strip() else None
+    return (sha.strip(), branch.strip(), note.strip()) if sha.strip() else None
 
 
-def write_pin(cwd: str, sha: str, branch: str) -> bool:
+def write_pin(cwd: str, sha: str, branch: str, note: str = "") -> bool:
     f = _pin_file(cwd)
     if not f:
         return False
     try:
-        f.write_text(f"{sha}\n{branch}\n")
+        f.write_text(f"{sha}\n{branch}\n" + (f"{note}\n" if note else ""))
     except OSError:
         return False
     return True
@@ -51,12 +51,44 @@ def clear_pin(cwd: str) -> None:
         f.unlink(missing_ok=True)
 
 
+def fallback_base(cwd: str) -> tuple[str, str]:
+    """The merge-base with the upstream or the default branch, and a note on it; or raise NoBase.
+
+    An upstream of the same name, as `git push -u` sets it, is this branch's own copy, with the work still to
+    prove, so it comes last. The note is "default" when the copy was passed over for the default branch, and
+    "own-copy" when there was nothing else: that base covers at most what is not pushed yet. Otherwise it is "".
+    A candidate that is the current branch itself is skipped, for the same reason. The default branch's
+    upstream is no such copy: a direct commit on main is compared to origin/main.
+    """
+    branch = git(cwd, "branch", "--show-current") or ""
+    upstream = git(cwd, "rev-parse", "--abbrev-ref", "@{upstream}")
+    default = git(cwd, "rev-parse", "--abbrev-ref", "origin/HEAD") or ""  # "" too when the branch it names is gone
+    own = (bool(branch) and f"origin/{branch}" not in ((default,) if default else ("origin/main", "origin/master"))
+           and git(cwd, "config", f"branch.{branch}.merge") == f"refs/heads/{branch}")
+    for cand in (None if own else upstream, default, "origin/main", "origin/master", "main", "master", upstream):
+        if not cand or cand == branch:
+            continue
+        mb = git(cwd, "merge-base", cand, "HEAD")
+        if mb:
+            return mb, "" if not own else "own-copy" if cand == upstream else "default"
+    head = git(cwd, "rev-parse", "HEAD")
+    if own and head:  # pushed, but this clone does not fetch the copy (`git clone --single-branch`)
+        return head, "own-copy"
+    raise NoBase("no upstream or default branch to compare against")
+
+
+def base_note(cwd: str) -> str:
+    """`fallback_base`'s note on the base in force; "" when the base was named by `jig base` or JIG_BASE."""
+    if os.environ.get("JIG_BASE"):
+        return ""
+    pin = read_pin(cwd)
+    return pin[2] if pin else fallback_base(cwd)[1]
+
+
 def resolve_base(cwd: str, base_ref: str | None = None) -> str:
     """Return the commit the work started from, or raise NoBase.
 
-    Order: explicit ref (CI PR base), JIG_BASE, this worktree's pin (`jig base`), merge-base
-    with upstream / default branch. A candidate that is the current branch itself
-    is skipped, otherwise a direct commit on main would be compared to itself.
+    Order: explicit ref (CI PR base), JIG_BASE, this worktree's pin (`jig base`), `fallback_base`.
     """
     head = git(cwd, "rev-parse", "HEAD")
     if not head:
@@ -67,16 +99,7 @@ def resolve_base(cwd: str, base_ref: str | None = None) -> str:
             if not sha:
                 raise NoBase(f"base {ref!r} does not resolve to a commit")
             return git(cwd, "merge-base", sha, head) or sha
-    branch = git(cwd, "symbolic-ref", "--short", "-q", "HEAD") or ""
-    default = (git(cwd, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD") or "")
-    for cand in (git(cwd, "rev-parse", "--abbrev-ref", "@{upstream}"), default,
-                 "origin/main", "origin/master", "main", "master"):
-        if not cand or cand == branch:
-            continue
-        mb = git(cwd, "merge-base", cand, head)
-        if mb:
-            return mb
-    raise NoBase("no upstream or default branch to compare against")
+    return fallback_base(cwd)[0]
 
 
 def base_tip(cwd: str, base_ref: str | None) -> str | None:

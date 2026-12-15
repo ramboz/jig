@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .check import _added_by_path, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, clear_pin, git, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .gitx import NoBase, clear_pin, fallback_base, git, read_pin, resolve_base, trailer_values, trailers, write_pin
 from .reasons import Block
 from .scan import scan_text
 
@@ -192,11 +192,11 @@ def session_start(data: dict, plugin_root: Path) -> dict:
         if stale:
             clear_pin(cwd)
         try:
-            sha = resolve_base(cwd)
+            sha, note = fallback_base(cwd)
         except NoBase:
-            sha = git(cwd, "rev-parse", "HEAD")
+            sha, note = git(cwd, "rev-parse", "HEAD"), ""
         if sha:
-            write_pin(cwd, sha, branch)
+            write_pin(cwd, sha, branch, note)
     index = (plugin_root / "index.md").read_text().replace(
         "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
     return {"additionalContext": index,

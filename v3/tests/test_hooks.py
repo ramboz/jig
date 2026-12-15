@@ -399,7 +399,7 @@ class SessionAndStop(Repo):
 class BlockAfterABranchSwitch(Repo):
     """The session started on `fix`, so the base is pinned there. Then someone else's commit lands on main."""
 
-    LEAVE_OUT, TAKE_IN = "`jig base <ref this branch started from>`", "prove and review them with yours"
+    LEAVE_OUT, TAKE_IN = "`jig base <ref this work started from>`", "prove and review them with yours"
 
     def setUp(self):
         super().setUp()
@@ -464,6 +464,149 @@ class BlockAfterABranchSwitch(Repo):
         self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
         self.g("checkout", "-q", "-b", "next")
         self.assertIn("the base was set on a detached HEAD, so", self.blocked("NO_SUBJECT"))
+
+
+class BlockAfterAPush(Repo):
+    """origin has `main`, the default, and `poc`, one commit of someone else's ahead. `new` starts from origin/poc."""
+
+    LEAVE_OUT, COPY = BlockAfterABranchSwitch.LEAVE_OUT, "the upstream is this branch's own pushed copy"
+    commit, blocked = BlockAfterABranchSwitch.commit, BlockAfterABranchSwitch.blocked
+
+    def setUp(self):
+        super().setUp()
+        self.g("config", "jig.enforce", "true")
+        origin = self.dir + "-origin"
+        self.addCleanup(shutil.rmtree, origin, True)
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.g("checkout", "-q", "main")
+        self.g("push", "-q", "-u", "origin", "main")
+        self.g("remote", "set-head", "origin", "main")
+        self.g("checkout", "-q", "-b", "poc")
+        self.commit("theirs.py")
+        self.g("push", "-q", "-u", "origin", "poc")
+        self.poc = self.sha()
+        self.g("checkout", "-q", "-b", "new", "--track", "origin/poc")
+
+    def start(self):
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir))
+
+    def test_pushed_unproven_work_still_blocks_in_a_new_session(self):
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "new")
+        self.start()
+        detail = self.blocked("NO_SUBJECT")
+        self.assertEqual(self.pinned(), self.root)
+        self.assertIn(self.COPY, detail)  # the base goes back to main, so the block says how to leave poc's commits out
+        self.assertIn(self.LEAVE_OUT, detail)
+        self.jig("base", "origin/poc")
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))  # the choice is made; mine.py is still unproven
+        self.g("reset", "-q", "--hard", "origin/poc")
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)  # theirs.py is left out
+
+    def test_a_check_with_no_pin_blocks_pushed_work_too(self):
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "new")
+        self.commit("later.py")
+        self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT"))
+        self.assertIn(f"base {self.root[:12]}", self.jig("check", "--turn").stderr)
+
+    def test_an_upstream_that_is_another_branch_is_still_the_base(self):
+        self.start()
+        self.assertEqual(self.pinned(), self.poc)
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "new")  # the pin from before the push stays, and it is right
+        self.start()
+        self.assertEqual(self.pinned(), self.poc)
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+
+    def test_the_default_branchs_upstream_is_still_the_base(self):
+        self.g("checkout", "-q", "main")
+        self.commit("pushed.py")
+        self.g("push", "-q", "origin", "main")
+        pushed = self.sha()
+        self.commit("mine.py")
+        for default in ("main", "gone"):  # "gone": origin/HEAD still names a branch that was renamed and pruned
+            with self.subTest(default=default):
+                self.g("symbolic-ref", "refs/remotes/origin/HEAD", f"refs/remotes/origin/{default}")
+                Path(self.dir, ".git", "jig-base").unlink(missing_ok=True)
+                self.start()
+                self.assertEqual(self.pinned(), pushed)
+                self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+
+    def test_a_tag_with_the_branchs_name_changes_nothing(self):
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "new")
+        self.g("tag", "new")  # git now abbreviates the branch to heads/new
+        self.start()
+        self.assertEqual(self.pinned(), self.root)
+        self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT"))
+
+    def test_work_straight_on_a_shared_branch_can_leave_its_past_out(self):
+        self.g("checkout", "-q", "poc")
+        self.commit("mine.py")
+        self.start()
+        self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT"))
+        self.jig("base", "origin/poc")  # the ref this work started from
+        self.assertEqual(self.pinned(), self.poc)
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+
+
+class OnlyTheOwnCopyToCompareTo(Repo):
+    """A clone that has no ref of the default branch, as `git clone --single-branch -b new` makes it."""
+
+    commit, start = BlockAfterABranchSwitch.commit, BlockAfterAPush.start
+
+    def setUp(self):
+        super().setUp()
+        origin = self.dir + "-origin"
+        self.addCleanup(shutil.rmtree, origin, True)
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.g("checkout", "-q", "-b", "new")
+        self.g("branch", "-D", "main", "fix")
+        self.commit("pushed.py")
+        self.g("push", "-q", "-u", "origin", "new")
+
+    def stop(self):
+        return json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout or "{}").get("reason", "")
+
+    def test_the_pushed_work_does_not_pass(self):
+        self.g("config", "jig.enforce", "true")
+        for start in (lambda: None, self.start):  # with no pin, then with the one session start sets
+            start()
+            r = self.jig("check", "--turn")
+            self.assertBlocked(r, "NO_BASE")
+            self.assertIn("this branch's own pushed copy", r.stderr)
+            self.assertIn("`jig base <sha>`", r.stderr)
+            self.assertIn("NO_BASE", self.stop())
+        self.jig("base", self.root)
+        self.assertBlocked(self.jig("check", "--turn"), "NO_SUBJECT")
+
+    def test_a_push_that_leaves_no_ref_of_the_copy_does_not_pass(self):
+        clone = self.dir + "-clone"
+        self.addCleanup(shutil.rmtree, clone, True)
+        self.g("clone", "-q", "--single-branch", "-b", "new", self.dir + "-origin", clone)
+        self.dir = clone
+        self.g("config", "user.email", "t@t")
+        self.g("config", "user.name", "t")
+        self.g("checkout", "-q", "-b", "next", "--track", "origin/new")
+        self.commit("mine.py")
+        self.g("push", "-q", "-u", "origin", "next")
+        self.assertEqual(self.g("branch", "-r"), "origin/new")  # this clone fetches `new` alone
+        self.start()
+        self.assertBlocked(self.jig("check", "--turn"), "NO_BASE")
+
+    def test_stop_still_sees_this_sessions_work_where_nobody_opted_in(self):
+        self.start()
+        self.assertEqual(self.stop(), "")
+        self.commit("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("push", "-q")
+        self.assertIn("SECRET_COMMITTED", self.stop())
+        self.g("reset", "-q", "--hard", "HEAD~1")
+        self.commit("mine.py")
+        self.amend_trailers(["Jig-Bug: B1"])
+        self.assertIn("not done", self.stop())
 
 
 class Shipped(unittest.TestCase):

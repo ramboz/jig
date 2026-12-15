@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -210,16 +210,20 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
 
 
 def _pin_note(repo: str) -> str:
-    """The choice to add to a block when the base was pinned on another branch, else "".
+    """The choice to add to a block when the base was pinned on another branch, or was taken from the default
+    branch because the upstream is this branch's own pushed copy, else "".
 
     jig cannot tell whose commits are in the range, so it says what may be there and leaves the choice open.
     It names no ref: after `git push -u`, the upstream is this branch's own copy, with the work still to prove."""
     pin = read_pin(repo)
-    if os.environ.get("JIG_BASE") or not pin or pin[1] == (git(repo, "branch", "--show-current") or ""):
+    if not os.environ.get("JIG_BASE") and pin and pin[1] != (git(repo, "branch", "--show-current") or ""):
+        why = "the base was set on " + (f"`{pin[1]}`" if pin[1] else "a detached HEAD")
+    elif base_note(repo) == "default":
+        why = "the upstream is this branch's own pushed copy and jig took the base from the default branch instead"
+    else:
         return ""
-    where = f"`{pin[1]}`" if pin[1] else "a detached HEAD"
-    return (f". Note: the base was set on {where}, so this check may include commits from before this branch's work. "
-            "To leave them out, run `jig base <ref this branch started from>`. To take them in, prove and review them with yours")
+    return (f". Note: {why}, so this check may include commits from before this branch's work. "
+            "To leave them out, run `jig base <ref this work started from>`. To take them in, prove and review them with yours")
 
 
 def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
@@ -249,6 +253,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                         "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential. "
                         f"If the owner has reviewed it as a false positive, the owner adds `{path} | {rule} | {d} | <why>` "
                         f"to {owner_allow_path()} (or to {ALLOW_FILE} on the base branch). Entries added on this branch do not count")
+    if not base_ref and base_note(repo) == "own-copy":  # the secret scan above still covers what is not pushed
+        raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
+                    "to check; run `jig base <sha>` with the commit this work started from")
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
     committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p)]
     if mode == "turn" and dirty:
