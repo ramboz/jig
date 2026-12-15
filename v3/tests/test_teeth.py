@@ -79,10 +79,10 @@ class Teeth(Repo):
         self.commit_fix()
         self.assertEqual(self.jig("teeth", "--", *REAL, env={"JIG_BASE": self.root}).returncode, 0)
 
-    def test_git_config_base_fallback(self):
+    def test_pinned_base_fallback(self):
         self.g("checkout", "-q", "main")
         self.commit_fix()
-        self.g("config", "jig.base", self.root)
+        self.jig("base", self.root)
         self.assertEqual(self.jig("teeth", "--", *REAL).returncode, 0)
 
     def test_stop_timeouts_leave_margin_for_two_legs(self):

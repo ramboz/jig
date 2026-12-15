@@ -11,7 +11,7 @@ First run `<jig> tag task=implement item=<slice id>` (see "Tagging work" in the 
 
 ## 1. Before you edit
 
-- Pin the base if `git config jig.base` is empty: `git config jig.base $(git rev-parse HEAD)`.
+- Pin the base if `<jig> base` shows `none`: `<jig> base HEAD`.
 - An after-deploy check has nothing to build: tell the owner what to check and where, and
   leave it `ready`. Once they say it passed, record it from step 3 on.
 - Read the slice and its `spec.md`. Take its acceptance criteria (ACs) as the contract.

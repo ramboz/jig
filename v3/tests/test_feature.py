@@ -341,7 +341,7 @@ class Status(FeatureRepo):
         self.g("commit", "-qm", f"docs: spec {num}")
         self.g("checkout", "-q", "fix")
         self.g("merge", "-q", "--ff-only", "main")
-        self.g("config", "jig.base", self.sha())
+        self.jig("base", self.sha())
 
     def test_done_slices_on_the_base_are_hidden_and_counted(self):
         self.add_spec("002", s01="done", s02="done")

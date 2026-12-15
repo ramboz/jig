@@ -18,11 +18,10 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
   wherever `origin/<default>` appears below). If you are on the default branch, or the
   report names merged behaviour, create the fix branch from `origin/<default>`
   (commit or stash loose work first, then `git switch -c <branch> origin/<default>`) so the merge-base is the tip and an
-  already-fixed bug shows as `TEETH_VACUOUS`. Then pin
-  `git config jig.base $(git rev-parse origin/<default>)`, replacing any earlier pin,
-  and `git config jig.base-branch <branch>` in the same step. Otherwise stay on the
-  current branch, which may hold the unmerged bug; if `jig.base` is empty and `JIG_BASE`
-  is unset, pin `git config jig.base $(git rev-parse HEAD)` before you change anything.
+  already-fixed bug shows as `TEETH_VACUOUS`. Then run `<jig> base origin/<default>`,
+  which replaces any earlier pin for this worktree. Otherwise stay on the current
+  branch, which may hold the unmerged bug; if `<jig> base` shows `none` and `JIG_BASE`
+  is unset, run `<jig> base HEAD` before you change anything.
 - If the symptom does not reproduce, say "already fixed" only when
   `git log origin/<default>` shows a commit touching the faulty code. Otherwise say it
   does not reproduce and ask.
@@ -98,7 +97,7 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   (`git commit --amend` with the new message keeps the tree, so the review still holds.)
 - Run `<jig> check --turn`. It must print `jig check: ok`.
   - `REVIEW_STALE`: code changed after the review; review again.
-  - `NO_BASE`: set `JIG_BASE=<sha>` or `git config jig.base <sha>`.
+  - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.
 
 ## Rules

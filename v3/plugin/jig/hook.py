@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .check import _added_by_path, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, git, resolve_base, trailer_values, trailers
+from .gitx import NoBase, clear_pin, git, read_pin, resolve_base, trailer_values, trailers, write_pin
 from .reasons import Block
 from .scan import scan_text
 
@@ -186,18 +186,17 @@ def _scan_scope(cmd: str, commit: str) -> list[str]:
 def session_start(data: dict, plugin_root: Path) -> dict:
     cwd = data.get("cwd") or os.getcwd()
     branch = git(cwd, "branch", "--show-current") or ""
-    owned = git(cwd, "config", "jig.base-branch")  # written with the pin, by this hook or the fix skill
-    stale = owned is not None and owned != branch
-    if not os.environ.get("JIG_BASE") and (stale or not git(cwd, "config", "jig.base")):
+    pin = read_pin(cwd)  # per worktree: written by this hook or `jig base`
+    stale = pin is not None and pin[1] != branch
+    if not os.environ.get("JIG_BASE") and (stale or pin is None):
         if stale:
-            git(cwd, "config", "--unset", "jig.base")
+            clear_pin(cwd)
         try:
             sha = resolve_base(cwd)
         except NoBase:
             sha = git(cwd, "rev-parse", "HEAD")
         if sha:
-            git(cwd, "config", "jig.base", sha)
-            git(cwd, "config", "jig.base-branch", branch)
+            write_pin(cwd, sha, branch)
     index = (plugin_root / "index.md").read_text().replace(
         "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
     return {"additionalContext": index,
