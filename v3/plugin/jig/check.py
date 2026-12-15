@@ -1,6 +1,7 @@
 """jig check: refuse code changes that lack execution proof or a valid review."""
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import os
@@ -8,14 +9,13 @@ import re
 import shlex
 import subprocess
 from pathlib import Path
-import fnmatch
 
 from . import teeth
 from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
-from .spec import done_flips, log_flips, slice_id, status_at
+from .spec import log_flips, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -313,7 +313,6 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p)]
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
-    flipped = done_flips(repo, base)
     local_flips = log_flips(repo, base)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
     for sid, path in (local_flips if tip else {}).items():
