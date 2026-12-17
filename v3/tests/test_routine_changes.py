@@ -1,5 +1,6 @@
 """Spec 142-01: release-only and docs-only changes need no trailer."""
 import json
+import os
 
 from support import Repo
 
@@ -74,6 +75,7 @@ class Routine(Repo):
         cases = [
             {"package.json": dump({**PACKAGE, "version": "0.1.0", "dependencies": {"left-pad": "9.9.9"}})},
             {"package.json": dump({**PACKAGE, "name": "other"})},
+            {".claude-plugin/plugin.json": dump({**PLUGIN, "description": "1.0.0"})},  # version-shaped, not version
             {".claude-plugin/plugin.json": dump({**PLUGIN, "version": "not a version"})},
             {".claude-plugin/plugin.json": dump({**PLUGIN, "version": 2})},
             {"pyproject.toml": PYPROJECT.replace('"9"', '"10"')},  # a version line outside [project]
@@ -137,6 +139,48 @@ class Routine(Repo):
         self.jig("base", self.sha())
         self.g("mv", "mod.py", "CHANGELOG.md")
         self.g("commit", "-qm", "docs: changelog")
+        self.blocked()
+
+    def test_an_unreadable_version_file_fails_closed(self):  # AC 3, 6: second review of 142-01
+        with open(self.dir + "/pyproject.toml", "wb") as fh:
+            fh.write(self.bump(PYPROJECT).encode() + b"# \xff\n")
+        self.write("mod.py", "x = 4\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: release")
+        self.blocked()
+        out = json.loads(self.jig("hook", "stop", stdin=json.dumps({"cwd": self.dir})).stdout)
+        self.assertIn("NO_SUBJECT", out["reason"])
+        self.g("reset", "-q", "--hard", self.pinned())
+        self.files({"package.json": json.dumps({**PACKAGE, "version": "0.1.0", "x": [[[0]]] * 1}).replace(
+            "[[[0]]]", "[" * 5000 + "]" * 5000)})
+        self.blocked()
+
+    def test_key_order_counts(self):  # AC 3: exports order decides what loads
+        exports = {"node": "./safe.js", "default": "./other.js"}
+        self.files({"package.json": dump({**PACKAGE, "exports": exports})})
+        self.jig("base", self.sha())
+        self.files({"package.json": dump({**PACKAGE, "version": "0.1.0", "exports": dict(reversed(exports.items()))})})
+        self.blocked()
+
+    def test_symlinks_and_vendored_manifests_need_a_trailer(self):  # AC 3
+        for setup in (lambda: os.symlink("mod.py", self.dir + "/CHANGELOG"),
+                      lambda: self.files({"node_modules/x/package.json": dump(PACKAGE)}, "chore: vendor")):
+            with self.subTest():
+                self.g("reset", "-q", "--hard", self.pinned())
+                setup()
+                if os.path.islink(self.dir + "/CHANGELOG"):
+                    self.g("add", "-A")
+                    self.g("commit", "-qm", "chore: link")
+                else:
+                    self.jig("base", self.sha())
+                    self.files({"node_modules/x/package.json": dump({**PACKAGE, "version": "0.1.0"})})
+                self.blocked()
+
+    def test_toml_lines_split_only_on_newlines(self):  # AC 3: U+2028 is not a TOML line break
+        base = PYPROJECT + '\n[tool.poe.tasks]\nrun = """\n# guard\nrm -rf build\n"""\n'
+        self.files({"pyproject.toml": base})
+        self.jig("base", self.sha())
+        self.files({"pyproject.toml": self.bump(base).replace("# guard\nrm", "# guard\u2028rm")})
         self.blocked()
 
     def test_docs_and_adr_only_pass(self):  # AC 4

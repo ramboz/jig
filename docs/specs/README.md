@@ -401,7 +401,7 @@
 | [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
 | [141-cost-records](141-cost-records/spec.md) | 141-01 — `cost.py --records` | **DONE** |  |
 | [141-cost-records](141-cost-records/spec.md) | 141-02 — `--records` lists sessions not yet priced | **DONE** |  |
-| [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-01 — Release-only and docs-only changes need no trailer | READY |  |
+| [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-01 — Release-only and docs-only changes need no trailer | **DONE** |  |
 | [143-plugin-md-is-product](143-plugin-md-is-product/spec.md) | 143-01 — `.md` under a plugin root is product | DRAFT |  |
 
 ## Deferred slices

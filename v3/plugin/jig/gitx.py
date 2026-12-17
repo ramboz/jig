@@ -170,7 +170,7 @@ TOML_VERSION = {"pyproject.toml": ("[project]", "[tool.poetry]"), "Cargo.toml": 
 
 def _toml_bump(old: str, new: str, sections: tuple) -> bool:
     """Every changed line sets `version` to a version string inside one of the named sections."""
-    a, b = old.splitlines(), new.splitlines()
+    a, b = (t.replace("\r\n", "\n").split("\n") for t in (old, new))  # TOML breaks lines only there
 
     def ok(lines, i):
         head = next((ln.strip() for ln in reversed(lines[:i]) if ln.strip().startswith("[")), "")
@@ -182,28 +182,32 @@ def _toml_bump(old: str, new: str, sections: tuple) -> bool:
 
 def routine(cwd: str, base: str, path: str) -> bool:
     """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
-    name = path.rsplit("/", 1)[-1]
-    if git(cwd, "cat-file", "-t", f"HEAD:{path}") != "blob":  # deleted, or a submodule
+    try:
+        return _routine(cwd, base, path)
+    except Exception:  # undecodable, too deep, odd shape: product work, never a crash the Stop hook would swallow
         return False
-    if re.fullmatch(r"CHANGELOG(?:\.md|\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
+
+
+def _routine(cwd: str, base: str, path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    if not (git(cwd, "ls-tree", "HEAD", "--", path) or "").startswith("100"):  # a regular file: no link, submodule
+        return False
+    if re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
         return True
-    if name not in TOML_VERSION and name not in JSON_VERSION_FILES and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES:
+    if "node_modules/" in path or (name not in TOML_VERSION and name not in JSON_VERSION_FILES
+                                   and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES):
         return False  # checked before reading content: a binary file never reaches `git show`
     old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"HEAD:{path}")
     if old is None or new is None:  # added
         return False
     if name in TOML_VERSION:
         return _toml_bump(old, new, TOML_VERSION[name])
-    try:
-        a, b = json.loads(old), json.loads(new)
-    except ValueError:
+    a, b = (json.loads(t, object_pairs_hook=list) for t in (old, new))  # pairs keep key order and duplicates
+    if [k for k, _ in a] != [k for k, _ in b]:
         return False
-    if not (isinstance(a, dict) and isinstance(b, dict)):
-        return False
-    keys = set(b) if name == ".release-please-manifest.json" else {"version"}
-    if set(a) != set(b) or any(a[k] != b[k] for k in set(a) - keys):
-        return False
-    return all(isinstance(b[k], str) and re.fullmatch(VERSION, b[k]) for k in keys & set(b))
+    vers = name == ".release-please-manifest.json"
+    return all(x == y or ((vers or k == "version") and isinstance(y, str) and re.fullmatch(VERSION, y) is not None)
+               for (k, x), (_, y) in zip(a, b))
 
 
 def trailer_values(cwd: str, base: str, key: str, *, first_parent: bool = False) -> list[str]:

@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -107,10 +107,27 @@ is product for a skills plugin. Flagged for the owner; a fix would be its own sp
   let `CHANGELOG.py` or a `.github/workflows/CHANGELOG.yml` through. Now only known version
   files are read, a path must be a regular file at HEAD, and changelogs are exact names. The
   rule's wording above was tightened to match (owner told, since review had started).
-- Renames are now listed as a deletion and an addition (`--no-renames`), so moving product
-  code to `CHANGELOG.md` (or any `.md`) no longer hides the deletion. This also closes an older
-  gap that predates spec 142.
+- A second review found two more, fixed: an undecodable or too-deep version file still crashed
+  the check (now any error in the rule fails closed: the path needs a trailer), and the JSON
+  comparison ignored key order (now ordered key/value pairs, so reordering a `package.json`
+  `exports` map is not routine). Also fixed: a path must be a regular file at HEAD (mode
+  `100644`/`100755`: no symlink, no submodule); `node_modules/` manifests never count; TOML
+  lines split only on LF/CRLF.
+- Renames are now listed as a deletion and an addition (`--no-renames`) for committed work, so
+  moving product code to `CHANGELOG.md` (or any `.md`) no longer hides the deletion. The
+  uncommitted check (`UNCOMMITTED`) still uses rename detection: an older gap, not changed here.
+- Rollout limit: release-please PRs for Node or Rust also change `package-lock.json` or
+  `Cargo.lock`, and some Python setups a version `.py` file; those still need a trailer by this
+  rule. hopper's shape (plugin manifest, `pyproject.toml`, release-please manifest, changelog)
+  passes.
 - Review nits left open (theoretical, fail-closed, or needing a planted reviewed commit): a
   `[project]` line inside a multi-line TOML string on the base; a duplicate `version` line
   inserted in `[project]`; Python's `true == 1` in JSON comparison; `[ project ]`, quoted or
   dotted keys and PEP 440 pre-release forms are rejected (fail closed).
+- Third review (pass) nits left open: an executable (`100755`) `CHANGELOG` is accepted, which
+  matters only if something already runs it (a `run-parts` folder); the TOML section lookup
+  assumes TOML 1.0 (a TOML 1.1 multi-line inline table already on the base could pass a nested
+  `version` line); any `package.json` at any depth counts, so in an npm workspace with no
+  lockfile a version bump can change resolution; a formatting-only or mode-only JSON change is
+  routine (TOML needs a changed line); `ls-tree` runs before the cheap name filter (one git
+  call per changed code file); quoted non-ASCII paths fail closed.
