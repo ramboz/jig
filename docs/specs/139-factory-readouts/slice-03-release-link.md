@@ -1,5 +1,5 @@
 ---
-status: READY
+status: DONE
 ---
 
 ## Slice 139-03 — A spec's `release:` link resolves

@@ -67,7 +67,8 @@ The release plan's appetite and 3K hard stop do not change.
   `v3/README.md`).
 - The headroom is small on purpose: 74 lines after spec 139. A later raise needs its own decision.
 - ADR-0076's "2,000" figure and slice 133-01's AC 1 are now superseded on this one number.
-  Both get an `## Amendments` entry pointing here; their text is not rewritten.
+  Both, and spec 133's Definition of Done, get an `## Amendments` entry pointing here;
+  their text is not rewritten.
 
 ## Assumptions
 

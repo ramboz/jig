@@ -1,5 +1,5 @@
 ---
-status: READY
+status: DONE
 ---
 
 ## Slice 139-02 — `jig check --json`

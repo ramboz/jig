@@ -34,6 +34,15 @@ class StatusJson(FeatureRepo):  # 139-01
         self.review("001-01", verdict="fail")
         self.assertEqual(self.data()["specs"][0]["slices"][0]["review"], "fail")
 
+    def test_any_other_verdict_reads_fail(self):  # AC 1: review is only "pass", "fail" or null
+        self.build(1, done=False)
+        for verdict, want in (("needs-changes", "fail"), ("PASS", "fail"), ("pass", "pass")):
+            with self.subTest(verdict=verdict):
+                self.g("commit", "-q", "--allow-empty", "-m",
+                       f"chore: review\n\nJig-Review: {verdict} tree:{self.tree()} opus covers:001-01")
+                self.assertEqual(self.data()["specs"][0]["slices"][0]["review"], want)
+        self.assertIn("reviewed:pass", self.jig("status").stdout)  # text keeps the verdict as written
+
     def test_release_and_odd_statuses(self):  # AC 1, 2
         self.write("docs/specs/002-x/spec.md", "---\nstatus: DRAFT\nrelease: jig-v3\n---\n")
         self.write("docs/specs/002-x/slice-01-y.md", "no frontmatter\n")
@@ -63,7 +72,7 @@ class StatusJson(FeatureRepo):  # 139-01
 
     def test_fields_are_documented(self):  # AC 4
         readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
-        for field in ("version", "specs", "release", "slices", "spec_trailer", "review", "path"):
+        for field in ("version", "specs", "id", "path", "status", "release", "slices", "spec_trailer", "review"):
             self.assertIn(f"`{field}`", readme)
 
 
@@ -79,6 +88,7 @@ class CheckJson(FeatureRepo):  # 139-02
             with self.subTest(mode=mode):
                 r, d = self.check(mode)
                 self.assertEqual((r.returncode, d), (0, {"version": 1, "ok": True}))
+                self.assertIn("jig check: base ", r.stderr)  # AC 2: progress still on stderr
 
     def test_blocked(self):  # AC 1, 2
         self.build(1, trailer=False)
@@ -147,4 +157,5 @@ class OwnSpecsLink(unittest.TestCase):  # 139-03 AC 5
         for d in specs:
             self.assertIn("\nrelease: jig-v3\n", (d / "spec.md").read_text(), d.name)
         r = run([sys.executable, str(V3 / "plugin" / "bin" / "jig"), "lint", *map(str, specs)], str(root))
+        self.assertEqual((r.stderr, r.returncode in (0, 1)), ("", True))  # it ran; other rules may fire (deviation)
         self.assertNotIn("LINT_RELEASE", r.stdout)

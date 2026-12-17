@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -41,3 +41,18 @@ release plans to `docs/releases/<slug>.md`; nothing checks that a spec's link re
    dispatcher filters)? The draft says yes, with every slice listed.
 3. Is a `release:` slug that names no file an error (`LINT_RELEASE`) everywhere, or only
    when `docs/releases/` exists? The draft says: always an error once the field is set.
+
+## Deviation log
+
+- 139-03 AC 3: the shared frontmatter reader lowercases values, so `release: Jig-V3` reads
+  `jig-v3` and lints clean. Path safety is unaffected; lint and `status --json` agree.
+- 139-03 AC 5: tested as "no `LINT_RELEASE` on specs 132-139" (`test_readouts.OwnSpecsLink`).
+  Whole-tree `jig lint docs/specs` fails on pre-existing v2 statuses, and spec 139 read
+  `IN_PROGRESS` (v2's board rollup) while it was being built. Spec 139 also got
+  `release: jig-v3`, beyond the AC's 132-138.
+- 139-01: `review` reports any verdict other than `pass` as `"fail"` in JSON (as `jig check`
+  treats it); text output keeps the verdict as written.
+- Review nits left open: the README-fields test is weak; `release` in JSON is the raw value
+  until lint passes (a consumer should not join it into a path unchecked); with no resolvable
+  base, `status` falls back to the root commit where `check` says `NO_BASE`; "number order" is
+  a string sort (3-digit spec numbers).

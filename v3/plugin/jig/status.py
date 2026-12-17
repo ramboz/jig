@@ -34,6 +34,14 @@ def collect(repo: str) -> list[dict]:
     return out
 
 
+def as_json(repo: str) -> dict:
+    """`jig status --json`: a verdict other than `pass` (`fail`, `needs-changes`, `PASS`) reads as "fail", as `jig check` treats it."""
+    specs = collect(repo)
+    for x in (x for s in specs for x in s["slices"] if x["review"]):
+        x["review"] = "pass" if x["review"] == "pass" else "fail"
+    return {"version": 1, "specs": specs}
+
+
 def render(repo: str, show_all: bool = False) -> str:
     """Open slices, closest to done first; with show_all, every spec and slice in number order."""
     specs = collect(repo)

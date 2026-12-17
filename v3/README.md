@@ -44,12 +44,14 @@ done ones included, in number order (`--all` changes nothing):
 - `specs`: `[]` when there are none. Each has `id` (the folder name), `path`
   (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
   `slices`.
-- `slices`: each has `id` (`NNN-MM`), `path`, `status`, `spec_trailer` and `review`.
+- `slices`: each has `id` (`NNN-MM`; `null` for a `slice-*.md` file whose name is not
+  `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `spec_trailer` and `review`.
 - `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
-  file says); `"?"` when the file has none.
+  file says); `"?"` when the file has no `status:` line, `""` when the line is empty.
+- `release`: frontmatter values are read lowercased, so `release: Jig-V3` reads `jig-v3`.
 - `spec_trailer`: `true` when a commit since the base names the slice in `Jig-Spec`.
 - `review`: `"pass"` or `"fail"` when the newest `Jig-Review` since the base covers the
-  slice, else `null`. Both evidence fields read the same base as `jig check`.
+  slice, else `null`. Any verdict other than `pass` reads `"fail"`, as `jig check` treats it. Both evidence fields read the same base as `jig check`.
 
 `jig check --turn --json` and `jig check --pr --json` print one object on stdout and keep
 their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or

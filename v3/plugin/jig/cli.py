@@ -75,7 +75,7 @@ def main(argv: list[str]) -> int:
         print(f"jig base: {pin[0]} (pinned on {pin[1] or 'a detached HEAD'})" if pin else "jig base: none")
         return 0
     if a.cmd == "status":
-        sys.stdout.write(json.dumps({"version": 1, "specs": status.collect(".")}) + "\n" if a.json else status.render(".", a.all))
+        sys.stdout.write(json.dumps(status.as_json(".")) + "\n" if a.json else status.render(".", a.all))
         return 0
     if a.cmd == "where":
         print(f"python3 {PLUGIN_ROOT / 'bin' / 'jig'}")
