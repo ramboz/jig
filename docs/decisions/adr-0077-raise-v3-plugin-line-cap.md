@@ -65,10 +65,10 @@ The release plan's appetite and 3K hard stop do not change.
 
 - Spec 139 ships. Its JSON readouts are a contract (`version` field, documented in
   `v3/README.md`).
-- The headroom is small on purpose: 74 lines after spec 139. A later raise needs its own decision.
-- ADR-0076's "2,000" figure and slice 133-01's AC 1 are now superseded on this one number.
-  Both, and spec 133's Definition of Done, get an `## Amendments` entry pointing here;
-  their text is not rewritten.
+- The headroom is small on purpose: 66 lines after spec 139 (2,034 lines). A later raise needs its own decision.
+- ADR-0076's "2,000" figure, slice 133-01's AC 1 and spec 133's Definition of Done are
+  superseded on this one number by this ADR, which stands alone: those records are not
+  edited and carry no amendment pointing here (owner's decision, 2026-12-17).
 
 ## Assumptions
 

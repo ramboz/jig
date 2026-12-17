@@ -72,9 +72,3 @@ includes the size guard from slice 01.
   the slices stay `DRAFT`.
 - Slice 02 can load v3 into Copilot CLI the same way slice 132-01 did, without
   waiting for slice 132-08's installability work.
-
-## Amendments
-
-**2026-12-17** — the Definition of Done's 2,000-line plugin bound is now 2,100 by
-[ADR-0077](../../decisions/adr-0077-raise-v3-plugin-line-cap.md) (the owner's decision); see
-the same entry on [slice 133-01](slice-01-size-guard.md).

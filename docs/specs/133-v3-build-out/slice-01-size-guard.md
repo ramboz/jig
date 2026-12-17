@@ -57,9 +57,3 @@ The original slice text is preserved above. Implementation notes:
 | `docs/decisions/README.md` / ADR index | `no-op` | No ADRs touched; limits follow ADR-0076 as written. |
 | `v3/README.md` | `no-op` | Checked; it does not describe the test list. |
 | Additional live prose / generated templates | `no-op` | This slice adds `v3/tests/test_size.py`, `reviews/slice-01-compliance.md` and `reviews/slice-01-craft.md` (plus the reconciliation review file) and edits this slice file and the board. The sweep covers only this slice's changes, not the earlier commits on the `v3-poc` branch. |
-
-## Amendments
-
-**2026-12-17** — AC 1's 2,000-line limit is now 2,100 by [ADR-0077](../../decisions/adr-0077-raise-v3-plugin-line-cap.md)
-(the owner's decision, the ADR-0076 amendment this AC asks for). The test and its measure are
-otherwise unchanged.
