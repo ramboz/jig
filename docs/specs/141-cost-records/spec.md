@@ -49,3 +49,13 @@ match it where `cost.py` has the data; the slice's README section lists every di
   `minLength`, date-time format and `tags` value types (jsonschema covers them where
   installed); the README's differences list does not say `activity_source` never emits
   `run`; Copilot keeps the first cwd and branch after a `session.context_changed`.
+- 141-02 (requested by gauge under the owner's 2026-12-17 approval of per-record output,
+  relayed by the coordinating session) changes 141-01's stream: not every line is a spend
+  record any more. Spend records carry `"kind": "spend"`; a not-yet-priced session gets a
+  `"kind": "unpriced"` line with no amount. 141-01 AC 5's "yields no record" now holds for
+  spend records only. A consumer that sums `amount` must filter on `kind`.
+- 141-02 review nits left open: `at` and `branch` of the unpriced line are not pinned to
+  values and "last call" is untested (one-call fixture); `--since` keeping a line is
+  untested; README tests read to the end of the file; README wording "one object per priced
+  unit" and the `--records` help line predate unpriced lines; only Claude Code sessions can
+  be unpriced (Copilot and Codex price per call).

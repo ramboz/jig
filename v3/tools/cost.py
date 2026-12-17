@@ -1125,7 +1125,7 @@ def record(r: dict) -> dict:
     task = known(r["task"])
     activity = None if rest or not task else ACTIVITY.get(task.lower(), "other")
     return {
-        "v": 1, "host": r["host"], "session": r["sid"], "at": r["when"], "amount": round(r["cost"], 10),
+        "v": 1, "kind": "spend", "host": r["host"], "session": r["sid"], "at": r["when"], "amount": round(r["cost"], 10),
         "unit": UNITS[r["host"]], "model": known(r["model"]), "agent": known(r["agent"]),
         "skill": known(r["skill"]), "project": r["project"] if PROJECT.fullmatch(r["project"]) else None,
         "activity": activity, "activity_source": ACTIVITY_SOURCE.get(r["source"], "none") if activity else "none",
@@ -1135,6 +1135,18 @@ def record(r: dict) -> dict:
         "task": task, "ticket": ticket, "ticket_source": None if rest or not ticket else r["evidence"],
         "cwd": known(r["cwd"]), "branch": known(r["branch"]), "priced": "remainder" if rest else "call",
     }
+
+
+def unpriced_lines(sessions: list[Session], since: str, project: str | None) -> list[dict]:
+    """A session with calls but no cost the host recorded: listed, with no amount to sum by mistake."""
+    out = []
+    for s in sessions:
+        at = max((c.when for c in s.calls), default="")
+        if s.unpriced and at and at[:10] >= since and (not project or project.lower() in s.project.lower()):
+            out.append({"v": 1, "kind": "unpriced", "host": s.host, "session": s.sid or s.path.stem, "at": at,
+                        "cwd": s.cwd or None, "branch": s.branch or None,
+                        "project": s.project if PROJECT.fullmatch(s.project) else None})
+    return out
 
 
 def value(r: dict, dim: str) -> str:
@@ -1279,8 +1291,9 @@ def main(argv: list[str]) -> int:
     if a.ticket:
         data = [r for r in data if a.ticket.lower() in (r["ticket"].lower(), r["spec"].lower())]
     if a.records:  # nothing selected is an empty stream, not an error
+        lines = [record(r) for r in data] + ([] if a.ticket else unpriced_lines(sessions, a.since, a.project))
         try:
-            sys.stdout.writelines(json.dumps(record(r), sort_keys=True) + "\n" for r in data)
+            sys.stdout.writelines(json.dumps(x, sort_keys=True) + "\n" for x in lines)
             sys.stdout.flush()
         except BrokenPipeError:  # a reader that left (`| head`) is not an error
             sys.stdout = None

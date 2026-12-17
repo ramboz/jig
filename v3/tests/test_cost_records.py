@@ -47,10 +47,12 @@ class Records(unittest.TestCase):
                "CODEX_HOME": str(home / "codex"), "HOME": str(home)}
         return run(["python3", str(COST), *args], str(V3), env)
 
-    def records(self, *args):
+    def records(self, *args, kind="spend"):
+        """The lines of one `--records` run; only spend records unless kind is None."""
         r = self.cost("--records", *args)
         self.assertEqual(r.returncode, 0, r.stderr)
-        return [json.loads(line) for line in r.stdout.splitlines()]
+        lines = [json.loads(line) for line in r.stdout.splitlines()]
+        return [x for x in lines if kind is None or x["kind"] == kind]
 
     def test_every_record_is_valid(self):  # AC 2, 3
         recs = self.records()
@@ -177,3 +179,36 @@ class RecordMapping(unittest.TestCase):  # AC 3, 4: cases the fixtures do not ho
         for name in ("shop", "(no repository)", "a/b/c"):
             self.assertIsNone(self.rec(project=name)["project"])
         self.assertEqual(self.rec(tags={"run": "a1b2"})["run_id"], "a1b2")
+
+
+class Unpriced(unittest.TestCase):  # 141-02
+    cost, records = Records.cost, Records.records
+
+    def test_one_line_per_unpriced_session(self):  # AC 1, 2, 5
+        recs = self.records(kind=None)
+        unpriced = [r for r in recs if r["kind"] == "unpriced"]
+        self.assertEqual(unpriced, [{"v": 1, "kind": "unpriced", "host": "claude", "session": "c-live-0003",
+                                     "at": unpriced[0]["at"], "cwd": "/w/shop", "branch": unpriced[0]["branch"],
+                                     "project": None}])
+        self.assertRegex(unpriced[0]["at"], r"^2026-12-\d\dT")
+        spend = [r for r in recs if r["kind"] == "spend"]
+        self.assertEqual(len(spend) + 1, len(recs))
+        self.assertEqual(round(sum(r["amount"] for r in spend if r["host"] == "claude"), 6), 1.5)
+
+    def test_spend_records_say_spend_and_still_validate(self):  # AC 3
+        for rec in (r for r in self.records(kind=None) if r["kind"] == "spend"):
+            self.assertEqual(problems(rec), [], rec)
+
+    def test_selection(self):  # AC 4
+        def live(*args):
+            return {r["session"] for r in self.records(*args, kind="unpriced")}
+        self.assertEqual(live("--host", "claude"), {"c-live-0003"})
+        self.assertEqual(live("--project", "shop"), {"c-live-0003"})  # the raw project, as for spend records
+        for args in (("--host", "copilot"), ("--ticket", "007-02"), ("--project", "acme/shop"), ("--since", "2026-12-30")):
+            with self.subTest(args=args):
+                self.assertEqual(live(*args), set())
+
+    def test_documented(self):  # AC 6
+        section = (V3 / "README.md").read_text().split("### Per-record JSON")[1]
+        self.assertIn('"kind": "unpriced"', section)
+        self.assertIn("`kind`", section)

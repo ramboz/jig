@@ -275,6 +275,15 @@ The shape is gauge's spend-record v1 (`schemas/spend-record-v1.schema.json`, ram
 | `cwd`, `branch` | where the host's log has them, else `null` |
 | `priced` | `call` or `remainder` |
 
+Every spend record has `"kind": "spend"`. A session with model calls but no cost the host
+recorded yet (a running Claude Code session) gets one line instead, with no amount or unit so
+it cannot be summed (spec 141-02); `at` is its last logged call, and `--ticket` leaves these
+lines out:
+
+```json
+{"v": 1, "kind": "unpriced", "host": "claude", "session": "<id>", "at": "<last call>", "cwd": "/w/shop", "branch": "main", "project": null}
+```
+
 Differences from spend-record v1, for gauge to join or map:
 
 - `release` and `run_id` are `null`: the spec's `release:` frontmatter, servo's ledger and
@@ -287,8 +296,8 @@ Differences from spend-record v1, for gauge to join or map:
   word are `other`. A compaction's source is `none` (the host priced it apart).
 - Item evidence: a `commit` (a ticket in a `git commit` command) is `trailer`; a spec or bug
   file touched is `file`; a pull request or a subagent's description is `request`.
-- A session with no recorded cost has no record (the schema has no "not yet priced" amount);
-  the report's `unpriced_sessions` count still says how many.
+- `kind` is not in the schema (allowed as an extra field); an `unpriced` line is not a spend
+  record and does not validate as one.
 - Extra fields (`task`, `ticket`, `ticket_source`, `cwd`, `branch`, `priced`) are allowed by
   the schema (`additionalProperties`).
 
