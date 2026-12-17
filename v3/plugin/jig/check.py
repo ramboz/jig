@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -310,7 +310,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
                     "to check; run `jig base <sha>` with the commit this work started from")
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
-    committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p)]
+    committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p) and not routine(repo, base, p)]
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
     local_flips = log_flips(repo, base)

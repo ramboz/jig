@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: READY
 ---
 
 ## Slice 142-01 — Release-only and docs-only changes need no trailer

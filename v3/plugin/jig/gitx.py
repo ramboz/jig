@@ -1,6 +1,8 @@
 """Git helpers: base resolution and trailer reading."""
 from __future__ import annotations
 
+import difflib
+import json
 import os
 import re
 import subprocess
@@ -158,6 +160,48 @@ def changed_files(cwd: str, base: str) -> list[str]:
 
 def is_code(path: str) -> bool:
     return not path.endswith(".md") and not path.startswith("docs/") and path != ".jig/secret-allow"
+
+
+VERSION = r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.+-]+)?"
+JSON_VERSION_FILES = ("package.json", ".release-please-manifest.json", ".claude-plugin/plugin.json",
+                      ".codex-plugin/plugin.json", ".plugin/plugin.json")  # a file name, or folder/name
+TOML_VERSION = {"pyproject.toml": ("[project]", "[tool.poetry]"), "Cargo.toml": ("[package]",)}
+
+
+def _toml_bump(old: str, new: str, sections: tuple) -> bool:
+    """Every changed line sets `version` to a version string inside one of the named sections."""
+    a, b = old.splitlines(), new.splitlines()
+
+    def ok(lines, i):
+        head = next((ln.strip() for ln in reversed(lines[:i]) if ln.strip().startswith("[")), "")
+        return head in sections and re.fullmatch(rf'version\s*=\s*"{VERSION}"', lines[i].strip()) is not None
+    ops = [o for o in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if o[0] != "equal"]
+    return bool(ops) and all(ok(a, i) for _, i1, i2, _, _ in ops for i in range(i1, i2)) \
+        and all(ok(b, j) for *_, j1, j2 in ops for j in range(j1, j2))
+
+
+def routine(cwd: str, base: str, path: str) -> bool:
+    """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
+    name = path.rsplit("/", 1)[-1]
+    if name.startswith("CHANGELOG"):
+        return True
+    old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"HEAD:{path}")
+    if old is None or new is None:  # added or deleted
+        return False
+    if name in TOML_VERSION:
+        return _toml_bump(old, new, TOML_VERSION[name])
+    if name not in JSON_VERSION_FILES and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES:
+        return False
+    try:
+        a, b = json.loads(old), json.loads(new)
+    except ValueError:
+        return False
+    if not (isinstance(a, dict) and isinstance(b, dict)):
+        return False
+    keys = set(b) if name == ".release-please-manifest.json" else {"version"}
+    if set(a) != set(b) or any(a[k] != b[k] for k in set(a) - keys):
+        return False
+    return all(isinstance(b[k], str) and re.fullmatch(VERSION, b[k]) for k in keys & set(b))
 
 
 def trailer_values(cwd: str, base: str, key: str, *, first_parent: bool = False) -> list[str]:

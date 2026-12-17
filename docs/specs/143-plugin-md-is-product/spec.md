@@ -1,0 +1,64 @@
+---
+status: DRAFT
+release: jig-v3
+---
+
+# Spec 143: a plugin's skill and agent files are product, not docs (draft)
+
+> **Draft, not approved.** The owner asked for this spec on 2026-12-17 ("Draft a spec"),
+> relayed by the factory coordination session, after spec 142 flagged it. Not built. The
+> number is provisional and local.
+
+## Why
+
+`jig check` decides what needs a `Jig-Spec` or `Jig-Bug` trailer with `is_code`
+(`v3/plugin/jig/gitx.py`): a path is code unless it ends in `.md`, is under `docs/`, or is
+`.jig/secret-allow`. For a skills plugin, the `.md` files are the product: a `SKILL.md`, an
+agent definition (`agents/*.md`), a command (`commands/*.md`), the session context jig injects
+(`index.md`). Today a PR that rewrites a skill's instructions passes with no trailer and no
+review, and the Stop hook lets it stop. jig v3 is itself such a plugin (`v3/plugin/`), as are
+servo v1 and hopper.
+
+Hook configs (`hooks/*.json`) and manifests are already code: only `.md` is affected.
+
+## Options: how jig tells a plugin's `.md` from ordinary docs
+
+- **Option A: fixed path patterns.** `**/skills/*/SKILL.md`, `**/agents/*.md`,
+  `**/commands/*.md` are product wherever they are. Simple and stateless. Rejected as the
+  default: it misses files a plugin keeps elsewhere (jig's own `index.md`), and it catches a
+  `skills/` folder of ordinary notes in a repo that is no plugin.
+- **Option B: plugin roots from their manifests (recommended).** A folder that holds
+  `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` or `.plugin/plugin.json` at the
+  base is a plugin root. Every `.md` under a plugin root is product, except `README*`,
+  `CHANGELOG*`, `LICENSE*` and anything under the root's own `docs/`. It follows what the host
+  itself loads, needs no setting, and covers files outside the usual folders.
+- **Option C: a repo setting.** A list of product globs (`git config jig.productPath`, or a
+  file read at the base like `.jig/secret-allow`). Flexible, but off by default, so the repos
+  that need it most (new plugins) are the ones that forget it. Kept as a possible addition if
+  B misses a real case.
+
+Recommendation: B. Roots are read at the base, not at HEAD, so a PR cannot remove a manifest
+to turn its own skill edits into docs; a root the PR adds is read at HEAD too (union), so a new
+plugin's first skills need a trailer.
+
+## Consequences to accept
+
+- A repo that is itself a plugin at its root (jig v2 on `main`, servo, hopper) gets every
+  root-level `.md` outside `docs/` as product, including `CLAUDE.md` and `AGENTS.md`. That is
+  arguably right (they steer agents), but it means more trailers. The exceptions list above can
+  grow if the owner wants those out.
+- `is_code` also feeds review staleness (`check.py`): a skill edit after a review would make the
+  review stale, as a code edit does today.
+- Spec 142's rule is unchanged: a version bump in the manifest stays routine.
+
+## Scope
+
+| # | Slice | Where |
+|---|---|---|
+| 01 | `.md` under a plugin root is product | `v3/plugin/jig/gitx.py`, `check.py` |
+
+## Not in scope
+
+- Options A and C.
+- Agent instruction files outside a plugin root (a repo-root `CLAUDE.md` in a repo that is no
+  plugin): an open question for the owner.

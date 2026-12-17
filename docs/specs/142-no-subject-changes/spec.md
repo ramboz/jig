@@ -1,12 +1,13 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 release: jig-v3
 ---
 
-# Spec 142: changes with no spec, slice or bug need no trailer (draft)
+# Spec 142: changes with no spec, slice or bug need no trailer
 
-> **Draft, not approved.** Raised by the owner on 2026-12-17 (relayed by the factory
-> coordination session): "A PR that contains no spec, slice or bug likely should not need
+> **Slice 01 approved by the owner on 2026-12-17** ("Approve 142-01"); Option D and its slice
+> dropped the same day ("Drop 142-02"), both relayed by the factory coordination session.
+> Raised by the owner on 2026-12-17: "A PR that contains no spec, slice or bug likely should not need
 > those trailers, right? so regular tests, chore and doc likely don't need those. Now sure how
 > "adr" fall into this though". The number is provisional and local.
 
@@ -45,9 +46,9 @@ unattended agent can label any commit `chore:`.
 - **Option D: B plus test-only changes.** The owner's words name tests. Not recommended as
   a default: tests are the proof. A test-only PR that deletes or weakens tests would then
   pass with no review, and `jig check` would no longer see the regression it guards against.
-  Slice 02 holds it, for the owner to approve or drop.
+  **Dropped by the owner on 2026-12-17** ("Drop 142-02"): test changes keep needing a trailer.
 
-Recommendation: B (slice 01). D only if the owner approves slice 02.
+Decision: B (slice 01).
 
 Commit type is not read at all: it adds no safety on top of B, and gives the agent's label
 weight it should not have.
@@ -64,8 +65,8 @@ is product for a skills plugin. Flagged for the owner; a fix would be its own sp
 
 ## What still needs a trailer
 
-- Any changed path outside the rules above (product code, tests unless slice 02 lands, CI
-  workflows, lockfiles, dependency versions).
+- Any changed path outside the rules above (product code, tests, CI workflows, lockfiles,
+  dependency versions).
 - In a version file, any change besides the top-level version (a dependency, a script, a
   name), and a version file that is added or deleted.
 - Any slice flipped to `done` (unchanged: `log_flips` is separate from the code test).
@@ -87,10 +88,11 @@ is product for a skills plugin. Flagged for the owner; a fix would be its own sp
 | # | Slice | Where |
 |---|---|---|
 | 01 | Release-only and docs-only changes need no trailer | `v3/plugin/jig/gitx.py`, `check.py` |
-| 02 | Test-only changes need no trailer (only if the owner approves Option D) | `v3/plugin/jig/gitx.py` |
 
 ## Not in scope
 
 - Reading the commit type or the PR title.
 - A configurable exemption list (Option C).
-- Changing what counts as docs (`*.md`, `docs/**`), including the `SKILL.md` observation.
+- Changing what counts as docs (`*.md`, `docs/**`); the `SKILL.md` observation is draft
+  [spec 143](../143-plugin-md-is-product/spec.md).
+- Test-only changes (Option D, dropped).
