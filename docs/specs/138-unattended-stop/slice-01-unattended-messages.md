@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 ## Slice 138-01 — In an unattended run, no Stop hook message asks for the user

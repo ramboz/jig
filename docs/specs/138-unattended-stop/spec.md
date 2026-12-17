@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 # Spec 138: the Stop hook in an unattended run

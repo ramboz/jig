@@ -42,13 +42,13 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 | | jig | servo v1 (`templates/stop-hook.sh`) |
 |---|---|---|
 | Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
-| Counts | consecutive failing stops in one stop loop, blocked or quiet; resets when a stop passes, on a release, or on a new turn (`stop_hook_active` false) | turns in the session's `.servo/runs/<session>.jsonl` |
+| Counts | consecutive failing stops in one stop loop, blocked or quiet; ignored on a new turn (`stop_hook_active` false), cleared when a stop passes or on a release | turns in the session's `.servo/runs/<session>.jsonl` |
 | Lets go | after one block per unchanged reason (later stops get a `systemMessage` and count); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
 | On its own error | lets the agent stop | lets the agent stop (its template treats gate exit 2 as an environment error) |
 
 - **Order and reason.** Claude Code runs matching hooks in parallel, in no documented order
-  ([hooks reference](https://code.claude.com/docs/en/hooks.md)). Any `block` keeps the agent
-  going. How the host combines two blocking reasons is not documented and was not probed
+  ([hooks reference](https://code.claude.com/docs/en/hooks.md)). A `block` keeps the agent going and an
+  omitted decision allows the stop (its Stop decision table); no mixed-result rule is stated. How the host combines two blocking reasons is not documented and was not probed
   here; expect the agent to see servo's, jig's, or both. Each reason stands alone, so either
   is enough to act on. jig's `systemMessage` is shown to the user, not documented as reaching
   the agent. How Copilot and Codex combine two blocking hooks was not probed.
@@ -60,9 +60,8 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
   8 times in a row, it ends the turn; the count resets when the agent calls a tool, and
   `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises it (whether it counts across hooks is not stated).
   Copilot ends the turn after 8 consecutive blocks (the release plan's Risks, from spec
-  132's probes). So within one turn the host's cap usually ends a loop before servo's 20 does,
-  unless the agent calls tools between stops; servo's count is per session, so it also adds
-  up across turns.
+  132's probes). An agent that acts on a block calls tools, which resets the host's count, so in
+  practice servo's 20 (counted per session, across turns) is the longer bound. Not probed.
 - **A committed secret** is never released by jig, so it outlasts servo's cap; only the host's
   cap ends that loop.
 - **servo's `NO_SUBJECT` finding** (servo `docs/research/servo-v1-poc-plan.md`, 2026-12-10).

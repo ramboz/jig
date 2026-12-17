@@ -70,6 +70,10 @@ class ServoCoordinatorFinding(Repo):
         self.assertIn("NO_SUBJECT", reason)
         return reason
 
+    def test_with_no_pin_at_all_it_is_let_stop(self):  # AC 4: no session start, so no pin
+        r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False))
+        self.assertEqual((self.pinned(), r.stdout), (None, ""))
+
     def test_a_branch_pushed_under_its_own_name_is_let_stop(self):  # AC 4
         self.assertIn("jig base", self.let_stop_until_adopted())  # the block offers to leave the earlier commits out
 

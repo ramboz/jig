@@ -393,12 +393,12 @@
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-05 — v2 removed | DRAFT |  |
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-06 — Docs describe v3 | DRAFT |  |
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-07 — 3.0 released | DRAFT |  |
-| [138-unattended-stop](138-unattended-stop/spec.md) | 138-01 — In an unattended run, no Stop hook message asks for the user | DRAFT |  |
-| [138-unattended-stop](138-unattended-stop/spec.md) | 138-02 — How jig's Stop hook composes with servo v1's | DRAFT |  |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | DRAFT |  |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | DRAFT |  |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | DRAFT |  |
-| [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT |  |
+| [138-unattended-stop](138-unattended-stop/spec.md) | 138-01 — In an unattended run, no Stop hook message asks for the user | **DONE** |  |
+| [138-unattended-stop](138-unattended-stop/spec.md) | 138-02 — How jig's Stop hook composes with servo v1's | **DONE** |  |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
+| [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
 
 ## Deferred slices
 

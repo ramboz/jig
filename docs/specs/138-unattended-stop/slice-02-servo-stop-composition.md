@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 ## Slice 138-02 — How jig's Stop hook composes with servo v1's
