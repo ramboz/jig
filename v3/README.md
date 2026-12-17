@@ -19,6 +19,11 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 ## Review-staleness tuning
 
 - `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
+- Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
+  changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
+  commit, `jig check` blocks in the author's clone too, before the push, and names the commit to
+  put back. It reads the branch's own reflog, so merged work on another branch is not affected,
+  and a detached HEAD or a branch that never had the commit is only caught in CI.
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`

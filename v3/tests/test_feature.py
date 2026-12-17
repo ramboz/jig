@@ -1,11 +1,12 @@
 """Slice 132-02: the feature path (jig check on done slices, jig lint, jig status)."""
 import hashlib
+import shlex
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from support import V3, Repo
+from support import V3, Repo, jig
 
 SLICE = "---\nstatus: {status}\n---\n\n## Slice {sid} — {name}\n\n**Acceptance Criteria:**\n\n1. It works.\n2. It is tested.\n"
 SPEC = "---\nstatus: ready\n---\n\n# Spec 001: demo\n\n## Slices\n\n- slice-01-a.md\n- slice-02-b.md\n"
@@ -183,6 +184,129 @@ class DoneNeedsEvidence(FeatureRepo):
         # Jig-Spec does not buy a bug fix out of teeth: the bug trailer still demands it.
         self.commit_files("fix: y\n\nJig-Bug: B1", **{"bugfix.py": "y = 1\n"})
         self.assertBlocked(self.jig("check", "--pr"), "TEETH_MISSING")
+
+
+class ReviewedCommitKept(FeatureRepo):
+    """Issue 285: a change after the review is compared with the reviewed tree, so a fresh clone must have it too."""
+
+    def reviewed(self):
+        """Slice 1 built and reviewed, the trailer added by a message-only amend. Returns the reviewed commit."""
+        self.build(1, done=False)
+        self.review("001-01")
+        return self.sha()
+
+    def flip(self, *commit):
+        """The done flip, by default as the build skill's step 3 has it."""
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-q", *(commit or ("-m", "docs: 001-01 done\n\n" + self.g("log", "-1", "--format=%(trailers:only)"))))
+
+    def in_ci(self):
+        return jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+
+    def ok_everywhere(self):
+        self.ok()
+        r = self.in_ci()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def gone_everywhere(self, reviewed):
+        """Blocked in this clone, which still holds the reviewed tree, as in CI, and the block says how to fix it."""
+        for r, commit in ((self.jig("check", "--turn"), reviewed), (self.jig("check", "--pr"), reviewed),
+                          (self.in_ci(), "<reviewed commit>")):
+            self.assertBlocked(r, "REVIEW_STALE")
+            self.assertIn(f"`git merge -s ours --no-edit {commit}`", r.stderr)
+
+    def test_flip_amended_into_the_reviewed_commit_blocks_before_the_push(self):
+        reviewed = self.reviewed()
+        self.flip("--amend", "--no-edit")
+        self.gone_everywhere(reviewed)
+        self.g("merge", "-q", "-s", "ours", "--no-edit", reviewed)  # what the block says to do
+        self.ok_everywhere()
+
+    def test_flip_in_its_own_commit_passes_everywhere(self):
+        self.reviewed()
+        self.flip()
+        self.ok_everywhere()
+
+    def test_rebase_after_the_review_blocks_before_the_push(self):
+        reviewed = self.reviewed()
+        self.flip()
+        self.g("checkout", "-q", "main")
+        self.commit_files("docs: elsewhere", **{"README.md": "hello\n"})
+        self.g("checkout", "-q", "fix")
+        self.g("rebase", "-q", "main")
+        self.gone_everywhere(reviewed)
+
+    def test_rewording_the_reviewed_commit_keeps_the_review(self):  # a new id, the same tree
+        reviewed = self.reviewed()
+        self.flip()
+        msg = self.g("log", "-1", "--format=%B")
+        reworded = self.g("commit-tree", f"{reviewed}^{{tree}}", "-p", f"{reviewed}^", "-m", "feat: reworded")
+        self.g("update-ref", "refs/heads/fix", self.g("commit-tree", "HEAD^{tree}", "-p", reworded, "-m", msg))
+        self.ok_everywhere()
+
+    def test_merging_the_reviewed_commit_back_does_not_excuse_a_code_change(self):
+        reviewed = self.reviewed()
+        self.write("feat1.py", "def f1():\n    return 9\n")
+        self.flip("--amend", "--no-edit")
+        self.g("merge", "-q", "-s", "ours", "--no-edit", reviewed)
+        self.blocked("REVIEW_STALE")
+        self.assertNotIn("merge -s ours", self.jig("check", "--pr").stderr)  # it is back: only a new review helps
+
+    def squash_merged(self):
+        """The branch squash-merged into main, as GitHub or `git merge --squash` does; main is checked out."""
+        self.jig("base", self.root)
+        self.reviewed()
+        self.flip()
+        msg = self.g("log", "-1", "--format=%B")
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--squash", "fix")
+        self.g("commit", "-qm", msg)
+
+    def test_squash_merged_work_is_not_asked_for_the_reviewed_commit(self):
+        self.squash_merged()  # no remote here, and the base is from before the merge
+        for step in (("status",), ("commit", "-q", "--allow-empty", "-m", "docs: more"), ("checkout", "-q", "-b", "next")):
+            self.g(*step)
+            with self.subTest(after=step):
+                r = self.jig("check", "--turn")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_branch_reset_onto_its_own_squash_merge_is_told_to_move_the_base(self):
+        self.squash_merged()
+        self.g("checkout", "-q", "-B", "fix", "main")
+        r = self.jig("check", "--turn")
+        self.assertBlocked(r, "REVIEW_STALE")
+        self.assertIn("If this work is already merged, run `jig base <ref it was merged into>`", r.stderr)
+        self.jig("base", "main")
+        self.ok()
+
+    def test_reviewed_commit_at_the_base_is_still_on_the_branch(self):
+        base = self.reviewed()
+        self.flip()
+        self.ok(env={"JIG_BASE": base})
+
+    def test_reworded_commit_at_the_base_is_still_on_the_branch(self):  # outside base..HEAD, and not under its old id
+        reviewed = self.reviewed()
+        self.flip()
+        msg = self.g("log", "-1", "--format=%B")
+        reworded = self.g("commit-tree", f"{reviewed}^{{tree}}", "-p", f"{reviewed}^", "-m", "feat: reworded")
+        self.g("update-ref", "refs/heads/fix", self.g("commit-tree", "HEAD^{tree}", "-p", reworded, "-m", msg))
+        self.ok(env={"JIG_BASE": reworded})
+
+    def test_a_second_review_replaces_the_first_line(self):
+        self.reviewed()
+        self.flip("--amend", "--no-edit")
+        command = next(ln for ln in (V3 / "plugin/skills/review/SKILL.md").read_text().splitlines() if "commit --amend --trailer" in ln)
+        for old, new in (("<sha>", self.tree()), ("<reviewer>", "opus"), ("<ids>", "001-01")):
+            command = command.replace(old, new)
+        self.g(*shlex.split(command)[1:])
+        self.assertEqual(self.g("log", "-1", "--format=%B").count("Jig-Review:"), 1)
+        self.ok_everywhere()
+
+    def test_the_way_back_is_not_offered_for_content_removed_on_purpose(self):
+        self.reviewed()
+        self.flip("--amend", "--no-edit")
+        self.assertIn("nothing was removed on purpose (such as a secret), put the commit back", self.jig("check", "--pr").stderr)
 
 
 class Lint(FeatureRepo):

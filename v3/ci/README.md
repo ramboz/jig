@@ -10,7 +10,9 @@ probed on a real repo in spec 132-07.
    (`gh pr merge --squash --admin`, admins not enforced) or add a second code owner.
 3. **Require branches to be up to date before merging** (ADR-0076 section 6). A squash of a
    PR that is behind main can change the tree the review is bound to, and the duplicate-number
-   lint sees both numbers only if the PR head contains the base.
+   lint sees both numbers only if the PR head contains the base. After the review, update the
+   branch with a merge, not a rebase: a rebase drops the reviewed commit, so the check always
+   reports `REVIEW_STALE`. A merge that brings in code can still need a new review.
 4. **Squash merge: keep "Default commit message" = `COMMIT_MESSAGES`.** The `PR_TITLE` title
    variant is fine. Then the `Jig-*` trailers stay the last paragraph of the squashed commit
    and `jig check` still validates it. `PR_BODY` and `BLANK` drop the commit message, so the

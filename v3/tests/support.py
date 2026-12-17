@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -99,6 +100,15 @@ class Repo(unittest.TestCase):
     def good_fix(self, **kw):
         self.commit_fix()
         self.amend_trailers(self.trailer_args(**kw))
+
+    def fresh_clone(self):
+        """What CI sees of branch `fix`. --no-local: a plain path clone also copies unreachable objects."""
+        ci = self.dir + "-ci"
+        self.addCleanup(shutil.rmtree, ci, ignore_errors=True)
+        shutil.rmtree(ci, ignore_errors=True)
+        self.g("clone", "-q", "--no-local", "-b", "fix", self.dir, ci)
+        self.g("-C", ci, "remote", "set-head", "origin", "main")  # it follows the branch checked out here, `fix`
+        return ci
 
     def jig(self, *args, **kw):
         return jig(self.dir, *args, **kw)

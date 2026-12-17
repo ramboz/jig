@@ -96,7 +96,7 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
 
   (`git commit --amend` with the new message keeps the tree, so the review still holds.)
 - Run `<jig> check --turn`. It must print `jig check: ok`.
-  - `REVIEW_STALE`: code changed after the review; review again.
+  - `REVIEW_STALE`: code changed after the review (review again), or the reviewed commit is gone (the message says how to restore it).
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.
 

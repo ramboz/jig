@@ -22,6 +22,11 @@ STATUS_LINE = re.compile(r"^status:")
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
 SECTION_HEAD_RE = re.compile(r"^#+\s")
+REVIEW_GONE = (". The reviewed commit is not on this branch (an amend, rebase or squash after the review drops it, or the id is wrong), so "
+               "a fresh clone such as CI cannot see what changed since. If this work is already merged, run `jig base <ref it was merged "
+               "into>`. If only a status or docs outside docs/specs changed, and nothing was removed on purpose (such as a secret), put "
+               "the commit back, which changes no file: `git merge -s ours --no-edit {}` (`git log -g --format='%h %T'` lists it in the "
+               "clone that made it). Otherwise review again")
 DEVIATION_HEAD_RE = re.compile(r"^(?:#+\s*deviation(?:\s+log)?\b|\*\*deviation(?:\s+log)?\b)", re.I)
 
 
@@ -95,24 +100,12 @@ def _substantive_path_change(repo: str, a: str, b: str, path: str, patterns: tup
     return False
 
 
-def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
-    out = git(repo, "log", "--first-parent", "--format=%H %T", f"{base}..HEAD") or ""
-    for row in out.splitlines():
-        sha, _, tr = row.partition(" ")
-        if tr.startswith(tree):
-            return sha
-    return None
+def _reviewed_commit(repo: str, tree: str, *span: str) -> str | None:
+    rows = (r.partition(" ") for r in (git(repo, "log", "--format=%H %T", *span) or "").splitlines())
+    return next((sha for sha, _, tr in rows if tr.startswith(tree)), None)
 
 
-def _non_merge_count(repo: str, reviewed_commit: str) -> int:
-    raw = git(repo, "rev-list", "--count", "--first-parent", "--no-merges", f"{reviewed_commit}..HEAD")
-    return int(raw or "0")
-
-
-def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
-    head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if head_tree.startswith(reviewed_tree):
-        return False
+def _review_stale(repo: str, base: str, reviewed_tree: str, head_tree: str) -> bool:
     patterns = _review_ignore_patterns(repo)
     diff_out = git(repo, "diff", "--name-only", reviewed_tree, head_tree)
     if diff_out is None:
@@ -124,13 +117,13 @@ def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
     code = {p for p in substantive if is_code(p)}
     if not code:
         return True
-    reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
+    reviewed = _reviewed_commit(repo, reviewed_tree, "--first-parent", f"{base}..HEAD")
     if not reviewed:
         return True
     scope = set((git(repo, "diff", "--name-only", base, reviewed) or "").splitlines())
     if code & scope:
         return True
-    return _non_merge_count(repo, reviewed) > 0
+    return bool(git(repo, "rev-list", "-1", "--first-parent", "--no-merges", f"{reviewed}..HEAD"))
 
 
 def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str]) -> None:
@@ -144,8 +137,14 @@ def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str]) 
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if _review_stale(repo, base, tree):
-        raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
+    if not head_tree.startswith(tree):
+        # This clone still holds a reviewed commit that an amend or rebase dropped from the branch; a fresh one (CI) will not.
+        was = _reviewed_commit(repo, tree, "-g", f"refs/heads/{git(repo, 'branch', '--show-current')}")
+        dropped = was and not any(_reviewed_commit(repo, tree, span) for span in (f"{base}..HEAD", "HEAD"))  # short one first
+        if dropped or _review_stale(repo, base, tree, head_tree):
+            gone = dropped or git(repo, "cat-file", "-e", tree) is None
+            raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}"
+                        + (REVIEW_GONE.format(was or "<reviewed commit>") if gone else ""))
     missing = required - set(covers.split(","))
     if missing:
         need = ", ".join(sorted(required))

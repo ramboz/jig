@@ -57,11 +57,12 @@ review covered. For a feature, review the whole branch once at the end, so one r
 covers all the slices. Amending only the message keeps the tree, so the review stays valid:
 
 ```
-git commit --amend --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
+git -c trailer.ifexists=replace commit --amend --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
 ```
 
-Then run `<jig> check --turn`. Flipping a slice's `status:` line afterwards is allowed,
+Then run `<jig> check --turn`. Flipping a slice's `status:` line in a new commit is allowed,
 and so are status-cell changes in a generated `docs/specs/README.md` board; any other
-change to the tree makes the review stale and you must review again.
+change to the tree makes the review stale and you must review again. So does a rebase or
+squash, which drops the reviewed commit.
 
 In the Copilot App, open the governing spec or ADR in the side panel while reviewing.
