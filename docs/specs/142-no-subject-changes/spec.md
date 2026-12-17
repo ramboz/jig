@@ -37,7 +37,9 @@ unattended agent can label any commit `chore:`.
      `.codex-plugin/plugin.json`, `.plugin/plugin.json`, `pyproject.toml`, `Cargo.toml`), only
      lines that set the top-level `version` change, to a version string.
   3. `.release-please-manifest.json`: only lines of the form `"<path>": "<version>"` change.
-  4. Changelogs: `CHANGELOG*` at any depth (already non-code when `.md`).
+  4. Changelogs: a regular file named exactly `CHANGELOG`, `CHANGELOG.md`, `CHANGELOG.txt` or
+     `CHANGELOG.rst`, at any depth. Not `CHANGELOG.py`, a `CHANGELOG.yml` workflow, or a
+     submodule named `CHANGELOG`.
   Anything else, in the same PR, makes it code work as today.
 - **Option C: B plus a repo-chosen list of exempt globs** (`git config jig.exemptPath`,
   read at the base like `.jig/secret-allow`). Not recommended now: an exemption list is a
@@ -96,3 +98,19 @@ is product for a skills plugin. Flagged for the owner; a fix would be its own sp
 - Changing what counts as docs (`*.md`, `docs/**`); the `SKILL.md` observation is draft
   [spec 143](../143-plugin-md-is-product/spec.md).
 - Test-only changes (Option D, dropped).
+
+## Deviation log
+
+- Review of 142-01 (2026-12-17) found two holes in the first build, both fixed before the done
+  flip: `routine()` read every changed file's content, so a binary file crashed `jig check`
+  (and the Stop hook, which swallows errors, let the agent stop); and the `CHANGELOG*` prefix
+  let `CHANGELOG.py` or a `.github/workflows/CHANGELOG.yml` through. Now only known version
+  files are read, a path must be a regular file at HEAD, and changelogs are exact names. The
+  rule's wording above was tightened to match (owner told, since review had started).
+- Renames are now listed as a deletion and an addition (`--no-renames`), so moving product
+  code to `CHANGELOG.md` (or any `.md`) no longer hides the deletion. This also closes an older
+  gap that predates spec 142.
+- Review nits left open (theoretical, fail-closed, or needing a planted reviewed commit): a
+  `[project]` line inside a multi-line TOML string on the base; a duplicate `version` line
+  inserted in `[project]`; Python's `true == 1` in JSON comparison; `[ project ]`, quoted or
+  dotted keys and PEP 440 pre-release forms are rejected (fail closed).

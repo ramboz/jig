@@ -19,7 +19,9 @@ status: READY
 3. Still `NO_SUBJECT`: a version file where any other line changes (a dependency, a name, a
    script), a version file added or deleted, a version line set to something that is not a
    version string, a lockfile, any other path changed alongside an exempt one, and a
-   `chore:` commit over product code.
+   `chore:` commit over product code. Added after review (see the spec's deviation log): a
+   binary file, a non-document `CHANGELOG*` (`CHANGELOG.py`, a `CHANGELOG.yml` workflow), a
+   `CHANGELOG` submodule, and product code renamed to a changelog.
 4. A docs-only change (`docs/**`, `*.md`) and an ADR-only change (`docs/decisions/*.md`)
    pass with no trailer, as today; a test pins it.
 5. A slice flipped to `done` still needs its `Jig-Spec` trailer and review; a committed

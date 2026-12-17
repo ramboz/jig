@@ -183,15 +183,17 @@ def _toml_bump(old: str, new: str, sections: tuple) -> bool:
 def routine(cwd: str, base: str, path: str) -> bool:
     """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
     name = path.rsplit("/", 1)[-1]
-    if name.startswith("CHANGELOG"):
+    if git(cwd, "cat-file", "-t", f"HEAD:{path}") != "blob":  # deleted, or a submodule
+        return False
+    if re.fullmatch(r"CHANGELOG(?:\.md|\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
         return True
+    if name not in TOML_VERSION and name not in JSON_VERSION_FILES and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES:
+        return False  # checked before reading content: a binary file never reaches `git show`
     old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"HEAD:{path}")
-    if old is None or new is None:  # added or deleted
+    if old is None or new is None:  # added
         return False
     if name in TOML_VERSION:
         return _toml_bump(old, new, TOML_VERSION[name])
-    if name not in JSON_VERSION_FILES and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES:
-        return False
     try:
         a, b = json.loads(old), json.loads(new)
     except ValueError:

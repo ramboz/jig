@@ -310,7 +310,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
                     "to check; run `jig base <sha>` with the commit this work started from")
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
-    committed = [p for p in (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines() if is_code(p) and not routine(repo, base, p)]
+    committed = [p for p in (git(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or "").splitlines()
+                 if is_code(p) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
     local_flips = log_flips(repo, base)

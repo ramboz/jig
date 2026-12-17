@@ -105,8 +105,39 @@ class Routine(Repo):
         self.blocked()
 
     def test_a_changelog_of_any_kind_passes(self):  # AC 1
-        self.files({"CHANGELOG": "0.1.0\n", "pkg/CHANGELOG.txt": "0.1.0\n"})
+        self.files({"CHANGELOG": "0.1.0\n", "pkg/CHANGELOG.txt": "0.1.0\n", "CHANGELOG.rst": "x\n"})
         self.passes()
+
+    def test_only_changelog_documents_count(self):  # AC 3: review of 142-01
+        for files in ({"CHANGELOG.py": "import os\n"}, {".github/workflows/CHANGELOG.yml": "on: push\n"},
+                      {"CHANGELOG-tool.sh": "rm x\n"}, {"CHANGELOG/run.py": "x = 1\n"}):
+            with self.subTest(files=list(files)):
+                self.g("reset", "-q", "--hard", self.pinned())
+                self.files(files)
+                self.blocked()
+
+    def test_a_changelog_submodule_is_not_a_changelog(self):  # AC 3
+        self.g("update-index", "--add", "--cacheinfo", f"160000,{self.sha()},CHANGELOG")
+        self.g("commit", "-qm", "chore: add submodule")
+        self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")
+        self.assertEqual(self.jig("check", "--turn").returncode, 1)  # no checkout of it: UNCOMMITTED first
+
+    def test_a_binary_file_still_needs_a_trailer(self):  # AC 3: it must block, not crash
+        self.write("logo.png", "")
+        open(self.dir + "/logo.png", "wb").write(bytes(range(256)) * 4)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: logo")
+        self.blocked()
+        out = json.loads(self.jig("hook", "stop", stdin=json.dumps({"cwd": self.dir})).stdout)
+        self.assertIn("NO_SUBJECT", out["reason"])
+
+    def test_product_code_renamed_to_a_changelog_still_needs_a_trailer(self):  # AC 3
+        self.g("rm", "-q", "CHANGELOG.md")
+        self.g("commit", "-qm", "docs: drop changelog")
+        self.jig("base", self.sha())
+        self.g("mv", "mod.py", "CHANGELOG.md")
+        self.g("commit", "-qm", "docs: changelog")
+        self.blocked()
 
     def test_docs_and_adr_only_pass(self):  # AC 4
         self.files({"docs/decisions/adr-0001-x.md": "# ADR\n", "README.md": "# r\n", "docs/notes.txt": "n\n"})
