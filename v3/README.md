@@ -246,6 +246,52 @@ repository whose folder is gone shows under the folder's name (1.9% of Codex tok
 threads it starts on its own (`guardian`, which checks commands) count as review. Commands
 a Codex script builds at run time are not read (about 1% of its scripts).
 
+### Per-record JSON
+
+`python3 v3/tools/cost.py --records` prints JSON Lines, one object per priced unit (spec 141):
+a model call where the host itemises it, else a session remainder the host counted but did
+not itemise. `--host`, `--project`, `--ticket` and `--since` select as they do for the report;
+an empty selection prints nothing and exits 0. Records sum per host to the report's totals.
+A session with no recorded cost (a running Claude Code session) yields no record.
+
+The shape is gauge's spend-record v1 (`schemas/spend-record-v1.schema.json`, ramboz/gauge
+`v1-poc` f775858); `v3/tests/test_cost_records.py` validates every record against it.
+
+| Field | Value |
+|---|---|
+| `v` | `1` |
+| `host` | `claude`, `copilot`, `codex` |
+| `session` | the host's full session or thread id |
+| `at` | when the host logged the call (its own timestamp) |
+| `amount`, `unit` | in the host's unit: `usd` (Claude Code), `credits` (Copilot), `tokens` (Codex) |
+| `model`, `agent`, `skill` | as the host recorded them; `agent` is `null` for the main agent |
+| `project` | `owner/name`, or `null` when the host gave only a folder (join on `cwd`) |
+| `activity`, `activity_source` | cost.py's task, mapped to the schema's words; source `tag`, `subagent`, `skill`, `guess` or `none` |
+| `spec`, `slice`, `item_source` | from the ticket when it is a slice (`NNN-MM`) or spec (`NNN`); source `tag`, `trailer`, `file`, `request` or `none` |
+| `release`, `run_id` | always `null` from cost.py (`run_id` reads a `jig tag run=` if one was given) |
+| `tags` | the `jig tag` pairs in force for the call |
+| `task` | cost.py's own task word (`build`, `debug`, `ship`, `docs`, ...) before mapping |
+| `ticket`, `ticket_source` | the raw ticket (a bug id or `SITES-1234` too) and cost.py's evidence for it |
+| `cwd`, `branch` | where the host's log has them, else `null` |
+| `priced` | `call` or `remainder` |
+
+Differences from spend-record v1, for gauge to join or map:
+
+- `release` and `run_id` are `null`: the spec's `release:` frontmatter, servo's ledger and
+  hopper's passes are gauge's joins. `item_source` never says `run` or `branch` for the same
+  reason (`branch` is in the record).
+- `project` is `null` where the host recorded only a folder that is not a git checkout any
+  more; gauge's registry maps `cwd` to a project.
+- Activity mapping: `debug` and `fix` are `fix`; `coordinate` is `dispatch`; `build` is
+  `implement`; `decide` is `architecture`; `ship`, `docs`, `compaction` and any other tag
+  word are `other`. A compaction's source is `none` (the host priced it apart).
+- Item evidence: a `commit` (a ticket in a `git commit` command) is `trailer`; a spec or bug
+  file touched is `file`; a pull request or a subagent's description is `request`.
+- A session with no recorded cost has no record (the schema has no "not yet priced" amount);
+  the report's `unpriced_sessions` count still says how many.
+- Extra fields (`task`, `ticket`, `ticket_source`, `cwd`, `branch`, `priced`) are allowed by
+  the schema (`additionalProperties`).
+
 ## Claude Code
 
 `claude --plugin-dir v3/plugin` loads it (the manifest `v3/plugin/.claude-plugin/plugin.json` is named

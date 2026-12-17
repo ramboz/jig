@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "specs": [
+  {
+   "id": "007-cart",
+   "path": "docs/specs/007-cart/spec.md",
+   "status": "ready",
+   "release": "checkout-v2",
+   "slices": [
+    {
+     "id": "007-01",
+     "path": "docs/specs/007-cart/slice-01-items.md",
+     "status": "done",
+     "spec_trailer": true,
+     "review": "pass"
+    },
+    {
+     "id": "007-02",
+     "path": "docs/specs/007-cart/slice-02-totals.md",
+     "status": "ready",
+     "spec_trailer": true,
+     "review": null
+    }
+   ]
+  },
+  {
+   "id": "008-orphan",
+   "path": "docs/specs/008-orphan/spec.md",
+   "status": "draft",
+   "release": "no-such-plan",
+   "slices": []
+  }
+ ]
+}

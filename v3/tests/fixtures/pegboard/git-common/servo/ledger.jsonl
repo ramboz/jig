@@ -1,0 +1,4 @@
+{"at":"2026-12-01T09:59:30Z","kind":"launch","run_id":"a1b2c3d4e5f6","goal":"007-02","host":"claude","unit":"usd","reserved":2.0,"fingerprint":"ffffffffffffffff"}
+{"at":"2026-12-01T10:02:00Z","kind":"observe","run_id":"a1b2c3d4e5f6","decision":"block","log":"<claude>/projects/-w-shop/c-run-0001.jsonl","spent":0.5,"session_id":"c-run-0001"}
+{"at":"2026-12-01T10:05:00Z","kind":"observe","run_id":"a1b2c3d4e5f6","decision":"pass","log":"<claude>/projects/-w-shop/c-run-0001.jsonl","spent":1.2,"session_id":"c-run-0001"}
+{"at":"2026-12-01T10:07:00Z","kind":"settle","run_id":"a1b2c3d4e5f6","spent":1.2,"source":"claude_transcript"}

@@ -399,6 +399,7 @@
 | [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | **DONE** | Approved 2026-12-17; cap raised by ADR-0077. hopper reads `jig status --json` (fields in v3/README.md). |
 | [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | **DONE** | Approved 2026-12-17; cap raised by ADR-0077. hopper reads `jig status --json` (fields in v3/README.md). |
 | [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
+| [141-cost-records](141-cost-records/spec.md) | 141-01 — `cost.py --records` | **DONE** |  |
 
 ## Deferred slices
 
