@@ -8,8 +8,8 @@ import shlex
 import sys
 from pathlib import Path
 
-from .check import _added_by_path, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, clear_pin, fallback_base, git, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .check import CI_JOB, _added_by_path, check, owner_allow_path, trusted_allow
+from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, is_code, read_pin, resolve_base, trailer_values, trailers, write_pin
 from .reasons import Block
 from .scan import scan_text
 
@@ -55,14 +55,9 @@ def _rel(path: str, cwd: str) -> str:
 def pre_tool_use(data: dict) -> str | None:
     """Return a deny reason or None."""
     calls = data.get("toolCalls")
-    if isinstance(calls, list):
-        for c in calls:
-            if isinstance(c, dict):
-                reason = _one({**data, **c, "toolCalls": None})
-                if reason:
-                    return reason
-        return None
-    return _one(data)
+    if not isinstance(calls, list):
+        return _one(data)
+    return next(filter(None, (_one({**data, **c, "toolCalls": None}) for c in calls if isinstance(c, dict))), None)
 
 
 _OWNER_BLOCK = "Blocked edit to the owner's secret approval file {path}. Only the owner approves a secret false positive."
@@ -88,10 +83,11 @@ def _one(data: dict) -> str | None:
         cmd = str(args.get("command") or "")
         if any(p.search(cmd) for p in DESTRUCTIVE):
             return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). Ask the owner."
-        commit = _commit_segment(cmd)
-        if commit is not None and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
-            files = _added_by_path(git(cwd, "diff", "--no-color", *_scan_scope(cmd, commit), "-U0") or "")
-            if _stages(cmd):
+        commit, stages = COMMIT_RE.search(cmd), re.search(r"\bgit\s+add\b", cmd)
+        if commit and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
+            scope = "HEAD" if stages or _pathspec_or_all(commit.group(1)) else "--cached"
+            files = _added_by_path(git(cwd, "diff", "--no-color", scope, "-U0") or "")
+            if stages:
                 for f in (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines():
                     try:
                         files[f] = "\n".join(filter(None, [files.get(f), Path(cwd, f).read_bytes()[:200_000].replace(b"\x00", b"").decode("utf-8", "replace")]))
@@ -127,20 +123,10 @@ def _one(data: dict) -> str | None:
         rule = scan_text(_written_text(args), _rel(path, cwd) if path else "", _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
-    return None
-
-
-def _stages(cmd: str) -> bool:
-    return bool(re.search(r"\bgit\s+add\b", cmd))
 
 
 COMMIT_RE = re.compile(GIT + r"commit\b([^;&|]*)")
 VALUE_OPTS = {"-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--template", "--cleanup"}
-
-
-def _commit_segment(cmd: str) -> str | None:
-    m = COMMIT_RE.search(cmd)
-    return m.group(1) if m else None
 
 
 def _pathspec_or_all(args: str) -> bool:
@@ -170,17 +156,12 @@ def _pathspec_or_all(args: str) -> bool:
     return False
 
 
-def _scan_scope(cmd: str, commit: str) -> list[str]:
-    return ["HEAD"] if re.search(r"\bgit\s+add\b", cmd) or _pathspec_or_all(commit) else ["--cached"]
-
-
 def session_start(data: dict, plugin_root: Path) -> dict:
     cwd = data.get("cwd") or os.getcwd()
     branch = git(cwd, "branch", "--show-current") or ""
     pin = read_pin(cwd)  # per worktree: written by this hook or `jig base`
-    stale = pin is not None and pin[1] != branch
-    if not os.environ.get("JIG_BASE") and (stale or pin is None):
-        if stale:
+    if not os.environ.get("JIG_BASE") and (pin is None or pin[1] != branch):
+        if pin:
             clear_pin(cwd)
         try:
             sha, note = fallback_base(cwd)
@@ -202,72 +183,68 @@ def _counter(cwd: str) -> Path | None:
     return Path(gd) / "jig-stop-state.json" if gd else None
 
 
-def _state(f: Path | None, active: bool) -> tuple[int, str]:
-    if not active:
-        return 0, ""
-    try:
-        if not f:
-            return 0, ""
-        raw = json.loads(f.read_text())
-        if not isinstance(raw, dict):
-            return 0, ""
-        return int(raw.get("count") or 0), str(raw.get("reason") or "")
-    except (OSError, ValueError, TypeError):
-        return 0, ""
+def _work(cwd: str) -> str:
+    """HEAD, the base and the uncommitted code. The same at the end of a turn as before it means the turn changed no work."""
+    top = git(cwd, "rev-parse", "--show-toplevel") or cwd
+    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") if is_code(p)]
+    return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED"))])
 
 
-def _record_state(f: Path | None, count: int | None, reason: str = "") -> None:
+def _state(cwd: str) -> tuple[int, str, str]:
+    """From the last stop, or session start: blocks so far in its loop, the code that blocked it and its `_work`."""
     try:
-        if f and count is not None:
-            f.write_text(json.dumps({"count": int(count), "reason": reason}))
-        elif f and f.exists():
-            f.unlink()
-    except OSError:
+        raw = json.loads(_counter(cwd).read_text())
+        return int(raw["count"]), raw["reason"], raw["work"]
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):  # no git directory, no file, or not ours
+        return 0, "", ""
+
+
+def _record_state(cwd: str, count: int, reason: str, work: str) -> None:
+    try:
+        _counter(cwd).write_text(json.dumps({"count": count, "reason": reason, "work": work}))
+    except (AttributeError, OSError):  # no git directory, or not writable
         pass
 
 
 def _adopted(cwd: str) -> bool:
     top = git(cwd, "rev-parse", "--show-toplevel")
-    if top and (Path(top) / ".github" / "workflows" / "jig-check.yml").is_file():
-        return True
-    if (git(cwd, "config", "--bool", "jig.enforce") or "") == "true":
+    if (top and Path(top, CI_JOB).is_file()) or git(cwd, "config", "--bool", "jig.enforce") == "true":
         return True
     try:
         base = resolve_base(cwd)
     except NoBase:
         return False
-    return bool(trailers(cwd, base, first_parent=True).get("Jig-Bug")
-                or trailer_values(cwd, base, "Jig-Spec", first_parent=True))
+    return bool(trailers(cwd, base, first_parent=True).get("Jig-Bug") or trailer_values(cwd, base, "Jig-Spec", first_parent=True))
 
 
 def stop(data: dict) -> dict | None:
     if data.get("agentId") or data.get("parentAgentId"):
         return None
     cwd = data.get("cwd") or os.getcwd()
-    f = _counter(cwd)
+    n, last, seen = _state(cwd)
     try:
+        work = _work(cwd)
+        if work == seen and last != "SECRET_COMMITTED" and not last.startswith("UNCHECKED"):  # a discussion, or the answer to a block
+            return None
+        inherited = work == seen and last == f"UNCHECKED {data.get('session_id') or data.get('sessionId')}"  # not another session's start
+        if not data.get("stop_hook_active"):
+            n, last = 0, ""
         check(cwd, "turn")
     except Block as b:
         if b.code != "SECRET_COMMITTED" and not _adopted(cwd):
             return None
-        n, last = _state(f, bool(data.get("stop_hook_active")))
-        if b.code == "SECRET_COMMITTED":
-            _record_state(f, n + 1, b.code)
+        _record_state(cwd, n + 1, b.code, work)
+        if b.code == "SECRET_COMMITTED":  # never released
             return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
-        if b.code == last and n >= 1:
-            _record_state(f, n + 1, b.code)
-            return {"systemMessage": f"jig: check still failing ({b.code}). This is a gate, not a request to act now. "
-                                     "Ask the user before spending a fresh-context review."}
-        if n >= MAX_STOP_BLOCKS and b.code != "SECRET_COMMITTED":  # a leaked secret is never released
-            _record_state(f, None)
-            return {"systemMessage": f"jig: still not done after {MAX_STOP_BLOCKS} attempts, so jig is letting this stop. {b}. jig check and CI will fail until it is fixed."}
-        _record_state(f, n + 1, b.code)
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (this is a check gate, "
-                                               "not permission to spend a new review; ask the user before launching one)."}
+        if inherited:  # the block is from before this session
+            return None
+        if b.code == last or n >= MAX_STOP_BLOCKS:
+            return {"systemMessage": f"jig: check still failing ({b.code}). Nothing to do now: jig lets this stop, and CI will refuse the work until it is fixed."}
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; ask the user before launching a new review. "
+                                               "If you are waiting for the user, or not claiming it is done, just stop again: do not repeat your message or question."}
     except Exception:
         return None
-    _record_state(f, None)
-    return None
+    _record_state(cwd, 0, "", work)
 
 
 def main(event: str, plugin_root: Path) -> int:
@@ -285,7 +262,10 @@ def main(event: str, plugin_root: Path) -> int:
                 print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
                 return 2
         elif event == "session-start":
-            print(json.dumps(session_start(data, plugin_root)))
+            print(json.dumps(session_start(data, plugin_root)), flush=True)
+            if data.get("source") != "compact":  # that one comes in the middle of a turn
+                cwd = data.get("cwd") or os.getcwd()
+                _record_state(cwd, 0, f"UNCHECKED {data.get('session_id') or data.get('sessionId')}", _work(cwd))
         elif event == "stop":
             out = stop(data)
             if out:
