@@ -21,6 +21,9 @@ DESTRUCTIVE = [re.compile(p) for p in (
     r"(?i:\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|--recursive\s+--force)\b)",
 )]
 PROTECTED = ("docs/conventions.md",)
+UNATTENDED = "PEGBOARD_UNATTENDED"  # "1": no user is present (servo `ready launch`); the name is a proposal, kept here only
+LEAVE = ("no user is present, so do not launch a new review; if you cannot fix it without one, "
+         "commit what you have, leave it on this branch for review, and stop")
 WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
 SHELL_TOOLS = {"bash", "shell", "powershell"}
 
@@ -87,7 +90,8 @@ def _one(data: dict) -> str | None:
     if name in SHELL_TOOLS:
         cmd = str(args.get("command") or "")
         if any(p.search(cmd) for p in DESTRUCTIVE):
-            return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). Ask the owner."
+            return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). " + (
+                "No user is present: leave it for the owner." if _no_user() else "Ask the owner.")
         commit = _commit_segment(cmd)
         if commit is not None and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             files = _added_by_path(git(cwd, "diff", "--no-color", *_scan_scope(cmd, commit), "-U0") or "")
@@ -128,6 +132,9 @@ def _one(data: dict) -> str | None:
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
     return None
+
+
+def _no_user() -> bool: return os.environ.get(UNATTENDED) == "1"  # read per call: the hook is one process per event
 
 
 def _stages(cmd: str) -> bool:
@@ -203,16 +210,10 @@ def _counter(cwd: str) -> Path | None:
 
 
 def _state(f: Path | None, active: bool) -> tuple[int, str]:
-    if not active:
-        return 0, ""
-    try:
-        if not f:
-            return 0, ""
-        raw = json.loads(f.read_text())
-        if not isinstance(raw, dict):
-            return 0, ""
+    try:  # a state file that is not a JSON object reads as no state
+        raw = json.loads(f.read_text()) if active and f else {}
         return int(raw.get("count") or 0), str(raw.get("reason") or "")
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         return 0, ""
 
 
@@ -220,8 +221,8 @@ def _record_state(f: Path | None, count: int | None, reason: str = "") -> None:
     try:
         if f and count is not None:
             f.write_text(json.dumps({"count": int(count), "reason": reason}))
-        elif f and f.exists():
-            f.unlink()
+        elif f:
+            f.unlink(missing_ok=True)
     except OSError:
         pass
 
@@ -256,14 +257,14 @@ def stop(data: dict) -> dict | None:
             return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
         if b.code == last and n >= 1:
             _record_state(f, n + 1, b.code)
-            return {"systemMessage": f"jig: check still failing ({b.code}). This is a gate, not a request to act now. "
-                                     "Ask the user before spending a fresh-context review."}
+            return {"systemMessage": f"jig: check still failing ({b.code}). This is a gate, not a request to act now. " + (
+                f"Note: {LEAVE}." if _no_user() else "Ask the user before spending a fresh-context review.")}
         if n >= MAX_STOP_BLOCKS and b.code != "SECRET_COMMITTED":  # a leaked secret is never released
             _record_state(f, None)
             return {"systemMessage": f"jig: still not done after {MAX_STOP_BLOCKS} attempts, so jig is letting this stop. {b}. jig check and CI will fail until it is fixed."}
         _record_state(f, n + 1, b.code)
         return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (this is a check gate, "
-                                               "not permission to spend a new review; ask the user before launching one)."}
+                f"not permission to spend a new review; {LEAVE if _no_user() else 'ask the user before launching one'})."}
     except Exception:
         return None
     _record_state(f, None)

@@ -393,6 +393,11 @@
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-05 — v2 removed | DRAFT |  |
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-06 — Docs describe v3 | DRAFT |  |
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-07 — 3.0 released | DRAFT |  |
+| [138-unattended-stop](138-unattended-stop/spec.md) | 138-01 — In an unattended run, no Stop hook message asks for the user | DRAFT |  |
+| [138-unattended-stop](138-unattended-stop/spec.md) | 138-02 — How jig's Stop hook composes with servo v1's | DRAFT |  |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | DRAFT |  |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | DRAFT |  |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | DRAFT |  |
 
 ## Deferred slices
 

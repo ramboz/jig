@@ -24,6 +24,51 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
 - The Stop hook now surfaces each non-secret block reason once per stop loop and frames it as a gate, not permission to spend a new review.
 
+## Unattended runs
+
+When a dispatcher launches a session with no one watching (servo's `ready launch` sets
+`PEGBOARD_UNATTENDED=1`; the name is a proposal and lives in one constant in `jig/hook.py`),
+no jig hook message tells the agent to ask the user. A Stop block says not to launch a new
+review and, if the agent cannot fix the problem without one, to commit what it has, leave it
+on the branch for review, and stop. The pre-tool-use deny for a destructive command says to
+leave it for the owner. Only the value `1` turns this on. The decisions do not change: the
+hook stays soft and fail-open, and the required `jig check --pr` CI job is still the gate.
+
+## Beside servo v1's Stop hook
+
+Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
+
+| | jig | servo v1 (`templates/stop-hook.sh`) |
+|---|---|---|
+| Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
+| Counts | consecutive blocks in one stop loop; resets when a stop passes, or on a new turn (`stop_hook_active` false) | turns in the session's `.servo/runs/<session>.jsonl` |
+| Lets go | after one block per unchanged reason (later stops get a `systemMessage`); after 3 blocks in a row whatever the reason; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
+| On its own error | lets the agent stop | lets the agent stop (gate exit 2) |
+
+- **Order and reason.** Claude Code runs matching hooks in parallel, in no documented order
+  ([hooks reference](https://code.claude.com/docs/en/hooks.md)). Any `block` keeps the agent
+  going. How the host combines two blocking reasons is not documented and was not probed
+  here; expect the agent to see servo's, jig's, or both. Each reason stands alone, so either
+  is enough to act on. jig's `systemMessage` is shown to the user, not documented as reaching
+  the agent. Copilot and Codex were not probed.
+- **The caps.** While servo blocks, every stop jig sees has `stop_hook_active` true, so jig
+  treats a long servo loop as one stop loop: it blocks once for a reason that does not change
+  and then stays quiet, and it never blocks more than 3 stops in a row. Once servo lets go,
+  jig adds at most 3 more blocks. The two caps do not reset each other.
+- **The host's cap.** Claude Code ends the turn after 8 hook-forced continuations in a row
+  (counted across hooks as far as the docs say; reset when the agent calls a tool;
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises it). Copilot ends the turn after 8 consecutive
+  blocks. So servo's 20-turn cap only applies when the agent calls a tool between stops.
+- **A committed secret** is never released by jig, so it outlasts servo's cap; only the host's
+  cap ends that loop.
+- **servo's `NO_SUBJECT` finding** (servo `docs/research/servo-v1-poc-plan.md`, 2026-12-10).
+  jig 3.0.0-beta.1 blocked a servo coordinator session because the base was
+  merge-base(`origin/main`, HEAD) and its 61 commits had no `Jig-` trailer. It was fixed in
+  beta.2 by 46613d7: the Stop hook enforces only in repos that adopted jig. The per-worktree
+  pin (c7125d5, 7ff7313) did not change this; the pin still spans the 61 commits. If servo
+  adopts jig, the block comes back by design and offers `jig base <ref>` to leave the earlier
+  commits out (`v3/tests/test_stop_composition.py`).
+
 ## Install from a GitHub tag (all hosts)
 
 Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
