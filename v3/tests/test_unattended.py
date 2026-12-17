@@ -50,7 +50,7 @@ class Unattended(Repo):
         for out in (first, repeat):
             t = self.text(out)
             self.assertNotRegex(t, ASK)
-            for words in ("do not launch", "commit what you have", "leave it on this branch for review", "stop"):
+            for words in ("do not launch", "commit what you have", "leave it on this branch for review", "and stop"):
                 self.assertIn(words, t)
         self.assertNotRegex(self.text(release), ASK)
 

@@ -398,6 +398,7 @@
 | [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | DRAFT |  |
 | [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | DRAFT |  |
 | [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | DRAFT |  |
+| [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT |  |
 
 ## Deferred slices
 

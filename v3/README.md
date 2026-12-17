@@ -28,7 +28,8 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 
 When a dispatcher launches a session with no one watching (servo's `ready launch` sets
 `PEGBOARD_UNATTENDED=1`; the name is a proposal and lives in one constant in `jig/hook.py`),
-no jig hook message tells the agent to ask the user. A Stop block says not to launch a new
+no Stop or pre-tool-use hook message tells the agent to ask the user. (The session-start
+context, `index.md`, is static and still says to ask the owner about a destructive command.) A Stop block says not to launch a new
 review and, if the agent cannot fix the problem without one, to commit what it has, leave it
 on the branch for review, and stop. The pre-tool-use deny for a destructive command says to
 leave it for the owner. Only the value `1` turns this on. The decisions do not change: the
@@ -41,24 +42,27 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 | | jig | servo v1 (`templates/stop-hook.sh`) |
 |---|---|---|
 | Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
-| Counts | consecutive blocks in one stop loop; resets when a stop passes, or on a new turn (`stop_hook_active` false) | turns in the session's `.servo/runs/<session>.jsonl` |
-| Lets go | after one block per unchanged reason (later stops get a `systemMessage`); after 3 blocks in a row whatever the reason; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
-| On its own error | lets the agent stop | lets the agent stop (gate exit 2) |
+| Counts | consecutive failing stops in one stop loop, blocked or quiet; resets when a stop passes, on a release, or on a new turn (`stop_hook_active` false) | turns in the session's `.servo/runs/<session>.jsonl` |
+| Lets go | after one block per unchanged reason (later stops get a `systemMessage` and count); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
+| On its own error | lets the agent stop | lets the agent stop (its template treats gate exit 2 as an environment error) |
 
 - **Order and reason.** Claude Code runs matching hooks in parallel, in no documented order
   ([hooks reference](https://code.claude.com/docs/en/hooks.md)). Any `block` keeps the agent
   going. How the host combines two blocking reasons is not documented and was not probed
   here; expect the agent to see servo's, jig's, or both. Each reason stands alone, so either
   is enough to act on. jig's `systemMessage` is shown to the user, not documented as reaching
-  the agent. Copilot and Codex were not probed.
+  the agent. How Copilot and Codex combine two blocking hooks was not probed.
 - **The caps.** While servo blocks, every stop jig sees has `stop_hook_active` true, so jig
   treats a long servo loop as one stop loop: it blocks once for a reason that does not change
   and then stays quiet, and it never blocks more than 3 stops in a row. Once servo lets go,
   jig adds at most 3 more blocks. The two caps do not reset each other.
-- **The host's cap.** Claude Code ends the turn after 8 hook-forced continuations in a row
-  (counted across hooks as far as the docs say; reset when the agent calls a tool;
-  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises it). Copilot ends the turn after 8 consecutive
-  blocks. So servo's 20-turn cap only applies when the agent calls a tool between stops.
+- **The host's cap.** Claude Code's hooks reference: after stop hooks have continued the turn
+  8 times in a row, it ends the turn; the count resets when the agent calls a tool, and
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises it (whether it counts across hooks is not stated).
+  Copilot ends the turn after 8 consecutive blocks (the release plan's Risks, from spec
+  132's probes). So within one turn the host's cap usually ends a loop before servo's 20 does,
+  unless the agent calls tools between stops; servo's count is per session, so it also adds
+  up across turns.
 - **A committed secret** is never released by jig, so it outlasts servo's cap; only the host's
   cap ends that loop.
 - **servo's `NO_SUBJECT` finding** (servo `docs/research/servo-v1-poc-plan.md`, 2026-12-10).

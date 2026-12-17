@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+from pathlib import Path
 
 from support import Repo, payload
 
@@ -75,3 +76,19 @@ class ServoCoordinatorFinding(Repo):
     def test_an_untracked_long_lived_branch_is_let_stop(self):  # AC 4: the shape beta.1 (c8236b8) blocked
         self.g("branch", "--unset-upstream")
         self.let_stop_until_adopted()
+
+
+class StopState(Repo):
+    """The stop-state file: anything that is not a JSON object with a count reads as no state."""
+
+    def test_a_broken_state_file_reads_as_a_fresh_loop(self):
+        self.g("config", "jig.enforce", "true")
+        self.commit_fix()
+        for raw in ("[]", '"x"', "3", "null", "{", '{"count": "x"}', '{"count": null, "reason": 5}'):
+            with self.subTest(raw=raw):
+                Path(self.dir, ".git", "jig-stop-state.json").write_text(raw)
+                out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
+                self.assertEqual(out["decision"], "block")  # count 0: the first block
+        Path(self.dir, ".git", "jig-stop-state.json").write_text('{"count": "1", "reason": "NO_SUBJECT"}')
+        out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
+        self.assertIn("systemMessage", out)  # a numeric string still counts, as before
