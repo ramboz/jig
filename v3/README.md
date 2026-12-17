@@ -127,8 +127,20 @@ copilot plugin install jig-v3@jig-v3
 
 Claude Code fetches the plugin at the tag its marketplace entry names. Only `v3.0.0-beta.9`
 and later name one: earlier tags fail with "Subdirectory 'v3/plugin' not found" (issue 274).
-To move an existing install to a newer tag, add the marketplace again at that tag (it
-replaces the old source), run `/plugin update jig-v3@jig-v3`, and restart.
+
+To move an existing install to another tag, remove the marketplace, add it at that tag, install
+the plugin again, and restart Claude Code:
+
+```sh
+claude plugin marketplace remove jig-v3
+claude plugin marketplace add "ramboz/jig#<tag>"
+claude plugin install jig-v3@jig-v3
+```
+
+Removing the marketplace also uninstalls `jig-v3@jig-v3` and clears its saved options and data.
+Adding the marketplace again without removing it first fails ("its source doesn't match its
+extraKnownMarketplaces entry"), and `/plugin update` then stays on the old tag.
+`claude plugin marketplace list --json` shows the tag in use as `ref`.
 
 ### Codex
 
