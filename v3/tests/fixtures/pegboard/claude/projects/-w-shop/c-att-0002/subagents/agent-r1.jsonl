@@ -1,0 +1,1 @@
+{"cwd":"/w/shop","sessionId":"c-att-0002","gitBranch":"main","isSidechain":true,"timestamp":"2026-12-01T10:01:30.000Z","type":"assistant","requestId":"r-m5","message":{"id":"m5","model":"claude-sonnet-5-5","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":0,"output_tokens":3000,"cache_read_input_tokens":0}}}
