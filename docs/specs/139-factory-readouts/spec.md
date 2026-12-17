@@ -1,16 +1,15 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
+release: jig-v3
 ---
 
-# Spec 139: readouts for a dispatcher and a release link (proposed follow-on)
+# Spec 139: readouts for a dispatcher and a release link
 
-> **Proposed, not committed.** Drafted on a branch off `v3-poc` beside spec 138. It is
-> outside the [jig-v3 release plan](../../releases/jig-v3.md) as committed: the plan's
-> cutline does not name a dispatcher or a factory, and `v3/plugin` sits at its 2,000-line
-> cap (`v3/tests/test_size.py`; the plan's appetite is "about 2K ... hard stop at 3K").
-> Building it needs an owner decision on one of: add it to the plan's cutline and raise the
-> size guard toward the 3K hard stop, or pay for it with cuts elsewhere in the plugin, or
-> keep it out of 3.0. The number is provisional and local.
+> **Approved by the owner on 2026-12-17** ("Raise jig line limit"), which also made it
+> `ready`. The plugin line cap moves from 2,000 to 2,100 for it
+> ([ADR-0077](../../decisions/adr-0077-raise-v3-plugin-line-cap.md)). Drafted on a branch off
+> `v3-poc` beside spec 138, and linked to the [jig-v3 release plan](../../releases/jig-v3.md)
+> (scope 6). The number is provisional and local.
 
 ## Why
 
@@ -37,8 +36,7 @@ release plans to `docs/releases/<slug>.md`; nothing checks that a spec's link re
 
 ## Open questions for the owner
 
-1. Which budget pays for it (see the note at the top)? Rough size: 01 about 20 lines,
-   02 about 8, 03 about 8.
+1. Budget: settled by ADR-0077 (about 26 lines in all).
 2. Should `status --json` include `done` slices by default (a dashboard wants them; a
    dispatcher filters)? The draft says yes, with every slice listed.
 3. Is a `release:` slug that names no file an error (`LINT_RELEASE`) everywhere, or only

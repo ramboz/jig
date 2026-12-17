@@ -306,3 +306,12 @@ skills. None of them protects a named outcome, so v3 core ships without them.
 
 1. Should any dropped prose skill come back as an add-on before v2 is removed?
    Trigger: a dogfood task where its absence costs a miss the rubric can see.
+
+## Amendments
+
+> Per [ADR-0010](adr-0010-amendment-scope-records-vs-live-prose.md): this ADR is a closed
+> (Accepted) record, so later decisions are recorded here and the text above is not rewritten.
+
+**2026-12-17 — the 2,000-line plugin cap is now 2,100** ([ADR-0077](adr-0077-raise-v3-plugin-line-cap.md),
+the owner's decision). Only that number changes: the all-files measure, the per-skill cap
+and the release plan's appetite and 3K hard stop stand.

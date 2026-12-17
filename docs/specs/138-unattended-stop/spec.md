@@ -1,5 +1,6 @@
 ---
 status: DONE
+release: jig-v3
 ---
 
 # Spec 138: the Stop hook in an unattended run

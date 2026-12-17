@@ -11,6 +11,7 @@ SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_P
 STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def slice_id(path: str) -> str | None:
@@ -63,6 +64,11 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     out = []
     if fm.get("status") not in STATUSES:
         out.append(("LINT_STATUS", f"status must be one of {sorted(STATUSES)}, got {fm.get('status')!r}"))
+    rel = fm.get("release")
+    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside docs/specs/
+        docs = next((p.parent for p in path.absolute().parents if p.name == "specs" and p.parent.name == "docs"), Path("docs"))
+        if not SLUG.fullmatch(rel) or not (docs / "releases" / f"{rel}.md").is_file():
+            out.append(("LINT_RELEASE", f"release {rel!r} names no file docs/releases/{rel}.md"))
     if path.name.startswith("slice-"):
         m = re.search(r"^(?:#+|\*\*)[^\n]*acceptance criteria[^\n]*\n(.*?)(?=^#|\Z)", text, re.I | re.S | re.M)
         if not m or not NUMBERED.search(m.group(1)):

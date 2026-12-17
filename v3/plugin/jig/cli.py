@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -36,12 +37,15 @@ def main(argv: list[str]) -> int:
     g.add_argument("--turn", action="store_true")
     g.add_argument("--pr", action="store_true")
     c.add_argument("--base-ref")
+    c.add_argument("--json", action="store_true")
     sub.add_parser("base").add_argument("ref", nargs="?")
     s = sub.add_parser("scan")
     s.add_argument("path", nargs="?")
     ln = sub.add_parser("lint")
     ln.add_argument("paths", nargs="*")
-    sub.add_parser("status").add_argument("--all", action="store_true")
+    st = sub.add_parser("status")
+    st.add_argument("--all", action="store_true")
+    st.add_argument("--json", action="store_true")
     sub.add_parser("tag").add_argument("pairs", nargs="+", metavar="key=value")
     sub.add_parser("where")
     h = sub.add_parser("hook")
@@ -71,7 +75,7 @@ def main(argv: list[str]) -> int:
         print(f"jig base: {pin[0]} (pinned on {pin[1] or 'a detached HEAD'})" if pin else "jig base: none")
         return 0
     if a.cmd == "status":
-        sys.stdout.write(status.render(".", a.all))
+        sys.stdout.write(json.dumps({"version": 1, "specs": status.collect(".")}) + "\n" if a.json else status.render(".", a.all))
         return 0
     if a.cmd == "where":
         print(f"python3 {PLUGIN_ROOT / 'bin' / 'jig'}")
@@ -98,8 +102,10 @@ def main(argv: list[str]) -> int:
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
             check(".", "turn" if a.turn else "pr", ref, progress)
-            _result("jig check: ok")
+            _result(json.dumps({"version": 1, "ok": True}) if a.json else "jig check: ok")
         return 0
     except Block as b:
         progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here
+        if getattr(a, "json", False):
+            _result(json.dumps({"version": 1, "ok": False, "code": b.code, "kind": REASONS[b.code], "detail": b.detail}))
         return 1

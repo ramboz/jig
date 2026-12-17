@@ -24,6 +24,38 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
 - The Stop hook now surfaces each non-secret block reason once per stop loop and frames it as a gate, not permission to spend a new review.
 
+## Machine-readable output
+
+For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
+
+`jig status --json` prints one object. It lists every spec and slice under `docs/specs/`,
+done ones included, in number order (`--all` changes nothing):
+
+```json
+{"version": 1, "specs": [
+  {"id": "139-factory-readouts", "path": "docs/specs/139-factory-readouts/spec.md",
+   "status": "ready", "release": "jig-v3", "slices": [
+     {"id": "139-01", "path": "docs/specs/139-factory-readouts/slice-01-status-json.md",
+      "status": "ready", "spec_trailer": false, "review": null}]}]}
+```
+
+- `version`: `1`. It changes only when a field is removed or changes meaning; new fields
+  may appear without a change, so ignore keys you do not know.
+- `specs`: `[]` when there are none. Each has `id` (the folder name), `path`
+  (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
+  `slices`.
+- `slices`: each has `id` (`NNN-MM`), `path`, `status`, `spec_trailer` and `review`.
+- `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
+  file says); `"?"` when the file has none.
+- `spec_trailer`: `true` when a commit since the base names the slice in `Jig-Spec`.
+- `review`: `"pass"` or `"fail"` when the newest `Jig-Review` since the base covers the
+  slice, else `null`. Both evidence fields read the same base as `jig check`.
+
+`jig check --turn --json` and `jig check --pr --json` print one object on stdout and keep
+their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or
+`{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "..."}`.
+`code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`).
+
 ## Unattended runs
 
 When a dispatcher launches a session with no one watching (servo's `ready launch` sets

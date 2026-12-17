@@ -395,9 +395,9 @@
 | [137-jig-on-v3](137-jig-on-v3/spec.md) | 137-07 — 3.0 released | DRAFT |  |
 | [138-unattended-stop](138-unattended-stop/spec.md) | 138-01 — In an unattended run, no Stop hook message asks for the user | **DONE** |  |
 | [138-unattended-stop](138-unattended-stop/spec.md) | 138-02 — How jig's Stop hook composes with servo v1's | **DONE** |  |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
-| [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-01 — `jig status --json` | READY | Approved 2026-12-17; cap raised by ADR-0077. hopper reads `jig status --json` (fields in v3/README.md). |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-02 — `jig check --json` | READY | Approved 2026-12-17; cap raised by ADR-0077. hopper reads `jig status --json` (fields in v3/README.md). |
+| [139-factory-readouts](139-factory-readouts/spec.md) | 139-03 — A spec's `release:` link resolves | READY | Approved 2026-12-17; cap raised by ADR-0077. hopper reads `jig status --json` (fields in v3/README.md). |
 | [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
 
 ## Deferred slices

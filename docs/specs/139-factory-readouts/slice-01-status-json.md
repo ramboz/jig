@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: READY
 ---
 
 ## Slice 139-01 — `jig status --json`
@@ -11,7 +11,8 @@ one stable JSON document.
 
 1. `jig status --json` prints one JSON object and exits 0:
    `{"version": 1, "specs": [...]}`. Each spec is
-   `{"id": "<NNN-name>", "status": "<status>", "release": "<slug>"|null, "slices": [...]}`;
+   `{"id": "<NNN-name>", "path": "<repo-relative spec.md>", "status": "<status>",
+   "release": "<slug>"|null, "slices": [...]}`;
    each slice is `{"id": "<NNN-MM>", "path": "<repo-relative path>", "status": "<status>",
    "spec_trailer": bool, "review": "pass"|"fail"|null}`.
 2. Every spec and slice is listed (done ones too), in number order, whatever `--all` says.
