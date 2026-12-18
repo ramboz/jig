@@ -312,9 +312,23 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
 def _new_code_fix(repo: str, base: str, sha: str, roots: frozenset) -> str | None:
     """The fix commit when every non-test code path it changes is absent from the base (spec 146-01), else None."""
     parent = git(repo, "rev-parse", "--verify", "-q", f"{sha}^1")
-    paths = [p for p in (git(repo, "-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", f"{sha}^1", sha) or "").splitlines()
-             if is_code(p, roots) and not teeth.TEST_FILE_RE.search(p)]
+    paths = [p for p in (git(repo, "diff", "-z", "--name-only", "--no-renames", f"{sha}^1", sha) or "").split("\x00")
+             if p and is_code(p, roots) and not teeth.TEST_FILE_RE.search(p)]
     return sha if parent and paths and all(git(repo, "cat-file", "-e", f"{base}:{p}") is None for p in paths) else None
+
+
+def _bug_proofs(repo: str, base: str, tr: dict[str, str], mode: str) -> list[tuple[str, str | None, str | None]]:
+    """(bug id, its fix commit, its Jig-Teeth) to prove. --pr: every id in the range (spec 146-03), each with the newest
+    commit carrying both it and Jig-Teeth; a lone id may use the range's newest Jig-Teeth, as before. --turn: as before."""
+    if mode != "pr":
+        return [(tr["Jig-Bug"], None, tr.get("Jig-Teeth"))] if tr.get("Jig-Bug") else []
+    commits = commit_jig_lines(repo, base, first_parent=True)
+    bug_ids = list(dict.fromkeys(v for _, rows in commits for k, v in rows if k == "Jig-Bug" and v))
+    out = []
+    for bid in bug_ids:
+        own = [(sha, next((v for k, v in rows if k == "Jig-Teeth"), None)) for sha, rows in commits if ("Jig-Bug", bid) in rows]
+        out.append((bid, *next(((s, t) for s, t in own if t), (own[0][0], tr.get("Jig-Teeth") if len(bug_ids) == 1 else None))))
+    return out
 
 
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
@@ -359,8 +373,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     tr = trailers(repo, base, first_parent=True)
-    bug = [(sha, dict(reversed(rows))) for sha, rows in commit_jig_lines(repo, base, first_parent=True)
-           if any(k == "Jig-Bug" for k, _ in rows)]  # each fix commit with its own trailers (spec 146-03)
+    bug = _bug_proofs(repo, base, tr, mode)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
     if not bug and not specs:
         raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
@@ -371,10 +384,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    for sha, t in bug if mode == "pr" else bug[:1]:  # --turn proves the newest only, as before
-        raw = t.get("Jig-Teeth")
+    for bid, sha, raw in bug:
         if raw is None:
-            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer on the commit that carries Jig-Bug: {t['Jig-Bug']} ({sha[:12]})")
+            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer for Jig-Bug: {bid}" + (f" (commit {sha[:12]})" if sha else ""))
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
         try:
             argv = shlex.split(m.group(1)) if m else []
@@ -383,7 +395,6 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         if len(bug) > 1:
-            progress.note(f"teeth for {t['Jig-Bug']}")
-        fix = _new_code_fix(repo, base, sha, roots) if mode == "pr" else None
-        teeth.prove(repo, base, argv, tip, progress, fix)  # trailer base is ignored on purpose
-    _check_review(repo, base, tr, (specs | set(local_flips) | {t["Jig-Bug"] for _, t in bug}) - done, roots)
+            progress.note(f"teeth for {bid}")
+        teeth.prove(repo, base, argv, tip, progress, _new_code_fix(repo, base, sha, roots) if sha else None)  # trailer base is ignored on purpose
+    _check_review(repo, base, tr, (specs | set(local_flips) | {b for b, _, _ in bug}) - done, roots)

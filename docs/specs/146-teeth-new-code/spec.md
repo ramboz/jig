@@ -122,23 +122,21 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   therefore does not cancel the fallback, and a commit that changes only tests gets none (it fails
   closed, as today). This matches the slice's goal ("touches only code that the branch itself
   added").
-- 146-03 AC 5 (open question): `--turn` still proves only the newest `Jig-Bug` commit, as before;
-  a test pins it so the owner's answer is a one-line change. The review must cover every bug id in
-  both modes.
-- `TEETH_MISSING` now names the bug id and the commit, in both modes.
+- 146-03 AC 5 (open question): `--turn` is unchanged, as 146-01 AC 6 and 146-03 AC 4 ask: it
+  proves the newest `Jig-Bug` with the range's newest `Jig-Teeth`, and the review must cover that
+  id. A test pins it, so the owner's answer is a small change.
+- 146-03 AC 2 vs AC 4 (third review): a later commit that repeats `Jig-Bug` without teeth (this
+  repo's c71ea36 does) must keep passing. So `--pr` keys teeth by bug id, not by commit: each id
+  uses the newest commit that carries both it and `Jig-Teeth`, and an id with none blocks
+  `TEETH_MISSING`, naming it. A range with one id may still use the newest `Jig-Teeth` anywhere,
+  as before (AC 4). Two `Jig-Bug` lines on one commit are now both proven and both reviewed.
 - The `fix` skill's `TEETH_VACUOUS` entry also carries 146-01 AC 4's squash advice, since that is
   where an agent reads it.
 - Option T2 is in `docs/refinement-todo.md` with its trigger (146-02 AC 3).
-- In both modes, the `Jig-Teeth` used is now the one on the same commit as `Jig-Bug`. Before,
-  it was the newest `Jig-Teeth` anywhere in the range, so a bug on one commit with its teeth on a
-  later one used to pass and now blocks `TEETH_MISSING`. This goes against the letter of 146-01
-  AC 6 and 146-03 AC 4, but it is what 146-03 AC 2 asks, and the `fix` skill already puts both in
-  one commit.
 - First review (pass) nits fixed: non-ASCII paths are read unquoted, so a fix to an existing
   `café.py` no longer counts as absent from the base and gets no fallback (tested), and
   `TEETH_COLLECTION_ERROR` names the fix commit's parent when that leg fails.
-- Left open: one commit with two `Jig-Bug` lines proves and requires only the first id (as
-  before). The fallback checks absence on the merge-base, not the base branch tip, so if the
+- Left open: the fallback checks absence on the merge-base, not the base branch tip, so if the
   same file has since landed on the tip, that bug loses the `TEETH_ALREADY_FIXED` leg (the spec
   skips the tip leg in the fallback).
 - Second review (fail, fixed): with the fallback keyed only on the paths of the commit F that
@@ -147,3 +145,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   requires the test to be green on F itself (red on F^, green on F, green on HEAD), which is the
   claim the recommendation makes; 146-01 AC 1 said only "green on HEAD". Not green on F blocks
   `TEETH_HEAD_NOT_GREEN` and names F (tested).
+- Third review: an empty `Jig-Bug:` counts as no bug, as before. Paths are read with `-z`. Left
+  open: the fallback reads only the fix commit's own paths, so code that was on the PR base
+  under another name (an earlier commit renamed it), or a new file an earlier commit seeded with
+  the bug, can reach it. The red is then real on the fix commit's parent and the tip leg could not
+  import the test anyway, so the proof still holds for what the fix commit changed.

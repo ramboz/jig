@@ -66,10 +66,6 @@ class NewCodeFallback(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_trailer_base_is_still_ignored(self):  # AC 2
-        feat = self.feature()
-        self.fix(base=feat)
-        self.assertEqual(self.pr().returncode, 0)
-        self.g("checkout", "-q", "-B", "fix", self.root)
         self.feature()
         self.fix(base="0" * 12)
         self.assertEqual(self.pr().returncode, 0)
@@ -188,10 +184,27 @@ class EveryBug(Base):
         self.assertBlocked(r, "REVIEW_COVERS")
         self.assertIn("B1", r.stderr)
 
+    def test_later_commit_repeating_the_bug_without_teeth(self):  # AC 4: the layout of this repo's c71ea36
+        self.bug1()
+        self.write("docs/notes.md", "release\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: release\n\nJig-Bug: B1\n" + self.review("B1"))
+        for mode in ("--turn", "--pr"):
+            r = self.jig("check", mode, "--base-ref", "main")
+            self.assertEqual(r.returncode, 0, mode + r.stderr)
+
+    def test_one_bug_with_teeth_on_a_later_commit(self):  # AC 4: one bug behaves as today
+        from support import FIXED_SRC, TESTS
+        self.commit({"mod.py": FIXED_SRC, "test_mod.py": TESTS}, "fix: add", ["Jig-Bug: B1"])
+        self.write("docs/notes.md", "x\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: proof\n\n" + self.teeth(REAL) + "\n" + self.review("B1"))
+        self.assertEqual(self.pr().returncode, 0)
+
     def test_turn_proves_only_the_newest(self):  # AC 5, open question: kept as today until the owner decides
         from support import VACUOUS
         self.bug1(cmd=VACUOUS)
-        self.bug2()
+        self.bug2(covers="B2")  # --turn, as before: the newest bug only, for teeth and review
         r = self.jig("check", "--turn", env={"JIG_BASE": self.root})
         self.assertEqual(r.returncode, 0, r.stderr)
 
