@@ -64,16 +64,16 @@ the first trigger.
   assertion on the base and passes now. If it refuses, read the code it prints:
   - `TEETH_VACUOUS`: the test passes without your fix. If the bug is already gone, take
     the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
-    when it does not assert the reported symptom, never just to get a red. If the defect
-    is in the test harness (conftest, fixtures, helpers), teeth copies the fixed harness onto
-    the base, so the new test passes there. Record that fix under the slice whose tests it
-    restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
-    the red you saw with the new test and the old harness.
+    when it does not assert the reported symptom, never just to get a red. Only when the fix
+    changes nothing but test files (conftest, fixtures) and the defect is in them: teeth copies
+    them onto the base, so the new test passes there. Record that fix under the slice whose tests
+    it restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
+    the red by assertion you saw with the new test and the old test files.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
     one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
     and no code the PR base has changes after that commit's parent (a later merge of the base
-    branch counts), the check proves the test on that parent instead. Keep fix and test in it.
+    branch counts), the check proves the test on that parent instead. Keep both in the fix commit.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
   - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test; rebase onto it and take the "already fixed" path from step 1.
   - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run.

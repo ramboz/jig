@@ -228,3 +228,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   its meaning in three places: the 146-01 `TEETH_COLLECTION_ERROR` entry was rewrapped, step 3a's
   closing sentence was folded into its last bullet, and the `TEETH_ALREADY_FIXED` entry went onto
   one line. Option T2 is in `docs/refinement-todo.md` with its trigger.
+- 146-02 review (fail), fixed: the harness route applies only when the fix changes nothing but
+  test files and the defect is in them, and the reviewer gets a red *by assertion*. Without the
+  first condition, an agent could relabel a product fix as a harness fix and skip teeth. The
+  rewrapped 146-01 entry's "keep fix and test in it" was ambiguous and now says "in the fix
+  commit". The refinement entry's trigger now matches AC 3.

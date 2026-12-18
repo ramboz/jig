@@ -522,4 +522,5 @@ ADR-0023 third-caller rule).
 
 ### Decision: v3 teeth for a fix to the test harness (spec 146, option T2)
 **Deferred:** `teeth` copies every changed test file onto the base, the fixed conftest or fixture included. So a fix to the test harness (gauge bug 004: tests not isolated from the network and from real host logs, fixed in `test/conftest.py`) passes on the base and reads `TEETH_VACUOUS`. [Spec 146](specs/146-teeth-new-code/spec.md) slice 146-02 chose option T1: the `fix` skill records such a fix under the slice whose tests it restores (`Jig-Spec`), with a bug note and the "new test, old harness" red given to the reviewer. Option T2 is parked: on `TEETH_VACUOUS`, run the base leg again with only the test files the command *names* copied in, and accept a red by assertion there. That is sound for real harness bugs, but it lets a "fix" made only in test helpers mask a product bug instead of fixing it, with review as the only guard.
-**Resolution trigger:** a second project reports a test-harness fix that T1 handles badly.
+**Resolution trigger:** a second project reports the case (a fix to test files that teeth reads as `TEETH_VACUOUS`).
+**Origin:** spec 146 slice 146-02 (reported from gauge's `v1-poc`, bug 004).
