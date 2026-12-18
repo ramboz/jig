@@ -75,3 +75,33 @@ rebases and resolves the textual conflict in `check._check`.
   `v3/tools/landed.py` passes. One claim branch per slice (a reused workspace branch that keeps
   going after its squash-merged flip blocks `SLICE_ALREADY_DONE`; R-003 Q4).
 - Code-repo CI needs a read token for a private workspace.
+
+## Deviation log
+
+- **Lines.** The plugin went from 2,135 to 2,210 lines, about 75 rather than the estimated 35:
+  01 about 12 (the `repos()` parser and the lint rule), 02 about 38 (`check._this_repo` and
+  `check._workspace_ids`, with their messages), 03 about 26 of skill prose. Under the 3,000 cap
+  (ADR-0081); every skill stays under 150 lines.
+- **01.** An entry segment must hold a character other than `.`, so `..` and `.` are refused
+  (a `repos:` entry becomes a clone path in 147-04); `.github` is allowed. A trailing comma
+  (`[a/b,]`) is an empty entry and lints `LINT_REPOS`.
+- **02.** A relative `JIG_WORKSPACE` or `jig.workspace` is read from the code repo's top
+  folder. "A git checkout" means the workspace path is its own top folder: a plain folder
+  inside the code repo would otherwise resolve to the code repo itself. The workspace is read
+  with `rev-parse`, `ls-tree` and `cat-file` only (no textconv, filters or hooks; a test
+  sets `core.fsmonitor` there and checks it never runs). A workspace slice with no `repos:`
+  line blocks `NO_SUBJECT` in a code repo ("for the workspace only"). The workspace is only
+  consulted for ids with no slice file at HEAD, so a missing workspace never blocks a local id
+  (AC 3). The scp form `git@host:owner/name`, `ssh://` ports and credentials in the URL are
+  normalized away; a credential is never printed. `JIG_WORKSPACE`, `GITHUB_REPOSITORY` and
+  `GITHUB_SERVER_URL` join the variables the test harness clears.
+- **03.** The `fix` skill's two-repo bug: the consumer's fix commit moves the provider pin to
+  the fixed provider, so `teeth` sees red on the base and green at HEAD; otherwise escalate.
+- **04.** `landed.py` also exits 2 for a `repos:` entry that is not of the lint shape (never a
+  path outside `--clones`) and for a base that does not resolve; with no flipped cross-repo
+  slice it prints one line and exits 0. The workspace itself is known as in 02
+  (`GITHUB_REPOSITORY`, else `origin`). The CI example (`v3/ci/jig-landed.yml`) checks out
+  ramboz/jig at a pinned `JIG_REF` for `jig status --json` and the tool, sends the token only
+  to github.com as a header (never stored in a clone's config), and makes blobless,
+  no-checkout clones. `v3/README.md` and `v3/ci/README.md` point to both CI files.
+- **Tests.** `test_readouts.StatusJson.test_fields_and_values` now expects `"repos": null`.
