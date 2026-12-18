@@ -24,3 +24,5 @@ blocks.
 7. `v3/plugin` stays within its line cap (ADR-0077).
 8. Work on the same file after the flip commit (the squash carries the newer version) still
    lands.
+9. A base that changes the landed file again after the squash keeps the proof: any base commit
+   since the fork that held a version this branch had counts, not only the base's tip.

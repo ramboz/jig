@@ -648,6 +648,63 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         self.g("branch", "-f", "main", "HEAD")
         self.assertBlocked(self.jig("check", "--turn"), "REVIEW_COVERS")
 
+    def test_the_base_changed_the_file_again_after_the_squash(self):  # AC 9: a busy base keeps the proof
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("checkout", "-q", "main")
+        self.write("feat1.py", "def f1():\n    return 'changed on main later'\n")
+        self.g("commit", "-qam", "feat: someone else's later change")
+        self.g("checkout", "-q", "fix")
+        self.slice_two()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+        self.g("merge", "-q", "-X", "theirs", "main", "-m", "Merge branch main")  # take main's newer feat1.py
+        self.review("001-02")  # the merge changed the tree under the review
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def on_main(self, files, flip=True, msg="feat: someone else's work"):
+        self.g("checkout", "-q", "main")
+        for rel, text in files.items():
+            if text is None:
+                self.g("rm", "-q", rel)
+            else:
+                self.write(rel, text)
+        if flip:
+            self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+        self.g("checkout", "-q", "fix")
+
+    def test_someone_elses_redo_with_its_own_code_blocks(self):  # AC 3: their versions are not ours
+        self.build(1)
+        self.review("001-01")
+        self.on_main({"feat1.py": "def f1():\n    return 'their own'\n"})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_a_deletion_on_both_sides_is_no_proof(self):  # AC 3
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+        self.g("rm", "-q", "mod.py")
+        self.g("commit", "-qm", "refactor: drop mod\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.on_main({"mod.py": None})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_the_base_restoring_the_pre_flip_version_is_no_proof(self):  # AC 3
+        original = self.g("show", "main:mod.py") + "\n"
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+        self.write("mod.py", original)
+        self.g("commit", "-qam", "revert: back to the original\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.on_main({"mod.py": "x = 0\n"}, flip=False, msg="chore: churn")
+        self.on_main({"mod.py": original})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
     def test_a_flip_with_no_code_never_landed(self):  # AC 5
         self.build(1, code=False)
         self.review("001-01")

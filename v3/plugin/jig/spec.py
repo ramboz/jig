@@ -58,12 +58,16 @@ def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
 
 
 def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> bool:
-    """Each code file commit `sha` touched is on `ref` in a version this branch had since: a squash landed it (spec 144)."""
-    try:  # by blob id, never decoded; absent on ref, a pre-flip version or anything odd is no proof
+    """Each code file commit `sha` touched was, in some commit on `ref` since the fork, in a version this branch had
+    from `sha` on: a squash landed it, whatever `ref` did to the file later (spec 144). By blob id, never decoded."""
+    try:  # a deletion, the pre-flip version or anything odd is no proof
         code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p, roots)]
-        raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", f"{sha}^..HEAD", "--", *code) if code else ""
-        had = {(ln.split("\t", 1)[1], ln.split()[3]) for ln in (raw or "").splitlines() if "\t" in ln}
-        return bool(code) and all((p, git(repo, "rev-parse", f"{ref}:{p}")) in had - {(p, git(repo, "rev-parse", f"{sha}^:{p}"))} for p in code)
+
+        def versions(rng: str) -> set:
+            raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *code) or ""
+            return {(ln.split("\t", 1)[1], ln.split()[3]) for ln in raw.splitlines() if "\t" in ln} - {(p, "0" * 40) for p in code}
+        both = versions(f"{sha}^..HEAD") & versions(f"{git(repo, 'merge-base', sha, ref)}..{ref}")
+        return bool(code) and all(any(q == p and b != git(repo, "rev-parse", f"{sha}^:{p}") for q, b in both) for p in code)
     except Exception:
         return False
 

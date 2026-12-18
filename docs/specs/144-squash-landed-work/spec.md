@@ -28,10 +28,9 @@ own work already landed".
 A slice the branch flips to `done` has **landed** when the base (the tip in `--pr`; in
 `--turn`, the merge-base, `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`,
 skipping any ref that already contains HEAD) has it `done`, and every code file the flip
-commit touched is on the base in a version this branch's own non-merge commits had from that
-commit on (same blob). A file absent from the base, or still in its pre-flip version, is no
-proof. A
-squash of the branch puts the branch's then-current files on the base, even when later commits
+commit touched was, in some non-merge commit on the base's first-parent history since the
+fork, in a version this branch's own non-merge commits had from that commit on (same blob). A
+deletion, or the file's pre-flip version, is no proof. A squash of the branch puts the branch's then-current files on the base, even when later commits
 on the branch changed what the flip commit wrote; someone else's flip of the same slice does
 not carry this branch's file versions. Files are compared by content id, never decoded. A flip
 commit that changes no code file never counts as landed (nothing to tell the two apart).
@@ -83,3 +82,10 @@ still blocks, any new code still needs a subject and a fresh review of HEAD's tr
   the PR base is another branch (this repo's `v3-poc`) and the worktree's pin predates the
   squash, `--turn` and the Stop hook still ask the newest review to cover the landed slices
   until the pin moves (`jig base origin/v3-poc`). `--pr` (CI) passes, since it reads the PR base.
+- Coordinating-session review (2026-12-18) after PR #290 landed on `v3-poc`: proving "landed"
+  from the base's tip alone broke as soon as the base changed a landed file again (the normal
+  case in a busy repo; #290 rewrote `hook.py`). The proof now searches the base's first-parent
+  history since the fork for a commit that held one of this branch's versions (the squash
+  commit). This is a finding on an open spec, not an amendment of a closed record. New tests:
+  the base changing the file after the squash, someone else's redo with its own code, a
+  deletion on both sides, and the base restoring the pre-flip version.
