@@ -215,7 +215,8 @@ would then need `v3/tools` as well as the plugin).
 3. Should the order of `repos:` mean merge order? Proposed: no; ordering between code repos is the
    slice author's to state in prose.
 4. Is the workspace-side landed check (L2) a required check, or advisory?
-5. Spec 146 and spec 147 together likely need a cap raise. Which goes first?
+5. ~~Spec 146 and spec 147 together likely need a cap raise. Which goes first?~~ Resolved
+   2026-12-18: the owner raised the cap to 3,000 (ADR-0081) and has both built in parallel.
 6. D1 versus D2: accept attribution drift in code repos for the beta?
 
 ## Conclusion

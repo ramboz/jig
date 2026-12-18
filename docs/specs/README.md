@@ -405,10 +405,10 @@
 | [143-plugin-md-is-product](143-plugin-md-is-product/spec.md) | 143-01 — `.md` under a plugin root is product | **DONE** |  |
 | [144-squash-landed-work](144-squash-landed-work/spec.md) | 144-01 — Landed flips neither block nor need re-review | **DONE** |  |
 | [145-reviewed-tree-on-branch](145-reviewed-tree-on-branch/spec.md) | 145-01 — A review counts only if its tree is on the branch | **DONE** |  |
-| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-01 — A slice's `repos:` field | DRAFT | Proposed; owner picks options (R-003, ADR-0080 Proposed). Number provisional. |
-| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-02 — A code repo resolves `Jig-Spec` through its workspace | DRAFT | Proposed; owner picks options (R-003, ADR-0080 Proposed). Number provisional. |
-| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-03 — Skills: one review across repos; bugs in the workspace | DRAFT | Proposed; owner picks options (R-003, ADR-0080 Proposed). Number provisional. |
-| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-04 — The workspace flip lands last | DRAFT | Proposed; owner picks options (R-003, ADR-0080 Proposed). Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-01 — A slice's `repos:` field | READY_FOR_IMPLEMENTATION | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Proposed). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-02 — A code repo resolves `Jig-Spec` through its workspace | READY_FOR_IMPLEMENTATION | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Proposed). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-03 — Skills: one review across repos; bugs in the workspace | READY_FOR_IMPLEMENTATION | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Proposed). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-04 — The workspace flip lands last | READY_FOR_IMPLEMENTATION | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Proposed). Cap 3,000 by ADR-0081. Number provisional. |
 
 ## Deferred slices
 

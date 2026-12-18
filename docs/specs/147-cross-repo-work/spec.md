@@ -1,12 +1,13 @@
 ---
-status: draft
+status: ready
 release: jig-v3
 ---
 
 # Spec 147: work whose slice is in a workspace repo and whose code is in other repos
 
-> **Draft. The owner picks an option for each question before anything is built.** The number
-> is provisional and local, as for specs 137-146. Options, pros and cons, and line costs are in
+> **Approved to build by the owner (2026-12-18): "Raise the cap to 3K, then build spec 146 and
+> 147 in parallel local sessions".** Built with the recommended options below; ADR-0080 stays
+> Proposed until the owner accepts it. The number is provisional and local, as for specs 137-146. Options, pros and cons, and line costs are in
 > [R-003](../../research/R-003-cross-repo-proof.md); the hard-to-reverse part is
 > [ADR-0080](../../decisions/adr-0080-cross-repo-workspace-proof.md) (Proposed). The slices below
 > draft the recommended options; if the owner picks others, the slices change and keep their shape.
@@ -54,14 +55,15 @@ Not proposed (see R-003): a repo registry, roles, a federated status view, a qua
 | 03 | Skills: one review across repos; bugs in the workspace, teeth in the code repo | `v3/plugin/skills/review/SKILL.md`, `build/SKILL.md`, `fix/SKILL.md` | ~9 |
 | 04 | The workspace flip lands last: `v3/tools/landed.py` | `v3/tools/`, `v3/ci/` | 0 |
 
-Total about 35 plugin lines, 2,135 -> about 2,170 of the 2,200 cap (ADR-0078). Spec 146 also
-needs room; both together likely need a cap decision (R-003 open question 5).
+Total about 35 plugin lines, 2,135 -> about 2,170, under the 3,000 cap (ADR-0081, which the owner
+raised so specs 146 and 147 can be built side by side).
 
 ## Order with spec 146
 
 Spec 146 (draft, branch `claude/teeth-new-code-base`) changes the `Jig-Bug` block of
-`check._check`, right after the `Jig-Spec` id check that slice 02 changes. Build one after the
-other, not in parallel. Neither depends on the other's behaviour.
+`check._check`, right after the `Jig-Spec` id check that slice 02 changes. The owner chose to build both in
+parallel; neither depends on the other's behaviour, so whichever lands on `v3-poc` second
+rebases and resolves the textual conflict in `check._check`.
 
 ## What it means for hopper
 
