@@ -1,7 +1,9 @@
 # Example only (spec 147-04): for a WORKSPACE repo whose slices name code repos in `repos:`.
 # Copy to .github/workflows/jig-landed.yml in the workspace. On a PR that flips slices to `done`,
-# it clones the repos those slices name and fails unless each has merged a commit whose
-# `Jig-Spec` trailer names the slice: code repos merge first, the workspace flip last (ADR-0080).
+# it clones the repos those slices name and fails unless each has landed the slice: code repos
+# merge first, the workspace flip last (ADR-0080). Landed is judged by content (ADR-0084): a
+# squash may drop the `Jig-Spec` trailers, so the job also fetches each repo's PR heads, whose
+# commits still carry them, and landed.py checks their files are on the default branch.
 # Whether to make this a required check is the owner's call.
 #
 # JIG_REF pins the jig commit whose `jig status --json` and v3/tools/landed.py run here. The
@@ -60,11 +62,16 @@ jobs:
           for r in $(sort -u "$RUNNER_TEMP/jig-repos"); do
             [ "$r" = "${host,,}/${GITHUB_REPOSITORY,,}" ] && continue  # the workspace itself
             dest=".jig-clones/${r#*/}"
+            set --
             if [ -n "$TOKEN" ] && [ "${r%%/*}" = github.com ]; then
-              git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
-            else
-              git clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
+              set -- -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
             fi
+            git "$@" clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
+            # PR heads (GitHub) and merge-request heads (GitLab): a squash merge may have dropped
+            # the trailers, and these refs keep the commits that carry them, also after the
+            # branch is deleted. Blobless: landed.py compares blob ids from trees only.
+            git "$@" -C "$dest" fetch -q --filter=blob:none origin \
+              '+refs/pull/*/head:refs/pull/*/head' '+refs/merge-requests/*/head:refs/merge-requests/*/head'
           done
       - name: landed
         run: python3 -I .jig-tools/v3/tools/landed.py --base "${{ github.event.pull_request.base.sha }}" --clones .jig-clones

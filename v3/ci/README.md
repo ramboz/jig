@@ -13,11 +13,11 @@ probed on a real repo in spec 132-07.
    lint sees both numbers only if the PR head contains the base. After the review, update the
    branch with a merge, not a rebase: a rebase drops the reviewed commit, so the check always
    reports `REVIEW_STALE`. A merge that brings in code can still need a new review.
-4. **Squash merge: keep "Default commit message" = `COMMIT_MESSAGES`.** The `PR_TITLE` title
-   variant is fine. Then the `Jig-*` trailers stay the last paragraph of the squashed commit
-   and `jig check` still validates it. `PR_BODY` and `BLANK` drop the commit message, so the
-   trailers are lost. If an org forces one of those, put the trailers (`Jig-Bug`/`Jig-Spec`/`Jig-Trivial`,
-   `Jig-Teeth`, `Jig-Review`) as the last paragraph of the PR description.
+4. **Squash merge: any "Default commit message" works** (ADR-0084). `jig check` reads the
+   `Jig-*` trailers from the PR's own commits before it merges, never from the squashed commit,
+   and `v3/tools/landed.py` judges a squash-merged slice by content. `COMMIT_MESSAGES` (the
+   `PR_TITLE` title variant is fine) is still advice: it keeps the trailers in the default
+   branch's history for people reading it. `PR_BODY` and `BLANK` drop them.
 
 5. **Install your test dependencies before `jig check` runs.** The teeth legs execute the
    `Jig-Teeth` command recorded in the PR, so the runner (pytest, jest, ...) and the project's

@@ -163,6 +163,120 @@ class Landed(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("'../ws'", r.stdout)
 
+    # Spec 150-01: landing judged by content through PR head refs (ADR-0084)
+
+    def pr(self, d, n, files, msg="feat: a\n\nJig-Spec: 147-01, 147-02", base="main"):
+        """A PR branch off `base` whose head is kept as refs/pull/<n>/head; the branch itself is deleted."""
+        self.g(d, "checkout", "-qb", f"pr{n}", base)
+        for name, body in files.items():
+            if body is None:
+                os.remove(os.path.join(d, name))
+            else:
+                Path(d, name).parent.mkdir(parents=True, exist_ok=True)
+                Path(d, name).write_text(body)
+        self.commit(d, msg)
+        self.g(d, "update-ref", f"refs/pull/{n}/head", f"pr{n}")
+        self.g(d, "checkout", "-q", base)
+        self.g(d, "branch", "-qD", f"pr{n}")
+
+    def squash(self, d, n, msg="feat: a (#{n})"):
+        self.g(d, "merge", "-q", "--squash", f"refs/pull/{n}/head")
+        self.commit(d, msg.format(n=n))
+
+    def test_a_squash_without_trailers_is_landed(self):  # 150-01 AC 2, 5
+        self.pr(self.app, 1, {"a.txt": "a\n", "src/é.py": "x = 1\n"})
+        self.squash(self.app, 1)
+        self.pr(self.lib, 1, {"b.txt": "b\n"}, msg="feat: b\n\nJig-Spec: 147-01")
+        self.squash(self.lib, 1, msg="feat: b (#{n})\n\n* wip\n\n---------\n\nCo-authored-by: x <x@x>")
+        r = self.landed()
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
+        self.assertEqual(r.stdout, "147-01: landed in acme/app, gitlab.example.com/acme/lib\n147-02: landed in acme/app\n")
+
+    def test_merge_and_rebase_merges_land_by_rule_1(self):  # 150-01 AC 1, 5
+        self.pr(self.app, 1, {"a.txt": "a\n"})
+        self.g(self.app, "merge", "-q", "--no-ff", "-m", "Merge pull request #1", "refs/pull/1/head")
+        self.pr(self.lib, 2, {"b.txt": "b\n"}, msg="feat: b\n\nJig-Spec: 147-01")
+        self.g(self.lib, "cherry-pick", "refs/pull/2/head")  # what a rebase merge leaves
+        self.g(self.lib, "update-ref", "-d", "refs/pull/2/head")
+        self.assertEqual(self.landed().returncode, 0)
+
+    def test_a_pr_merged_only_in_part(self):  # 150-01 AC 3, 5
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        files = {f"f{i}.txt": f"{i}\n" for i in range(8)}
+        self.pr(self.app, 3, files)
+        self.g(self.app, "checkout", "-q", "refs/pull/3/head", "--", "f0.txt")
+        self.commit(self.app, "feat: part (#3)")
+        Path(self.app, "f1.txt").write_text("other\n")  # same path, another version
+        self.commit(self.app, "feat: other")
+        r = self.landed()
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout, "147-01: acme/app: refs/pull/3/head is not on its default branch: "
+                                   "f1.txt, f2.txt, f3.txt, f4.txt, f5.txt and 2 more\n"
+                                   "147-02: acme/app: refs/pull/3/head is not on its default branch: "
+                                   "f1.txt, f2.txt, f3.txt, f4.txt, f5.txt and 2 more\n")
+
+    def test_an_unmerged_pr_is_not_landed(self):  # 150-01 AC 3, 5
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.pr(self.app, 4, {"a.txt": "a\n"})
+        r = self.landed()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("147-01: acme/app: refs/pull/4/head is not on its default branch: a.txt\n", r.stdout)
+
+    def test_a_later_change_does_not_undo_it(self):  # 150-01 AC 2, 5
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.pr(self.app, 5, {"a.txt": "a\n"})
+        self.squash(self.app, 5)
+        Path(self.app, "a.txt").write_text("changed later\n")
+        self.commit(self.app, "fix: a")
+        self.assertEqual(self.landed().returncode, 0)
+
+    def test_deletions(self):  # 150-01 AC 2, 3: a deleted file counts when the tip lacks it
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        Path(self.app, "old.txt").write_text("old\n")
+        self.commit(self.app, "chore: old")
+        self.pr(self.app, 6, {"old.txt": None})
+        r = self.landed()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("refs/pull/6/head is not on its default branch: old.txt (deleted)", r.stdout)
+        self.squash(self.app, 6)
+        self.assertEqual(self.landed().returncode, 0)
+
+    def test_a_pr_that_changes_nothing_lands_nothing(self):  # 150-01 AC 3
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.pr(self.app, 7, {})
+        self.assertEqual(self.landed().returncode, 1)
+
+    def test_remote_branches_count_and_prose_does_not(self):  # 150-01 AC 2
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.pr(self.app, 8, {"a.txt": "a\n"}, msg="feat: a\n\nJig-Spec: 147-01, 147-02 next\n\nprose")
+        self.squash(self.app, 8)
+        self.assertEqual(self.landed().returncode, 1)  # no closing trailer names it
+        self.g(self.app, "update-ref", "-d", "refs/pull/8/head")
+        self.pr(self.app, 9, {"b.txt": "b\n"})
+        self.g(self.app, "update-ref", "refs/remotes/origin/feature", "refs/pull/9/head")
+        self.g(self.app, "update-ref", "-d", "refs/pull/9/head")
+        self.squash_ref(self.app, "refs/remotes/origin/feature")
+        self.assertEqual(self.landed().returncode, 0)
+
+    def squash_ref(self, d, ref):
+        self.g(d, "merge", "-q", "--squash", ref)
+        self.commit(d, "feat: squashed")
+
+    def test_never_fetches_a_missing_blob(self):  # 150-01 AC 4: a blobless clone reads trees only
+        self.pr(self.app, 10, {"a.txt": "a\n"})
+        self.squash(self.app, 10)
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.g(self.app, "config", "uploadpack.allowFilter", "true")
+        c2 = os.path.join(self.top, "c3")
+        run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"file://{self.app}", os.path.join(c2, "acme/app")], "/")
+        self.g(os.path.join(c2, "acme/app"), "fetch", "-q", "--filter=blob:none", "origin", "+refs/pull/*/head:refs/pull/*/head")
+        os.symlink(self.lib, os.path.join(c2, "acme/lib"))
+        self.g(self.app, "config", "uploadpack.allowFilter", "false")
+        run(["chmod", "-R", "a-r", os.path.join(self.app, ".git", "objects")], "/")  # any lazy fetch would fail
+        self.addCleanup(run, ["chmod", "-R", "u+r", os.path.join(self.app, ".git", "objects")], "/")
+        r = self.landed(clones=c2)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_outside_the_plugin(self):  # AC 5
         self.assertNotIn("plugin", LANDED.resolve().relative_to(V3).parts)
         src = LANDED.read_text()
@@ -171,6 +285,7 @@ class Landed(unittest.TestCase):
 
     def test_ci_example(self):  # AC 4
         ci = (V3 / "ci" / "jig-landed.yml").read_text()
-        for s in ("status --json", "landed.py", "--clones", "persist-credentials: false"):
+        for s in ("status --json", "landed.py", "--clones", "persist-credentials: false",
+                  "+refs/pull/*/head:refs/pull/*/head"):
             self.assertIn(s, ci)
         self.assertIn("Whether to make this a required check is the owner's call", ci)
