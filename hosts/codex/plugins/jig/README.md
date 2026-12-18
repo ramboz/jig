@@ -195,9 +195,9 @@ prove the other installs and runs:
   component paths (`skills`, `agents`, `hooks`) and the skills, agents, hook
   config, scripts, and templates those paths resolve to. For a live discovery
   check, install into an isolated `COPILOT_HOME`, run `copilot -C <empty-dir>
-  skill list`, and confirm `spec-workflow` appears; then run a deliberately
-  missing agent and confirm the "available agents" list includes
-  `jig:reviewer`. A headless `copilot -p` session does not reliably prove hook
+  skill list`, and confirm `spec-workflow` appears; then select
+  `--agent jig:reviewer` with a model that does not exist and confirm Copilot
+  stops at the model ("is not available"), not with "No such agent". A headless `copilot -p` session does not reliably prove hook
   firing (folder-trust/mode limits), so hook verification is the declared-path
   validator plus release-zip smoke rather than `copilot plugin list`.
 

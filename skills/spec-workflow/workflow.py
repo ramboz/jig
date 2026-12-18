@@ -365,6 +365,137 @@ def slice_needs_design_review(spec_path, slice_fragment: str) -> bool:
     return frontmatter_flag_truthy(fields.get("design_review", ""))
 
 
+def slice_needs_owner_review(spec_path, slice_fragment: str) -> bool:
+    """Return True iff the slice's frontmatter declares `owner_review: true`
+    (spec 124-01 / ADR-0069; mirrors `slice_needs_arch_review`).
+
+    The owner-review pass is the one pass a person answers: the owner tries
+    the slice and their quoted answer is recorded. Same shared truthy
+    predicate as the gate's reader (`review_evidence._owner_review_flag`).
+    Defaults to False on any miss; raises WorkflowError on lookup failures.
+    """
+    loc = load_slice(spec_path, slice_fragment)
+    fields, _ = _slice_frontmatter(loc.text[loc.start:loc.end])
+    return frontmatter_flag_truthy(fields.get("owner_review", ""))
+
+
+# ---------- owner-review authoring question (spec 124-02 / ADR-0069) ------
+#
+# `owner_review` has three readings: truthy (the pass is required), present
+# with any other value (the owner was asked and said no), and ABSENT (nobody
+# has asked). An absent flag on a UI-related slice is the state a careless
+# author leaves behind, so jig asks: at authoring time (SKILL.md step 5a-2),
+# as a note on forward transitions, and in `session-plan`.
+#
+# "UI-related" is deliberately cheap and stated: the slice sets
+# `design_review: true`, or its title / goal / DoR / acceptance criteria
+# contain one of these terms (whole words, case-insensitive, optional plural
+# `s`). A false positive costs one question, answered once with
+# `owner_review: false`; a false negative is covered by setting the flag by
+# hand. The same list is printed in SKILL.md (pinned by a test).
+OWNER_REVIEW_UI_TERMS = (
+    "ui", "ux", "gui", "user interface", "screen", "button", "dialog",
+    "modal", "mockup", "wireframe", "css", "stylesheet", "frontend",
+    "front-end", "tap", "click", "swipe", "responsive", "viewport",
+    "dark mode", "tooltip", "toast", "dropdown", "checkbox", "text field",
+    "input field", "form field", "animation", "accessibility", "a11y",
+    "screen reader", "widget", "navbar", "tab bar", "microcopy",
+    "real device",
+)
+
+# A multi-word term may straddle a hard line wrap, so its spaces match any
+# whitespace run.
+_OWNER_REVIEW_UI_RE = re.compile(
+    r"(?<!\w)(" + "|".join(r"\s+".join(re.escape(word)
+                                        for word in term.split())
+                           for term in OWNER_REVIEW_UI_TERMS)
+    + r")s?(?!\w)", re.IGNORECASE)
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+# Where the scanned part of a slice ends: the first `###` subsection or the
+# DoD. Later sections (the template's optional scenario text, DoD
+# boilerplate, logs) say nothing about what the slice ships.
+_OWNER_REVIEW_SCAN_END_RE = re.compile(
+    r"(?m)^(?:#{3,6}\s|\*\*(?:DoD|Definition of Done)\b)")
+
+# Forward transitions on which an unanswered UI-related slice gets the note.
+_OWNER_REVIEW_NOTE_STATES = (
+    "READY_FOR_REVIEW", "READY_FOR_IMPLEMENTATION", "IN_PROGRESS", "REVIEWED")
+
+
+def owner_review_ui_signals(section: str) -> list:
+    """Return the `OWNER_REVIEW_UI_TERMS` found in a slice's title, goal,
+    DoR and acceptance criteria (first-seen order, lower-cased, deduped).
+    Frontmatter, HTML comments and everything from the first `###`
+    subsection or the DoD onward are not scanned."""
+    _fields, consumed = _slice_frontmatter(section)
+    body = _HTML_COMMENT_RE.sub(" ", section[consumed:])
+    end = _OWNER_REVIEW_SCAN_END_RE.search(body)
+    if end:
+        body = body[:end.start()]
+    found: list = []
+    for match in _OWNER_REVIEW_UI_RE.finditer(body):
+        term = " ".join(match.group(1).lower().split())
+        if term not in found:
+            found.append(term)
+    return found
+
+
+def owner_review_status(section: str) -> tuple:
+    """Classify a slice section for the owner-review question.
+
+    Returns ``(classification, detail)``; classification is one of
+    `required` (flag truthy), `declined` (flag set to any other value),
+    `ask` (flag absent or empty and the slice is UI-related) or
+    `not-applicable` (flag absent or empty, not UI-related). An empty value
+    counts as "not asked": a blanked template line must not silence the
+    question. A slice with no frontmatter has nowhere to carry an answer
+    and is `not-applicable`. For `ask`, the detail ends with a recommended
+    answer when the slice sets `design_review: true`."""
+    fields, _ = _slice_frontmatter(section)
+    raw = fields.get("owner_review")
+    value = (raw if isinstance(raw, str) else str(raw or "")).strip()
+    if value:
+        if frontmatter_flag_truthy(value):
+            return "required", f"owner_review: {value}"
+        return "declined", f"owner_review: {value}"
+    if not fields:
+        return "not-applicable", "the slice has no frontmatter"
+    design = frontmatter_flag_truthy(fields.get("design_review", ""))
+    signals = owner_review_ui_signals(section)
+    if not design and not signals:
+        return ("not-applicable",
+                "owner_review is not set and the slice does not look "
+                "UI-related")
+    reasons = []
+    if design:
+        reasons.append("it sets design_review: true")
+    if signals:
+        reasons.append("it mentions " + ", ".join(signals))
+    detail = "the slice looks UI-related (" + "; ".join(reasons) + ")"
+    return "ask", detail
+
+
+def _owner_review_question(label: str, detail: str,
+                           recommend_yes: bool = False) -> str:
+    """The one wording of the question (transition note, CLI and
+    session-plan)."""
+    text = (
+        f"slice {label}: {detail}, and `owner_review` has no answer yet. "
+        "Ask the owner whether they want to try this slice themselves "
+        "before it is reconciled, then write `owner_review: true` (yes) or "
+        "`owner_review: false` (no) in the slice frontmatter. Do not answer "
+        "for them.")
+    if recommend_yes:
+        text += (" Recommended answer: yes (the slice sets design_review: "
+                 "true, so it ships a screen).")
+    return text
+
+
+def _owner_review_recommends_yes(section: str) -> bool:
+    fields, _ = _slice_frontmatter(section)
+    return frontmatter_flag_truthy(fields.get("design_review", ""))
+
+
 # ---------- derived frame_review trigger (slice 064-04 / ADR-0020) ----------
 
 # A `## Assumptions` bullet/line that is a placeholder rather than a real
@@ -489,7 +620,7 @@ def derive_frame_review(spec_path, slice_fragment: str) -> bool:
 # the named subagent + skill rather than doing the turn-heavy work itself.
 # Each phase is either DELEGATED to a subagent (runs in its own isolated
 # context) or an ORCHESTRATOR dispatch step (the orchestrator's own loop).
-# Fields: (phase, mode, actor, skill) where mode is "delegate"|"dispatch",
+# Fields: (phase, mode, actor, skill) where mode is "delegate"|"dispatch"|"owner",
 # `actor` is the subagent type for delegated phases (None for dispatch
 # steps the orchestrator drives itself), and `skill` is the jig skill the
 # phase runs (None when the phase has no skill — e.g. `implement`, which
@@ -505,6 +636,8 @@ def derive_frame_review(spec_path, slice_fragment: str) -> bool:
 # inserted after the code-health phase and before reconcile.
 _SESSION_PLAN_PHASES = (
     ("implement", "delegate", "implementer", None),
+    # owner-review (conditional, spec 124-01) inserted here: asked first so
+    # the owner tries the slice while the automated passes run.
     ("compliance", "delegate", "reviewer", "jig:independent-review"),
     ("craft", "delegate", "reviewer", "pr-review"),
     # arch + code-health (both conditional) inserted here, in that order.
@@ -540,6 +673,14 @@ _SESSION_PLAN_CODE_HEALTH_PHASE = (
 _SESSION_PLAN_DESIGN_REVIEW_PHASE = (
     "design-review", "delegate", "reviewer", "jig:independent-review")
 
+# The conditional owner-review phase (spec 124-01 / ADR-0069). A person
+# answers it, so it is neither delegated nor an orchestrator step: the
+# orchestrator ASKS, right after `implement`, and carries on with the
+# automated passes while it waits.
+_SESSION_PLAN_OWNER_REVIEW_PHASE = (
+    "owner-review", "owner", None, None)
+_SESSION_PLAN_OWNER_AFTER = "implement"
+
 # Slice 074-02: host-mode hints are advisory UX guidance, not lifecycle
 # state. Keep the values host-neutral so adapters can map them to Claude,
 # Codex, or another host without changing jig transition semantics.
@@ -551,6 +692,7 @@ _SESSION_PLAN_HOST_MODE_HINTS = {
     "arch": "review",
     "code-health": "review",
     "design-review": "review",
+    "owner-review": "review",
     "reconcile": "reconcile",
     "land": "land",
 }
@@ -602,6 +744,7 @@ def session_plan(spec_path: Path) -> str:
     # list of (label, needs_frame, needs_arch, needs_code_health,
     #          needs_design)
     planned = []
+    section_by_label = {}
     total = 0
     for loc in _iter_slices_common(spec_path):
         total += 1
@@ -616,8 +759,14 @@ def session_plan(spec_path: Path) -> str:
             fm_fields.get("code_health_review", ""))
         needs_design = frontmatter_flag_truthy(
             fm_fields.get("design_review", ""))
+        needs_owner = frontmatter_flag_truthy(
+            fm_fields.get("owner_review", ""))
+        owner_q = owner_review_status(section)
+        if status == "DONE":
+            owner_q = ("done", "")  # a finished slice is not asked
+        section_by_label[loc.label] = section
         planned.append((loc.label, needs_frame, needs_arch, needs_code_health,
-                        needs_design))
+                        needs_design, needs_owner, owner_q))
 
     lines = []
     lines.append(f"# Session plan — {spec_path}")
@@ -656,6 +805,8 @@ def session_plan(spec_path: Path) -> str:
     def _render_phase(step, phase, mode, actor, skill, note=""):
         if mode == "delegate":
             head = f"DELEGATE to [{actor}] subagent"
+        elif mode == "owner":
+            head = "WAITING ON THE OWNER (ask now; a person answers)"
         else:  # dispatch — orchestrator's own loop
             head = "ORCHESTRATOR step"
         if skill:
@@ -667,10 +818,17 @@ def session_plan(spec_path: Path) -> str:
             line += f"  {note}"
         return line
 
-    for label, needs_frame, needs_arch, needs_code_health, needs_design \
-            in planned:
+    for (label, needs_frame, needs_arch, needs_code_health, needs_design,
+         needs_owner, owner_q) in planned:
         lines.append(f"## Slice {label}")
         lines.append("")
+        if owner_q[0] == "ask":
+            # Spec 124-02: nobody has said whether the owner wants to try
+            # this UI-related slice. Not a phase — a question to settle.
+            lines.append(
+                "  ! owner_review — NOT ASKED YET: " + _owner_review_question(
+                    label, owner_q[1],
+                    _owner_review_recommends_yes(section_by_label[label])))
         step = 1
         # Slice 064-04: the conditional frame-critique phase is emitted FIRST,
         # before `implement` — it gates DRAFT → READY_FOR_REVIEW (pre-impl).
@@ -684,6 +842,17 @@ def session_plan(spec_path: Path) -> str:
         for phase, mode, actor, skill in _SESSION_PLAN_PHASES:
             lines.append(_render_phase(step, phase, mode, actor, skill))
             step += 1
+            if phase == _SESSION_PLAN_OWNER_AFTER and needs_owner:
+                ophase, omode, oactor, oskill = \
+                    _SESSION_PLAN_OWNER_REVIEW_PHASE
+                lines.append(_render_phase(
+                    step, ophase, omode, oactor, oskill,
+                    note="(slice declares owner_review: true — run "
+                         "`review.py owner-review` and ask the owner, in "
+                         "parallel with the review passes below; REVIEWED "
+                         "waits for their recorded answer; do not start "
+                         "reconcile before it)"))
+                step += 1
             if phase == _SESSION_PLAN_ARCH_AFTER:
                 # arch first (when declared), then code-health, then
                 # design-review — all conditional, all slotted between
@@ -876,19 +1045,95 @@ def _lookup_adr_accepted(decisions_dir: Path, num: str) -> tuple:
 # compliance+craft(+arch); RECONCILED → reconciliation + deviation log +
 # reconciliation sweep;
 # DONE → the REVIEWED + RECONCILED sets re-validated (plus the existing
-# dependency check) — frame-critique is NOT re-validated at DONE (one-time
-# pre-implementation gate). Every OTHER target — DRAFT /
-# READY_FOR_IMPLEMENTATION / IN_PROGRESS / DEFERRED, the DEFERRED→DRAFT
-# re-open, and the two review back-edges (REVIEWED→IN_PROGRESS,
-# RECONCILED→IN_PROGRESS) — relaxes or advances status with nothing to gate
-# and is left untouched (AC4). An unflagged READY_FOR_REVIEW transition is
-# similarly free (empty required set).
+# dependency check) — frame-critique is NOT re-validated at DONE on the
+# normal walk (one-time pre-implementation gate). DRAFT / DEFERRED, the
+# DEFERRED→DRAFT re-open, and the two review back-edges
+# (REVIEWED→IN_PROGRESS, RECONCILED→IN_PROGRESS) relax status and are
+# ungated for every slice (AC4). READY_FOR_IMPLEMENTATION / IN_PROGRESS are
+# ungated for an unflagged slice; for a flagged one see bug 042 below. An
+# unflagged READY_FOR_REVIEW transition is similarly free (empty required
+# set).
 # Slice 064-03 / ADR-0020 added READY_FOR_REVIEW: it gates the
 # pre-implementation frame-critique pass iff the slice declares
 # `frame_review: true` (an unflagged slice yields an empty required set →
 # no gating, so existing specs transition DRAFT → READY_FOR_REVIEW freely).
-# This is the only PRE-implementation evidence gate.
+#
+# Bug 042 (GitHub issue 251): that pre-implementation gate is a property of
+# the EDGE, not of the READY_FOR_REVIEW target. `transition` enforces no
+# state ordering, so a target-keyed check let a flagged slice refused at
+# READY_FOR_REVIEW walk DRAFT → READY_FOR_IMPLEMENTATION → IN_PROGRESS
+# untouched. A `frame_review: true` slice now also needs the frame-critique
+# `pass` to LEAVE the pre-implementation zone for any state past
+# READY_FOR_REVIEW — see `_crosses_frame_gate` / `_gate_frame_critique`.
 _EVIDENCE_GATED_STATES = ("READY_FOR_REVIEW", "REVIEWED", "RECONCILED", "DONE")
+
+# Bug 042: the states that lie past the pre-implementation frame-critique
+# gate, and the subset in which the slice's code already exists.
+_PAST_FRAME_GATE_STATUSES = (
+    "READY_FOR_IMPLEMENTATION", "IN_PROGRESS", "REVIEWED", "RECONCILED",
+    "DONE")
+_IMPLEMENTATION_STARTED_STATUSES = (
+    "IN_PROGRESS", "REVIEWED", "RECONCILED", "DONE")
+
+
+def _crosses_frame_gate(spec_md: Path, slice_fragment: str,
+                        current_status: str | None,
+                        new_status: str) -> bool:
+    """Bug 042: does this move carry a `frame_review: true` slice out of the
+    pre-implementation zone, past the frame-critique gate?
+
+    True iff the slice declares the flag, the target lies past
+    READY_FOR_REVIEW, and implementation has NOT already started. The last
+    clause keeps the gate on the forward edge: back-edges, an IN_PROGRESS
+    release and the walk to DONE start where code exists, so there is
+    nothing pre-implementation left to protect and a refusal would strand
+    the slice. Any other origin — including a missing or unrecognised
+    status — counts as pre-implementation (fails closed).
+
+    Reads the DECLARED flag through the validator's own reader, so this
+    predicate and `validate_evidence` cannot disagree; nothing derives it."""
+    if new_status not in _PAST_FRAME_GATE_STATUSES:
+        return False
+    if current_status in _IMPLEMENTATION_STARTED_STATUSES:
+        return False
+    try:
+        return _evidence._frame_review_flag(spec_md, slice_fragment)
+    except _evidence.EvidenceError:
+        # Unresolvable slice (not reachable from `transition`, which has
+        # already loaded it): fail closed and let the validator report it.
+        return True
+
+
+def _gate_frame_critique(spec_md: Path, slice_fragment: str,
+                         new_status: str, crosses_frame_gate: bool) -> None:
+    """The pre-implementation frame-critique gate (slice 064-03 / ADR-0020;
+    edge-keyed since bug 042). Required iff the slice declares
+    `frame_review: true`, on entry to READY_FOR_REVIEW and on any move that
+    `_crosses_frame_gate`. ONE-TIME: not re-validated on the normal walk to
+    DONE (the frame is critiqued before code exists, not re-litigated at
+    close). An unflagged slice yields an empty required set → no gating.
+
+    `transition` calls this BEFORE any claim bookkeeping: a refused
+    `→ IN_PROGRESS` must not leave a `refs/claims/<N>` reservation (or a
+    pushed one) behind for a slice that never started.
+
+    Raises `WorkflowError` with the same diagnostic shape as
+    `_gate_evidence`. Silent under the `JIG_REVIEW_EVIDENCE_GATE` bypass:
+    the audit event is `_gate_evidence`'s job, emitted once, after the
+    claim refusals — so a transition that is refused anyway logs none."""
+    if new_status != "READY_FOR_REVIEW" and not crosses_frame_gate:
+        return
+    if not _evidence_gate_enabled():
+        return
+    diagnostics = validate_evidence(spec_md, slice_fragment,
+                                    "READY_FOR_REVIEW")
+    if diagnostics:
+        joined = "\n  - ".join(diagnostics)
+        raise WorkflowError(
+            f"cannot transition to {new_status} — review evidence is "
+            f"incomplete (ADR-0014 §5):\n  - " + joined
+        )
+
 
 # The review-evidence gate enable/disable predicate is shared with the
 # ADR-side accept gate (slice 064-05): both read `JIG_REVIEW_EVIDENCE_GATE`
@@ -901,12 +1146,16 @@ _EVIDENCE_GATED_STATES = ("READY_FOR_REVIEW", "REVIEWED", "RECONCILED", "DONE")
 
 
 def _gate_evidence(spec_md: Path, slice_fragment: str, section: str,
-                   new_status: str) -> None:
+                   new_status: str, *, crosses_frame_gate: bool) -> None:
     """Enforce the ADR-0014 §5 evidence requirements for a gated transition.
 
     Raises `WorkflowError` (the user-facing type → CLI exit 2) with a
     diagnostic that names the missing/invalid artifact and the command to
     produce it (AC3). No-op for ungated states or when the gate is disabled.
+    The pre-implementation frame-critique requirement is edge-keyed and
+    validated earlier by `_gate_frame_critique` (bug 042); this function
+    only logs its bypass — for a READY_FOR_REVIEW target or a move that
+    `crosses_frame_gate` — so every bypassed transition logs exactly once.
 
     Delegates shape/verdict validation to
     `review_evidence.validate_evidence` (the 045-02 validator — single
@@ -914,7 +1163,7 @@ def _gate_evidence(spec_md: Path, slice_fragment: str, section: str,
     `_common.parsing` predicates. The gate only checks subsection shape;
     reviewers attest content quality.
     """
-    if new_status not in _EVIDENCE_GATED_STATES:
+    if new_status not in _EVIDENCE_GATED_STATES and not crosses_frame_gate:
         return
     if not _evidence_gate_enabled():
         # Spec 078-01: the gate is honoring its deliberateness override —
@@ -928,16 +1177,6 @@ def _gate_evidence(spec_md: Path, slice_fragment: str, section: str,
         return
 
     diagnostics: list = []
-    # READY_FOR_REVIEW-stage: the adversarial frame-critique pass, required
-    # iff the slice declares `frame_review: true` (slice 064-03 / ADR-0020).
-    # This is a ONE-TIME pre-implementation gate — deliberately NOT added to
-    # the DONE re-validation below (DONE re-runs REVIEWED + RECONCILED only;
-    # the frame is critiqued once, before code exists, not re-litigated at
-    # close). An unflagged slice yields an empty required set → no gating.
-    if new_status == "READY_FOR_REVIEW":
-        diagnostics.extend(
-            validate_evidence(spec_md, slice_fragment, "READY_FOR_REVIEW")
-        )
     # REVIEWED-stage evidence is required for REVIEWED and re-validated for
     # DONE (ADR-0014 §5: DONE re-runs REVIEWED + RECONCILED).
     if new_status in ("REVIEWED", "DONE"):
@@ -1206,6 +1445,12 @@ def transition(spec_md: Path, slice_fragment: str, new_status: str, *,
     deviation log and reconciliation sweep are present). The gate is ON
     by default; bypass with `JIG_REVIEW_EVIDENCE_GATE=0`.
 
+    Slice 064-03 / bug 042: a `frame_review: true` slice additionally
+    needs a passing frame-critique verdict to enter READY_FOR_REVIEW and
+    to move from a pre-implementation state to anything past it
+    (`_crosses_frame_gate`) — skipping READY_FOR_REVIEW does not skip the
+    gate. Same bypass.
+
     Slice 049-01, as amended by ADR-0045: the lifecycle splits two ways
     for ownership. A transition into a WORKING state
     (`_CLAIM_WORKING_STATUSES` — READY_FOR_REVIEW / IN_PROGRESS /
@@ -1343,11 +1588,31 @@ def transition(spec_md: Path, slice_fragment: str, new_status: str, *,
             reopen=reopen,
         )
 
+    # Spec 124-02: the careless path still gets the owner-review question.
+    # Non-blocking, and silent once the flag has any value.
+    if new_status in _OWNER_REVIEW_NOTE_STATES and not release:
+        owner_class, owner_detail = owner_review_status(section)
+        if owner_class == "ask":
+            sys.stderr.write(
+                "note: " + _owner_review_question(
+                    loc.label, owner_detail,
+                    _owner_review_recommends_yes(section)) + "\n")
+
     if new_status in {"REVIEWED", "RECONCILED"}:
         freshness_warning = _branch_freshness_warning(
             _project_root_for_spec(spec_md))
         if freshness_warning:
             sys.stderr.write(freshness_warning.rstrip() + "\n")
+
+    # Slice 064-03 / bug 042: the pre-implementation frame-critique gate.
+    # Runs HERE — after the read-only cross-ref refusals, before the claim
+    # machinery — because `→ IN_PROGRESS` reserves `refs/claims/<N>` (and
+    # may push it) below; a refusal after that would strand a reservation
+    # for a slice that never started.
+    crosses_frame_gate = _crosses_frame_gate(
+        spec_md, slice_fragment, current_status, new_status)
+    _gate_frame_critique(spec_md, slice_fragment, new_status,
+                         crosses_frame_gate)
 
     # Slice 049-01: claim context. Claims live in slice frontmatter, so the
     # claim machinery is a no-op for legacy prose-only (no-frontmatter)
@@ -1387,10 +1652,12 @@ def transition(spec_md: Path, slice_fragment: str, new_status: str, *,
         # Wording notes, both from the craft pass: (a) this fires BEFORE the
         # evidence gate and the start-collision guard, either of which can
         # still refuse, so it must not assert a completed takeover; (b) the
-        # suggested `--release` target is the ungated
-        # READY_FOR_IMPLEMENTATION (mirroring the refusal above) rather than
-        # `current_status`, which may be an evidence-gated state or `None` on
-        # a slice with neither a frontmatter `status:` nor a prose marker.
+        # suggested `--release` target is READY_FOR_IMPLEMENTATION
+        # (mirroring the refusal above) rather than `current_status`, which
+        # may be an evidence-gated state or `None` on a slice with neither a
+        # frontmatter `status:` nor a prose marker. `--release` does not
+        # skip the frame-critique gate (bug 042): a flagged slice still in
+        # READY_FOR_REVIEW without its pass must be released to DRAFT.
         if foreign:
             where = (f" (status {current_status})" if current_status
                      else "")
@@ -1498,8 +1765,11 @@ def transition(spec_md: Path, slice_fragment: str, new_status: str, *,
     # (ADR-0014 §5). Runs AFTER the DONE dependency check so a missing
     # dependency surfaces on its own; raises WorkflowError before any status
     # write. No-op for ungated targets, the review back-edges, and when the
-    # gate is bypassed via JIG_REVIEW_EVIDENCE_GATE.
-    _gate_evidence(spec_md, slice_fragment, section, new_status)
+    # gate is bypassed via JIG_REVIEW_EVIDENCE_GATE. (The frame-critique
+    # gate already validated, above the claim bookkeeping; its bypass is
+    # logged here.)
+    _gate_evidence(spec_md, slice_fragment, section, new_status,
+                   crosses_frame_gate=crosses_frame_gate)
 
     m = _STATUS_MARKER_RE.search(section)
     old_status = None
@@ -6010,6 +6280,25 @@ def _build_parser() -> argparse.ArgumentParser:
     pdr.add_argument("slice",
                      help="slice name or fragment (case-insensitive substring)")
 
+    # Spec 124-01: owner-review-pass gating mirror of arch-review-needed.
+    powr = sub.add_parser(
+        "owner-review-needed",
+        help="print 'true' if the named slice's frontmatter declares "
+             "`owner_review: true`; 'false' otherwise (spec 124-01)",
+    )
+    powr.add_argument("spec", help="path to spec.md")
+    powr.add_argument("slice", help="slice name or fragment")
+
+    # Spec 124-02: classify a slice for the owner-review authoring question.
+    pows = sub.add_parser(
+        "owner-review-status",
+        help="print whether the owner-review question is settled for a "
+             "slice: required / declined / ask / not-applicable "
+             "(spec 124-02)",
+    )
+    pows.add_argument("spec", help="path to spec.md")
+    pows.add_argument("slice", help="slice name or fragment")
+
     # Slice 064-04: DERIVE (not read) whether the frame-critique pass should
     # fire — the mechanical ADR-0020 trigger (ADRs always-on; specs iff the
     # `## Assumptions` section carries >=1 real assumption). Mirrors
@@ -6140,6 +6429,18 @@ def main(argv: list) -> int:
             sys.stdout.write("true\n" if needed else "false\n")
         elif ns.command == "code-health-review-needed":
             needed = slice_needs_code_health_review(Path(ns.spec), ns.slice)
+            sys.stdout.write("true\n" if needed else "false\n")
+        elif ns.command == "owner-review-status":
+            loc = load_slice(Path(ns.spec), ns.slice)
+            owner_class, owner_detail = owner_review_status(
+                loc.text[loc.start:loc.end])
+            if owner_class == "ask":
+                owner_detail = _owner_review_question(
+                    loc.label, owner_detail,
+                    _owner_review_recommends_yes(loc.text[loc.start:loc.end]))
+            sys.stdout.write(f"{owner_class} — {owner_detail}\n")
+        elif ns.command == "owner-review-needed":
+            needed = slice_needs_owner_review(Path(ns.spec), ns.slice)
             sys.stdout.write("true\n" if needed else "false\n")
         elif ns.command == "design-review-needed":
             needed = slice_needs_design_review(Path(ns.spec), ns.slice)

@@ -1517,3 +1517,74 @@ regressions need a hard, score-based test
 (`Bug041OrientNextStepRoutingTests`). Watch the lexical proxy for incidental
 hits: "release plans" and "step back" each re-matched "the next step in the
 plan".
+
+## Bug 042: a gate keyed on a target state guards one door, not the room
+
+The pre-implementation frame-critique gate checked `new_status ==
+"READY_FOR_REVIEW"`. `workflow.py transition` is a free-form status setter
+(only `DEFERRED`/`ABANDONED` restrict what may follow), so a flagged slice
+refused at `READY_FOR_REVIEW` could name the next state instead and walk
+`DRAFT → READY_FOR_IMPLEMENTATION → IN_PROGRESS` with no bypass and no
+warning (GitHub issue 251). Same shape as bug 039 in `bug.py`: the
+requirement belongs to an **edge** (leaving the pre-implementation zone),
+and it was attached to a **target**. When adding a gate to a helper with no
+enforced ordering, ask "which other targets lie past this one?" and key the
+check on where the slice is coming from. The fix classifies the origin
+(pre-implementation vs. code-already-exists), which also answers the
+back-edge question for free: `REVIEWED`/`RECONCILED → IN_PROGRESS` and an
+`IN_PROGRESS` release start where code exists, so a pre-implementation gate
+does not re-fire and cannot strand a slice in review. Unknown origins fail
+closed. Two things worth knowing next time: the "ungated" lists in a decision
+record go stale the moment a later slice adds a gate upstream of them
+(ADR-0014 §5 predates the frame-critique gate by six days), and
+`frame_review` is a flag the author *declares* — `derive_frame_review` only
+backs the `frame-review-needed` CLI, nothing derives it at `transition`, so
+an unflagged slice with real `## Assumptions` is ungated everywhere
+(open follow-up, needs an ADR-0020 trigger-model decision).
+
+## Bugs 045 and 046: a record that hides an observation becomes the template for the next mistake
+
+The craft pass in a downstream project silently used jig's baseline instead of
+the user's richer `pr-review` skill (bug 045). The orchestrator did skip
+`candidates` and reached for `--non-interactive`, but it copied that flag from
+an earlier verdict record that read `substrate: non-interactive`. That record
+was wrong: `candidates` had run and the richer skill had been applied, but
+`record-review --non-interactive` let the caller's declaration overwrite the
+sidecar it could see. **A derived field must prefer what it can observe over
+what it is told**, or the record misleads the next reader, and an agent
+reading old records treats them as a recipe. Three smaller lessons from the
+same chain:
+- **A pick that cannot apply must say so.** A named `--richer-skill` that fell
+  back to the baseline printed nothing, and the record named it as applied.
+  A warning on stderr, a refusal when a pick can never validate, and a
+  `rejected_pick:` line in the record are ADR-0040's "recording the
+  rejection".
+- **A lexical tier needs sentence scope and negation.** Skill descriptions
+  routinely name what they do *not* do ("Do not use for ad-hoc code review",
+  `"code review" — out of scope`). Whole-description substring tests counted
+  those as triggers, and let one incidental word ("inbox") demote a reviewer
+  whose first sentence says it reviews code. Keep the negation cues narrow,
+  though: a bare "don't" or "not a" also demotes real reviewers ("so you
+  don't merge regressions"). Only a negated *use* verb counts, and only from
+  the cue on. Word boundaries matter too: "review this pr" is a prefix of
+  "review this prompt".
+- **Print for the reader who truncates.** 126 lines with the answer near line
+  90 got `| head -30`. A count line first, one line per entry, and the long
+  tail on one line keep the whole recall set (ADR-0040 D3) within any head.
+
+Bug 046 is the privacy side of the same field: `shown_candidates` serialized
+the whole sidecar (every installed skill on the machine) into a committed,
+possibly public record, though its only reader keeps the high-confidence tier.
+Record what the consumer needs (the high-confidence entries plus a count), and
+leave the raw inventory in the sidecar it came from. Then check that the
+sidecar is really private on every path: scaffolded projects lacked the ignore
+rule, and the `config` branch never consumed it.
+
+Bug 047: a translation layer that degrades to an empty input fails open
+silently, and for an enforcing gate that is a security hole, not a no-op. The
+Copilot adapter was built against the documented flat `toolName`/`toolArgs`
+shape; the real CLI batches preToolUse as `toolCalls[{id,name,args}]` and names
+create/edit content `file_text`/`new_str`, so every enforcing hook saw nothing
+and allowed. Validate a host adapter against the payload the host actually
+sends (session events), not just its docs, and have enforcing mode deny when it
+cannot identify the call it was given.

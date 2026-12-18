@@ -3432,7 +3432,9 @@ _GITIGNORE_RUNTIME_BEGIN = "# >>> jig runtime state (do not track) >>>"
 _GITIGNORE_RUNTIME_END = "# <<< jig runtime state <<<"
 
 # Per-checkout / per-session runtime paths jig writes but must never track.
-# Keep in sync with jig's own `.gitignore`. NOTE: the semantic-index and
+# Keep in sync with jig's own `.gitignore` (the `.candidates/` pattern is
+# broader here on purpose: a scaffolded project may move its docs root). NOTE:
+# the semantic-index and
 # servo-hint runtime files already ride in `_GITIGNORE_SECRET_PATTERNS` above
 # (spec 080 / slice 072-02) — do NOT duplicate them here.
 _GITIGNORE_RUNTIME_PATTERNS = (
@@ -3457,6 +3459,10 @@ _GITIGNORE_RUNTIME_PATTERNS = (
     # per-session in-flight stubs + the local suppression audit log.
     ".jig/decision-scratch/",
     ".jig/decision-suppressions.log",
+    # Richer-skill candidate sidecars (bug 046): each one lists every skill
+    # installed on the machine. `record-review` consumes it; a leftover one
+    # must never be committed.
+    "**/reviews/.candidates/",
 )
 
 

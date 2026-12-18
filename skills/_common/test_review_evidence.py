@@ -111,7 +111,9 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(
             set(ev.PASSES),
             {"compliance", "craft", "arch", "code-health", "reconciliation",
-             "frame-critique", "design-review", "bug-review", "security"},
+             "frame-critique", "design-review", "bug-review", "security",
+             # spec 124-01 / ADR-0069: the human-answered owner pass.
+             "owner-review"},
         )
 
     def test_verdict_vocabulary(self):
@@ -973,6 +975,18 @@ class SubstrateAnomalyTest(unittest.TestCase):
         self.assertEqual(ev.substrate_anomaly(
             {"substrate": "shown", "applied_skill": "none",
              "shown_candidates": "solo:high-confidence"}), ["solo"])
+
+    def test_namespaced_plugin_name_keeps_its_colon(self):
+        # Plugin skills are named `plugin:skill`; the tier is the last
+        # colon-separated segment, not the second.
+        self.assertEqual(ev.substrate_anomaly(
+            {"substrate": "shown", "applied_skill": "none",
+             "shown_candidates": ["servo:judge:high-confidence",
+                                  "acme:x:speculative"]}),
+            ["servo:judge"])
+        self.assertEqual(ev.substrate_anomaly(
+            {"substrate": "shown", "applied_skill": "servo:judge",
+             "shown_candidates": ["servo:judge:high-confidence"]}), [])
 
 
 class StaleAfterReopenTests(unittest.TestCase):

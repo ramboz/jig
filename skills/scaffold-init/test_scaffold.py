@@ -2413,6 +2413,7 @@ class Bug028RuntimeStateGitignoreTests(unittest.TestCase):
         ".jig/spec-ref",
         ".jig/decision-scratch/",
         ".jig/decision-suppressions.log",
+        "**/reviews/.candidates/",
     )
 
     def test_review_queue_json_is_not_propagated(self):

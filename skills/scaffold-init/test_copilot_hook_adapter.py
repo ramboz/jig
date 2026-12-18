@@ -741,6 +741,99 @@ class EnforcingModeTests(unittest.TestCase):
         self.assertEqual(deny["permissionDecision"], "deny")
         self.assertIn("secret pattern", deny["permissionDecisionReason"])
 
+    # Bug 047 — Copilot CLI batches preToolUse as `toolCalls: [{id, name,
+    # args}]` with `cwd`, and names create/edit content `file_text` /
+    # `new_str`. Each test fails (rc 0) without the adapter fix.
+    _FLOOR = REPO_ROOT / "skills" / "scaffold-init" / "copilot_permissions_floor.py"
+
+    def _batched(self, *calls):
+        return {
+            "sessionId": "abc123",
+            "cwd": str(self.project_dir),
+            "toolCalls": [
+                {"id": f"c{i}", "name": n, "args": a}
+                for i, (n, a) in enumerate(calls)
+            ],
+        }
+
+    def _run_floor(self, payload):
+        return subprocess.run(
+            [sys.executable, str(ADAPTER_PATH), "--enforce", "PreToolUse",
+             str(self._FLOOR)],
+            input=json.dumps(payload).encode(), capture_output=True,
+            timeout=15, env={**os.environ},
+        )
+
+    def test_batched_destructive_bash_is_denied_by_the_floor(self):
+        cmd = "r" + "m -r" + "f /"
+        flat = self._run_floor({
+            "sessionId": "abc123", "toolName": "bash", "toolArgs": {"command": cmd},
+        })
+        batched = self._run_floor(self._batched(("bash", {"command": cmd})))
+        self.assertEqual(flat.returncode, 2)
+        self.assertEqual(batched.returncode, 2)
+        self.assertEqual(
+            json.loads(batched.stdout.decode())["permissionDecision"], "deny"
+        )
+
+    def test_batch_is_denied_when_any_call_would_be_denied(self):
+        cmd = "r" + "m -r" + "f /"
+        result = self._run_floor(self._batched(
+            ("bash", {"command": "echo ok"}), ("bash", {"command": cmd}),
+        ))
+        self.assertEqual(result.returncode, 2)
+
+    def test_batch_of_safe_calls_is_allowed(self):
+        result = self._run_floor(self._batched(
+            ("bash", {"command": "echo ok"}), ("view", {"path": "README.md"}),
+        ))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_secret_scan_denies_batched_create_with_file_text(self):
+        result = self._run("jig-secret-scan.sh", self._batched(
+            ("create", {"path": "config.py", "file_text": self._FAKE_AWS_KEY}),
+        ), enforcing=True)
+        self.assertEqual(result.returncode, 2)
+
+    def test_secret_scan_denies_flat_create_with_file_text(self):
+        result = self._run("jig-secret-scan.sh", {
+            "sessionId": "abc123", "toolName": "create",
+            "toolArgs": {"path": "config.py", "file_text": self._FAKE_AWS_KEY},
+        }, enforcing=True)
+        self.assertEqual(result.returncode, 2)
+
+    def test_secret_scan_denies_batched_edit_with_new_str(self):
+        result = self._run("jig-secret-scan.sh", self._batched(
+            ("edit", {"path": "config.py", "old_str": "x",
+                      "new_str": self._FAKE_AWS_KEY}),
+        ), enforcing=True)
+        self.assertEqual(result.returncode, 2)
+
+    def test_spec_gate_denies_batched_edit_of_conventions_md(self):
+        result = self._run("jig-spec-gate.sh", self._batched(
+            ("edit", {"path": "docs/conventions.md", "old_str": "a", "new_str": "b"}),
+        ), enforcing=True)
+        self.assertEqual(result.returncode, 2)
+
+    def test_cwd_maps_to_claude_project_dir(self):
+        self.assertEqual(
+            copilot_hook_adapter.project_dir_from_payload(b'{"cwd": "/p"}'), "/p"
+        )
+
+    def test_unusable_toolcalls_is_denied_when_enforcing(self):
+        for calls in ([], "x", [1], [{"name": "bash", "args": {"command": "x"}}, 5]):
+            with self.subTest(calls=calls):
+                payload = self._batched()
+                payload["toolCalls"] = calls
+                self.assertEqual(self._run_floor(payload).returncode, 2)
+
+    def test_copilot_arg_name_wins_over_benign_claude_name(self):
+        result = self._run("jig-secret-scan.sh", self._batched(
+            ("create", {"path": "c.py", "content": "ok",
+                        "file_text": self._FAKE_AWS_KEY}),
+        ), enforcing=True)
+        self.assertEqual(result.returncode, 2)
+
     def test_advisory_mode_stays_fail_open_for_the_same_blocked_edit(self):
         # Regression guard: the SAME payload that denies under --enforce
         # must stay exit 0 without it — the two modes must not bleed into

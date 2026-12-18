@@ -356,12 +356,10 @@
 | [122-arch-pass-escalation-and-rounds](122-arch-pass-escalation-and-rounds/spec.md) | 122-01 — escalate-stops-the-slice | **DONE** | Arch `[blocker] ESCALATE:` on a non-`pass` record → `record-review` STOP notice + gate says "a person must decide"; clearing stays `verdict: pass` (body read for the message only); orchestrator parks it via `memory.py add-inbox` + `blocked_by:`. |
 | [122-arch-pass-escalation-and-rounds](122-arch-pass-escalation-and-rounds/spec.md) | 122-02 — arch-round-carry-over | **DONE** | A re-run arch prompt names `reviews/slice-NN-arch.md` (read after the reviewer's own review); every arch round ends REASONING with `round: N · open · searched`; jig never parses that line; other passes byte-identical. Owner-approved exception in `conventions.md`. |
 | [122-arch-pass-escalation-and-rounds](122-arch-pass-escalation-and-rounds/spec.md) | 122-03 — one-blocking-rule | **DONE** | Only `pass` clears (ADR-0014 §3); craft/arch/code-health return `pass` when no `[blocker]` remains; the orchestrator records the verdict as returned. Pinned by `OneBlockingRuleTests`. |
-| [123-base-anchored-gate-definitions](123-base-anchored-gate-definitions/spec.md) | 123-01 — dogfood-governance-plane | DRAFT |  |
-| [123-base-anchored-gate-definitions](123-base-anchored-gate-definitions/spec.md) | 123-02 — base-judged-governance-check | DRAFT |  |
-| [123-base-anchored-gate-definitions](123-base-anchored-gate-definitions/spec.md) | 123-03 — review-config-from-base | DRAFT |  |
-| [124-commit-bound-verification-evidence](124-commit-bound-verification-evidence/spec.md) | 124-01 — honest-test-plan | DRAFT |  |
-| [124-commit-bound-verification-evidence](124-commit-bound-verification-evidence/spec.md) | 124-02 — review-freshness | DRAFT |  |
-| [124-commit-bound-verification-evidence](124-commit-bound-verification-evidence/spec.md) | 124-03 — verified-by-stamp | DRAFT |  |
+| [123-custom-test-command-contract](123-custom-test-command-contract/spec.md) | 123-01 — exit-contract | **DONE** | `.jig/test-command` exit contract (ADR-0068): only 1 is red, 0 is green, any other status (2, 126/127, runner codes, signals) makes `tdd.py run` exit 2 with a one-line contract message. `tdd.py`'s own crash or an unparsable command exits 2, never 1. `land.py` `could_not_run` (runner detected, or `.jig/test-command` present) BLOCKS; no runner stays the doc-only `warn`. `REVIEWED` back-edge on exit 2 unchanged (bug 044). |
+| [123-custom-test-command-contract](123-custom-test-command-contract/spec.md) | 123-02 — dead-end-policy-recipe | **DONE** | Built-in runner list is closed (pytest, vitest, jest, node); no per-framework adapters. No-runner `detect`/`run` end with a hint line of at most 300 characters (`bug.py` quotes it). `skills/tdd-loop/test-command-recipes.md` holds ONE Gradle wrapper example (header counts of the first `<testsuite>` per report; stub-tested only, not real Gradle); not a catalogue. JUnit-XML reader demand-gated in refinement-todo. |
+| [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-01 — owner-review pass | **DONE** |  |
+| [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
 | [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-01 — gate-mode-resolver | DRAFT |  |
 | [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-02 — observe-report-and-promotion | DRAFT |  |
 | [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-03 — mode-aware-gates-and-override | DRAFT |  |
@@ -377,6 +375,12 @@
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-01 — green-tests-before-review | DRAFT |  |
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-02 — three-rounds-then-a-person | DRAFT |  |
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-03 — property-tests-where-they-fit | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-01 — dogfood-governance-plane | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-02 — base-judged-governance-check | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-03 — review-config-from-base | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-01 — honest-test-plan | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-02 — review-freshness | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-03 — verified-by-stamp | DRAFT |  |
 
 ## Deferred slices
 
@@ -420,24 +424,28 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
 
 - **0** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
 - **25** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
-- **20** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
+- **24** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `088-project-orientation/slice-02-arch.md` — applied `none`; declined: arch-review
-  - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
+  - `088-project-orientation/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:quality-gate
   - `113-copilot-third-host/slice-02-arch.md` — applied `none`; declined: arch-review
-  - `113-copilot-third-host/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `113-copilot-third-host/slice-03-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
+  - `113-copilot-third-host/slice-02-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-03-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `113-copilot-third-host/slice-04-arch.md` — applied `none`; declined: arch-review
-  - `113-copilot-third-host/slice-04-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `113-copilot-third-host/slice-07-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
-  - `113-copilot-third-host/slice-08-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
+  - `113-copilot-third-host/slice-04-craft.md` — applied `none`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-07-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `113-copilot-third-host/slice-08-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `113-copilot-third-host/slice-09-arch.md` — applied `unknown`; declined: arch-review
-  - `113-copilot-third-host/slice-09-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `116-use-case-progress-report/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `116-use-case-progress-report/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `118-behavioral-verification-pilot/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
+  - `113-copilot-third-host/slice-09-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `116-use-case-progress-report/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `116-use-case-progress-report/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `118-behavioral-verification-pilot/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
   - `120-generic-design-attestation/slice-01-craft.md` — applied `scout-pr-review`; declined: arch-review, independent-review, pr-review
   - `121-genesis-spec-zero/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
   - `121-genesis-spec-zero/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-02-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review
-  - `122-arch-pass-escalation-and-rounds/slice-03-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review
+  - `122-arch-pass-escalation-and-rounds/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `122-arch-pass-escalation-and-rounds/slice-02-craft.md` — applied `unknown`; declined: arch-review, independent-review, pr-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `122-arch-pass-escalation-and-rounds/slice-03-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `123-custom-test-command-contract/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `123-custom-test-command-contract/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `124-owner-acceptance-review/slice-01-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate
+  - `124-owner-acceptance-review/slice-02-craft.md` — applied `pr-review`; declined: arch-review, independent-review, scout-pr-review, servo:agent-loop, servo:autonomy-readiness, servo:quality-gate

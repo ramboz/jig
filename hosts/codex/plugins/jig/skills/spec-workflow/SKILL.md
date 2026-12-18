@@ -326,6 +326,47 @@ SKILL.md hand-off is the documented gate.
    [ADR-0049](../../docs/decisions/adr-0049-design-fidelity-routing-to-originating-spec.md)
    for the full routing rationale; this step adds no new mechanism — teeth
    stay anchored to the existing `design_review` flag.
+5a-2. **Owner-review question (spec 124-02 /
+   [ADR-0069](../../docs/decisions/adr-0069-owner-review-human-attested-evidence.md)).**
+   For each slice you just wrote, run:
+
+   ```bash
+   python3 "${PLUGIN_ROOT}/skills/spec-workflow/workflow.py" \
+     owner-review-status "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>"
+   ```
+
+   When it prints `ask`, the slice looks UI-related and nobody has said
+   whether the owner wants to try it. **Ask the owner**: "Do you want to
+   try this slice yourself, on a real device or in the real UI, before it
+   is reconciled?" Then write their answer in the slice frontmatter:
+   `owner_review: true` for yes, `owner_review: false` for no. You do not
+   answer for the owner, and you do not leave the flag absent to avoid the
+   question: an absent flag means "not asked", and `transition` and
+   `session-plan` keep repeating the question until it has a value.
+
+   A yes adds the owner-review pass to the `REVIEWED` batch (see "After
+   implementation"): the owner tries the slice while the automated reviews
+   run, and a rejection lands before any reconciliation document is
+   written. That is where an owner's hands-on check belongs — with the
+   review batch, not in the DoD after `RECONCILED`.
+
+   When the slice sets `design_review: true` (step 5a) the recommended
+   answer is yes, because the slice ships a screen. It still does not set
+   the flag: the pass creates a gate only the owner can clear, so the owner
+   decides.
+
+   "UI-related" is a cheap, stated rule, not a judgment: the slice sets
+   `design_review: true`, or its title, goal, DoR or acceptance criteria
+   contain one of these terms (whole words, any case, optional plural):
+   `ui`, `ux`, `gui`, `user interface`, `screen`, `button`, `dialog`,
+   `modal`, `mockup`, `wireframe`, `css`, `stylesheet`, `frontend`,
+   `front-end`, `tap`, `click`, `swipe`, `responsive`, `viewport`, `dark
+   mode`, `tooltip`, `toast`, `dropdown`, `checkbox`, `text field`, `input
+   field`, `form field`, `animation`, `accessibility`, `a11y`, `screen
+   reader`, `widget`, `navbar`, `tab bar`, `microcopy`, `real device`.
+   A false positive costs one question; if the list misses a slice the
+   owner wants to try, set the flag by hand. A hyphen counts as a word
+   boundary, so `UI-related` matches `ui` and `tap-to-pay` matches `tap`.
 5b. **Behavioral rules (optional, spec 118).** For stateful or role-dependent
    work, use the slice template's table to name operation/control, actor,
    state/precondition, outcome, rationale, and owning AC. Omit it when it adds
@@ -400,7 +441,9 @@ SKILL.md hand-off is the documented gate.
    default-off. **ADRs are always-on** (OQ3): any ADR gets `frame_review:
    true` unconditionally — the deriver returns `true` for any `adr-*.md`
    path. When the value is `true`, set `frame_review: true` in the slice
-   frontmatter so the gate + `session-plan` dispatch the pass.
+   frontmatter so the gate + `session-plan` dispatch the pass. The gate
+   reads the flag you **declare**; nothing derives it at `transition` time,
+   so a slice left unflagged is ungated however full its `## Assumptions`.
 8. Add rows to `docs/specs/README.md` (or regenerate via `workflow.py status-board`).
 
 ### Picking up a slice
@@ -507,23 +550,33 @@ The orchestrator runs the passes in this order:
    **Select the richer skill first (spec 096-03 / ADR-0040 D3).**
    `--richer-skill` is a **required** argument on `pr-review` (and `arch-review`
    / `code-health`). Before building the craft prompt:
-   - **Run the candidate step:** `review.py candidates pr_review
-     "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" --pass craft`. It
-     prints a **tiered** list — `[high-confidence]` (with descriptions) and
-     `[speculative]` (names only) — and writes the shown set to a sidecar.
-   - **Pick the single best HIGH-CONFIDENCE candidate** for the category and
-     pass it as `--richer-skill <name>`. If several are genuine, **pick one —
-     do not refuse**; the alternatives are recorded as the shown-and-declined
-     set. If none fits, pass `--richer-skill none` for jig's baseline.
+   - **Run the candidate step** for every pass, every slice:
+     `review.py candidates pr_review "docs/specs/NNN-<slug>/spec.md"
+     "<slice-fragment>" --pass craft`. It prints a summary line with both tier
+     counts, then a **tiered** list — `[high-confidence]` (with descriptions)
+     and `[speculative]` (names only) — and writes the shown set to a sidecar.
+     **Read all of it; do not truncate it** (`| head`): the right skill may be
+     in `[speculative]`.
+   - **Pick the single best candidate** for the category and pass it as
+     `--richer-skill <name>` — normally a high-confidence one, but a
+     speculative one when it is clearly the best (a skill installed for
+     exactly this kind of review). If several are genuine, **pick one — do
+     not refuse**; the alternatives are recorded as the shown-and-declined
+     set. If none fits, pass `--richer-skill none` for jig's baseline. A pick
+     that cannot be applied prints a `warning:` on stderr; act on it.
    - **The pick is a heuristic, not a guarantee** — an explicit
      `review.<category>_skill` in `scaffold.json` (096-01) **overrides** it, and
      `candidates` never picks for you (a `[speculative]` false positive like a
      briefing skill must not be selected on lexical grounds alone).
-   - **CI / no orchestrator:** pass `--richer-skill none --non-interactive`;
-     config remains the reproducible path. Omitting `--richer-skill` entirely,
-     or invoking a pass with no sidecar + no config + no `--non-interactive`,
-     **fails fast** (naming the missing `candidates` step) rather than silently
-     using the baseline.
+   - **CI / no orchestrator only:** pass `--richer-skill none
+     --non-interactive`; config remains the reproducible path. Never use
+     `--non-interactive` in an orchestrated session, and never copy flags from
+     an earlier verdict record's `prompt_source:` or `substrate:` — run
+     `candidates` again (bug 045). Omitting `--richer-skill` entirely, invoking
+     a pass with no sidecar + no config + no `--non-interactive`, or passing a
+     named `--richer-skill` with `--non-interactive`, no sidecar and no config,
+     **fails fast** (naming the missing `candidates` step) rather than silently using
+     the baseline.
 
 3. **Arch pass — `arch-review`** (on-demand). Before running this pass,
    query the slice's `arch_review:` frontmatter flag via
@@ -560,6 +613,31 @@ The orchestrator runs the passes in this order:
    and recommends gating it like arch-review — so it defaults off and slice
    authors opt in with `code_health_review: true`. The evidence file is
    `reviews/slice-NN-code-health.md`.
+
+5. **Owner-review pass** (on-demand, **gated**; spec 124 /
+   [ADR-0069](../../docs/decisions/adr-0069-owner-review-human-attested-evidence.md)).
+   Query `workflow.py owner-review-needed`. When it prints `true` (the
+   slice declares `owner_review: true`), the owner tries the slice
+   themselves. **Ask first, not last:** as soon as implementation is
+   finished, run `review.py owner-review "docs/specs/NNN-<slug>/spec.md"
+   "<slice-fragment>"`, put its question to the owner, and carry on with
+   passes 1–4 in parallel while they try it. No subagent runs this pass —
+   a person answers. Record their reply with `review.py record-review …
+   --pass owner-review --verdict pass|needs-changes --tried "…" --surface
+   "…" --owner-quote "…"` (evidence file
+   `reviews/slice-NN-owner-review.md`), then show them the recorded file.
+   **Never infer this verdict.** Record only the owner's reply to the
+   question, word for word; silence, an earlier general approval, a reply
+   about something else, and your own run of the feature are not answers.
+   With no person to ask (an unattended run), record nothing — the slice
+   waits. The record is a deliberateness signal, not proof that anyone
+   tried anything (ADR-0011): it puts the owner's quoted answer in the
+   diff where they can contradict it.
+
+   **The owner's hands-on check belongs here**, with the review batch,
+   before reconciliation — not in the DoD after `RECONCILED`. A DoD line is
+   enforced only at `DONE`, after the deviation log, sweep and decision
+   records are written, so a rejection there means redoing them.
 
 When spawning any reviewer Task above, prefix the Task prompt with telemetry
 tags before the `review.py` body: `[jig:phase=<phase>] [jig:spec=NNN]
@@ -604,7 +682,8 @@ count `[spec]`-tagged themes across specs (docs/refinement-todo.md
 — exists and clears (`verdict: pass`). `REVIEWED` requires
 `compliance` + `craft` (+ `arch` when the slice declares
 `arch_review: true`, + `code-health` when it declares
-`code_health_review: true`); `RECONCILED` requires the `reconciliation` verdict
+`code_health_review: true`, + `owner-review` when it declares
+`owner_review: true`); `RECONCILED` requires the `reconciliation` verdict
 **and** `### Deviation log` plus `### Reconciliation sweep` subsections;
 `DONE` re-validates the post-implementation and reconciliation evidence set
 (in addition to the existing `dependencies:` check). A refusal names
@@ -615,6 +694,25 @@ Bypass it for a deliberate out-of-band flow by setting
 `JIG_REVIEW_EVIDENCE_GATE=0` (also `false`/`off`/`no`) — the status still
 transitions and the `DONE` dependency check still runs; only the evidence
 check is skipped.
+
+**The pre-implementation frame-critique gate (slice 064-03 /
+[ADR-0020](../../docs/decisions/adr-0020-spec-frame-hardening.md); edge-keyed
+since bug 042).** A slice that declares `frame_review: true` needs a
+`frame-critique` verdict of `pass` to enter `READY_FOR_REVIEW`, **and** to
+leave the pre-implementation states (`DRAFT` / `READY_FOR_REVIEW` /
+`READY_FOR_IMPLEMENTATION`) for anything past `READY_FOR_REVIEW` —
+`READY_FOR_IMPLEMENTATION`, `IN_PROGRESS`, or a jump straight to a review
+state (a re-stamp of `READY_FOR_IMPLEMENTATION` and a `--release` to it
+count: neither skips the gate; release such a slice to `DRAFT`). Skipping
+`READY_FOR_REVIEW` therefore does not skip the gate; with a
+`pass` on record the skip is still allowed. Moves that start where code
+already exists are not re-gated on it: the review back-edges
+(`REVIEWED` / `RECONCILED` → `IN_PROGRESS`), an `IN_PROGRESS` release back to
+`READY_FOR_IMPLEMENTATION`, and the normal walk to `DONE`. A re-pickup from
+`READY_FOR_IMPLEMENTATION` is checked again, and the earlier `pass` still
+clears (a back-edge does not make a frame-critique verdict stale). Unflagged
+slices are unaffected and may skip states freely. Same bypass:
+`JIG_REVIEW_EVIDENCE_GATE=0`, logged as a `review-evidence` gate bypass.
 
 After all required passes pass:
 
@@ -631,6 +729,21 @@ After all required passes pass:
    re-validates the recorded `compliance` + `craft` (+ `arch`,
    + `code-health`) verdicts before the status flips (and before the
    003-04 auto-tick).
+
+**When the owner asks for changes (spec 124).** A non-`pass` owner verdict
+blocks `REVIEWED`: the slice stays `IN_PROGRESS`, and you do not start
+reconciliation. Make the changes, re-run the automated passes, ask the
+owner again (say what changed) and record the new answer. On an
+`owner_review: true` slice a non-`pass` verdict from *any* `REVIEWED`-stage
+pass reopens the whole batch: `record-review` stamps `review_reopened_at`
+on the slice and every verdict recorded before it stops clearing,
+including an owner `pass` given before the fix. The owner may reply that
+they do not need to try it again; record that in their words. The ask is
+timestamped (`owner_review_asked_at`), and after a reopen an owner verdict
+clears only if they were asked again afterwards — a late reply to the
+earlier ask is about the earlier build. On such a slice, record every
+rejection before fixing it (the record is what reopens the batch). If the
+build changes after the owner was asked for any other reason, ask again.
 
 **Recovering from a failed review.** A `fail`/`needs-changes` verdict — or
 a `[blocker]`-tagged craft/arch finding, which is recorded as a non-`pass`
@@ -707,8 +820,9 @@ SUBAGENT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
 python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   candidates pr_review "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" \
   --pass craft
-# 2. Read the [high-confidence] tier, pick the single best (or `none`), then
-#    build the prompt with the REQUIRED --richer-skill (config overrides it):
+# 2. Read the WHOLE output (both tiers; never `| head`), pick the single best
+#    (or `none`), then build the prompt with the REQUIRED --richer-skill
+#    (config overrides it; a `warning:` on stderr means the pick was not applied):
 PROMPT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   pr-review "docs/specs/NNN-<slug>/spec.md" "<slice-fragment>" \
   "<deliverable-path-1>" ... --richer-skill "<name-or-none>")
@@ -716,7 +830,7 @@ SUBAGENT=$(python3 "${PLUGIN_ROOT}/skills/independent-review/review.py" \
   subagent-type pr-review)
 # … feed "[jig:phase=craft] [jig:spec=NNN] [jig:slice=NNN-NN]\n\n$PROMPT"
 # … to Task with subagent_type: $SUBAGENT, wait for pass …
-# (CI / no orchestrator: --richer-skill none --non-interactive.)
+# (CI / no orchestrator ONLY: --richer-skill none --non-interactive.)
 
 # Arch pass (only when slice frontmatter has `arch_review: true`)
 # IMPORTANT: capture the helper exit code — a non-zero exit means the
@@ -917,6 +1031,10 @@ last_verified:
   any listed dependency is not DONE / accepted.
 - `last_verified` — date the slice was last reconciled. `transition`
   stamps this automatically on `→ RECONCILED`. Used by `stale`.
+- `owner_review` (optional, spec 124) — `true` when the owner wants to try
+  the slice themselves before it is reconciled (adds the `owner-review`
+  pass to the `REVIEWED` set); `false` when they were asked and said no;
+  absent when nobody has asked yet.
 
 Legacy slices using prose `**STATUS:**` markers still work — the
 transition helper writes to whichever shape is present. No retroactive

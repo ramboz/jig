@@ -500,12 +500,15 @@ export COPILOT_HOME=$(mktemp -d)
 WORK=$(mktemp -d)
 copilot plugin install ./hosts/copilot
 copilot -C "$WORK" skill list | grep spec-workflow
-copilot -C "$WORK" --agent missing-jig-check -p 'Reply exactly READY.' --allow-all-tools --silent 2>&1 | grep 'jig:reviewer'
+copilot -C "$WORK" --agent jig:reviewer --model missing-model-check -p 'Reply exactly READY.' --allow-all-tools --silent 2>&1 | grep 'missing-model-check'
 rm -rf "$COPILOT_HOME" "$WORK"
 ```
 
-The final command intentionally asks for a missing agent and checks Copilot's
-"available agents" list; plugin agents are namespaced by plugin name.
+The final command selects `jig:reviewer` with a model that does not exist:
+Copilot resolves the agent, then stops at the model (`Model
+"missing-model-check" is not available`), so no model call is made. A missing
+agent stops earlier with `No such agent`. Plugin agents are namespaced by
+plugin name; the bare `reviewer` is not found.
 
 For actual hook-firing proof (not just discovery), use the slice 113-08 live
 smoke command with a real authenticated `copilot` CLI session:

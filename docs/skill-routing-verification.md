@@ -60,9 +60,11 @@ Resolution is a precedence chain, not a user-scope name lookup:
    only), and writes the shown set to a sidecar; the orchestrator picks the best
    and passes it as the **required** `--richer-skill <name|none>`; the pass
    validates the pick against the shown tiers (off-list / unresolvable → baseline,
-   recorded).
+   with a stderr `warning:` and a `rejected_pick:` line in the record).
 3. **Baseline** otherwise. jig's own baselines are excluded from discovery by the
-   `jig-` path prefix / plugins-`jig` segment (spec 096-02), not a marker.
+   `jig-` path prefix / plugins-`jig` segment (spec 096-02), not a marker. A
+   suffixed plugin directory (`jig~g2`) counts as `jig`, and plugins parked
+   under `plugins/.trash/` are not scanned (bug 045).
 
 **How to verify (deterministic):**
 
@@ -73,12 +75,21 @@ export CLAUDE_PLUGIN_ROOT="$(pwd)"
 python3 skills/independent-review/review.py candidates pr_review <spec.md> <slice> --pass craft
 python3 skills/independent-review/review.py pr-review <spec.md> <slice> <file> --richer-skill <name-or-none> | grep -i "read that SKILL.md\|bundled .*baseline"
 # Missing --richer-skill, or no sidecar + no config + no --non-interactive → fails fast (exit 2).
+# A named pick + --non-interactive + no sidecar + no config → refused (exit 2):
+# nothing was shown, so the pick can never be validated (bug 045).
+# A named pick that fails validation → stderr `warning: … was not applied (<reason>)`.
 ```
 
 **How to verify deferral actually worked (spec 096-05).** `record-review`
 derives a closed `substrate:` into each slice-keyed extensible-pass evidence file
 (`config` / `shown` / `not-shown` / `non-interactive` / `n/a`), plus the
-`applied_skill` and the `shown_candidates` set. Two committed consumers surface
+`applied_skill`. A `shown` record also carries `shown_candidates`, the
+**high-confidence** entries only, and `shown_speculative_count`: the speculative
+names are counted, not named, and the sidecar that held them is deleted at
+record time (bug 046). A named pick that did not validate is recorded as
+`applied_skill: none` plus `rejected_pick: <name>`. A sidecar outranks the
+`--non-interactive` declaration: if one was shown, the record says `shown`
+(bug 045). Two committed consumers surface
 it: `review.py check-reviews` emits a **non-blocking** stderr advisory naming any
 high-confidence richer skill that was *shown and not applied* (never changes the
 exit code — the ADR-0014 gate stays a `verdict:` predicate), and
