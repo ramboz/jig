@@ -13,11 +13,27 @@ class NoBase(Exception):
     pass
 
 
+GIT_CMD = ("git", "-c", "core.quotePath=true")  # whatever the user's config: a name is then always ASCII on one line
+
+
 def git(cwd: str, *args: str) -> str | None:
-    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True)
+    r = subprocess.run([*GIT_CMD, "-C", cwd, *args], capture_output=True, text=True)
     if r.returncode != 0:
         return None
     return r.stdout.strip()
+
+
+def unquote(name: str) -> str:
+    """The real file name: git prints an odd one quoted, `notes/épice.md` as `"notes/\\303\\251pice.md"`."""
+    if not name.startswith('"'):
+        return name
+    return os.fsdecode(name[1:-1].encode().decode("unicode_escape").encode("latin-1"))  # fsdecode: it may not be UTF-8
+
+
+def git_names(cwd: str, *args: str) -> list[str] | None:
+    """The real file names a git command lists one per line, or None when it fails."""
+    out = git(cwd, *args)
+    return None if out is None else [unquote(n) for n in out.splitlines()]
 
 
 def _pin_file(cwd: str) -> Path | None:
@@ -153,8 +169,7 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 
 def changed_files(cwd: str, base: str) -> list[str]:
-    names = (git(cwd, "diff", "--name-only", base) or "").splitlines()
-    names += (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines()
+    names = (git_names(cwd, "diff", "--name-only", base) or []) + (git_names(cwd, "ls-files", "-o", "--exclude-standard") or [])
     return list(dict.fromkeys(names))
 
 
@@ -164,7 +179,7 @@ DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
 
 def plugin_roots(cwd: str, *refs: str) -> frozenset:
     """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
-    names = "\n".join(git(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or "" for r in refs).splitlines()  # from the root, wherever we run
+    names = [p for r in refs for p in git_names(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or ()]  # from the root, wherever we run
     return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
 
 

@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import GIT_CMD, NoBase, base_note, base_tip, changed_files, git, git_names, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, unquote
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -115,10 +115,9 @@ def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = f
     if head_tree.startswith(reviewed_tree):
         return False
     patterns = _review_ignore_patterns(repo)
-    diff_out = git(repo, "diff", "--name-only", reviewed_tree, head_tree)
-    if diff_out is None:
+    changed = git_names(repo, "diff", "--name-only", reviewed_tree, head_tree)
+    if changed is None:
         return True
-    changed = diff_out.splitlines()
     substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns, roots)]
     if not substantive:
         return False
@@ -128,7 +127,7 @@ def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = f
     reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
     if not reviewed:
         return True
-    scope = set((git(repo, "diff", "--name-only", base, reviewed) or "").splitlines())
+    scope = set(git_names(repo, "diff", "--name-only", base, reviewed) or ())
     if code & scope:
         return True
     return _non_merge_count(repo, reviewed) > 0
@@ -165,7 +164,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
         if line.startswith("diff --git "):
             header = True
         elif header and line.startswith("+++ "):
-            path = line[4:].split("\t")[0].removeprefix("b/")
+            path = unquote(line[4:].split("\t")[0]).removeprefix("b/")
         elif line.startswith("@@"):
             header = False
         elif not header and line.startswith("+"):
@@ -175,7 +174,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
 
 def _patch(repo: str, *args: str) -> str:
     """Return a diff as text; force text mode and decode lossily."""
-    r = subprocess.run(["git", "-C", repo, *args], capture_output=True)
+    r = subprocess.run([*GIT_CMD, "-C", repo, *args], capture_output=True)
     if r.returncode != 0:
         return ""
     return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
@@ -330,7 +329,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                     "to check; run `jig base <sha>` with the commit this work started from")
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
-    committed = [p for p in (git(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or "").splitlines()
+    committed = [p for p in git_names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
@@ -358,7 +357,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
-    ids = {slice_id(p) for p in (git(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or "").splitlines()}
+    ids = {slice_id(p) for p in git_names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()}
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")

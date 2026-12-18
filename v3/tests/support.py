@@ -76,6 +76,14 @@ class Repo(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
 
+    def legacy_name(self):
+        """main and `fix` gain a file whose name is latin-1. In the index only: macOS cannot hold such a name on disk."""
+        name = "old/caf\udce9.txt"
+        self.g("update-index", "--add", "--cacheinfo", f"100644,{self.sha('HEAD:mod.py')},{name}")
+        self.g("update-index", "--skip-worktree", name)
+        self.g("commit", "-qm", "legacy")
+        self.g("branch", "-f", "main")
+
     def commit_fix(self, msg="fix: add"):
         self.write("mod.py", FIXED_SRC)
         self.write("test_mod.py", TESTS)

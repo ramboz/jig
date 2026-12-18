@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .check import CI_JOB, _added_by_path, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, is_code, plugin_roots, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, git_names, is_code, plugin_roots, read_pin, resolve_base, trailer_values, trailers, write_pin
 from .reasons import Block
 from .scan import scan_text
 
@@ -92,7 +92,7 @@ def _one(data: dict) -> str | None:
             scope = "HEAD" if stages or _pathspec_or_all(commit.group(1)) else "--cached"
             files = _added_by_path(git(cwd, "diff", "--no-color", scope, "-U0") or "")
             if stages:
-                for f in (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines():
+                for f in git_names(cwd, "ls-files", "-o", "--exclude-standard") or ():
                     try:
                         files[f] = "\n".join(filter(None, [files.get(f), Path(cwd, f).read_bytes()[:200_000].replace(b"\x00", b"").decode("utf-8", "replace")]))
                     except OSError:

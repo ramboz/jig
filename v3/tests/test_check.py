@@ -500,6 +500,69 @@ class Acceptances(CheckBase):
         self.assertIn("(overhead)", self.jig("check", "--pr").stderr)
 
 
+class NonAsciiPaths(CheckBase):
+    """Git prints an odd name quoted (`"notes/\\303\\251pice.md"`); jig must judge the real one."""
+
+    def setUp(self):
+        super().setUp()
+        self.g("config", "core.quotePath", "true")  # git's default, pinned against a developer's global config
+
+    def commit(self, path, text="notes\n"):
+        self.write(path, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "add a file")
+
+    def test_docs_only_commit_with_an_accented_name_passes(self):
+        self.commit("notes/épice.md")
+        self.ok()
+
+    def test_docs_only_commit_with_other_odd_names_passes(self):  # git quotes `"`, `\\` and a tab whatever its config
+        for path in ('notes/"épice".md', "notes/a\\b.md", "notes/a\tb.md"):
+            self.write(path, "notes\n")
+        self.commit("notes/a\u2028b.md")
+        self.ok()
+
+    def test_an_uncommitted_accented_doc_is_not_uncommitted_code(self):
+        self.write("notes/épice.md", "brouillon\n")
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_an_accented_doc_after_the_review_keeps_it_fresh(self):
+        self.good_fix()
+        self.commit("notes/épice.md")
+        self.ok()
+
+    def test_code_with_an_odd_name_still_needs_a_subject(self):
+        for path in ("src/épice.py", "x.md\u2028docs/evil.py"):  # U+2028 is no line end: this is one code file
+            with self.subTest(path=path):
+                self.commit(path, "X = 1\n")
+                self.blocked("NO_SUBJECT")
+                self.g("checkout", "-q", "-B", "fix", "main")
+
+    def test_a_name_that_is_not_utf8_does_not_crash_the_check(self):
+        self.legacy_name()
+        for quote in ("true", "false"):  # a user may have turned quoting off
+            with self.subTest(quote=quote):
+                self.g("config", "core.quotePath", quote)
+                self.g("checkout", "-q", "-B", "fix", "main")
+                self.commit("notes/a.md")
+                r = self.jig("check", "--turn")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.commit("src/a.py", "X = 1\n")
+                self.blocked("NO_SUBJECT")
+
+    def test_secret_approval_names_and_matches_the_real_path(self):
+        owner = self.dir + ".owner-allow"
+        self.addCleanup(lambda: os.path.exists(owner) and os.remove(owner))
+        for path in ("rig/épice.test.mjs", 'rig/"épice".test.mjs'):
+            with self.subTest(path=path):
+                self.commit(path, FIXTURE)
+                self.assertIn(f"{path} | {PEM_RULE} | {digest(FIXTURE)} |", self.jig("check", "--turn").stderr)
+                Path(owner).write_text(entry(path, FIXTURE) + "\n", encoding="utf-8")
+                self.blocked("NO_SUBJECT", env={"JIG_SECRET_ALLOW_FILE": owner})  # past the secret layer
+                self.g("checkout", "-q", "-B", "fix", "main")
+
+
 class AlreadyFixedAtTip(CheckBase):
     """AC 133-07: a bug PR whose test already passes on the base branch tip is refused."""
 
