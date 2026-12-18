@@ -1,0 +1,23 @@
+---
+status: READY
+---
+
+## Slice 144-01 — Landed flips neither block nor need re-review
+
+**Goal:** a branch whose earlier work was squash-merged can keep going, merged with the base or
+not, and `jig check` judges only its new work, while a duplicate of someone else's slice still
+blocks.
+
+**Acceptance Criteria:**
+
+1. A branch builds and reviews slice A; the base gets a squash of the branch (same files);
+   the branch then builds slice B with `Jig-Spec` B and a review that covers only B.
+   `jig check --pr` and `--turn` pass, with or without the base merged into the branch.
+2. The same branch with no new work after the squash also passes (nothing to block on).
+3. Still `SLICE_ALREADY_DONE`: the base marks slice A done without the branch's code (someone
+   else's flip), after the fork or brought in by an "Update branch" merge (133-06's tests stay).
+4. Still `REVIEW_STALE` / `REVIEW_COVERS` as before for any slice that has not landed, and a
+   new code change after the squash still needs a fresh review of HEAD's tree.
+5. A flip commit that changes no code file is never landed.
+6. An unreadable file in a flip commit makes the slice not landed (fail safe), never a crash.
+7. `v3/plugin` stays within its line cap (ADR-0077).

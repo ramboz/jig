@@ -15,7 +15,7 @@ from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
-from .spec import log_flips, slice_id, status_at
+from .spec import landed, log_flips, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -314,10 +314,13 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                  if is_code(p) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
-    local_flips = log_flips(repo, base)
+    shas: dict = {}
+    local_flips = log_flips(repo, base, shas)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
+    refs = [tip] if tip else [base, *(r for r in ("origin/HEAD", "origin/main", "origin/master", "main", "master") if git(repo, "rev-parse", "--verify", "-q", r))]
+    done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s]) for r in refs)}  # own work a squash landed (144)
     for sid, path in (local_flips if tip else {}).items():
-        if status_at(repo, tip, path) == "done":
+        if sid not in done and status_at(repo, tip, path) == "done":
             raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
                         "or start a fresh branch, and drop the commit that flips it")
     if not committed and not local_flips:
@@ -348,4 +351,4 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
     required_flips = set(local_flips)
-    _check_review(repo, base, tr, specs | required_flips | ({bug} if bug else set()))
+    _check_review(repo, base, tr, (specs | required_flips | ({bug} if bug else set())) - done)

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .gitx import git
+from .gitx import git, is_code
 
 SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
 SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_PATH shape, matched anywhere in a path
@@ -44,7 +44,7 @@ def done_flips(repo: str, base: str) -> dict[str, str]:
             if slice_id(p) and status_at(repo, "HEAD", p) == "done" and status_at(repo, base, p) != "done"}
 
 
-def log_flips(repo: str, base: str) -> dict[str, str]:
+def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
     """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
     out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
     flips = {}
@@ -53,7 +53,19 @@ def log_flips(repo: str, base: str) -> dict[str, str]:
         for p in (n for n in names if slice_id(n)):
             if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
                 flips[slice_id(p)] = p
+                (shas if shas is not None else {})[slice_id(p)] = sha
     return flips
+
+
+def landed(repo: str, ref: str, sha: str) -> bool:
+    """Commit `sha`'s code is on `ref`: every line it adds to a code file is in ref's copy (a squash landed it, spec 144)."""
+    try:  # an unreadable file: not landed, never a crash
+        return bool(code := [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p)]) and all(
+            {ln[1:] for ln in (git(repo, "diff", "-U0", "--text", "--no-color", f"{sha}^", sha, "--", p) or "").splitlines()
+             if ln.startswith("+") and not ln.startswith("+++ ")} <= set((git(repo, "show", f"{ref}:{p}") or "").splitlines())
+            for p in code)
+    except Exception:
+        return False
 
 
 def lint_file(path: Path) -> list[tuple[str, str]]:

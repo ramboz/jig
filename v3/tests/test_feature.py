@@ -517,16 +517,107 @@ class AlreadyDoneAtBaseTip(FeatureRepo):
         self.assertBlocked(r, "SLICE_ALREADY_DONE")
         self.assertIn("rebase", r.stderr)
 
-    def test_branch_continued_after_its_own_squash_merge_blocks(self):
+    def test_a_status_only_landing_of_the_slice_still_blocks(self):  # 133-06 AC 5, kept by 144-01 AC 3
         self.build(1)
         self.review("001-01")
-        self.base_marks_done(1)  # the squash commit on main
+        self.base_marks_done(1)  # someone else's flip: main has the slice done but not this branch's code
         self.write("more.py", "y = 2\n")
         self.g("add", "-A")
         self.g("commit", "-qm", "feat: more\n\nJig-Spec: 001-02")
         r = self.pr()
         self.assertBlocked(r, "SLICE_ALREADY_DONE")
         self.assertIn("fresh branch", r.stderr)
+
+
+class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
+    """The branch's own work landed on main by a squash; the branch keeps going."""
+
+    test_base_tip_done_after_fork_blocks = test_base_tip_not_done_does_not_block = None
+    test_turn_mode_skips_the_check = test_update_branch_merge_does_not_clear_the_gate = None
+    test_a_status_only_landing_of_the_slice_still_blocks = None
+
+    def squash(self):
+        self.g("checkout", "-q", "main")
+        self.g("checkout", "fix", "--", ".")
+        self.g("commit", "-qm", "feat: slices (#1)")
+        self.g("checkout", "-q", "fix")
+
+    def slice_two(self, review=True):
+        self.build(2)
+        if review:
+            self.review("001-02")
+
+    def test_keeps_going_after_a_squash(self):  # AC 1
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        for mode in ("--pr", "--turn"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
+
+    def test_keeps_going_after_merging_the_squash_back(self):  # AC 1
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("merge", "-q", "main", "-m", "Merge branch main")
+        self.slice_two()
+        for mode in ("--pr", "--turn"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
+
+    def test_nothing_new_after_the_squash(self):  # AC 2
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_new_work_still_needs_its_own_review(self):  # AC 4
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two(review=False)
+        self.assertBlocked(self.pr(), "REVIEW_STALE")
+        self.review("001-01")  # a fresh tree, but it does not cover the new slice
+        self.assertBlocked(self.pr(), "REVIEW_COVERS")
+
+    def test_code_on_main_without_the_flip_is_not_landed(self):  # AC 4: the slice is not done there
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("checkout", "-q", "main")
+        self.set_slice(1, "ready")
+        self.g("commit", "-qam", "docs: reopen 001-01")
+        self.g("checkout", "-q", "fix")
+        self.slice_two()
+        self.assertBlocked(self.pr(), "REVIEW_COVERS")
+
+    def test_turn_mode_finds_the_squash_on_the_default_branch(self):  # AC 1: no --base-ref given
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_flip_with_no_code_never_landed(self):  # AC 5
+        self.build(1, code=False)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_an_unreadable_file_is_not_landed(self):  # AC 6
+        self.write("blob.bin", "")
+        with open(self.dir + "/blob.bin", "wb") as fh:
+            fh.write(b"\xff\xfe bad bytes, not UTF-8\n")  # text to git (no NUL), undecodable to Python
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = self.pr()
+        self.assertBlocked(r, "SLICE_ALREADY_DONE")
+        self.assertNotIn("Traceback", r.stderr)
 
 
 class DecideSkill(unittest.TestCase):
