@@ -8,7 +8,8 @@ release: jig-v3
 > Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. **The owner chose
 > option A for problem 1 on 2026-12-18 ("Build option A"); slice 146-01 builds it.** The owner
 > asked for 146-03 to be built, and accepted its review-only binding of a proof to its bug.
-> Problem 2 (slice 146-02) still waits for the owner. The spec's status rolls up from its slices. The number is provisional and local.
+> The owner asked for 146-02 (option T1 for problem 2) to be built. The spec's status rolls up from
+> its slices. The number is provisional and local.
 
 ## Why
 
@@ -222,3 +223,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   `TRAILER_MALFORMED` block does not name the bug. A red test committed before an older bug's
   commit falls in that older bug's stretch, so the newer bug blocks `TEETH_VACUOUS` (fails
   closed).
+- 146-02: the plugin is at ADR-0078's 2200-line limit, and the `fix` skill counts toward it. To fit
+  the new `TEETH_VACUOUS` guidance (4 lines), the skill's wording was tightened without changing
+  its meaning in three places: the 146-01 `TEETH_COLLECTION_ERROR` entry was rewrapped, step 3a's
+  closing sentence was folded into its last bullet, and the `TEETH_ALREADY_FIXED` entry went onto
+  one line. Option T2 is in `docs/refinement-todo.md` with its trigger.

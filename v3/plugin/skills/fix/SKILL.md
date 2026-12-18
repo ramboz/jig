@@ -55,9 +55,7 @@ the first trigger.
 - For each hit: either fix it in the same commit, or note why it is not the same bug.
 - Add or extend focused tests for any extra real hit you fix.
 - Keep it bounded: stop when you hit the time/size budget or when new hits stop being
-  the same bug class.
-
-Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix commits.
+  the same bug class. Do not turn it into a broad cleanup or add unrelated refactors.
 
 ## 4. Commit and prove it
 
@@ -66,16 +64,18 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   assertion on the base and passes now. If it refuses, read the code it prints:
   - `TEETH_VACUOUS`: the test passes without your fix. If the bug is already gone, take
     the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
-    when it does not assert the reported symptom, never just to get a red.
+    when it does not assert the reported symptom, never just to get a red. If the defect
+    is in the test harness (conftest, fixtures, helpers), teeth copies the fixed harness onto
+    the base, so the new test passes there. Record that fix under the slice whose tests it
+    restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
+    the red you saw with the new test and the old harness.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
-    Make it fail by assertion. One exception, in `jig check --pr` only: when the fix
-    commit (the one carrying `Jig-Bug`) changes code, and only test files and code
-    that the PR base does not have, and no code the PR base has changes after that commit's parent
-    (a later merge of the base branch counts), the check proves the test on that
-    commit's parent instead. Keep the fix and its test in that one commit.
+    Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
+    one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
+    and no code the PR base has changes after that commit's parent (a later merge of the base
+    branch counts), the check proves the test on that parent instead. Keep fix and test in it.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
-  - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test. Rebase onto
-    it and take the "already fixed" path from step 1.
+  - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test; rebase onto it and take the "already fixed" path from step 1.
   - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run.
 - Keep the `Jig-Teeth:` line it prints.
 
