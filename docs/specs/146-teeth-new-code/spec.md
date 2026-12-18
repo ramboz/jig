@@ -129,3 +129,15 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
 - The `fix` skill's `TEETH_VACUOUS` entry also carries 146-01 AC 4's squash advice, since that is
   where an agent reads it.
 - Option T2 is in `docs/refinement-todo.md` with its trigger (146-02 AC 3).
+- In both modes, the `Jig-Teeth` used is now the one on the same commit as `Jig-Bug`. Before,
+  it was the newest `Jig-Teeth` anywhere in the range, so a bug on one commit with its teeth on a
+  later one used to pass and now blocks `TEETH_MISSING`. This goes against the letter of 146-01
+  AC 6 and 146-03 AC 4, but it is what 146-03 AC 2 asks, and the `fix` skill already puts both in
+  one commit.
+- First review (pass) nits fixed: non-ASCII paths are read unquoted, so a fix to an existing
+  `café.py` no longer counts as absent from the base and gets no fallback (tested), and
+  `TEETH_COLLECTION_ERROR` names the fix commit's parent when that leg fails.
+- Left open: one commit with two `Jig-Bug` lines proves and requires only the first id (as
+  before). The fallback checks absence on the merge-base, not the base branch tip, so if the
+  same file has since landed on the tip, that bug loses the `TEETH_ALREADY_FIXED` leg (the spec
+  skips the tip leg in the fallback).

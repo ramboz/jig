@@ -88,6 +88,14 @@ class NewCodeFallback(Base):
         self.close("B1")
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
 
+    def test_non_ascii_base_file_gets_no_fallback(self):  # AC 3: git quotes such paths unless told not to
+        self.g("checkout", "-q", "main")
+        self.root = self.commit({"café.py": "X = 1\n"}, "feat: café on main")
+        self.g("checkout", "-q", "-B", "fix")
+        self.feature()
+        self.fix(extra={"café.py": "X = 2\n"})
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
     def test_split_fix_is_vacuous_with_squash_advice(self):  # AC 4
         self.feature()
         self.commit({"newmod.py": NEW_FIX}, "fix: sub, part 1")

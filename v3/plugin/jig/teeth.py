@@ -92,7 +92,8 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
         raise Block("TEETH_VACUOUS", "the test passes on the fix commit's parent; put the fix and its test in the commit "
                     "that carries the trailer (squash them)" if fix_parent else "the test passes on the base; it does not exercise the bug")
     if base_k == "collection-error":
-        raise Block("TEETH_COLLECTION_ERROR", "the base fails on an import/collection error, not an assertion")
+        where = "the fix commit's parent" if fix_parent else "the base"
+        raise Block("TEETH_COLLECTION_ERROR", f"{where} fails on an import/collection error, not an assertion")
     if head_k != "pass":
         raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
     if tip and tip != base and not fix_parent:

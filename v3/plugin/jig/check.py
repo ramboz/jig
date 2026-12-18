@@ -312,7 +312,7 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
 def _new_code_parent(repo: str, base: str, sha: str, roots: frozenset) -> str | None:
     """The fix commit's first parent when every non-test code path it changes is absent from the base (spec 146-01)."""
     parent = git(repo, "rev-parse", "--verify", "-q", f"{sha}^1")
-    paths = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^1", sha) or "").splitlines()
+    paths = [p for p in (git(repo, "-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", f"{sha}^1", sha) or "").splitlines()
              if is_code(p, roots) and not teeth.TEST_FILE_RE.search(p)]
     return parent if parent and paths and all(git(repo, "cat-file", "-e", f"{base}:{p}") is None for p in paths) else None
 
