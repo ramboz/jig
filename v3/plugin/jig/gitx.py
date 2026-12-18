@@ -144,6 +144,21 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     return rows
 
 
+def bug_commits(cwd: str, base: str) -> list[tuple[str, list[str], str | None]]:
+    """(sha, Jig-Bug ids, Jig-Teeth) per first-parent Jig-Bug commit, newest first; its (first) Jig-Teeth may sit
+    on a newer commit before the next Jig-Bug (spec 146-03)."""
+    out: list[tuple[str, list[str], str | None]] = []
+    teeth = None
+    for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+        sha, _, msg = row.strip("\n").partition("\x01")
+        tr = [m.groups() for m in (re.match(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$", ln) for ln in _closing_trailers(msg)) if m]
+        teeth, ids = next((v for k, v in tr if k == "Jig-Teeth"), teeth), [v for k, v in tr if k == "Jig-Bug" and v]
+        if ids:
+            out.append((sha, ids, teeth))
+            teeth = None
+    return out
+
+
 def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
     found: dict[str, str] = {}
@@ -153,10 +168,16 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
     return found
 
 
+def names(cwd: str, *args: str) -> list[str] | None:
+    """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
+    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True, text=True, errors="surrogateescape")
+    return [p for p in r.stdout.split("\0") if p] if r.returncode == 0 else None
+
+
 def changed_files(cwd: str, base: str) -> list[str]:
-    names = (git(cwd, "diff", "--name-only", base) or "").splitlines()
-    names += (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines()
-    return list(dict.fromkeys(names))
+    """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones."""
+    found = (names(cwd, "diff", "--name-only", "--no-renames", base) or []) + (names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name") or [])
+    return list(dict.fromkeys(found))
 
 
 MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")

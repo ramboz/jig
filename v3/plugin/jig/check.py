@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, bug_commits, changed_files, git, is_code, names, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -309,6 +309,23 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
+def _new_code_parent(repo: str, base: str, fix: str) -> str | None:
+    """Spec 146-01: the fix's parent, when it changes only tests and code the base lacks, so its bug cannot be red there.
+    Computed from history, never from the trailer; the PR cannot change the PR base."""
+    parent = git(repo, "rev-parse", "--verify", "-q", f"{fix}^1")
+    if not parent or parent == base:
+        return None
+    fixed = names(repo, "diff", "--name-only", "--no-renames", parent, fix)  # -z: a quoted name reads as absent
+    fixed = [p for p in fixed if not teeth.TEST_FILE_RE.search(p)] if fixed is not None else []
+    roots, copied = plugin_roots(repo, base, "HEAD"), set(teeth._overlay(repo, parent))
+    # The legs differ only by parent..worktree (untracked too) minus the copies: none of it may be code the base
+    # has, or placing the trailer would choose the base (a later commit could fix, or restore, old code).
+    later = [p for p in changed_files(repo, parent) if is_code(p, roots) and p not in copied]
+    if not fixed or any(git(repo, "rev-parse", "--verify", "-q", f"{base}:{p}") for p in fixed + later):  # sees gitlinks
+        return None
+    return parent
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -351,9 +368,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     tr = trailers(repo, base, first_parent=True)
-    bug = tr.get("Jig-Bug")
+    bugs = bug_commits(repo, base)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
-    if not bug and not specs:
+    if not bugs and not specs:
         raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
     unnamed = set(local_flips) - specs
     if unnamed:
@@ -362,10 +379,11 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    if bug:
-        raw = tr.get("Jig-Teeth")
+    for i, (sha, ids, raw) in enumerate(bugs if mode == "pr" else bugs[:1]):  # --turn: the hook's time covers one proof
+        bug, lo = ", ".join(ids), bugs[i + 1][0] if i + 1 < len(bugs) else base  # its stretch: lo..hi, its test changes there
+        own = (names(repo, "diff", "--name-only", "--no-renames", lo, f"{bugs[i - 1][0]}^1" if i else "HEAD") or []) if len(bugs) > 1 else None
         if raw is None:
-            raise Block("TEETH_MISSING", "no Jig-Teeth trailer")
+            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer for {bug} ({sha[:12]})")
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
         try:
             argv = shlex.split(m.group(1)) if m else []
@@ -373,5 +391,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
-    _check_review(repo, base, tr, (specs | set(local_flips) | ({bug} if bug else set())) - done, roots)
+        new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
+        try:
+            teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
+        except Block as b:
+            raise Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail) from b
+    _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 from .gitx import changed_files, git
 from .progress import QUIET, Progress
@@ -52,7 +53,9 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
         if git(repo, "worktree", "add", "--detach", str(wt), base) is None:
             return "env"
         try:
-            for rel in overlay:
+            for rel in overlay:  # a symlink in the worktree (the fix parent is the author's) could redirect the copy
+                if any((wt / Path(*Path(rel).parts[:i])).is_symlink() for i in range(1, len(Path(rel).parts) + 1)):
+                    raise Block("TEETH_ENV", f"{rel} would be copied through a symlink at {base[:12]}")
                 (wt / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(Path(repo) / rel, wt / rel)
             return run_leg(wt, argv)
@@ -60,17 +63,28 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
             git(repo, "worktree", "remove", "--force", str(wt))
 
 
-def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET) -> None:
+def _overlay(repo: str, base: str) -> list[str]:
+    return [p for p in changed_files(repo, base) if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
+
+
+def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET,
+          new_code: Callable[[], str | None] | None = None, own: list[str] | None = None) -> None:
     """Raise Block unless the test is red-by-assertion on base and green on HEAD.
 
-    tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it."""
-    overlay = [p for p in changed_files(repo, base)
-               if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
-    named = [p for p in overlay if Path(p).stem in " ".join(argv)]
+    tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it.
+    new_code (--pr only) is asked when the base cannot collect the test: it returns the fix commit's parent
+    when the fix touches only code the branch added (spec 146-01), and the proof moves there, without a tip leg."""
+    overlay = _overlay(repo, base)
+    named = [p for p in overlay if Path(p).stem in " ".join(argv) and (own is None or p in own)]  # own: this bug's stretch
     if not named:
         raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
     with progress.step(f"test on base {base[:12]}"):
         base_k = leg_at_base(repo, base, overlay, argv)
+    parent = new_code() if base_k == "collection-error" and new_code else None
+    if parent:
+        tip = None  # the code under test is not on the base branch tip either
+        with progress.step(f"test on fix parent {parent[:12]}"):
+            base_k = leg_at_base(repo, parent, _overlay(repo, parent), argv)
     with progress.step("test on HEAD"):
         head_k = run_leg(Path(repo), argv)
     if "no-tests" in (base_k, head_k):
@@ -78,9 +92,13 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
     if "env" in (base_k, head_k):
         raise Block("TEETH_ENV", "the test command could not run (is the test runner and its dependencies installed, and does it finish within the time limit?)")
     if base_k == "pass":
+        if parent:
+            raise Block("TEETH_VACUOUS", f"the test passes on the fix commit's parent {parent[:12]}; put the fix and "
+                        "its test in the commit that carries the Jig-Bug trailer")
         raise Block("TEETH_VACUOUS", "the test passes on the base; it does not exercise the bug")
     if base_k == "collection-error":
-        raise Block("TEETH_COLLECTION_ERROR", "the base fails on an import/collection error, not an assertion")
+        where = f"the fix commit's parent {parent[:12]}" if parent else "the base"
+        raise Block("TEETH_COLLECTION_ERROR", f"{where} fails on an import/collection error, not an assertion")
     if head_k != "pass":
         raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
     if tip and tip != base:
