@@ -45,8 +45,8 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 - The `base:` in `Jig-Teeth` is never read: the test must fail by assertion on the PR base.
 - A fix to code the branch itself added cannot fail there, as the code is absent. When the PR base fails on an
   import, and every non-test code file the fix commit changed is absent from the PR base, the test is proven
-  on the fix commit's parent instead (stderr: `test on fix parent <sha>`), with no base-tip leg. If it
-  already passes there, `TEETH_VACUOUS` asks for the fix and its test in the commit that carries the
+  on the fix commit's parent instead (stderr: `test on fix parent <sha>`), and must also be green on the fix
+  commit itself and on HEAD, with no base-tip leg. If it already passes on the parent, `TEETH_VACUOUS` asks for the fix and its test in the commit that carries the
   trailer. A fix that also touches a file the PR base has gets no fallback.
 
 ## Machine-readable output

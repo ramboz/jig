@@ -309,12 +309,12 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
-def _new_code_parent(repo: str, base: str, sha: str, roots: frozenset) -> str | None:
-    """The fix commit's first parent when every non-test code path it changes is absent from the base (spec 146-01)."""
+def _new_code_fix(repo: str, base: str, sha: str, roots: frozenset) -> str | None:
+    """The fix commit when every non-test code path it changes is absent from the base (spec 146-01), else None."""
     parent = git(repo, "rev-parse", "--verify", "-q", f"{sha}^1")
     paths = [p for p in (git(repo, "-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", f"{sha}^1", sha) or "").splitlines()
              if is_code(p, roots) and not teeth.TEST_FILE_RE.search(p)]
-    return parent if parent and paths and all(git(repo, "cat-file", "-e", f"{base}:{p}") is None for p in paths) else None
+    return sha if parent and paths and all(git(repo, "cat-file", "-e", f"{base}:{p}") is None for p in paths) else None
 
 
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
@@ -384,6 +384,6 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         if len(bug) > 1:
             progress.note(f"teeth for {t['Jig-Bug']}")
-        parent = _new_code_parent(repo, base, sha, roots) if mode == "pr" else None
-        teeth.prove(repo, base, argv, tip, progress, parent)  # trailer base is ignored on purpose
+        fix = _new_code_fix(repo, base, sha, roots) if mode == "pr" else None
+        teeth.prove(repo, base, argv, tip, progress, fix)  # trailer base is ignored on purpose
     _check_review(repo, base, tr, (specs | set(local_flips) | {t["Jig-Bug"] for _, t in bug}) - done, roots)

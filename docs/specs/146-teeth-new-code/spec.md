@@ -141,3 +141,9 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   before). The fallback checks absence on the merge-base, not the base branch tip, so if the
   same file has since landed on the tip, that bug loses the `TEETH_ALREADY_FIXED` leg (the spec
   skips the tip leg in the fallback).
+- Second review (fail, fixed): with the fallback keyed only on the paths of the commit F that
+  carries `Jig-Bug`, F could touch only a new file while a later untrailered commit fixed code on
+  the PR base; the proof then passed on F^ → HEAD and skipped the tip leg. The fallback now also
+  requires the test to be green on F itself (red on F^, green on F, green on HEAD), which is the
+  claim the recommendation makes; 146-01 AC 1 said only "green on HEAD". Not green on F blocks
+  `TEETH_HEAD_NOT_GREEN` and names F (tested).

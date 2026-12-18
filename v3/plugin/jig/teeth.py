@@ -65,23 +65,26 @@ def _tests_since(repo: str, ref: str) -> list[str]:
 
 
 def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET,
-          fix_parent: str | None = None) -> None:
+          fix: str | None = None) -> None:
     """Raise Block unless the test is red-by-assertion on base and green on HEAD.
 
     tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it.
-    fix_parent (--pr only, spec 146-01): where a collection error on the base is proven instead, when the
-    fix touches only code the branch added; the tip leg is then skipped, as the code is not there either."""
+    fix (--pr only, spec 146-01): the fix commit, when it touches only code the branch added. A collection
+    error on the base is then proven on its parent instead, and the test must also be green on the fix
+    commit itself, so a later commit cannot be the real fix. The tip leg is skipped: the code is not there."""
     overlay = _tests_since(repo, base)
     named = [p for p in overlay if Path(p).stem in " ".join(argv)]
     if not named:
         raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
     with progress.step(f"test on base {base[:12]}"):
         base_k = leg_at_base(repo, base, overlay, argv)
-    if base_k != "collection-error":
-        fix_parent = None
-    elif fix_parent:
+    fix_parent = git(repo, "rev-parse", f"{fix}^1") if fix and base_k == "collection-error" else None
+    if fix_parent:
+        fix_tests = _tests_since(repo, fix_parent)
         with progress.step(f"test on fix parent {fix_parent[:12]}"):
-            base_k = leg_at_base(repo, fix_parent, _tests_since(repo, fix_parent), argv)
+            base_k = leg_at_base(repo, fix_parent, fix_tests, argv)
+        with progress.step(f"test on fix commit {fix[:12]}"):
+            fix_k = leg_at_base(repo, fix, fix_tests, argv)
     with progress.step("test on HEAD"):
         head_k = run_leg(Path(repo), argv)
     if "no-tests" in (base_k, head_k):
@@ -96,6 +99,9 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
         raise Block("TEETH_COLLECTION_ERROR", f"{where} fails on an import/collection error, not an assertion")
     if head_k != "pass":
         raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})")
+    if fix_parent and fix_k != "pass":
+        raise Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on the fix commit {fix[:12]} ({fix_k}); "
+                    "the fix and its test must be in the commit that carries the trailer")
     if tip and tip != base and not fix_parent:
         with progress.step(f"test on branch tip {tip[:12]}"):
             tip_k = leg_at_base(repo, tip, overlay, argv)

@@ -76,7 +76,8 @@ class NewCodeFallback(Base):
 
     def test_fix_touching_base_code_gets_no_fallback(self):  # AC 3
         self.feature()
-        self.fix(extra={"mod.py": "def add(a, b):\n    return a - b  # touched\n"})
+        feat = self.sha()
+        self.fix(extra={"mod.py": "def add(a, b):\n    return a - b  # touched\n"}, base=feat)  # a trailer base red by assertion
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
 
     def test_fix_to_base_code_whose_test_imports_a_new_helper(self):  # AC 3
@@ -95,6 +96,18 @@ class NewCodeFallback(Base):
         self.feature()
         self.fix(extra={"café.py": "X = 2\n"})
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_trailer_on_new_code_while_a_later_commit_fixes_base_code(self):  # AC 3: proof is red on F^, green on F
+        self.commit({"helper.py": "TWO = 2\n"}, "feat: helper")
+        test = ("import unittest\nimport helper\nimport mod\n\n\n"
+                "class TestAdd(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(mod.add(helper.TWO, 3), 5)\n")
+        self.commit({"helper.py": "TWO = 2  # touched\n", "test_mod.py": test}, "fix: add",
+                    ["Jig-Bug: B1", self.teeth(REAL)])
+        self.commit({"mod.py": "def add(a, b):\n    return a + b\n"}, "refactor: mod")
+        self.close("B1")
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_HEAD_NOT_GREEN")
+        self.assertIn("fix commit", r.stderr.splitlines()[-1])
 
     def test_split_fix_is_vacuous_with_squash_advice(self):  # AC 4
         self.feature()
