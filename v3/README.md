@@ -76,7 +76,7 @@ their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}
 ## Cross-repo work
 
 For a **workspace** repo that holds the specs, ADRs and bugs, with the code in other repos
-(spec 147, ADR-0080 Proposed).
+(spec 147, ADR-0080).
 
 - **A slice names its repos:** `repos: [acme/app, gitlab.example.com/acme/lib]`, one
   frontmatter line, brackets optional, comma-separated. An entry is the remote path:

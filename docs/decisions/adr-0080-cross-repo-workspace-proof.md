@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0076, ADR-0078]
 last_verified: 2026-12-18
 ---
@@ -8,8 +8,9 @@ last_verified: 2026-12-18
 
 ## Status
 
-Proposed (2026-12-18). Only the owner accepts it. The number is provisional: ADR-0079 is
-already used on another branch. Not frame-critiqued yet.
+Accepted (2026-12-18) by the owner: "Accept ADR-0080", after spec 147 was built and passed
+review on `claude/v3-cross-repo`. The number is provisional: ADR-0079 is already used on
+another branch. Not frame-critiqued.
 
 ## Context
 
@@ -55,7 +56,7 @@ ancestry check.
 Rejected: code repos would merge code their own CI cannot see reviewed, and the workspace CI
 would need every code repo checked out to verify anything.
 
-## Decision (proposed)
+## Decision
 
 Option A.
 

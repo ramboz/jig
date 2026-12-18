@@ -74,7 +74,7 @@
 - [ADR-0076: v3 architecture — what v3 keeps, fixes, delegates and drops](adr-0076-v3-architecture.md) — - ADR-0075 is Accepted (2026-12-09): go on direction; v2 is removed only after the A-4 squash-trailer probe and one live CI run with the required `jig-check` check and CODEOWNERS pass. (Accepted)
 - [ADR-0077: raise the v3 plugin's line cap from 2,000 to 2,100](adr-0077-raise-v3-plugin-line-cap.md) — [ADR-0076](adr-0076-v3-architecture.md) measures the [release plan](../releases/jig-v3.md)'s appetite ("about 2K non-test lines ... (Accepted)
 - [ADR-0078: raise the v3 plugin's line cap from 2,100 to 2,200](adr-0078-raise-v3-plugin-line-cap-2200.md) — [ADR-0077](adr-0077-raise-v3-plugin-line-cap.md) set `TOTAL_LIMIT` in `v3/tests/test_size.py` to 2,100 for spec 139. (Accepted)
-- [ADR-0080: cross-repo work: slices name their repos, code repos read the workspace, the flip lands last](adr-0080-cross-repo-workspace-proof.md) — Workspace repo holds slices; code repos resolve `Jig-Spec` through a local workspace checkout; code lands first, the `done` flip last. (Proposed)
+- [ADR-0080: cross-repo work: slices name their repos, code repos read the workspace, the flip lands last](adr-0080-cross-repo-workspace-proof.md) — Workspace repo holds slices; code repos resolve `Jig-Spec` through a local workspace checkout; code lands first, the `done` flip last. (Accepted)
 - [ADR-0081: raise the v3 plugin's line cap from 2,200 to 3,000](adr-0081-raise-v3-plugin-line-cap-3000.md) — The owner raised `TOTAL_LIMIT` to the release plan's 3K hard stop so specs 146 and 147 can be built in parallel. (Accepted)
 
 ## Lightweight decisions
