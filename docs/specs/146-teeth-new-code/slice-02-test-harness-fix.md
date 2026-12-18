@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 ## Slice 146-02 — A test-harness defect goes under the slice it restores
