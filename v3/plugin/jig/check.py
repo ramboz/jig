@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -85,10 +85,10 @@ def _substantive_spec_doc_change(repo: str, a: str, b: str, path: str) -> bool:
     return True
 
 
-def _substantive_path_change(repo: str, a: str, b: str, path: str, patterns: tuple[str, ...]) -> bool:
+def _substantive_path_change(repo: str, a: str, b: str, path: str, patterns: tuple[str, ...], roots: frozenset) -> bool:
     if _ignored(path, patterns):
         return False
-    if is_code(path):
+    if is_code(path, roots):
         return True
     if path.startswith("docs/specs/") and path.endswith(".md"):
         return _substantive_spec_doc_change(repo, a, b, path)
@@ -109,7 +109,7 @@ def _non_merge_count(repo: str, reviewed_commit: str) -> int:
     return int(raw or "0")
 
 
-def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
+def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = frozenset()) -> bool:
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
     if head_tree.startswith(reviewed_tree):
         return False
@@ -118,10 +118,10 @@ def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
     if diff_out is None:
         return True
     changed = diff_out.splitlines()
-    substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns)]
+    substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns, roots)]
     if not substantive:
         return False
-    code = {p for p in substantive if is_code(p)}
+    code = {p for p in substantive if is_code(p, roots)}
     if not code:
         return True
     reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
@@ -133,7 +133,7 @@ def _review_stale(repo: str, base: str, reviewed_tree: str) -> bool:
     return _non_merge_count(repo, reviewed) > 0
 
 
-def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str]) -> None:
+def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], roots: frozenset = frozenset()) -> None:
     raw = tr.get("Jig-Review")
     if raw is None:
         raise Block("REVIEW_MISSING", "no Jig-Review trailer")
@@ -144,7 +144,7 @@ def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str]) 
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if _review_stale(repo, base, tree):
+    if _review_stale(repo, base, tree, roots):
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
     missing = required - set(covers.split(","))
     if missing:
@@ -309,16 +309,17 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if not base_ref and base_note(repo) == "own-copy":  # the secret scan above still covers what is not pushed
         raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
                     "to check; run `jig base <sha>` with the commit this work started from")
-    dirty = [p for p in changed_files(repo, "HEAD") if is_code(p)]
+    roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
+    dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
     committed = [p for p in (git(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or "").splitlines()
-                 if is_code(p) and not routine(repo, base, p)]  # a rename is its deletion and its addition
+                 if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
     shas: dict = {}
     local_flips = log_flips(repo, base, shas)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
     refs = [r for r in ([tip] if tip else [base, "origin/HEAD", "origin/main", "origin/master", "main", "master"]) if git(repo, "merge-base", "--is-ancestor", "HEAD", r) is None]
-    done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s]) for r in refs)}  # own work a squash landed (144)
+    done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s], roots) for r in refs)}  # own work a squash landed (144)
     for sid, path in (local_flips if tip else {}).items():
         if sid not in done and status_at(repo, tip, path) == "done":
             raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
@@ -351,4 +352,4 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
     required_flips = set(local_flips)
-    _check_review(repo, base, tr, (specs | required_flips | ({bug} if bug else set())) - done)
+    _check_review(repo, base, tr, (specs | required_flips | ({bug} if bug else set())) - done, roots)

@@ -158,8 +158,23 @@ def changed_files(cwd: str, base: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def is_code(path: str) -> bool:
-    return not path.endswith(".md") and not path.startswith("docs/") and path != ".jig/secret-allow"
+MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")
+DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.(?:md|txt|rst)")  # a bare CHANGELOG goes through `routine`
+
+
+def plugin_roots(cwd: str, *refs: str) -> frozenset:
+    """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
+    names = "\n".join(git(cwd, "ls-tree", "-r", "--name-only", r) or "" for r in refs).splitlines()
+    return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
+
+
+def is_code(path: str, roots: frozenset = frozenset()) -> bool:
+    root = max((r for r in roots if not r or path.startswith(r + "/")), key=len, default=None)
+    if path == ".jig/secret-allow":
+        return False
+    if root is not None:  # in a plugin, only its docs/ and README, CHANGELOG, LICENSE are docs
+        return not (path[len(root):].lstrip("/").startswith("docs/") or DOC_NAME.fullmatch(path.rsplit("/", 1)[-1]))
+    return not path.endswith(".md") and not path.startswith("docs/")
 
 
 VERSION = r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.+-]+)?"

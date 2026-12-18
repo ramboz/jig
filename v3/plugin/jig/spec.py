@@ -57,10 +57,10 @@ def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
     return flips
 
 
-def landed(repo: str, ref: str, sha: str) -> bool:
+def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> bool:
     """Each code file commit `sha` touched is on `ref` in a version this branch had since: a squash landed it (spec 144)."""
     try:  # by blob id, never decoded; absent on ref, a pre-flip version or anything odd is no proof
-        code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p)]
+        code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p, roots)]
         raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", f"{sha}^..HEAD", "--", *code) if code else ""
         had = {(ln.split("\t", 1)[1], ln.split()[3]) for ln in (raw or "").splitlines() if "\t" in ln}
         return bool(code) and all((p, git(repo, "rev-parse", f"{ref}:{p}")) in had - {(p, git(repo, "rev-parse", f"{sha}^:{p}"))} for p in code)

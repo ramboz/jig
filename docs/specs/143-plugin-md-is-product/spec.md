@@ -1,13 +1,15 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 release: jig-v3
 ---
 
-# Spec 143: a plugin's skill and agent files are product, not docs (draft)
+# Spec 143: a plugin's skill and agent files are product, not docs
 
-> **Draft, not approved.** The owner asked for this spec on 2026-12-17 ("Draft a spec"),
-> relayed by the factory coordination session, after spec 142 flagged it. Not built. The
-> number is provisional and local.
+> **Approved by the owner on 2026-12-18** ("Approve 143 (Recommended)", relayed by the factory
+> coordination session), with option B and the docs exceptions tightened to exact names, as the
+> 142-01 review suggested. The owner asked for the spec on 2026-12-17 ("Draft a spec"). The
+> line cap moves to 2,200 for it ([ADR-0078](../../decisions/adr-0078-raise-v3-plugin-line-cap-2200.md)).
+> Status stays `DRAFT` until done, as for specs 137-144. The number is provisional and local.
 
 ## Why
 
@@ -29,15 +31,16 @@ Hook configs (`hooks/*.json`) and manifests are already code: only `.md` is affe
   `skills/` folder of ordinary notes in a repo that is no plugin.
 - **Option B: plugin roots from their manifests (recommended).** A folder that holds
   `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` or `.plugin/plugin.json` at the
-  base is a plugin root. Every `.md` under a plugin root is product, except `README*`,
-  `CHANGELOG*`, `LICENSE*` and anything under the root's own `docs/`. It follows what the host
+  base is a plugin root. Every `.md` under a plugin root is product, except files named exactly
+  `README`, `CHANGELOG` or `LICENSE` with `.md`, `.txt` or `.rst`, and anything under the
+  root's own `docs/`. It follows what the host
   itself loads, needs no setting, and covers files outside the usual folders.
 - **Option C: a repo setting.** A list of product globs (`git config jig.productPath`, or a
   file read at the base like `.jig/secret-allow`). Flexible, but off by default, so the repos
   that need it most (new plugins) are the ones that forget it. Kept as a possible addition if
   B misses a real case.
 
-Recommendation: B. Roots are read at the base, not at HEAD, so a PR cannot remove a manifest
+Decision: B (owner, 2026-12-18). Roots are read at the base, not at HEAD, so a PR cannot remove a manifest
 to turn its own skill edits into docs; a root the PR adds is read at HEAD too (union), so a new
 plugin's first skills need a trailer.
 
@@ -62,3 +65,15 @@ plugin's first skills need a trailer.
 - Options A and C.
 - Agent instruction files outside a plugin root (a repo-root `CLAUDE.md` in a repo that is no
   plugin): an open question for the owner.
+
+## Deviation log
+
+- The owner's tightened exceptions (exact names) keep a document extension: a bare `CHANGELOG`
+  goes through spec 142's rule instead, which requires a regular file. A bare exemption under a
+  plugin root let a `CHANGELOG` submodule or symlink count as docs, a hole spec 142's reviews had
+  closed; the existing 142 tests caught it. Bare `README` and `LICENSE` stay code, as before 143.
+- Not fixed here, older than spec 143: `is_code` decides from the path alone, so a submodule
+  named like a document (`notes.md`, or `CHANGELOG.md` under a plugin root) counts as docs.
+- Roots are read at both the base and HEAD. Only HEAD's is observable in a test (a skill edited
+  after review in a plugin the branch added); deleting a manifest is itself a code change, so the
+  base read is belt and braces.

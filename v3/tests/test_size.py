@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent / "plugin"
-TOTAL_LIMIT = 2100  # ADR-0077 (was 2,000, ADR-0076)
+TOTAL_LIMIT = 2200  # ADR-0078 (2,100 by ADR-0077, 2,000 by ADR-0076)
 SKILL_LIMIT = 150
 
 
