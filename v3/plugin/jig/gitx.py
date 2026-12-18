@@ -14,7 +14,8 @@ class NoBase(Exception):
 
 
 def git(cwd: str, *args: str) -> str | None:
-    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True)
+    # it may print file content in any encoding: an error here opens a gate, and "replace" would make two contents equal
+    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
     if r.returncode != 0:
         return None
     return r.stdout.strip()

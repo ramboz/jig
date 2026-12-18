@@ -22,6 +22,7 @@ STATUS_LINE = re.compile(r"^status:")
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
+SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  # the commit hook and `jig check` read the same diff
 SECTION_HEAD_RE = re.compile(r"^#+\s")
 DEVIATION_HEAD_RE = re.compile(r"^(?:#+\s*deviation(?:\s+log)?\b|\*\*deviation(?:\s+log)?\b)", re.I)
 
@@ -224,7 +225,7 @@ def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
 def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozenset:
     """Secret approvals from owner file plus base-committed allowlist."""
     try:
-        owner = Path(owner_allow_path()).read_text()
+        owner = Path(owner_allow_path()).read_text(errors="surrogateescape")
     except OSError:
         owner = ""
     at_base = git(repo, "show", f"{base}:{ALLOW_FILE}") if base and _trunk_base(repo, base, explicit) else None
@@ -233,9 +234,8 @@ def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozen
 
 def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str, str] | None:
     """Return first secret hit in commit history or net diff since base."""
-    flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
-    for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
-                  _patch(repo, "diff", *flags, base, "HEAD")):
+    for patch in (_patch(repo, "log", "-p", "-m", *SCAN_FLAGS, "--format=", f"{base}..HEAD"),
+                  _patch(repo, "diff", *SCAN_FLAGS, base, "HEAD")):
         for path, text in _added_by_path(patch).items():
             hit = scan_hit(text, path, allow)
             if hit:

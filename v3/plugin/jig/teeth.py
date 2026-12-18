@@ -29,7 +29,7 @@ LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plu
 def run_leg(cwd: Path, argv: list[str]) -> str:
     """pass | assertion | collection-error | no-tests | env"""
     try:
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=LEG_TIMEOUT,
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=LEG_TIMEOUT,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})  # keep the tree clean for --turn
     except (OSError, subprocess.TimeoutExpired):
         return "env"
