@@ -87,9 +87,10 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
             fix_k = leg_at_base(repo, fix, fix_tests, argv)
     with progress.step("test on HEAD"):
         head_k = run_leg(Path(repo), argv)
-    if "no-tests" in (base_k, head_k):
+    legs = (base_k, head_k, fix_k) if fix_parent else (base_k, head_k)
+    if "no-tests" in legs:
         raise Block("TEETH_NO_TESTS", "the test command matched 0 tests")
-    if "env" in (base_k, head_k):
+    if "env" in legs:
         raise Block("TEETH_ENV", "the test command could not run (is the test runner and its dependencies installed, and does it finish within the time limit?)")
     if base_k == "pass":
         raise Block("TEETH_VACUOUS", "the test passes on the fix commit's parent; put the fix and its test in the commit "

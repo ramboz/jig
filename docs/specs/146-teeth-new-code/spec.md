@@ -128,8 +128,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
 - 146-03 AC 2 vs AC 4 (third review): a later commit that repeats `Jig-Bug` without teeth (this
   repo's c71ea36 does) must keep passing. So `--pr` keys teeth by bug id, not by commit: each id
   uses the newest commit that carries both it and `Jig-Teeth`, and an id with none blocks
-  `TEETH_MISSING`, naming it. A range with one id may still use the newest `Jig-Teeth` anywhere,
-  as before (AC 4). Two `Jig-Bug` lines on one commit are now both proven and both reviewed.
+  `TEETH_MISSING`, naming it. A range with one id uses the newest `Jig-Teeth` anywhere, as
+  before (AC 4), and its fix commit is the newest one carrying the id and that `Jig-Teeth`. Two `Jig-Bug` lines on one commit are now both proven and both reviewed.
 - The `fix` skill's `TEETH_VACUOUS` entry also carries 146-01 AC 4's squash advice, since that is
   where an agent reads it.
 - Option T2 is in `docs/refinement-todo.md` with its trigger (146-02 AC 3).
@@ -150,3 +150,10 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   under another name (an earlier commit renamed it), or a new file an earlier commit seeded with
   the bug, can reach it. The red is then real on the fix commit's parent and the tip leg could not
   import the test anyway, so the proof still holds for what the fix commit changed.
+- Fourth review (fail, fixed): a lone id preferred its own commit's `Jig-Teeth` over a later
+  corrected one, unlike before; it now uses the range's newest, as AC 4 asks (tested). And a
+  bug's earlier commit could fix code on the PR base while the commit with its teeth touched only
+  a new file; now no commit carrying that id may touch code the PR base has (146-01 AC 3,
+  tested). Also: `--turn` keeps its old `TEETH_MISSING` text, the fix-commit leg reports
+  `TEETH_ENV`/`TEETH_NO_TESTS` as the other legs do, and when the newest `Jig-Bug:` is empty but
+  an older commit names an id, `--pr` now proves that id where it used to block `NO_SUBJECT`.

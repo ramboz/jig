@@ -105,6 +105,21 @@ class NewCodeFallback(Base):
         self.assertBlocked(r, "TEETH_HEAD_NOT_GREEN")
         self.assertIn("fix commit", r.stderr.splitlines()[-1])
 
+    def test_earlier_commit_of_the_same_bug_touching_base_code(self):  # AC 3, fourth review
+        self.commit({"helper.py": "TWO = 3\n"}, "feat: helper")
+        test = ("import unittest\nimport helper\nimport mod\n\n\n"
+                "class TestAdd(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(mod.add(helper.TWO, 3), 5)\n")
+        self.commit({"mod.py": "def add(a, b):\n    return a + b\n", "test_mod.py": test}, "fix: add", ["Jig-Bug: B1"])
+        self.commit({"helper.py": "TWO = 2\n"}, "fix: helper", ["Jig-Bug: B1", self.teeth(REAL)])
+        self.close("B1")
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_fix_parent_import_error_is_named(self):  # 146-01 deviation: the message names the leg
+        self.fix()  # adds newmod.py and its test in one commit: the parent has no newmod either
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
+        self.assertIn("fix commit's parent", r.stderr.splitlines()[-1])
+
     def test_split_fix_is_vacuous_with_squash_advice(self):  # AC 4
         self.feature()
         self.commit({"newmod.py": NEW_FIX}, "fix: sub, part 1")
@@ -196,6 +211,15 @@ class EveryBug(Base):
     def test_one_bug_with_teeth_on_a_later_commit(self):  # AC 4: one bug behaves as today
         from support import FIXED_SRC, TESTS
         self.commit({"mod.py": FIXED_SRC, "test_mod.py": TESTS}, "fix: add", ["Jig-Bug: B1"])
+        self.write("docs/notes.md", "x\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: proof\n\n" + self.teeth(REAL) + "\n" + self.review("B1"))
+        self.assertEqual(self.pr().returncode, 0)
+
+    def test_one_bug_uses_the_newest_teeth_as_before(self):  # AC 4, fourth review
+        from support import FIXED_SRC, TESTS
+        stale = ["python3", "-m", "unittest", "test_mod.Old"]
+        self.commit({"mod.py": FIXED_SRC, "test_mod.py": TESTS}, "fix: add", ["Jig-Bug: B1", self.teeth(stale)])
         self.write("docs/notes.md", "x\n")
         self.g("add", "-A")
         self.g("commit", "-qm", "docs: proof\n\n" + self.teeth(REAL) + "\n" + self.review("B1"))

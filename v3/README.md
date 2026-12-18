@@ -41,15 +41,15 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 
 - Every bug id named by a first-parent `Jig-Bug` in the range is proven, each with the `Jig-Teeth` of the
   newest commit that carries both that id and `Jig-Teeth`, and the review must cover every id. With two or
-  more ids, an id with no such commit blocks `TEETH_MISSING`; a lone id may still use the range's newest
-  `Jig-Teeth`. `--turn` is unchanged: it proves the newest bug only.
+  more ids, an id with no such commit blocks `TEETH_MISSING`; a lone id uses the range's newest
+  `Jig-Teeth`, as before. `--turn` is unchanged: it proves the newest bug only.
 - The `base:` in `Jig-Teeth` is never read: the test must fail by assertion on the PR base.
 - A fix to code the branch itself added cannot fail there, as the code is absent. When the PR base fails
   on an import, and every non-test code file the fix commit changed is absent from the PR base, the test
   is proven on the fix commit's parent instead (stderr: `test on fix parent <sha>`). It must also be green
   on the fix commit itself and on HEAD, and there is no base-tip leg. If it already passes on the parent,
-  `TEETH_VACUOUS` asks for the fix and its test in the commit that carries the trailer. A fix that also
-  touches a file the PR base has gets no fallback.
+  `TEETH_VACUOUS` asks for the fix and its test in the commit that carries the trailer. There is no
+  fallback when any commit carrying that bug id touches a code file the PR base has.
 
 ## Machine-readable output
 
