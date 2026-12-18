@@ -47,7 +47,7 @@ write one for a feature.
 
 ## What the check verifies
 
-- Code changed, or a slice flipped to `done`, with no `Jig-Spec`/`Jig-Bug` trailer.
+- Code changed, or a slice flipped to `done`, with no `Jig-Spec`/`Jig-Bug` trailer (or `Jig-Trivial`, for code only).
 - Every slice flipped to `done` in this branch is named in a `Jig-Spec` trailer, and
   every `Jig-Spec` id is a real slice file.
 - A `Jig-Review: pass` for the current tree that covers every slice you finished.
@@ -59,4 +59,4 @@ slice's state and evidence without changing anything (`--all` adds the done ones
 
 - If an AC turns out wrong or impossible, stop and tell the owner; do not quietly edit it.
 - Do not mark a slice `done` to get past the hook.
-- Do not skip the review because the change is small.
+- Do not skip the review because the slice is small, and never label slice work `Jig-Trivial`.

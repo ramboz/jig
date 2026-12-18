@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, read_pin, resolve_base, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, own_base, read_pin, resolve_base, trailer_values, trailers, trivial_commits
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -322,11 +322,18 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
+    own = base if base_ref else own_base(repo, base)
+    whys, bare = trivial_commits(repo, base)[0], trivial_commits(repo, own)[1]
+    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
+        progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
+        return
     tr = trailers(repo, base, first_parent=True)
     bug = tr.get("Jig-Bug")
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
-    if not bug and not specs:
-        raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
+    if not bug and not specs and not local_flips:
+        where = f" ({', '.join(bare[:5])})" if bare else ""
+        raise Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
+                    "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)")
     unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")

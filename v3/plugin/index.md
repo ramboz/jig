@@ -1,11 +1,19 @@
 # jig (v3)
 
-jig makes "done" mean proven. Two rules for any code change:
+jig makes "done" mean proven. Two rules for any code change that is not trivial:
 
 1. **A bug fix needs teeth.** Write a test that fails on base and passes on your fix, then record it with `jig teeth`.
 2. **Someone else reviews it.** A fresh reviewer (not you) checks the fix against the report and records a verdict.
 
 If a stop hook says you are not done, treat it as a gate, not permission to spend a new review.
+
+## Trivial changes skip both rules
+
+For a typo, copy, colour, spacing or another small, obvious edit, and for anything the owner calls trivial:
+make the edit, run the tests, and commit with `Jig-Trivial: <why>` as the last paragraph. No spec, bug record, teeth or review.
+New behaviour, or a bug whose cause you had to look for, is not trivial. If unsure, ask the owner; with no owner present, it is not trivial. Every commit of yours that changes code needs the label.
+Until spec or bug work lands on the default branch, it is reviewed whole, with any tweak on the same branch. To keep a tweak apart, use another branch.
+
 ## Fixing a reported bug
 
 Use the `fix` skill (with the `review` skill):

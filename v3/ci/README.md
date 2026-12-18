@@ -14,7 +14,7 @@ probed on a real repo in spec 132-07.
 4. **Squash merge: keep "Default commit message" = `COMMIT_MESSAGES`.** The `PR_TITLE` title
    variant is fine. Then the `Jig-*` trailers stay the last paragraph of the squashed commit
    and `jig check` still validates it. `PR_BODY` and `BLANK` drop the commit message, so the
-   trailers are lost. If an org forces one of those, put the trailers (`Jig-Bug`/`Jig-Spec`,
+   trailers are lost. If an org forces one of those, put the trailers (`Jig-Bug`/`Jig-Spec`/`Jig-Trivial`,
    `Jig-Teeth`, `Jig-Review`) as the last paragraph of the PR description.
 
 5. **Install your test dependencies before `jig check` runs.** The teeth legs execute the

@@ -16,6 +16,28 @@ installed path (for example `jig teeth`) are denied by Copilot's permission laye
 allow the plugin directory: add `--add-dir <installed plugin dir>`. Interactive sessions just
 ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` removed the denials.)
 
+## Trivial changes
+
+A typo, copy, colour or spacing change needs no spec, bug record, teeth or review. End its commit
+message with a label that says why:
+
+```
+style: show four peppers on library cards
+
+Jig-Trivial: one display value, asked for by the owner
+```
+
+- Every commit of yours that changes code needs the label. `jig check` prints the reasons and
+  passes, in the Stop hook and in CI. Commits already on the remote's default branch do not count
+  as yours. After updating from another shared branch, run `jig base <that branch>`.
+- A merge needs one only if you changed code in it: a conflict you resolved, or a side you dropped.
+  Git before 2.35 cannot tell, and no git can for a merge of three or more branches: label those.
+- The label does nothing beside your own `Jig-Bug` or `Jig-Spec` work that has not landed yet: that
+  work is reviewed whole. Put the tweak on its own branch. With no remote, run `jig base HEAD` once
+  the earlier work has passed.
+- Secrets and uncommitted code still block.
+- CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
+
 ## Review-staleness tuning
 
 - `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
