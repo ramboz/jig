@@ -22,7 +22,20 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
-- The Stop hook now surfaces each non-secret block reason once per stop loop and frames it as a gate, not permission to spend a new review.
+- The Stop hook frames a block as a gate, not permission to spend a new review.
+
+## When the Stop hook blocks
+
+- Only when the work changed since the turn before: a commit, an edit to code, or a new `jig base`. A
+  discussion ends in silence, also in a new session on unproven work. The hook cannot tell who made a
+  change: an edit you make between two turns counts too.
+- An agent that is waiting for you can stop again without repeating its question. It is blocked again in
+  the same turn only when it changes the work and fails for another reason, at most three times.
+- Sessions in one checkout share this memory: a change reported to one is not reported to the other.
+- A committed secret blocks every time.
+- Silence is not proof. `jig check --turn` gives the answer at any time, and CI refuses unproven work.
+- On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
+  and CI still refuse that PR, so it needs the owner's override.
 
 ## Machine-readable output
 
@@ -76,8 +89,8 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 | | jig | servo v1 (`templates/stop-hook.sh`) |
 |---|---|---|
 | Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
-| Counts | consecutive failing stops in one stop loop, blocked or quiet; ignored on a new turn (`stop_hook_active` false), cleared when a stop passes or on a release | turns in the session's `.servo/runs/<session>.jsonl` |
-| Lets go | after one block per unchanged reason (later stops get a `systemMessage` and count); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
+| Counts | consecutive failing stops in one stop loop that changed the work, blocked or quiet; ignored on a new turn (`stop_hook_active` false), cleared when a stop passes or on a release | turns in the session's `.servo/runs/<session>.jsonl` |
+| Lets go | after one block per unchanged reason (a later stop that changed nothing is silent and not counted; one that changed the work gets a `systemMessage` and counts); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
 | On its own error | lets the agent stop | lets the agent stop (its template treats gate exit 2 as an environment error) |
 
 - **Order and reason.** Claude Code runs matching hooks in parallel, in no documented order

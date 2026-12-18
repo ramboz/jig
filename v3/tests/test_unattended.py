@@ -10,9 +10,9 @@ AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secr
 ASK = re.compile(r"ask (?:the )?(?:user|owner)", re.I)
 ON = {"PEGBOARD_UNATTENDED": "1"}
 # Today's attended wording, pinned so the unattended branch cannot drift it (AC 5).
-FIRST = ("Fix this, then finish (this is a check gate, not permission to spend a new review; "
-         "ask the user before launching one).")
-REPEAT = "This is a gate, not a request to act now. Ask the user before spending a fresh-context review."
+FIRST = ("Fix this before you call the work done; ask the user before launching a new review. If you are waiting for the user, "
+         "or not claiming it is done, just stop again: do not repeat your message or question.")
+REPEAT = "Nothing to do now: jig is letting this stop, and CI will refuse the work until it is fixed."
 DESTRUCTIVE = ("Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). "
                "Ask the owner.")
 
@@ -27,7 +27,10 @@ class Unattended(Repo):
         """First block, repeat message, then (reason changes) blocks until the release."""
         self.g("config", "jig.enforce", "true")
         self.commit_fix()
-        outs = [self.stop(False, env), self.stop(True, env)]
+        outs = [self.stop(False, env)]
+        self.assertIsNone(self.stop(True, env))  # nothing changed: silent (GH-287)
+        self.g("commit", "-q", "--amend", "-m", "fix: add, reworded")
+        outs.append(self.stop(True, env))
         Path(self.dir, ".git", "jig-stop-state.json").write_text(json.dumps({"count": 3, "reason": "OTHER"}))
         outs.append(self.stop(True, env))  # 4th consecutive: the release
         return outs
