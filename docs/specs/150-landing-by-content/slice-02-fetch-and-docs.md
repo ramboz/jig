@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 dependencies: ["150-01"]
 ---
 
@@ -15,6 +15,6 @@ dependencies: ["150-01"]
 2. `v3/README.md`'s "Cross-repo work" section describes the two landing rules and says jig
    reads trailers only from a branch's commits before merge, so any squash message works.
 3. `v3/ci/README.md` item 4 no longer says `jig check` needs the `COMMIT_MESSAGES` squash
-   setting (kept as advice for readers of history, or dropped, per the owner's answer).
+   setting (kept as advice for people reading history).
 4. Checked by review for the prose; `v3/tests/test_landed.py`'s CI-example test checks the fetch
    line.

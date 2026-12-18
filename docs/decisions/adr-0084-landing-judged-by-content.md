@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0080]
 last_verified: 2026-12-18
 ---
@@ -8,8 +8,10 @@ last_verified: 2026-12-18
 
 ## Status
 
-Proposed (2026-12-18). Only the owner accepts it. The number is provisional: ADR-0082 and
-ADR-0083 are used on another branch. Not frame-critiqued yet.
+Accepted (2026-12-18) by the owner: "Approve and build 150", in answer to "Approve spec 150
+and ADR-0084 so I can build it?". The number is provisional: ADR-0082 and ADR-0083 are used on
+another branch. Not frame-critiqued. The ADR-0080 amendment named under Consequences is not
+made yet: it waits for the owner's explicit approval.
 
 ## Context
 
@@ -36,7 +38,7 @@ Where jig v3 reads trailers today (v3-poc at df7208a):
 
 ## Options considered
 
-### Option A: judge landing by content, reached through the PR's head ref (proposed)
+### Option A: judge landing by content, reached through the PR's head ref (chosen)
 
 The branch commits that carry `Jig-Spec` still exist after a squash: the host keeps the PR's
 head (`refs/pull/<n>/head` on GitHub, `refs/merge-requests/<n>/head` on GitLab), also after
@@ -64,7 +66,7 @@ Either the `COMMIT_MESSAGES` squash setting or trailers in every PR description.
 setting each adopter must keep, or a step each developer must remember, and the description
 route breaks on GitHub's co-author block.
 
-## Decision (proposed)
+## Decision
 
 1. jig reads `Jig-*` trailers only from a branch's own commits, checked before merge (the Stop
    hook and `jig check --pr`). Nothing in jig depends on trailers surviving a merge.

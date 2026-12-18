@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 release: jig-v3
 ---
 
@@ -7,9 +7,10 @@ release: jig-v3
 
 > **Drafted at the owner's request (2026-12-18): "yes, do it"**, after they objected to relying
 > on trailers in the merged commit: "we also have to assume that not every developer will
-> remember to add the trails in the commits and PR descriptions". Not approved to build. The
-> number is provisional and local (148 and 149 are used on another branch). The decision is
-> [ADR-0084](../../decisions/adr-0084-landing-judged-by-content.md) (Proposed).
+> remember to add the trails in the commits and PR descriptions". Approved to build on
+> 2026-12-18: "Approve and build 150". The number is provisional and local (148 and 149 are
+> used on another branch). The decision is
+> [ADR-0084](../../decisions/adr-0084-landing-judged-by-content.md) (Accepted).
 
 ## Why
 
@@ -20,7 +21,7 @@ so the workspace flip would be refused for code that did merge. The plugin itsel
 trailers only from the branch's own commits, before merge, and refuses work without them; this
 spec brings the one post-merge reader in line.
 
-## Proposed rule (ADR-0084 option A)
+## Rule (ADR-0084 option A)
 
 A code repo has landed slice `S` when either:
 
@@ -47,12 +48,14 @@ trailers in PR descriptions or a particular squash setting.
 
 No plugin change: the plugin already reads trailers only before merge.
 
-## Open questions for the owner
+## Clarifications
 
-1. Accept ADR-0084, and with it a one-line amendment to ADR-0080 pointing to it?
-2. Deleted files: a branch that only deletes a file has no version to find. Proposed: a deletion
-   counts when the default branch lacks the file at its tip. Or leave deletions out?
-3. Keep `v3/ci/README.md` item 4 (squash with commit messages) as advice, or drop it?
+Answered when the owner approved the build (2026-12-18), taking the draft's proposals:
+
+1. ADR-0084 is Accepted. The one-line amendment to ADR-0080 is still open: amending an accepted
+   record needs its own explicit approval (spec 102).
+2. Deleted files: a file the ref deletes counts when the default branch lacks it at its tip.
+3. `v3/ci/README.md` item 4 stays, as advice for people reading history, not a requirement.
 
 ## What it means for hopper
 
