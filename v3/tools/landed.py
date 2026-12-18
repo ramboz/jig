@@ -91,12 +91,16 @@ def main(argv: list[str]) -> int:
     p.add_argument("--base", required=True, help="the ref the flip PR merges into, e.g. origin/main")
     p.add_argument("--clones", required=True, help="folder holding <owner>/<name> clones of the code repos")
     a = p.parse_args(argv)
-    if not git(".", "rev-parse", "--verify", "-q", f"{a.base}^{{commit}}"):
-        print(f"base {a.base!r} is not a commit here")
-        return 2
+    for ref, what in ((a.base, f"base {a.base!r}"), ("HEAD", "HEAD")):
+        if not git(".", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"):
+            print(f"{what} is not a commit here")
+            return 2
     me, missing, absent, cache = this_repo("."), [], [], {}
     landed: list[str] = []
-    listed = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", "--name-only", "HEAD", "docs/specs"], capture_output=True)
+    listed = subprocess.run(["git", "-C", ".", "ls-tree", "-r", "-z", "--full-tree", "--name-only", "HEAD", "docs/specs"], capture_output=True)
+    if listed.returncode:  # never read a failed listing as "nothing flipped"
+        print(f"cannot list the slices at HEAD: {os.fsdecode(listed.stderr).strip()}")
+        return 2
     for path in sorted(p for p in os.fsdecode(listed.stdout).split("\0") if p):  # -z: a non-ASCII name unquoted, never missed
         m = SLICE.match(path)
         fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if m else {}

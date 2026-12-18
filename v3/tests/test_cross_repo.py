@@ -179,7 +179,8 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
         self.w("add", "-A")
         self.w("commit", "-qm", "docs: 147-09")
         self.name("147-09")
-        self.assertEqual(self.check().returncode, 0, self.check().stderr)
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_a_bad_entry_names_no_repo(self):  # AC 4, 5: a suffix match needs the lint shape
         self.ws_slice("147-07", "repos: [app]")

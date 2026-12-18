@@ -121,6 +121,13 @@ class Landed(unittest.TestCase):
         r = self.landed()
         self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (1, "147-04: acme/app has no commit naming it"))
 
+    def test_no_head_is_no_silent_pass(self):  # AC 3: a listing that fails never reads as "nothing flipped"
+        self.g(self.ws, "checkout", "-q", "--orphan", "empty")
+        r = self.landed()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("HEAD", r.stdout)
+        self.assertNotIn("no slice", r.stdout)
+
     def test_a_slice_for_the_workspace_only(self):  # AC 1
         self.commit(self.app, "feat: a\n\nJig-Spec: 147-01")
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")

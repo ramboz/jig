@@ -136,3 +136,10 @@ rebases and resolves the textual conflict in `check._check`.
   inline with `-z` (it imports nothing from the plugin) and tested. The two code comments
   that still said "ADR-0080, Proposed" now name it as accepted. Left open: a `repos:` entry is
   echoed into the block message as written (the lint shape allows no control characters).
+- **Last review's `landed.py` nits (owner asked, 2026-12-18).** `landed.py` now checks that
+  `HEAD` is a commit, as it checks `--base`, and exits 2 when the slice listing fails, rather
+  than printing "no slice ... flipped" and exiting 0 (tested with an unborn branch; the
+  listing-failure branch itself has no test, as `ls-tree` on a verified `HEAD` hardly fails). The
+  listing runs through `git -C .` like the tool's other git calls. A test no longer runs the
+  check twice. A second merge of `v3-poc` (`Jig-Trivial`, #292) kept `v3-poc`'s own ADR-0081:
+  both branches had raised the cap to 3,000 under that number.
