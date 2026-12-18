@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: READY
 dependencies: ["150-01"]
 ---
 

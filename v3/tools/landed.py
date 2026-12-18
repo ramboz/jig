@@ -10,7 +10,8 @@ other than the workspace itself must be a git checkout at <clones>/<owner>/<name
 (spec 150, ADR-0084): its default branch (`origin/HEAD`, else `HEAD`) has a commit whose closing
 trailers name the slice in `Jig-Spec`, or another ref in the clone (`refs/remotes/*`,
 `refs/pull/*`, `refs/merge-requests/*`) names it on its first-parent line since its fork and the
-default branch has every file that ref changed, by blob id. So a squash merge with any message
+default branch has every file that ref added or changed, by blob id, since the fork, and lacks
+every file it deleted at the tip. So a squash merge with any message
 lands, once the caller has fetched the PR heads. Reads local clones only and never fetches. Not
 part of the plugin: it shares no code with it, so it can be copied alone.
 
@@ -88,23 +89,24 @@ def z(out: str | None) -> list[str]:
     return [x for x in (out or "").split("\0") if x]
 
 
-def unlanded(clone: str, tip: str, ref: str) -> list[str] | None:
+def unlanded(clone: str, tip: str, ref: str, fork: str) -> list[str] | None:
     """Files `ref` added, changed or deleted since its fork that the default branch lacks; None when it changes nothing.
 
     A file is on the default branch when a commit there since the fork gave the path the ref's blob id (a later
     change does not undo it), a deleted file when the tip lacks it. Trees and commits only: never a blob, so a
-    blobless clone never fetches."""
-    fork = (git(clone, "merge-base", tip, ref) or "").strip()
-    diff = z(git(clone, "diff", "--raw", "-z", "--no-renames", "--no-abbrev", fork, ref)) if fork else []
+    blobless clone never fetches. Paths are compared as decoded alike on both sides, never passed back to git."""
+    diff = z(git(clone, "diff", "--raw", "-z", "--no-renames", "--no-abbrev", fork, ref))
     if not diff:
         return None
-    raw = z(git(clone, "log", "-m", "--raw", "-z", "--no-renames", "--no-abbrev", "--format=", f"{fork}..{tip}"))
+    raw = z(git(clone, "log", "--diff-merges=separate", "--raw", "-z", "--no-renames", "--no-abbrev", "--format=",
+                f"{fork}..{tip}"))  # separate: a merge's result per parent, whatever log.diffMerges says
     seen = {(path, meta.split()[3]) for meta, path in zip(raw[0::2], raw[1::2])}
+    at_tip = set(z(git(clone, "ls-tree", "-r", "-z", "--name-only", tip)))
     out = []
     for meta, path in zip(diff[0::2], diff[1::2]):
-        blob, status = meta.split()[3], meta.split()[4]
+        _, _, _, blob, status = meta.split()
         if status == "D":
-            if z(git(clone, "ls-tree", "-z", "--name-only", tip, "--", path)):
+            if path in at_tip:
                 out.append(f"{path} (deleted)")
         elif (path, blob) not in seen:
             out.append(path)
@@ -129,7 +131,7 @@ def named(clone: str) -> tuple[set[str], dict[str, list[tuple[str, list[str]]]]]
             continue
         fork = (git(clone, "merge-base", tip, ref) or "").strip()
         names = trailer_ids(git(clone, "log", "--first-parent", "--format=%B%x00", "--grep=Jig-Spec", f"{fork}..{ref}")) if fork else set()
-        lacking = unlanded(clone, tip, ref) if names - ids else None
+        lacking = unlanded(clone, tip, ref, fork) if names - ids else None
         for sid in names - ids if lacking is not None else ():
             refs.setdefault(sid, []).append((ref, lacking))
     return ids, refs

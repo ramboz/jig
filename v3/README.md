@@ -129,7 +129,8 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
   names, cloned at `<dir>/<owner>/<name>`, has landed it (spec 150, ADR-0084): its default
   branch has a commit whose closing `Jig-Spec` trailer names the slice (a merge, a rebase or a
   squash that kept the messages), or another ref in the clone (a PR head such as
-  `refs/pull/<n>/head`, or a remote branch) names it on its own commits and every file that ref
+  `refs/pull/<n>/head`, or a remote branch) names it on its first-parent commits since its
+  fork from the default branch, and every file that ref
   added or changed is on the default branch since its fork with the same blob id, and every
   file it deleted is gone at the tip. A later change to such a file does not undo it. So any
   squash message works: jig reads trailers only from a branch's commits before it merges. It

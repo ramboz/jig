@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: READY
 ---
 
 ## Slice 150-01 — `landed.py` judges landing by content through PR head refs

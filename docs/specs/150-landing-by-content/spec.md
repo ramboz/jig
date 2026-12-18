@@ -57,6 +57,23 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
 2. Deleted files: a file the ref deletes counts when the default branch lacks it at its tip.
 3. `v3/ci/README.md` item 4 stays, as advice for people reading history, not a requirement.
 
+## Deviation log
+
+- **Two files outside 150-02's list** were changed so the docs agree with ADR-0084: the comment
+  in `v3/ci/jig-check.yml` and item 4 of `v3/plugin/skills/adopt/SKILL.md` (2 lines out, 2 in;
+  no plugin code). Both said the squash must keep `COMMIT_MESSAGES`.
+- **Net diff:** rule 2 compares the ref's net change since its fork (`git diff fork ref`), not
+  each commit's: a file the branch added and then removed is not required.
+- **Any remote branch counts, not only PR heads:** `refs/remotes/*` is in AC 2; ADR-0084 names
+  PR heads as the usual case.
+- **Known limits, accepted by AC 2:** a squash that is later reverted still reads as landed
+  ("a later change does not undo it"). One fully merged ref naming a slice lands it even when
+  a second PR for it is open, the same one-commit granularity as rule 1.
+- **Review fixes:** merges on the default branch are read with `--diff-merges=separate`, so
+  `log.diffMerges` cannot change the parse; a deleted file is checked against the tip's own
+  listing, so a non-UTF-8 name is never counted as gone; the blobless test points the clone's
+  origin at a missing path, so a lazy fetch would fail even as root.
+
 ## What it means for hopper
 
 hopper runs `landed.py` before opening the workspace flip PR. Its code-repo clones must hold

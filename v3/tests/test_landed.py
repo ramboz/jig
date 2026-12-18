@@ -267,15 +267,39 @@ class Landed(unittest.TestCase):
         self.squash(self.app, 10)
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
         self.g(self.app, "config", "uploadpack.allowFilter", "true")
-        c2 = os.path.join(self.top, "c3")
-        run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"file://{self.app}", os.path.join(c2, "acme/app")], "/")
-        self.g(os.path.join(c2, "acme/app"), "fetch", "-q", "--filter=blob:none", "origin", "+refs/pull/*/head:refs/pull/*/head")
-        os.symlink(self.lib, os.path.join(c2, "acme/lib"))
-        self.g(self.app, "config", "uploadpack.allowFilter", "false")
-        run(["chmod", "-R", "a-r", os.path.join(self.app, ".git", "objects")], "/")  # any lazy fetch would fail
-        self.addCleanup(run, ["chmod", "-R", "u+r", os.path.join(self.app, ".git", "objects")], "/")
-        r = self.landed(clones=c2)
+        c3 = os.path.join(self.top, "c3")
+        clone = os.path.join(c3, "acme/app")
+        run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"file://{self.app}", clone], "/")
+        self.g(clone, "fetch", "-q", "--filter=blob:none", "origin", "+refs/pull/*/head:refs/pull/*/head")
+        self.g(clone, "remote", "set-url", "origin", os.path.join(self.top, "gone"))  # any lazy fetch fails
+        os.symlink(self.lib, os.path.join(c3, "acme/lib"))
+        r = self.landed(clones=c3)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        missing = self.g(clone, "rev-list", "--objects", "--missing=print", "--all")
+        self.assertIn("?", missing)  # still blobless: nothing was fetched
+
+    def test_a_deleted_file_with_a_non_utf8_name(self):  # 150-01 AC 3: never counted as gone when it is not
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        name = os.fsencode(self.app) + b"/caf\xe9.txt"
+        with open(name, "wb") as f:
+            f.write(b"old\n")
+        self.commit(self.app, "chore: old")
+        self.g(self.app, "checkout", "-qb", "pr11")
+        os.remove(name)
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01, 147-02")
+        self.g(self.app, "update-ref", "refs/pull/11/head", "pr11")
+        self.g(self.app, "checkout", "-q", "main")
+        r = self.landed()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("(deleted)", r.stdout)
+
+    def test_merge_diff_config_does_not_change_the_parse(self):  # 150-01 AC 2
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.g(self.app, "config", "log.diffMerges", "combined")
+        self.pr(self.app, 12, {"a.txt": "a\n"}, msg="feat: a\n\nJig-Spec: 147-03")
+        self.pr(self.app, 13, {"a.txt": "a\n"})
+        self.g(self.app, "merge", "-q", "--no-ff", "-m", "Merge pull request #12", "refs/pull/12/head")
+        self.assertEqual(self.landed().returncode, 0)  # 13's a.txt arrived through a merge commit
 
     def test_outside_the_plugin(self):  # AC 5
         self.assertNotIn("plugin", LANDED.resolve().relative_to(V3).parts)
