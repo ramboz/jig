@@ -47,6 +47,17 @@ jobs:
         run: |
           echo .jig-base >> .git/info/exclude
           test -f ".jig-base/$JIG_PLUGIN/bin/jig" || { echo "no jig plugin at the PR base ($JIG_PLUGIN); the adoption PR needs an owner override"; exit 1; }
+      # Cross-repo work (spec 147): in a code repo whose slices live in a workspace repo, uncomment
+      # these two steps and JIG_WORKSPACE below. The token must only read the workspace (a fine-grained
+      # token with Contents: read on that one repo); a public workspace needs none. Without the
+      # checkout, `jig check --pr` blocks WORKSPACE_MISSING on a Jig-Spec it cannot find here.
+      # - uses: actions/checkout@v4
+      #   with:
+      #     repository: acme/workspace
+      #     path: .jig-workspace
+      #     persist-credentials: false
+      #     token: ${{ secrets.JIG_WORKSPACE_READ_TOKEN }}
+      # - run: echo .jig-workspace >> .git/info/exclude
       # Install the project's test dependencies (including the test runner, e.g. pytest)
       # here, before `jig check`: it runs the test command named in the Jig-Teeth trailer
       # (same trust as running the PR's tests). Without them it blocks with TEETH_ENV.
@@ -57,4 +68,5 @@ jobs:
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
+          # JIG_WORKSPACE: .jig-workspace
         run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr

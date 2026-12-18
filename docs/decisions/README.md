@@ -75,6 +75,7 @@
 - [ADR-0077: raise the v3 plugin's line cap from 2,000 to 2,100](adr-0077-raise-v3-plugin-line-cap.md) — [ADR-0076](adr-0076-v3-architecture.md) measures the [release plan](../releases/jig-v3.md)'s appetite ("about 2K non-test lines ... (Accepted)
 - [ADR-0078: raise the v3 plugin's line cap from 2,100 to 2,200](adr-0078-raise-v3-plugin-line-cap-2200.md) — [ADR-0077](adr-0077-raise-v3-plugin-line-cap.md) set `TOTAL_LIMIT` in `v3/tests/test_size.py` to 2,100 for spec 139. (Accepted)
 - [ADR-0079: v3 lets a trivial change through on a `Jig-Trivial` label](adr-0079-trivial-changes-carry-a-label.md) — v2 leaves trivial work alone. (Proposed)
+- [ADR-0080: cross-repo work: slices name their repos, code repos read the workspace, the flip lands last](adr-0080-cross-repo-workspace-proof.md) — The owner keeps specs, ADRs, bugs and release plans in one **workspace** repo, and each slice changes code in one or more **code repos**. (Accepted)
 - [ADR-0081: raise the v3 plugin's line cap from 2,200 to 3,000](adr-0081-raise-v3-plugin-line-cap-3000.md) — [ADR-0078](adr-0078-raise-v3-plugin-line-cap-2200.md) set `TOTAL_LIMIT` in `v3/tests/test_size.py` to 2,200. (Accepted)
 
 ## Lightweight decisions

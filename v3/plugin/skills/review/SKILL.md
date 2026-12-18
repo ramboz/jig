@@ -65,4 +65,9 @@ and so are status-cell changes in a generated `docs/specs/README.md` board; any 
 change to the tree makes the review stale and you must review again. So does a rebase or
 squash, which drops the reviewed commit.
 
+**A slice with `repos:`** (its code is in other repos, spec 147): one fresh reviewer gets the
+diff of every target repo and of the workspace, with the slice. Record its verdict in each
+repo as that repo's own `Jig-Review`, naming that repo's tree, with the same reviewer and
+`covers:`. Run `<jig> check --turn` in each.
+
 In the Copilot App, open the governing spec or ADR in the side panel while reviewing.

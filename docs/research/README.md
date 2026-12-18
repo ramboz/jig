@@ -41,7 +41,7 @@ you create a note; update its status/promotion when it resolves.
 
 | ID | Topic | Status | Related / Promoted to |
 |----|-------|--------|------------------------|
-| _(none yet)_ | | | |
+| [R-003](R-003-cross-repo-proof.md) | Cross-repo proof in jig v3 (workspace repo + code repos) | OPEN | spec 147 (draft), ADR-0080 (Proposed) |
 
 ## Hand-offs
 

@@ -12,6 +12,8 @@ STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+SEG = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"  # not all dots: never `..`
+REPO = re.compile(rf"(?:{SEG}/)?{SEG}/{SEG}")  # owner/name or host/owner/name (spec 147)
 
 
 def slice_id(path: str) -> str | None:
@@ -29,6 +31,13 @@ def frontmatter(text: str) -> dict[str, str] | None:
             kv = (ln.partition(":") for ln in lines[1:i])
             return {k.strip(): v.strip().lower() for k, _, v in kv if _}
     return None
+
+
+def repos(fm: dict) -> list[str] | None:
+    """The `repos:` entries in file order, or None when the line is absent (the repo that holds the slice)."""
+    raw = fm.get("repos")
+    inner = (raw[1:-1] if raw[:1] == "[" and raw[-1:] == "]" else raw).strip() if raw is not None else None
+    return None if inner is None else [x.strip() for x in inner.split(",")] if inner else []
 
 
 def status_at(repo: str, ref: str, path: str) -> str | None:
@@ -79,6 +88,9 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
         if not SLUG.fullmatch(rel) or not (docs / "releases" / f"{rel}.md").is_file():
             out.append(("LINT_RELEASE", f"release {rel!r} names no file docs/releases/{rel}.md"))
     if path.name.startswith("slice-"):
+        rs = repos(fm)
+        if rs is not None and (not rs or len(set(rs)) < len(rs) or not all(REPO.fullmatch(r) for r in rs)):
+            out.append(("LINT_REPOS", f"repos must be distinct owner/name or host/owner/name entries, got {fm['repos']!r}"))
         m = re.search(r"^(?:#+|\*\*)[^\n]*acceptance criteria[^\n]*\n(.*?)(?=^#|\Z)", text, re.I | re.S | re.M)
         if not m or not NUMBERED.search(m.group(1)):
             out.append(("LINT_NO_ACS", "no numbered Acceptance Criteria"))

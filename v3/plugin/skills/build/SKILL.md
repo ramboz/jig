@@ -47,6 +47,17 @@ write one for a feature.
    edit does.
 4. Run `<jig> check --turn`. It must say ok.
 
+## A slice with `repos:`
+
+Its spec lives in a **workspace** repo and its code in the repos it names (spec 147).
+
+- In each target repo: set `JIG_WORKSPACE` to the workspace checkout (or
+  `git config jig.workspace <path>`), and commit the code with `Jig-Spec: <slice id>`. The
+  slice must be on the workspace's default branch; fetch the workspace if the check says so.
+- One review covers every repo (`review` skill). Merge the code repos first, in any order.
+- The workspace flip goes last, after every code repo has merged. Its commit's `Jig-Review`
+  names the flip commit's own tree: amend only the message to add it.
+
 ## What the check verifies
 
 - Code changed, or a slice flipped to `done`, with no `Jig-Spec`/`Jig-Bug` trailer (or `Jig-Trivial`, for code only).

@@ -408,6 +408,10 @@
 | [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-01 — A fix to branch-new code is proven against its fix commit's parent | **DONE** |  |
 | [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-02 — A test-harness defect goes under the slice it restores | **DONE** |  |
 | [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-03 — `--pr` proves every `Jig-Bug` commit in the range | **DONE** |  |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-01 — A slice's `repos:` field | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-02 — A code repo resolves `Jig-Spec` through its workspace | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-03 — Skills: one review across repos; bugs in the workspace | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
+| [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-04 — The workspace flip lands last | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
 
 ## Deferred slices
 
