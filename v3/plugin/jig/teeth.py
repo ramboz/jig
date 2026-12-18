@@ -68,14 +68,14 @@ def _overlay(repo: str, base: str) -> list[str]:
 
 
 def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET,
-          new_code: Callable[[], str | None] | None = None) -> None:
+          new_code: Callable[[], str | None] | None = None, own: list[str] | None = None) -> None:
     """Raise Block unless the test is red-by-assertion on base and green on HEAD.
 
     tip (the PR base ref tip, --pr only) adds a fail-open leg: a pass there means the base already fixed it.
     new_code (--pr only) is asked when the base cannot collect the test: it returns the fix commit's parent
     when the fix touches only code the branch added (spec 146-01), and the proof moves there, without a tip leg."""
     overlay = _overlay(repo, base)
-    named = [p for p in overlay if Path(p).stem in " ".join(argv)]
+    named = [p for p in overlay if Path(p).stem in " ".join(argv) and (own is None or p in own)]  # own: this bug's stretch
     if not named:
         raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
     with progress.step(f"test on base {base[:12]}"):

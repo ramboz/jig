@@ -1,6 +1,7 @@
 """Spec 146-01: a fix to code the branch itself added is proven against its fix commit's parent."""
 import os
 import shlex
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -210,6 +211,20 @@ class NewCode(Repo):
         self.assertEqual(r.returncode, 0, r.stderr)
         for parent in (first, second):
             self.assertIn(f"test on fix parent {parent[:12]}", r.stderr)
+
+    def test_submodule_on_the_base_is_seen(self):  # AC 3: a gitlink is a path the base has
+        lib = f"{self.dir}/lib"
+        for args in (["init", "-q"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "a"]):
+            subprocess.run(["git", "-C", lib, *args] if args[0] != "init" else ["git", "init", "-q", lib], check=True)
+        self.g("add", "lib")
+        self.g("commit", "-qm", "base gitlink")
+        self.g("branch", "-f", "main")
+        self.root = self.sha()
+        self.add_package()
+        subprocess.run(["git", "-C", lib, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "b"], check=True)
+        self.fix({"newpkg.py": NEW_FIXED, "test_newpkg.py": NEW_TEST})  # add -A picks up the bumped gitlink
+        self.assertIn("lib", self.g("show", "--name-only", "--format=", "HEAD"))
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
 
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
         self.add_package()

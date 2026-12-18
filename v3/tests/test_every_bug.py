@@ -66,8 +66,8 @@ class EveryBug(Repo):
         for mode in ("--turn", "--pr"):
             with self.subTest(mode=mode):
                 r = self.jig("check", mode, "--base-ref", "main")
-                self.assertEqual(r.returncode, 1, r.stderr)
-                self.assertIn("B2", r.stderr)
+                self.assertBlocked(r, "REVIEW_COVERS")
+                self.assertIn("missing B2", r.stderr)
 
     def test_turn_proves_only_the_newest_bug(self):  # AC 5 (decided: the Stop hook's time budget covers one proof)
         self.bug2(teeth=VACUOUS)
@@ -89,6 +89,59 @@ class EveryBug(Repo):
     def test_same_bug_id_twice_proves_each_commit(self):  # AC 1: per commit, not per id
         self.bug2(bug="B1", teeth=VACUOUS)
         self.bug1(covers="B1")
+        self.assertBlocked(self.pr(), "TEETH_VACUOUS")
+
+    def fake_bug(self, argv, bug="B2"):
+        self.write("mod2.py", BUG2 + "# touched\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "fix: nothing really")
+        self.amend_trailers([f"Jig-Bug: {bug}", self.teeth(argv)])
+
+    def test_older_bug_cannot_borrow_a_newer_bugs_test(self):  # AC 1: its own Jig-Teeth, its own test
+        self.fake_bug(REAL)
+        self.bug1()
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_VACUOUS")
+        self.assertIn("B2", r.stderr)
+
+    def test_newer_bug_cannot_borrow_an_older_bugs_test(self):  # AC 1
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B1", self.teeth(REAL)])
+        self.fake_bug(REAL)
+        self.amend_trailers([f"Jig-Review: pass tree:{self.tree()} opus covers:B1,B2"])
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_VACUOUS")
+        self.assertIn("B2", r.stderr)
+
+    def test_a_bugs_test_may_come_in_an_earlier_commit_of_its_own_stretch(self):  # AC 1: red first, then the fix
+        self.write("test_mod2.py", TEST2)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "test: sub, red")
+        self.write("mod2.py", FIX2)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "fix: sub")
+        self.amend_trailers(["Jig-Bug: B2", self.teeth(REAL2)])
+        self.bug1()
+        r = self.pr()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_every_bug_line_on_a_commit_counts(self):  # AC 3
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B1", "Jig-Bug: B9", self.teeth(REAL)])
+        self.amend_trailers([f"Jig-Review: pass tree:{self.tree()} opus covers:B9"])
+        r = self.pr()
+        self.assertBlocked(r, "REVIEW_COVERS")
+        self.assertIn("missing B1", r.stderr)
+
+    def test_empty_bug_line_is_no_subject(self):
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug:", self.teeth(REAL), f"Jig-Review: pass tree:{self.tree()} opus covers:X,"])
+        self.assertBlocked(self.pr(), "NO_SUBJECT")
+
+    def test_first_teeth_line_on_a_commit_wins_as_before(self):
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B1", self.teeth(VACUOUS), self.teeth(REAL),
+                             f"Jig-Review: pass tree:{self.tree()} opus covers:B1"])
         self.assertBlocked(self.pr(), "TEETH_VACUOUS")
 
 

@@ -379,7 +379,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    for sha, bug, raw in bugs if mode == "pr" else bugs[:1]:  # --turn: the Stop hook's time covers one proof
+    for i, (sha, ids, raw) in enumerate(bugs if mode == "pr" else bugs[:1]):  # --turn: the hook's time covers one proof
+        bug, lo = ", ".join(ids), bugs[i + 1][0] if i + 1 < len(bugs) else base  # its stretch: lo..hi, its test changes there
+        own = (names(repo, "diff", "--name-only", "--no-renames", lo, f"{bugs[i - 1][0]}^1" if i else "HEAD") or []) if len(bugs) > 1 else None
         if raw is None:
             raise Block("TEETH_MISSING", f"no Jig-Teeth trailer for {bug} ({sha[:12]})")
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
@@ -391,7 +393,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
         try:
-            teeth.prove(repo, base, argv, tip, progress, new)  # trailer base is ignored on purpose; so is it in the fallback
+            teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
         except Block as b:
             raise Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail) from b
-    _check_review(repo, base, tr, (specs | set(local_flips) | {b[1] for b in bugs}) - done, roots)
+    _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)

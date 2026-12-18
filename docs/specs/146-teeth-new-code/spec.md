@@ -182,7 +182,25 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   (AC 4). A `Jig-Teeth` only on an *older* commit than its bug is no longer used
   (`TEETH_MISSING`). Before, the newest `Jig-Teeth` anywhere in the range was used. With several
   bugs, a block names the bug. The 146-01 fallback now uses each bug commit's own parent.
-- 146-03, size: the plugin was 2207 lines against ADR-0078's 2200 limit. Comments and docstrings
-  added in this spec were trimmed, the limit is unchanged, and the plugin is at 2198. The 146-01
+- 146-03, size: the plugin went over ADR-0078's 2200-line limit. Comments and docstrings added in
+  this spec were trimmed, and the limit is unchanged. After the first-review fixes below, the
+  plugin is at exactly 2200. The 146-01
   base check now uses `rev-parse --verify base:<path>`, which also sees a submodule on the base
   (a nit from the fifth 146-01 review).
+- 146-03 first review (fail), fixed:
+  - A bug could borrow another bug's real `Jig-Teeth`, so a commit that fixes nothing read as
+    proven. With several bugs, each bug now has a stretch of commits: from the next older
+    `Jig-Bug` commit (or the base) to just before the next newer one (or HEAD). Its command must
+    name a test file changed in that stretch, so committing a red test before the fix still works.
+    Tests: `test_older_bug_cannot_borrow_a_newer_bugs_test`,
+    `test_newer_bug_cannot_borrow_an_older_bugs_test`,
+    `test_a_bugs_test_may_come_in_an_earlier_commit_of_its_own_stretch`.
+  - A commit with two `Jig-Bug` lines kept only the last one, so the review no longer had to cover
+    the others. Every id on the commit now counts (`test_every_bug_line_on_a_commit_counts`). An
+    empty `Jig-Bug:` is not a subject (`NO_SUBJECT`, as before). The first `Jig-Teeth` on a commit
+    wins, as before.
+  - A submodule on the base now has a test (`test_submodule_on_the_base_is_seen`).
+- Known limit, 146-03 with 146-01: a PR with an older bug in branch-new code and a newer bug in
+  code `main` has now blocks the older one (`TEETH_COLLECTION_ERROR`). The newer fix changes base
+  code after the older fix's parent, so the fallback is refused. It fails closed. Before, only the
+  newest bug was proven and the PR passed. The reverse order passes.
