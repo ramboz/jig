@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 release: jig-v3
 ---
 
@@ -123,3 +123,9 @@ rebases and resolves the textual conflict in `check._check`.
   `Jig-Teeth` command never runs when the workspace check blocks. Left as is: `landed.py`
   copies the plugin's small helpers (AC 5 asks it to share no code), so a fix to one needs
   the other.
+- **Third review (pass, nits left open).** The CI example lists repos for slices changed since
+  the merge-base while `landed.py` compares with the base tip, so a slice the base moved back
+  from `done` after the branch point would show as a missing clone (exit 2); the CI example
+  reads a bare `owner/name` as github.com while `jig check` matches it by suffix on any host;
+  `repos: Acme/App` lints clean because frontmatter is lowercased first (documented); the CI
+  example tests check strings, not its inline Python.
