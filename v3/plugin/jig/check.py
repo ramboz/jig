@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, newest_with, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, names, newest_with, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -318,20 +318,16 @@ def _new_code_parent(repo: str, base: str) -> str | None:
     parent = git(repo, "rev-parse", "--verify", "-q", f"{fix}^1") if fix else None
     if not parent or parent == base:
         return None
-    def diff(*refs: str) -> list[str]:  # -z: a quoted non-ASCII name would read as absent on the base
-        r = subprocess.run(["git", "-C", repo, "diff", "--name-only", "-z", "--no-renames", *refs], capture_output=True, text=True)
-        return [p for p in r.stdout.split("\0") if p] if r.returncode == 0 else ["\0"]  # unreadable: fail closed
-
     def on_base(p: str) -> bool:
-        return p == "\0" or git(repo, "cat-file", "-e", f"{base}:{p}") is not None
+        return git(repo, "cat-file", "-e", f"{base}:{p}") is not None
 
-    fixed = [p for p in diff(parent, fix) if not teeth.TEST_FILE_RE.search(p)]
-    roots = plugin_roots(repo, base, "HEAD")
-    # The legs differ only by parent..worktree (the HEAD leg runs there) minus the test files copied onto the parent:
-    # none of it may be code the base has, or the trailer's placement would choose the base (a later commit could
-    # fix, or restore, old code).
-    later = [p for p in diff(parent) if is_code(p, roots)
-             and not (teeth.TEST_FILE_RE.search(p) and (Path(repo) / p).is_file())]
+    fixed = names(repo, "diff", "--name-only", "--no-renames", parent, fix)  # -z: a quoted name reads as absent
+    fixed = [p for p in fixed if not teeth.TEST_FILE_RE.search(p)] if fixed is not None else []
+    roots, copied = plugin_roots(repo, base, "HEAD"), set(teeth._overlay(repo, parent))
+    # The legs differ only by parent..worktree (the HEAD leg runs there, untracked files too) minus the files copied
+    # onto the parent: none of it may be code the base has, or the trailer's placement would choose the base (a
+    # later commit could fix, or restore, old code).
+    later = [p for p in changed_files(repo, parent) if is_code(p, roots) and p not in copied]
     if not fixed or any(on_base(p) for p in fixed + later):
         return None
     return parent

@@ -145,7 +145,17 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   change to base code in a local `--pr` run blocks too
   (`test_uncommitted_change_to_base_code_gets_no_fallback`). The `fix` skill now names AC 1's
   third condition.
-- Known limit, within AC 1's "code path": docs and non-plugin `.md` files the base has may change
-  after the fix commit's parent. A test that reads such a file (a table in `docs/`) could still be
+- Known limit, within AC 1's "code path": docs, non-plugin `.md` files and `.jig/secret-allow`
+  that the base has may change after the fix commit's parent. A test that reads such a file (a table in `docs/`) could still be
   steered that way. Counting them would cost the fallback for any branch that edits its README
   later, as gauge's does.
+- Third review (fail), fixed: `changed_files` (in `gitx.py`) also read quoted names, so a
+  test-classified file with a non-ASCII name was neither copied onto the parent nor counted. That
+  file could be base code (`spec/régle.py`). `changed_files` now reads `-z` and lists a rename as
+  both paths. This also fixes the ordinary overlay and the Stop hook's list of loose files for such
+  names. The fallback counts every changed or untracked code path except the exact list copied
+  onto the parent. New tests: `test_non_ascii_test_file_on_the_base_is_copied_or_counted`,
+  `test_non_ascii_product_code_under_a_test_like_path_cannot_flip`,
+  `test_untracked_file_shadowing_base_code_gets_no_fallback` and
+  `test_fix_to_base_code_reverted_later_gets_no_fallback`, the last for AC 1 bullet 2 on its own.
+  Ignored files (`.gitignore`) are not counted.

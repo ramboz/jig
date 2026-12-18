@@ -20,6 +20,12 @@ class NewCode(Repo):
         self.g("commit", "-qm", msg)
         return self.sha()
 
+    def read(self, rel):
+        return open(f"{self.dir}/{rel}").read()
+
+    def read_at(self, rel, ref):
+        return self.g("show", f"{ref}:{rel}") + "\n"
+
     def add_package(self):
         return self.commit({"newpkg.py": NEW_BUG}, "feat: add newpkg")
 
@@ -48,6 +54,7 @@ class NewCode(Repo):
         self.fix()
         r = self.jig("check", "--pr", env={"JIG_BASE": self.root})
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("test on fix parent", r.stderr)
 
     def test_trailer_base_is_not_read(self):  # AC 2
         parent = self.add_package()
@@ -131,6 +138,41 @@ class NewCode(Repo):
         self.add_package()
         self.fix()
         self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def on_main(self, files):
+        self.commit(files, "base files")
+        self.g("branch", "-f", "main")
+        self.root = self.sha()
+
+    def test_non_ascii_test_file_on_the_base_is_copied_or_counted(self):  # AC 1: the copied list must be exact
+        self.on_main({"test_ayud\u00e1.py": "def expected():\n    return 999\n"})
+        self.commit({"newpkg.py": NEW_FIXED}, "feat: add newpkg")
+        test = NEW_TEST.replace("import newpkg\n", "import newpkg\nfrom test_ayud\u00e1 import expected\n").replace(
+            "newpkg.scale(2), 4)", "newpkg.scale(2), expected())")
+        self.fix({"newpkg.py": NEW_FIXED + "# x\n", "test_newpkg.py": test, "test_ayud\u00e1.py": "def expected():\n    return 4\n"})
+        self.assertBlocked(self.pr(), "TEETH_VACUOUS")
+
+    def test_non_ascii_product_code_under_a_test_like_path_cannot_flip(self):  # AC 3
+        self.on_main({"spec/r\u00e9gle.py": "FACTOR = 3\n"})
+        self.commit({"newpkg.py": "import importlib\nFACTOR = importlib.import_module('spec.r\u00e9gle').FACTOR\n\n\n"
+                                  "def scale(x):\n    return x * FACTOR\n"}, "feat: add newpkg")
+        self.fix({"newpkg.py": self.read("newpkg.py") + "# x\n", "test_newpkg.py": NEW_TEST, "spec/r\u00e9gle.py": "FACTOR = 2\n"})
+        self.assertNotEqual(self.pr().returncode, 0)
+
+    def test_untracked_file_shadowing_base_code_gets_no_fallback(self):  # AC 1: untracked files are in the HEAD leg
+        self.on_main({"shim.py": "FACTOR = 3\n"})
+        self.g("rm", "-q", "shim.py")
+        self.commit({"newpkg.py": "try:\n    from shim import FACTOR\nexcept ImportError:\n    FACTOR = 3\n\n\n"
+                                  "def scale(x):\n    return x * FACTOR\n"}, "feat: add newpkg, drop shim")
+        self.fix({"newpkg.py": self.read("newpkg.py") + "# x\n", "test_newpkg.py": NEW_TEST})
+        self.write("shim.py", "FACTOR = 2\n")  # untracked, a path the base has
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_fix_to_base_code_reverted_later_gets_no_fallback(self):  # AC 1 bullet 2 on its own
+        self.add_package()
+        self.fix({"newpkg.py": NEW_FIXED, "test_newpkg.py": NEW_TEST, "mod.py": "def add(a, b):\n    return a + b\n"})
+        self.commit({"mod.py": self.read_at("mod.py", self.root)}, "revert mod")
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
 
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
