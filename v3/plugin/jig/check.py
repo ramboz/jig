@@ -369,12 +369,11 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     def counts(p: str) -> bool:
         return is_code(p, roots) and not p.startswith(adopting)
     whys = gitx.trivial_commits(repo, base, counts)[0]
-    for work in (None, lambda p: is_code(p, roots) or slice_id(p)) if whys else (None,):  # look for a squash only if need be
-        own = gitx.own_base(repo, base, base_tip(repo, base_ref), work)
-        bare = gitx.trivial_commits(repo, own, counts)[1]
-        if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
-            progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
-            return
+    own = gitx.own_base(repo, base, base_tip(repo, base_ref))
+    bare = gitx.trivial_commits(repo, own, counts)[1]
+    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
+        progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
+        return
     tr = trailers(repo, base, first_parent=True)
     bugs = bug_commits(repo, base)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))

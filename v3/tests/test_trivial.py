@@ -310,86 +310,23 @@ class TrivialAfterASessionStart(WithOrigin):
                 self.jig("base", "HEAD")
 
 
-class TrivialAfterItsOwnSquash(WithOrigin):
-    """The branch's reviewed work landed by a squash merge, and the branch keeps going."""
-
-    def setUp(self):
-        super().setUp()
-        self.good_fix()
-
-    def squash(self):
-        self.g("checkout", "-q", "main")
-        self.g("merge", "-q", "--squash", "fix")
-        self.g("commit", "-qm", "fix: add (1)")
-        self.g("push", "-q", "origin", "main")
-        self.g("checkout", "-q", "fix")
-
-    def on_main(self, *cmd):
-        self.g("checkout", "-q", "main")
-        self.g(*cmd) if cmd else self.commit("mod.py", FIXED_SRC + "\nMORE = 1\n", "feat: more", why="")
-        self.g("push", "-q", "origin", "main")
-        self.g("checkout", "-q", "fix")
-
-    def merge_main(self):
-        self.g("merge", "-q", "-X", "theirs", "-m", "merge main", "origin/main")
-
+class TrivialOnABranchThatMeetsMain(WithOrigin):
     def checks(self):
         return [self.turn(), self.jig("check", "--pr", "--base-ref", "origin/main")]
 
-    def test_a_tweak_passes_with_or_without_merging_the_squash_back(self):
-        self.squash()
-        self.commit()
-        self.ok()
-        self.merge_main()
-        self.ok()
-
-    def test_merging_main_is_enough_when_main_changed_the_file_again(self):
-        self.squash()
-        self.on_main()
-        self.merge_main()
-        self.commit()
-        self.ok()
-
-    def test_a_base_pinned_on_the_branch_still_sees_the_squash(self):
-        self.jig("base", "HEAD")
-        self.squash()
-        self.merge_main()
-        self.commit()
-        self.ok()
-
-    def test_a_squash_into_another_branch_counts_once_it_is_the_base(self):
-        self.g("checkout", "-q", "-b", "release", "main")
+    def test_work_stays_open_after_its_own_squash_merge(self):
+        self.good_fix()
+        self.g("checkout", "-q", "main")
         self.g("merge", "-q", "--squash", "fix")
         self.g("commit", "-qm", "fix: add (1)")
+        self.g("push", "-q", "origin", "main")
         self.g("checkout", "-q", "fix")
-        self.g("merge", "-q", "-m", "merge release", "release")
         self.commit()
-        self.assertNotEqual(self.turn().returncode, 0)
-        self.jig("base", "release")
-        for r in (self.turn(), self.jig("check", "--pr", "--base-ref", "release")):
-            self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_work_that_has_not_landed_still_blocks(self):
+        for r, code in zip(self.checks(), ("REVIEW_STALE", "TEETH_ALREADY_FIXED")):
+            self.assertBlocked(r, code)
+        self.g("checkout", "-q", "-B", "fresh", "main")  # the way out
         self.commit()
-        for r in self.checks():  # no squash yet
-            self.assertNotEqual(r.returncode, 0)
-        self.squash()
-        self.commit("more.py", "x = 1\n", "feat: more", why="")
-        self.commit(text="PEPPERS = 5\n")
-        for r in self.checks():
-            self.assertNotEqual(r.returncode, 0)
-
-    def test_an_unlabelled_undo_of_what_landed_blocks(self):
-        self.squash()
-        self.jig("base", "HEAD")
-        for base in ("main~1", "fix"):  # pinned before the work, and on it
-            with self.subTest(base=base):
-                self.jig("base", base)
-                self.g("checkout", "-q", "-B", "undo", "fix")
-                self.commit("mod.py", self.g("show", "main~1:mod.py") + "\n", "chore: undo", why="")
-                self.commit()
-                for r in self.checks():
-                    self.assertNotEqual(r.returncode, 0, r.stderr)
+        self.ok()
 
     def test_an_undo_after_main_and_the_branch_merged_each_other_blocks(self):
         self.g("checkout", "-q", "main")
@@ -408,7 +345,7 @@ class TrivialAfterItsOwnSquash(WithOrigin):
             self.assertIn(undo, self.blocked())
             self.g("merge", "-q", "-m", "update again", "origin/main")
 
-    def test_code_written_in_a_merge_of_three_branches_has_not_landed(self):
+    def test_code_written_in_a_merge_of_three_branches_needs_the_label(self):
         for name in ("one", "two"):
             self.g("checkout", "-q", "-b", name, "main")
             self.commit(f"{name}.md", "x\n", f"docs: {name}", why="")
@@ -423,20 +360,11 @@ class TrivialAfterItsOwnSquash(WithOrigin):
         self.commit()
         self.assertIn(merge, self.blocked())
 
-    def test_a_file_name_with_a_leading_space_has_not_landed(self):
+    def test_a_file_name_with_a_leading_space_needs_the_label(self):
         self.g("checkout", "-q", "-B", "mine", "main")
         bare = self.commit(" a.py", "x = 1\n", "feat: a", why="")
         self.commit()
         self.assertIn(bare, self.blocked())
-
-    def test_a_squash_that_main_reverted_has_not_landed(self):
-        self.squash()
-        self.on_main("revert", "--no-edit", "HEAD")
-        self.commit()
-        for _ in range(2):
-            for r in self.checks():
-                self.assertNotEqual(r.returncode, 0)
-            self.g("merge", "-q", "-X", "ours", "-m", "merge main", "origin/main")
 
 
 class TrivialBesideASlice(TrivialBase, FeatureRepo):
@@ -463,7 +391,6 @@ class TrivialBesideASlice(TrivialBase, FeatureRepo):
         self.g("checkout", "-q", "fix")
         self.g("merge", "-q", "--no-ff", "-m", "merge side", "side")
         self.blocked()
-
 
     def test_an_accented_doc_beside_a_tweak_needs_no_label(self):
         self.commit("notes/épice.md", "x\n", "docs: note", why="")

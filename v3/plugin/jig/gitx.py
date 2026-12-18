@@ -191,20 +191,10 @@ def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, li
     return [(sha, parents, msg, [unquote(n) for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
 
 
-def own_base(cwd: str, base: str, tip: str | None, work=None) -> str:
-    """What to leave out of HEAD to get this branch's own open commits, space-separated: `base`, the default branch (in CI, `tip`, the PR's
-    base) and, given a `work` path test, the newest commit that landed by a squash: each such path its open commits touched is the same there."""
-    refs = list(dict.fromkeys(filter(None, (git(cwd, "rev-parse", "--verify", "-q", r) for r in ([tip] if tip else ["origin/HEAD", "origin/main", "origin/master"])))))
-    out = " ".join([base, *refs])
-    for sha in (git(cwd, "rev-list", "--first-parent", "HEAD", "--not", *out.split(), "--") or "").split() if work else ():
-        # a pinned base stands for another target branch only in the merge that brought it in
-        merged = not tip and git(cwd, "merge-base", "--is-ancestor", base, f"{sha}^") is None
-        for ref in [*refs, base] if merged else refs:
-            mine, differ = _changes(cwd, sha, ref), names(cwd, "diff", "--name-only", "--no-renames", ref, sha)
-            same = {n.strip() for n in differ or ()}.isdisjoint(n.strip() for c in mine for n in c[3] if work(n))  # `git` strips its output
-            if mine and differ is not None and same:
-                return f"{out} {sha}"
-    return out
+def own_base(cwd: str, base: str, tip: str | None) -> str:
+    """What to leave out of HEAD to get this branch's own open commits, space-separated: `base` and the default branch (in CI, `tip`, the PR's base)."""
+    refs = (git(cwd, "rev-parse", "--verify", "-q", r) for r in ([tip] if tip else ["origin/HEAD", "origin/main", "origin/master"]))
+    return " ".join(dict.fromkeys([base, *filter(None, refs)]))
 
 
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:

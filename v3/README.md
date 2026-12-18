@@ -36,8 +36,8 @@ Jig-Trivial: one display value, asked for by the owner
 - The label does nothing beside your own `Jig-Bug` or `Jig-Spec` work that has not landed yet: that
   work is reviewed whole. Put the tweak on its own branch. With no remote, run `jig base HEAD` once
   the earlier work has passed.
-- You can keep going on a branch after its squash merge. If the base has changed the same files
-  since, merge it in first. If the base is not the default branch, also run `jig base <that branch>`.
+- After a squash merge, start a fresh branch for the next tweak: the old branch's commits are not on
+  the default branch, so they are still checked with it.
 - Secrets and uncommitted code still block.
 - CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
 
