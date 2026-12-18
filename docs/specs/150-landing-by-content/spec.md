@@ -1,0 +1,61 @@
+---
+status: DRAFT
+release: jig-v3
+---
+
+# Spec 150: a code repo's landing is judged by content, not by the merged commit's trailers
+
+> **Drafted at the owner's request (2026-12-18): "yes, do it"**, after they objected to relying
+> on trailers in the merged commit: "we also have to assume that not every developer will
+> remember to add the trails in the commits and PR descriptions". Not approved to build. The
+> number is provisional and local (148 and 149 are used on another branch). The decision is
+> [ADR-0084](../../decisions/adr-0084-landing-judged-by-content.md) (Proposed).
+
+## Why
+
+`v3/tools/landed.py` (spec 147-04) decides that a code repo has landed a slice by finding a
+commit on its default branch whose closing trailers name the slice. A squash merge that takes
+the PR description as its message (ramboz/jig's own `PR_BODY` setting) drops those trailers,
+so the workspace flip would be refused for code that did merge. The plugin itself already reads
+trailers only from the branch's own commits, before merge, and refuses work without them; this
+spec brings the one post-merge reader in line.
+
+## Proposed rule (ADR-0084 option A)
+
+A code repo has landed slice `S` when either:
+
+1. a commit on its default branch carries `Jig-Spec: S` in its closing trailers (a merge commit,
+   a rebase merge, or a squash that kept the commit messages: today's rule), or
+2. some other ref in the clone (a PR head the caller fetched, such as `refs/pull/<n>/head`)
+   has a commit naming `S` in `Jig-Spec`, and every file the commits on that ref since its fork
+   from the default branch added or changed is on the default branch, since that fork, in the
+   version the ref gives it, compared by blob id (spec 144's rule). A later change to that file
+   on the default branch does not undo it.
+
+The tool still reads local clones only and never fetches; the example CI job fetches the PR
+heads.
+
+Not proposed (see ADR-0084): a `Jig-Landed` trailer on the flip, a host API call, or requiring
+trailers in PR descriptions or a particular squash setting.
+
+## Scope
+
+| # | Slice | Where | Plugin lines |
+|---|---|---|---|
+| 01 | `landed.py` judges landing by content through PR head refs | `v3/tools/landed.py`, `v3/tests/test_landed.py` | 0 |
+| 02 | The example job fetches PR heads; docs say any squash setting works | `v3/ci/jig-landed.yml`, `v3/README.md`, `v3/ci/README.md` | 0 |
+
+No plugin change: the plugin already reads trailers only before merge.
+
+## Open questions for the owner
+
+1. Accept ADR-0084, and with it a one-line amendment to ADR-0080 pointing to it?
+2. Deleted files: a branch that only deletes a file has no version to find. Proposed: a deletion
+   counts when the default branch lacks the file at its tip. Or leave deletions out?
+3. Keep `v3/ci/README.md` item 4 (squash with commit messages) as advice, or drop it?
+
+## What it means for hopper
+
+hopper runs `landed.py` before opening the workspace flip PR. Its code-repo clones must hold
+the PR heads (`git fetch origin '+refs/pull/*/head:refs/pull/*/head'`), or squash-merged work
+reads as not landed.
