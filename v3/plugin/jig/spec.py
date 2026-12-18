@@ -39,7 +39,7 @@ def status_at(repo: str, ref: str, path: str) -> str | None:
 
 def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
     """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
-    out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
+    out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", "HEAD", "--not", *base.split(), "--") or ""
     flips = {}
     for block in out.split("\x00")[1:]:
         sha, *quoted = block.split("\n")
