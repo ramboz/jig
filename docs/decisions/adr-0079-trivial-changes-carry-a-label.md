@@ -66,9 +66,10 @@ changes code carries `Jig-Trivial:` with a reason, and it prints the reasons.
   pinned. A base from `JIG_BASE` or `jig base` is treated like a pin. A check given the PR's
   base ref (`--base-ref`, as the CI job runs it) looks at that branch instead.
 - **A squash merge lands work too** (spec 144's rule, that jig does not dictate how people use
-  git). The branch's commits up to one that would bring the base no code and no slice change
-  are left out, in CI too. That reads the base as it is now: work it has reverted is not
-  landed, and if it has since changed the same files, merge it in first.
+  git). The branch's commits up to one are left out, in CI too, when every code or slice file
+  they touched is the same on the base as in that commit. That reads the base as it is now:
+  work it has reverted is not landed, an undo of its work is not either, and if it has since
+  changed the same files, merge it in first.
 - **Who decides.** The agent, for a small and obvious edit. The owner's word settles it.
 - **Unchanged.** The secret scan, the destructive-command and protected-file denies, and
   the block on uncommitted code.

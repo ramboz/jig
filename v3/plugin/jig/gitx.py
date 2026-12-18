@@ -130,7 +130,7 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     Jig trailer lines are still seen when users separate them with blank lines
     while editing commit messages.
     """
-    args = ["log", "--format=%B%x00", "HEAD", "--not", *base.split()]
+    args = ["log", "--format=%B%x00", "HEAD", "--not", *base.split(), "--"]
     if first_parent:
         args.insert(1, "--first-parent")
     out = git(cwd, *args) or ""
@@ -152,29 +152,34 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
     return found
 
 
+def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
+    """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
+    unlike git's own merge of its parents; git before 2.35 cannot redo one, so there it changes all that differs from either parent."""
+    args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
+    f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
+    return [(sha, parents, msg, [n for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
+
+
 def own_base(cwd: str, base: str, tip: str | None, work=None) -> str:
-    """What to leave out of HEAD to get this branch's own open commits, space-separated: `base`, where HEAD left the default branch
-    (in CI, `tip`, the PR's base) and, given a `work` path test, the newest commit that would bring that branch no work (a squash landed it)."""
+    """What to leave out of HEAD to get this branch's own open commits, space-separated: `base`, the default branch (in CI, `tip`, the PR's
+    base) and, given a `work` path test, the newest commit that landed by a squash: each such path its open commits touched is the same there."""
     refs = list(dict.fromkeys(filter(None, (git(cwd, "rev-parse", "--verify", "-q", r) for r in ([tip] if tip else ["origin/HEAD", "origin/main", "origin/master"])))))
-    out = [base, *filter(None, (git(cwd, "merge-base", r, "HEAD") for r in refs))]
-    if all(git(cwd, "merge-base", "--is-ancestor", m, base) is not None for m in out):
-        refs.append(base)  # the default branch brought nothing newer, so the base may stand for another target branch
-    for sha in (git(cwd, "rev-list", "--first-parent", "HEAD", "--not", *out) or "").split() if work else ():
-        for ref in refs:
-            brought, differ = (git(cwd, "diff", "--name-only", "--no-renames", a, sha) for a in (git(cwd, "merge-base", ref, sha) or "", ref))
-            if None not in (brought, differ) and not any(work(p) for p in {*brought.splitlines()} & {*differ.splitlines()}):
-                return " ".join([*out, sha])
-    return " ".join(out)
+    out = " ".join([base, *refs])
+    for sha in (git(cwd, "rev-list", "--first-parent", "HEAD", "--not", *out.split(), "--") or "").split() if work else ():
+        # a pinned base stands for another target branch only in the merge that brought it in
+        merged = not tip and git(cwd, "merge-base", "--is-ancestor", base, f"{sha}^") is None
+        for ref in [*refs, base] if merged else refs:
+            mine, differ = _changes(cwd, sha, ref), git(cwd, "diff", "--name-only", "--no-renames", ref, sha, "--")
+            if mine and differ is not None and not any(work(n) for n in {*differ.splitlines()} & {n for c in mine for n in c[3]}):
+                return f"{out} {sha}"
+    return out
 
 
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
-    """Of the commits in HEAD but not `base` with a path that `counts`, bar a version bump: the `Jig-Trivial` reasons, and the short ids that give
-    none. A merge changes what it leaves unlike git's own merge of its parents; git before 2.35 cannot redo one, so there any merge of code counts."""
+    """Of the commits in HEAD but not in `base` with a path that `counts`, bar a version bump: the `Jig-Trivial` reasons, and the ids that give none."""
     whys, bare = [], []
-    args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", "HEAD", "--not", *base.split())
-    fields = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
-    for sha, parents, msg, names in zip(*(fields[i::4] for i in range(4))):
-        if any(n and counts(n) and (len(parents.split()) != 1 or not routine(cwd, parents, n, sha)) for n in names.split("\n")):
+    for sha, parents, msg, names in _changes(cwd, "HEAD", base):
+        if any(counts(n) and (len(parents.split()) != 1 or not routine(cwd, parents, n, sha)) for n in names):
             why = next((ln[12:].strip() for ln in _closing_trailers(msg) if ln.startswith("Jig-Trivial:")), "")
             (whys if why else bare).append(why or sha)
     return whys, bare
