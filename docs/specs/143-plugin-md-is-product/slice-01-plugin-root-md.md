@@ -1,5 +1,5 @@
 ---
-status: DONE
+status: READY
 ---
 
 ## Slice 143-01 — `.md` under a plugin root is product
