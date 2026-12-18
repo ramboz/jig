@@ -1,5 +1,5 @@
 ---
-status: done
+status: DONE
 release: jig-v3
 ---
 

@@ -1,5 +1,5 @@
 ---
-status: done
+status: DONE
 dependencies: ["147-02"]
 ---
 

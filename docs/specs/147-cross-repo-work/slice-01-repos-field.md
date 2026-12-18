@@ -1,5 +1,5 @@
 ---
-status: done
+status: DONE
 ---
 
 ## Slice 147-01 — A slice's `repos:` field
