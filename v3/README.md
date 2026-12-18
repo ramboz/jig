@@ -95,6 +95,11 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
 - **A workspace that is set but is not a git checkout** blocks `WORKSPACE_MISSING` (overhead)
   in `jig check --pr`: CI fails closed. `jig check --turn` notes it and accepts the ids, since
   CI decides. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
+- **Code first, flip last.** The code repos merge first; the workspace PR that flips the slice
+  to `done` merges last. `python3 v3/tools/landed.py --base origin/main --clones <dir>`, run in
+  the workspace (a tool, not part of the plugin), exits 1 unless each repo a flipped slice
+  names has, on its default branch in `<dir>/<owner>/<name>`, a commit whose `Jig-Spec` names
+  it. It reads local clones only. `v3/ci/jig-landed.yml` is an example workspace job.
 
 ## Unattended runs
 

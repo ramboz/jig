@@ -25,3 +25,7 @@ probed on a real repo in spec 132-07.
 Solo setups get no protection for the protected files (`docs/conventions.md`, workflows, `.github/CODEOWNERS`, `v3/plugin/`) without "Include administrators": the owner's login can skip review and the required check.
 
 Branch protection needs a public repo or a paid plan on GitHub.
+
+Cross-repo work (spec 147): a code repo whose slices live in a workspace repo uncomments the
+workspace checkout in `jig-check.yml`; the workspace can add `jig-landed.yml`, an example job
+that checks the code repos merged before the `done` flip. See "Cross-repo work" in `v3/README.md`.

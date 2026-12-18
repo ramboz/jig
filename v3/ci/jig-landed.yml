@@ -1,0 +1,64 @@
+# Example only (spec 147-04): for a WORKSPACE repo whose slices name code repos in `repos:`.
+# Copy to .github/workflows/jig-landed.yml in the workspace. On a PR that flips slices to `done`,
+# it clones the repos those slices name and fails unless each has merged a commit whose
+# `Jig-Spec` trailer names the slice: code repos merge first, the workspace flip last (ADR-0080,
+# Proposed). Whether to make this a required check is the owner's call.
+#
+# JIG_REF pins the jig commit whose `jig status --json` and v3/tools/landed.py run here. The
+# token reads the code repos: give it Contents: read on those repos only (a fine-grained token);
+# public repos need none. Nothing from the PR runs: the job reads its files as data, and every
+# repo name is checked against the `repos:` shape before it reaches git.
+name: jig-landed
+on:
+  pull_request:
+permissions:
+  contents: read
+env:
+  JIG_REF: v3.0.0-beta.10  # a tag or commit of ramboz/jig with spec 147
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  landed:
+    name: jig-landed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ramboz/jig
+          ref: ${{ env.JIG_REF }}
+          path: .jig-tools
+          persist-credentials: false
+      - name: clone the repos the flipped slices name
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TOKEN: ${{ secrets.JIG_CODE_READ_TOKEN }}
+        run: |
+          printf '.jig-tools\n.jig-clones\n' >> .git/info/exclude
+          python3 .jig-tools/v3/plugin/bin/jig status --json > .jig-status.json
+          python3 - "$BASE" > .jig-repos <<'EOF'
+          import json, re, subprocess, sys
+          seg = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"
+          changed = set(subprocess.run(["git", "diff", "--name-only", sys.argv[1], "HEAD"], capture_output=True, text=True).stdout.split())
+          for s in json.load(open(".jig-status.json"))["specs"]:
+              for x in s["slices"]:
+                  for r in (x["repos"] or []) if x["status"] == "done" and x["path"] in changed else []:
+                      if re.fullmatch(rf"(?:{seg}/)?{seg}/{seg}", r):
+                          print(r if r.count("/") == 2 else "github.com/" + r)
+          EOF
+          rm .jig-status.json
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          for r in $(sort -u .jig-repos); do
+            [ "$r" = "github.com/${GITHUB_REPOSITORY,,}" ] && continue  # the workspace itself
+            dest=".jig-clones/${r#*/}"
+            if [ -n "$TOKEN" ] && [ "${r%%/*}" = github.com ]; then
+              git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
+            else
+              git clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
+            fi
+          done
+          rm .jig-repos
+      - name: landed
+        run: python3 .jig-tools/v3/tools/landed.py --base "${{ github.event.pull_request.base.sha }}" --clones .jig-clones
