@@ -317,7 +317,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     shas: dict = {}
     local_flips = log_flips(repo, base, shas)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
-    refs = [tip] if tip else [base, *(r for r in ("origin/HEAD", "origin/main", "origin/master", "main", "master") if git(repo, "rev-parse", "--verify", "-q", r))]
+    refs = [r for r in ([tip] if tip else [base, "origin/HEAD", "origin/main", "origin/master", "main", "master"]) if git(repo, "merge-base", "--is-ancestor", "HEAD", r) is None]
     done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s]) for r in refs)}  # own work a squash landed (144)
     for sid, path in (local_flips if tip else {}).items():
         if sid not in done and status_at(repo, tip, path) == "done":

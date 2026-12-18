@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -26,8 +26,11 @@ own work already landed".
 ## Rule
 
 A slice the branch flips to `done` has **landed** when the base (the tip in `--pr`; in
-`--turn`, the merge-base or the default branch) has it `done`, and every code file the flip
-commit touched is on the base in a version this branch had from that commit on (same blob). A
+`--turn`, the merge-base, `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`,
+skipping any ref that already contains HEAD) has it `done`, and every code file the flip
+commit touched is on the base in a version this branch's own non-merge commits had from that
+commit on (same blob). A file absent from the base, or still in its pre-flip version, is no
+proof. A
 squash of the branch puts the branch's then-current files on the base, even when later commits
 on the branch changed what the flip commit wrote; someone else's flip of the same slice does
 not carry this branch's file versions. Files are compared by content id, never decoded. A flip
@@ -52,3 +55,31 @@ still blocks, any new code still needs a subject and a fresh review of HEAD's tr
 - A bypass for deliberately redoing a slice (133-06 limit 4 stands).
 - Detecting landed work whose files the base changed again after the squash, or merged with
   other changes (then it blocks as before: the safe direction).
+
+## Deviation log
+
+- Supersedes closed slice 133-06 AC 5 for a branch's own squash-landed work, by the owner's
+  decision quoted above; 133-06's record is not edited. Its duplicate protection stands (its
+  tests are kept; the one named "continued after its own squash-merge" is renamed to what it
+  pins: a status-only landing by someone else still blocks).
+- The first rule (every line the flip commit added is on the base) failed on this branch:
+  later slices rewrote lines an earlier flip had added. Replaced by blob versions.
+- Review of 144-01 found two holes, fixed with tests: a file the branch later deleted or
+  renamed matched a base that never had it, and a reverted file matched the base's original;
+  and in `--turn` a ref containing HEAD (a fast-forwarded local `main`) counted as the base.
+  Merge commits' versions no longer count as the branch's.
+- Review nits left open: when a slice is flipped twice in the range, the oldest flip commit is
+  the one checked.
+- Second review (pass) nits left open, each needing contrived history or a hand-moved ref:
+  in `--turn`, a ref that holds the flip commit but not HEAD (a pinned base plus a local `main`
+  moved partway along the branch) still counts as a base, so that slice drops out of review
+  coverage (the fresh-tree review still holds); only the pre-flip version is subtracted, not
+  the fork's, so a full revert after a pre-flip edit can match someone else's base; a flip
+  commit whose only code change is a version bump counts as code here, though spec 142 treats
+  it as routine elsewhere; when new work names only a landed slice, the review's `covers:` is
+  not checked (its tree still is); a flip commit that deletes a code file can never land, so
+  it blocks (safe direction, a usability gap).
+- `--turn` looks for the squash only on the merge-base and the usual default-branch refs. When
+  the PR base is another branch (this repo's `v3-poc`) and the worktree's pin predates the
+  squash, `--turn` and the Stop hook still ask the newest review to cover the landed slices
+  until the pin moves (`jig base origin/v3-poc`). `--pr` (CI) passes, since it reads the PR base.

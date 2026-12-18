@@ -600,7 +600,7 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         r = self.jig("check", "--turn")
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_later_work_on_the_same_file_still_lands(self):  # AC 1: the squash carries the newer version
+    def test_later_work_on_the_same_file_still_lands(self):  # AC 8: the squash carries the newer version
         self.build(1)
         self.write("feat1.py", "def f1():\n    return 11\n")
         self.g("commit", "-qam", "fix: tune f1\n\nJig-Spec: 001-01")
@@ -609,7 +609,7 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         self.slice_two()
         self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
 
-    def test_the_landed_file_changed_again_after_the_squash(self):  # AC 8: main has an older version the branch had
+    def test_the_landed_file_changed_again_after_the_squash(self):  # AC 1: main has an older version the branch had
         self.build(1)
         self.review("001-01")
         self.squash()
@@ -617,6 +617,36 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         self.build(2)
         self.review("001-02")
         self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_a_file_the_branch_later_moved_or_reverted_is_no_proof(self):  # AC 3: review of 144-01
+        original = self.g("show", f"{self.root}:mod.py") + "\n"
+        cases = (("feat1.py", "def f1():\n    return 1\n", lambda: self.g("mv", "feat1.py", "pkg_feat1.py")),
+                 ("mod.py", "def add(a, b):\n    return a + b + 0\n", lambda: self.write("mod.py", original)))
+        for path, text, later in cases:
+            with self.subTest(path=path):
+                self.g("checkout", "-q", "fix")
+                self.g("reset", "-q", "--hard", self.root)
+                self.write(path, text)  # the flip commit touches this one code file
+                self.set_slice(1, "done")
+                self.g("add", "-A")
+                self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+                later()
+                self.g("add", "-A")
+                self.g("commit", "-qm", "refactor: undo\n\nJig-Spec: 001-01")
+                self.review("001-01")
+                self.g("checkout", "-q", "main")
+                self.g("reset", "-q", "--hard", self.root)
+                self.g("checkout", "-q", "fix")
+                self.base_marks_done(1)  # someone else's flip: status only, the base's own files
+                self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_a_ref_that_holds_head_is_not_a_base(self):  # AC 4: a fast-forwarded local main proves nothing
+        self.jig("base", self.sha())
+        self.build(1)
+        self.build(2)
+        self.review("001-02")
+        self.g("branch", "-f", "main", "HEAD")
+        self.assertBlocked(self.jig("check", "--turn"), "REVIEW_COVERS")
 
     def test_a_flip_with_no_code_never_landed(self):  # AC 5
         self.build(1, code=False)
