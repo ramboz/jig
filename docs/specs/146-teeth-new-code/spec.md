@@ -138,3 +138,14 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   pairs with that base (that belongs with 146-03). A merge commit that carries `Jig-Bug` falls
   back to its first parent; this is consistent with AC 1 but not tested. A merge of the base
   branch after the fix commit changes code the base has, so it gets no fallback (fails closed).
+- Second review (fail), fixed: `git diff --name-only` quotes non-ASCII names, so a base file such
+  as `módulo.py` read as absent and the fallback fired for a fix to it. The paths are now read
+  with `-z` (`test_non_ascii_name_on_the_base_is_seen`). The "no base code changes" diff now runs
+  from the parent to the working tree, where the HEAD leg runs, not to HEAD, so an uncommitted
+  change to base code in a local `--pr` run blocks too
+  (`test_uncommitted_change_to_base_code_gets_no_fallback`). The `fix` skill now names AC 1's
+  third condition.
+- Known limit, within AC 1's "code path": docs and non-plugin `.md` files the base has may change
+  after the fix commit's parent. A test that reads such a file (a table in `docs/`) could still be
+  steered that way. Counting them would cost the fallback for any branch that edits its README
+  later, as gauge's does.

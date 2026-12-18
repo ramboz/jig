@@ -117,6 +117,22 @@ class NewCode(Repo):
         self.assertIn("test on fix parent", r.stderr)
         self.assertNotIn("TEETH_", r.stderr)
 
+    def test_non_ascii_name_on_the_base_is_seen(self):  # AC 3: git quotes such names unless asked not to
+        name = "m\u00f3dulo"
+        self.commit({f"{name}.py": "def add(a, b):\n    return a - b\n"}, "base module")
+        self.g("branch", "-f", "main")
+        self.root = self.sha()
+        self.commit({"helper.py": "THREE = 3\n"}, "feat: helper")
+        test = self.HELPER_TEST.replace("import mod\n", f"import {name} as mod\n")
+        self.fix({f"{name}.py": "def add(a, b):\n    return a + b\n", "test_mod.py": test}, teeth=REAL)
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_uncommitted_change_to_base_code_gets_no_fallback(self):  # AC 1: the HEAD leg runs in the working tree
+        self.add_package()
+        self.fix()
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
         self.add_package()
         self.commit({"newpkg.py": NEW_FIXED}, "fix: scale, untested")
