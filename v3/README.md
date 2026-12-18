@@ -28,7 +28,7 @@ Jig-Trivial: one display value, asked for by the owner
 ```
 
 - Every commit of yours that changes code needs the label. A plugin's skills and other `.md`
-  files count as code; docs, changelogs and version bumps do not. `jig check` prints the reasons and
+  files count as code; docs, changelogs and commits that only bump a version do not. `jig check` prints the reasons and
   passes, in the Stop hook and in CI. Commits already on the remote's default branch do not count
   as yours. After updating from another shared branch, run `jig base <that branch>`.
 - A merge needs one only if you changed code in it: a conflict you resolved, or a side you dropped.
@@ -36,6 +36,8 @@ Jig-Trivial: one display value, asked for by the owner
 - The label does nothing beside your own `Jig-Bug` or `Jig-Spec` work that has not landed yet: that
   work is reviewed whole. Put the tweak on its own branch. With no remote, run `jig base HEAD` once
   the earlier work has passed.
+- You can keep going on a branch after its squash merge. If the base has changed the same files
+  since, merge it in first. If the base is not the default branch, also run `jig base <that branch>`.
 - Secrets and uncommitted code still block.
 - CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
 

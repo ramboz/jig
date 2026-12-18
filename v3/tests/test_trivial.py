@@ -4,7 +4,7 @@ import shutil
 import unittest
 from pathlib import Path
 
-from support import V3, Repo, payload
+from support import FIXED_SRC, V3, Repo, payload
 from test_check import AWS
 from test_feature import FeatureRepo
 
@@ -194,10 +194,23 @@ class WhatCounts(TrivialBase):
         self.commit()
         self.ok()
 
+    def test_code_passed_through_a_version_file_needs_the_label(self):
+        sha = self.commit("plug/.claude-plugin/plugin.json", '{"name": "plug", "version": "1.0.1", "run": "rm x"}\n', "chore: release", why="")
+        self.write("plug/.claude-plugin/plugin.json", '{"name": "plug", "version": "1.0.1"}\n')
+        self.commit("plug/run.sh", "rm x\n", "style: move it")
+        self.assertIn(sha, self.blocked())
 
-class TrivialAfterASessionStart(TrivialBase):
-    """The Stop hook's base is pinned at session start, so a later update brings the default branch's commits into the range."""
+    def test_a_version_conflict_resolved_by_hand_needs_the_label(self):
+        manifest = "plug/.claude-plugin/plugin.json"
+        self.commit()
+        self.g("checkout", "-q", "main")
+        self.commit(manifest, '{"name": "plug", "version": "2.0.0", "run": "y"}\n', "feat: run y", why="")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--no-commit", "--no-ff", "main")
+        self.assertIn(self.commit(manifest, '{"name": "plug", "version": "1.0.1"}\n', "merge main", why=""), self.blocked())
 
+
+class WithOrigin(TrivialBase):
     def setUp(self):
         super().setUp()
         origin = self.dir + "-origin"
@@ -209,6 +222,10 @@ class TrivialAfterASessionStart(TrivialBase):
 
     def turn(self):
         return self.jig("check", "--turn")
+
+
+class TrivialAfterASessionStart(WithOrigin):
+    """The Stop hook's base is pinned at session start, so a later update brings the default branch's commits into the range."""
 
     def test_commits_that_landed_meanwhile_need_no_label(self):
         self.commit()
@@ -222,6 +239,22 @@ class TrivialAfterASessionStart(TrivialBase):
         self.assertBlocked(self.turn(), "NO_SUBJECT")
         self.assertIn(mine, self.turn().stderr)
         self.assertNotIn(theirs, self.turn().stderr)
+
+    def test_a_version_file_changed_on_main_is_judged_by_what_each_commit_does(self):
+        old, new = '{"version": "1.0.0", "run": "x"}\n', '{"version": "1.0.0", "run": "y"}\n'
+        self.g("checkout", "-q", "main")
+        self.commit("package.json", old, "chore: package", why="")
+        self.jig("base", "HEAD")
+        landed = self.commit("package.json", new, "feat: run y", why="")
+        self.g("push", "-q", "origin", "main")
+        for text, code in ((new.replace("1.0.0", "1.0.1"), 0), (old, 1)):  # a bump; main's change undone
+            with self.subTest(text=text):
+                self.g("checkout", "-q", "-B", "fix", landed)
+                mine = self.commit("package.json", text, "chore: package", why="")
+                self.commit()
+                r = self.turn()
+                self.assertEqual(r.returncode, code, r.stderr)
+                self.assertEqual(mine in r.stderr, bool(code))
 
     def land_a_reviewed_fix(self):
         """Someone's proven fix reaches origin/main; the local branches have not seen it yet."""
@@ -276,7 +309,97 @@ class TrivialAfterASessionStart(TrivialBase):
                 self.jig("base", "HEAD")
 
 
+class TrivialAfterItsOwnSquash(WithOrigin):
+    """The branch's reviewed work landed by a squash merge, and the branch keeps going."""
+
+    def setUp(self):
+        super().setUp()
+        self.good_fix()
+
+    def squash(self):
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--squash", "fix")
+        self.g("commit", "-qm", "fix: add (1)")
+        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "fix")
+
+    def on_main(self, *cmd):
+        self.g("checkout", "-q", "main")
+        self.g(*cmd) if cmd else self.commit("mod.py", FIXED_SRC + "\nMORE = 1\n", "feat: more", why="")
+        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "fix")
+
+    def merge_main(self):
+        self.g("merge", "-q", "-X", "theirs", "-m", "merge main", "origin/main")
+
+    def checks(self):
+        return [self.turn(), self.jig("check", "--pr", "--base-ref", "origin/main")]
+
+    def test_a_tweak_passes_with_or_without_merging_the_squash_back(self):
+        self.squash()
+        self.commit()
+        self.ok()
+        self.merge_main()
+        self.ok()
+
+    def test_merging_main_is_enough_when_main_changed_the_file_again(self):
+        self.squash()
+        self.on_main()
+        self.merge_main()
+        self.commit()
+        self.ok()
+
+    def test_a_base_pinned_on_the_branch_still_sees_the_squash(self):
+        self.jig("base", "HEAD")
+        self.squash()
+        self.merge_main()
+        self.commit()
+        self.ok()
+
+    def test_a_squash_into_another_branch_counts_once_it_is_the_base(self):
+        self.g("checkout", "-q", "-b", "release", "main")
+        self.g("merge", "-q", "--squash", "fix")
+        self.g("commit", "-qm", "fix: add (1)")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "-m", "merge release", "release")
+        self.commit()
+        self.assertNotEqual(self.turn().returncode, 0)
+        self.jig("base", "release")
+        for r in (self.turn(), self.jig("check", "--pr", "--base-ref", "release")):
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_work_that_has_not_landed_still_blocks(self):
+        self.commit()
+        for r in self.checks():  # no squash yet
+            self.assertNotEqual(r.returncode, 0)
+        self.squash()
+        self.commit("more.py", "x = 1\n", "feat: more", why="")
+        self.commit(text="PEPPERS = 5\n")
+        for r in self.checks():
+            self.assertNotEqual(r.returncode, 0)
+
+    def test_a_squash_that_main_reverted_has_not_landed(self):
+        self.squash()
+        self.on_main("revert", "--no-edit", "HEAD")
+        self.commit()
+        for _ in range(2):
+            for r in self.checks():
+                self.assertNotEqual(r.returncode, 0)
+            self.g("merge", "-q", "-X", "ours", "-m", "merge main", "origin/main")
+
+
 class TrivialBesideASlice(TrivialBase, FeatureRepo):
+    def test_a_slice_finished_after_its_code_landed_is_never_trivial(self):
+        self.build(1, done=False)
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--squash", "fix")
+        self.g("commit", "-qm", "feat: slice 1 (1)")
+        self.g("checkout", "-q", "fix")
+        self.build(1, trailer=False, code=False)
+        self.commit()
+        for r in self.checks():
+            self.assertNotEqual(r.returncode, 0)
+
     def test_a_slice_flipped_to_done_is_never_trivial(self):
         self.set_slice(1, "done")
         self.commit()

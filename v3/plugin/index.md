@@ -12,7 +12,7 @@ If a stop hook says you are not done while you wait for the user, just stop agai
 For a typo, copy, colour, spacing or another small, obvious edit, and for anything the owner calls trivial:
 make the edit, run the tests, and commit with `Jig-Trivial: <why>` as the last paragraph. No spec, bug record, teeth or review.
 New behaviour, or a bug whose cause you had to look for, is not trivial. If unsure, ask the owner; with no owner present, it is not trivial. Every commit of yours that changes code needs the label.
-Until spec or bug work lands on the default branch, it is reviewed whole, with any tweak on the same branch. To keep a tweak apart, use another branch.
+Until spec or bug work lands on the default branch (a squash merge counts), it is reviewed whole, with any tweak on the same branch. To keep a tweak apart, use another branch.
 
 ## Fixing a reported bug
 

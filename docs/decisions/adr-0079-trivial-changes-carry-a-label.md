@@ -54,7 +54,7 @@ changes code carries `Jig-Trivial:` with a reason, and it prints the reasons.
   when it differs from git's own merge of its parents (`--remerge-diff`, git 2.35): a
   conflict resolved by hand, or a side dropped. An older git treats every merge of code so.
   A commit changes code by the rule the check applies to the whole range: a plugin's `.md`
-  files count (spec 143); a version bump or a changelog does not (spec 142), nor, in a turn
+  files count (spec 143); a commit's own version bump or changelog does not (spec 142), nor, in a turn
   on the branch that first installs jig, the files `adopt` adds.
 - **Only for work with no subject.** If the branch's own commits carry a `Jig-Bug`, a
   `Jig-Spec` or a slice flipped to `done`, every rule holds as before, and a later trivial
@@ -63,8 +63,12 @@ changes code carries `Jig-Trivial:` with a reason, and it prints the reasons.
 - **What landed is not this work.** The Stop hook's base is pinned at session start, so a
   pull, merge or rebase brings other people's commits into its range. For this decision only,
   commits already on the remote's default branch are left out, as they are when no base is
-  pinned. A check given the PR's base ref (`--base-ref`, as the CI job runs it) leaves
-  nothing out; a base from `JIG_BASE` or `jig base` is treated like a pin.
+  pinned. A base from `JIG_BASE` or `jig base` is treated like a pin. A check given the PR's
+  base ref (`--base-ref`, as the CI job runs it) looks at that branch instead.
+- **A squash merge lands work too** (spec 144's rule, that jig does not dictate how people use
+  git). The branch's commits up to one that would bring the base no code and no slice change
+  are left out, in CI too. That reads the base as it is now: work it has reverted is not
+  landed, and if it has since changed the same files, merge it in first.
 - **Who decides.** The agent, for a small and obvious edit. The owner's word settles it.
 - **Unchanged.** The secret scan, the destructive-command and protected-file denies, and
   the block on uncommitted code.
@@ -76,7 +80,7 @@ changes code carries `Jig-Trivial:` with a reason, and it prints the reasons.
   the history and in the CI log, and the PR's reviewer still sees the diff.
 - Two hand-made resolutions equal git's own working copy and pass without a label: keeping a
   file the other side deleted, and keeping our side of a binary file.
-- A tweak on a branch with reviewed work needs a new review, or its own branch.
+- A tweak on a branch with reviewed work that has not landed needs a new review, or its own branch.
 - Unproven work pushed straight to the default branch no longer blocks a later labelled
   commit in the Stop hook. Protecting that branch, not the hook, is what prevents such a push.
 - CI runs the checker from the PR's base, so an adopter's `jig-check` accepts the label only

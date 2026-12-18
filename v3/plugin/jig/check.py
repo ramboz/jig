@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import fnmatch
-import functools
 import hashlib
 import json
 import os
@@ -351,12 +350,15 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
-    own = base if base_ref else own_base(repo, base)
-    counts = functools.lru_cache(None)(lambda p: is_code(p, roots) and not p.startswith(adopting) and not routine(repo, base, p))
-    whys, bare = trivial_commits(repo, base, counts)[0], trivial_commits(repo, own, counts)[1]  # per commit, what `committed` counts
-    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
-        progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
-        return
+    def counts(p: str) -> bool:
+        return is_code(p, roots) and not p.startswith(adopting)
+    whys = trivial_commits(repo, base, counts)[0]
+    for work in (None, lambda p: is_code(p, roots) or slice_id(p)) if whys else (None,):  # look for a squash only if need be
+        own = own_base(repo, base, base_tip(repo, base_ref), work)
+        bare = trivial_commits(repo, own, counts)[1]
+        if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
+            progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
+            return
     tr = trailers(repo, base, first_parent=True)
     bug = tr.get("Jig-Bug")
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
