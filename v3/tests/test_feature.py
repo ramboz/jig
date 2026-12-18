@@ -1,11 +1,12 @@
 """Slice 132-02: the feature path (jig check on done slices, jig lint, jig status)."""
 import hashlib
+import shlex
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from support import V3, Repo
+from support import V3, Repo, jig, run
 
 SLICE = "---\nstatus: {status}\n---\n\n## Slice {sid} — {name}\n\n**Acceptance Criteria:**\n\n1. It works.\n2. It is tested.\n"
 SPEC = "---\nstatus: ready\n---\n\n# Spec 001: demo\n\n## Slices\n\n- slice-01-a.md\n- slice-02-b.md\n"
@@ -183,6 +184,74 @@ class DoneNeedsEvidence(FeatureRepo):
         # Jig-Spec does not buy a bug fix out of teeth: the bug trailer still demands it.
         self.commit_files("fix: y\n\nJig-Bug: B1", **{"bugfix.py": "y = 1\n"})
         self.assertBlocked(self.jig("check", "--pr"), "TEETH_MISSING")
+
+
+class ReviewedCommitKept(FeatureRepo):
+    """Issue 285: a change after the review is compared with the reviewed tree, so a fresh clone must have it too."""
+
+    def reviewed(self):
+        """Slice 1 built and reviewed, the trailer added by a message-only amend. Returns the reviewed commit."""
+        self.build(1, done=False)
+        self.review("001-01")
+        return self.sha()
+
+    def flip(self, *commit):
+        """The done flip, by default as the build skill's step 3 has it."""
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-q", *(commit or ("-m", "docs: 001-01 done\n\n" + self.g("log", "-1", "--format=%(trailers:only)"))))
+
+    def in_ci(self):
+        return jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+
+    def ok_everywhere(self):
+        self.ok()
+        r = self.in_ci()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def gone_everywhere(self):
+        """Blocked in this clone, which still holds the reviewed tree, as in CI."""
+        for r in (self.jig("check", "--turn"), self.jig("check", "--pr"), self.in_ci()):
+            self.assertBlocked(r, "REVIEW_STALE")
+
+    def test_flip_amended_into_the_reviewed_commit_blocks_before_the_push(self):
+        self.reviewed()
+        self.flip("--amend", "--no-edit")
+        self.gone_everywhere()
+
+    def test_flip_in_its_own_commit_passes_everywhere(self):
+        self.reviewed()
+        self.flip()
+        self.ok_everywhere()
+
+    def test_rebase_after_the_review_blocks_before_the_push(self):
+        self.reviewed()
+        self.flip()
+        self.g("checkout", "-q", "main")
+        self.commit_files("docs: elsewhere", **{"README.md": "hello\n"})
+        self.g("checkout", "-q", "fix")
+        self.g("rebase", "-q", "main")
+        self.gone_everywhere()
+
+    def test_rewording_the_reviewed_commit_keeps_the_review(self):  # a new id, the same tree
+        reviewed = self.reviewed()
+        self.flip()
+        msg = self.g("log", "-1", "--format=%B")
+        reworded = self.g("commit-tree", f"{reviewed}^{{tree}}", "-p", f"{reviewed}^", "-m", "feat: reworded")
+        self.g("update-ref", "refs/heads/fix", self.g("commit-tree", "HEAD^{tree}", "-p", reworded, "-m", msg))
+        self.ok_everywhere()
+
+    def test_a_second_review_replaces_the_first_line(self):
+        self.reviewed()
+        self.flip("--amend", "--no-edit")
+        skill = (V3 / "plugin/skills/review/SKILL.md").read_text().splitlines()
+        command = next(ln for ln in skill if ln.startswith("git ") and "--trailer" in ln)  # run as written, with no editor
+        for old, new in (("<sha>", self.tree()), ("<reviewer>", "opus"), ("<ids>", "001-01")):
+            command = command.replace(old, new)
+        r = run(["git", *shlex.split(command)[1:]], self.dir, env={"GIT_EDITOR": "false"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.g("log", "-1", "--format=%B").count("Jig-Review:"), 1)
+        self.ok_everywhere()
 
 
 class Lint(FeatureRepo):

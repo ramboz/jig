@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from support import BUG_SRC, JIG, REAL, V3, VACUOUS, Repo, clean_env, jig, run
+from support import BUG_SRC, JIG, REAL, V3, VACUOUS, Repo, clean_env, jig
 
 
 def digest(text):
@@ -722,13 +722,6 @@ class ClosedPipe(CheckBase):
 class CiTemplate(Repo):
     """AC 6: the workflow template's command, run as CI runs it (PR base ref, no config)."""
 
-    def clone_as_ci(self):
-        ci = self.dir + "-ci"
-        run(["git", "clone", "-q", self.dir, ci], self.dir)
-        run(["git", "checkout", "-q", "fix"], ci)
-        self.addCleanup(lambda: run(["rm", "-rf", ci], self.dir))
-        return ci
-
     def test_template_runs_check_pr_with_full_history(self):
         from support import V3
         text = (V3 / "ci" / "jig-check.yml").read_text()
@@ -739,24 +732,24 @@ class CiTemplate(Repo):
 
     def test_ci_passes_good(self):
         self.good_fix()
-        ci = self.clone_as_ci()
+        ci = self.fresh_clone()
         env = {"GITHUB_BASE_REF": "main"}
         self.assertEqual(jig(ci, "check", "--pr", env=env).returncode, 0)
 
     def test_ci_fails_missing_review(self):
         self.good_fix(review=None)
-        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        r = jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, "REVIEW_MISSING")
 
     def test_ci_fails_forged_teeth(self):
         self.good_fix(teeth=VACUOUS)
-        ci = self.clone_as_ci()
+        ci = self.fresh_clone()
         r = jig(ci, "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, "TEETH_VACUOUS")
 
     def ci_blocks(self, code, **kw):
         self.good_fix(**kw)
-        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        r = jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, code)
 
     def test_ci_fails_missing_teeth(self):
