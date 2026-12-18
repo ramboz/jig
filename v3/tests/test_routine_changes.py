@@ -58,6 +58,13 @@ class Routine(Repo):
                     "CHANGELOG.md": "# Changelog\n\n## 0.1.0\n\n- first\n"}, "chore(main): release 0.1.0")
         self.passes()
 
+    def test_a_release_from_a_subfolder(self):  # AC 1: the check runs where the session is
+        from support import jig as run_jig
+        self.files({"pyproject.toml": self.bump(PYPROJECT), ".claude-plugin/plugin.json": dump({**PLUGIN, "version": "0.1.0"})})
+        for mode in ("--turn", "--pr"):
+            r = run_jig(f"{self.dir}/.github", "check", mode)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_each_version_file_alone(self):  # AC 2
         cases = {".claude-plugin/plugin.json": dump({**PLUGIN, "version": "1.0.0-beta.1"}),
                  ".codex-plugin/plugin.json": dump({**PLUGIN, "version": "0.1.0"}),

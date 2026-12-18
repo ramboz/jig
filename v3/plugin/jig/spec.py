@@ -64,7 +64,7 @@ def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> boo
         code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p, roots)]
 
         def versions(rng: str) -> set:
-            raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *code) or ""
+            raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *(":/" + p for p in code)) or ""
             return {(ln.split("\t", 1)[1], ln.split()[3]) for ln in raw.splitlines() if "\t" in ln and ln.split()[3].strip("0")}
         both = versions(f"{sha}^..HEAD") & versions(f"{git(repo, 'merge-base', sha, ref)}..{ref}")
         return bool(code) and all(any(q == p and b != git(repo, "rev-parse", f"{sha}^:{p}") for q, b in both) for p in code)

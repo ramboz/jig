@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -86,3 +86,19 @@ plugin's first skills need a trailer.
   check at stop time. Fixed (roots read at HEAD there) with a test. Option B covers only plugins
   with a manifest file; a plugin a marketplace lists without one (`strict: false`) keeps its
   skills as docs. A folder name that git quotes (non-ASCII) hides its root.
+- Second branch review: `git ls-tree` lists files relative to the folder the check runs in, so
+  from a subfolder (which PR #290 supports) a repo-root manifest was never seen and skills read
+  as docs. Roots are now listed from the repo root (`--full-tree`), with tests from subfolders.
+  The same one-word fix covers `jig check`'s own slice-file lookup, which made every `Jig-Spec`
+  "name no slice file" from a subfolder (older than this branch). The Stop hook's fingerprint
+  reads roots at HEAD only (the check reads base and HEAD): after a committed manifest deletion,
+  a later uncommitted skill edit is caught by the next check, not the quiet-turn shortcut.
+- Third branch review (pass) nits left open. `changed_files` lists untracked files from the
+  session's folder (`ls-files -o`), so from inside a nested plugin root a new untracked skill
+  reads as docs and `UNCOMMITTED` misses it (committing it moves HEAD and the next check blocks
+  `NO_SUBJECT`); in a repo-root plugin, a new untracked `docs/x.md` seen from `docs/` is wrongly
+  blocked as `UNCOMMITTED`. AC 3's "a script under a root's docs/ stays code" holds for nested
+  roots; under a repo-root plugin, `docs/` is the repo's docs as today. Older subfolder issues,
+  not changed here: `teeth.py` joins root-relative test paths onto the session folder
+  (`TEETH_VACUOUS`, fail closed); the adoption exemption with `JIG_PLUGIN: .`; the pre-commit
+  secret scan's untracked list; and a repo with `diff.relative=true`.

@@ -164,7 +164,7 @@ DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
 
 def plugin_roots(cwd: str, *refs: str) -> frozenset:
     """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
-    names = "\n".join(git(cwd, "ls-tree", "-r", "--name-only", r) or "" for r in refs).splitlines()
+    names = "\n".join(git(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or "" for r in refs).splitlines()  # from the root, wherever we run
     return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
 
 
@@ -205,7 +205,7 @@ def routine(cwd: str, base: str, path: str) -> bool:
 
 def _routine(cwd: str, base: str, path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
-    if not (git(cwd, "ls-tree", "HEAD", "--", path) or "").startswith("100"):  # a regular file: no link, submodule
+    if not (git(cwd, "ls-tree", "--full-tree", "HEAD", "--", path) or "").startswith("100"):  # a regular file: no link, submodule
         return False
     if re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
         return True

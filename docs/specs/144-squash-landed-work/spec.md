@@ -95,3 +95,5 @@ still blocks, any new code still needs a subject and a fresh review of HEAD's tr
   and then had someone else redo and flip the slice reads as landed; a branch commit that
   restores the base's version of every file the flip touched can too (the fresh-tree review
   still holds in both); an all-zero id now marks a deletion in SHA-1 and SHA-256 repos alike.
+- From a subfolder, `landed()` failed closed (its `git log` pathspec was folder-relative); it
+  now reads from the repo root (`:/`), with a test.

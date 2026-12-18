@@ -566,6 +566,15 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
             with self.subTest(mode=mode):
                 self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
 
+    def test_from_a_subfolder(self):  # AC 1: the check runs where the session is
+        from support import jig as run_jig
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = run_jig(f"{self.dir}/docs", "check", "--pr", "--base-ref", "main")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_nothing_new_after_the_squash(self):  # AC 2
         self.build(1)
         self.review("001-01")

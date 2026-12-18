@@ -59,6 +59,17 @@ class PluginMarkdown(Repo):
         self.assertEqual(out.get("decision"), "block", out)
         self.assertIn("UNCOMMITTED", out["reason"])
 
+    def test_from_a_subfolder_too(self):  # AC 2: the session's folder is not the repo root
+        from support import jig as run_jig
+        self.files({"skills/x/SKILL.md": "# x, rewritten\n"})
+        for sub in ("skills", "hosts/codex"):
+            with self.subTest(sub=sub):
+                for mode in ("--turn", "--pr"):
+                    self.assertBlocked(run_jig(f"{self.dir}/{sub}", "check", mode), "NO_SUBJECT")
+        self.g("reset", "-q", "--hard", self.pinned())
+        self.files({"hosts/codex/skills/y/SKILL.md": "# y2\n"})
+        self.assertBlocked(run_jig(f"{self.dir}/hosts", "check", "--turn"), "NO_SUBJECT")
+
     def test_docs_under_a_plugin_root_stay_docs(self):  # AC 3
         self.each({"README.md": "# r\n", "skills/x/README.md": "r\n", "CHANGELOG.md": "# c\n", "CHANGELOG": "c\n",
                    "LICENSE.md": "MIT\n", "docs/guide.md": "# g\n", "hosts/codex/docs/g.md": "# g\n"}, self.passes)

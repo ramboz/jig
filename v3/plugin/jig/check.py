@@ -355,7 +355,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
-    ids = {slice_id(p) for p in (git(repo, "ls-tree", "-r", "--name-only", "HEAD") or "").splitlines()}
+    ids = {slice_id(p) for p in (git(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or "").splitlines()}
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
