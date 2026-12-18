@@ -24,9 +24,9 @@ class StatusJson(FeatureRepo):  # 139-01
         self.assertEqual(spec, {"id": "001-demo", "path": "docs/specs/001-demo/spec.md", "status": "ready",
                                 "release": None, "slices": spec["slices"]})
         self.assertEqual(spec["slices"], [
-            {"id": "001-01", "path": "docs/specs/001-demo/slice-01-a.md", "status": "done",
+            {"id": "001-01", "path": "docs/specs/001-demo/slice-01-a.md", "status": "done", "repos": None,
              "spec_trailer": True, "review": "pass"},
-            {"id": "001-02", "path": "docs/specs/001-demo/slice-02-b.md", "status": "ready",
+            {"id": "001-02", "path": "docs/specs/001-demo/slice-02-b.md", "status": "ready", "repos": None,
              "spec_trailer": False, "review": None}])
 
     def test_a_failed_review_reads_fail(self):  # AC 1

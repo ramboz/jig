@@ -49,7 +49,7 @@ done ones included, in number order (`--all` changes nothing):
   {"id": "139-factory-readouts", "path": "docs/specs/139-factory-readouts/spec.md",
    "status": "ready", "release": "jig-v3", "slices": [
      {"id": "139-01", "path": "docs/specs/139-factory-readouts/slice-01-status-json.md",
-      "status": "ready", "spec_trailer": false, "review": null}]}]}
+      "status": "ready", "repos": null, "spec_trailer": false, "review": null}]}]}
 ```
 
 - `version`: `1`. It changes only when a field is removed or changes meaning; new fields
@@ -58,10 +58,12 @@ done ones included, in number order (`--all` changes nothing):
   (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
   `slices`.
 - `slices`: each has `id` (`NNN-MM`; `null` for a `slice-*.md` file whose name is not
-  `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `spec_trailer` and `review`.
+  `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `repos`, `spec_trailer` and `review`.
 - `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
   file says); `"?"` when the file has no `status:` line, `""` when the line is empty.
 - `release`: frontmatter values are read lowercased, so `release: Jig-V3` reads `jig-v3`.
+- `repos`: the slice's `repos:` entries in file order (see "Cross-repo work"), or `null` when
+  the slice has no `repos:` line, which means the repo that holds the slice.
 - `spec_trailer`: `true` when a commit since the base names the slice in `Jig-Spec`.
 - `review`: `"pass"` or `"fail"` when the newest `Jig-Review` since the base covers the
   slice, else `null`. Any verdict other than `pass` reads `"fail"`, as `jig check` treats it. Both evidence fields read the same base as `jig check`.
@@ -70,6 +72,17 @@ done ones included, in number order (`--all` changes nothing):
 their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or
 `{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "..."}`.
 `code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`).
+
+## Cross-repo work
+
+For a **workspace** repo that holds the specs, ADRs and bugs, with the code in other repos
+(spec 147, ADR-0080 Proposed).
+
+- **A slice names its repos:** `repos: [acme/app, gitlab.example.com/acme/lib]`, one
+  frontmatter line, brackets optional, comma-separated. An entry is the remote path:
+  `owner/name` on github.com, `host/owner/name` elsewhere; lowercase letters, digits, `.`, `_`
+  and `-` (frontmatter is read lowercased). `jig lint` reports `LINT_REPOS` for another shape,
+  an empty list or a duplicate. No `repos:` line means the repo that holds the slice.
 
 ## Unattended runs
 
