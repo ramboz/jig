@@ -205,7 +205,7 @@ Promoted to:
   skill as the run-the-app contract.
 - jig: [spec 129](../specs/129-verification-loop-hardening/spec.md) — tests
   green before review, a three-round cap, property-test nudges.
-- servo (`ramboz/servo`): ADR-0051 / spec 045 (freeze anchored to the base
+- servo (`ramboz/servo`): ADR-0054 / spec 045 (freeze anchored to the base
   ref), spec 046 (commit-bound evaluation evidence), ADR-0052 / spec 047
   (deterministic components gate judged ones), ADR-0053 / spec 048 (judge
   regression set), spec 049 (verify skill as candidate gathering).

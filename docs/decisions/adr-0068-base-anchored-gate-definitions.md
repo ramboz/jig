@@ -188,7 +188,7 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
   anchors *what was judged* (a commit); this ADR anchors *what judges*.
   [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) owns warn vs block.
   [ADR-0072](./adr-0072-diff-triggered-review-rules.md) reads its rules through
-  point 4's seam. servo ADR-0051 / spec 045 (servo numbering) applies the same
+  point 4's seam. servo ADR-0054 / spec 045 (servo numbering) applies the same
   principle to servo's freeze. PR #230's proposed fix-evidence separation
   (evidence-modifying fixes need owner review, landing in the scaffolded
   `governance.md`) is the same post item from the other side; both edit
