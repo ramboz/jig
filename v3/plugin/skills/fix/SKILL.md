@@ -96,8 +96,8 @@ the first trigger.
   Jig-Teeth: <the line from step 4>
   Jig-Review: pass tree:<tree id> <reviewer name> covers:<id>
   ```
-  (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from
-  step 4 (`TEETH_VACUOUS`), write `Jig-Spec: <slice id>` instead of the first two lines and `covers:<slice id>`.
+  (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from step 4
+  (`TEETH_VACUOUS`), replace the `Jig-Bug` and `Jig-Teeth` lines with `Jig-Spec: <slice id>` (like `007-02`), and end the `Jig-Review` line with `covers:<slice id>`.
 - Run `<jig> check --turn`. It must print `jig check: ok`.
   - `REVIEW_STALE`: code changed after the review; review again.
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
