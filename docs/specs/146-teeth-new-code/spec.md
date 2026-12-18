@@ -5,9 +5,10 @@ release: jig-v3
 
 # Spec 146: proving a fix to code the branch itself introduced
 
-> Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. **Draft: the owner
-> picks an option for each problem below before anything is built.** The number is provisional
-> and local, as for specs 137-145.
+> Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. **The owner chose
+> option A for problem 1 on 2026-12-18 ("Build option A"); slice 146-01 builds it.** Problems 2 and 3
+> (slices 146-02, 146-03) still wait for the owner. Status stays `DRAFT` until done, as for specs
+> 137-145. The number is provisional and local.
 
 ## Why
 

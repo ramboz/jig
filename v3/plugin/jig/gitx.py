@@ -143,6 +143,15 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     return rows
 
 
+def newest_with(cwd: str, base: str, key: str) -> str | None:
+    """The newest first-parent commit in base..HEAD whose closing trailers hold `key`, or None."""
+    for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+        sha, _, msg = row.strip("\n").partition("\x01")
+        if any(ln.startswith(f"{key}:") for ln in _closing_trailers(msg)):
+            return sha
+    return None
+
+
 def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
     found: dict[str, str] = {}

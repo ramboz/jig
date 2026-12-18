@@ -68,7 +68,10 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
     the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
     when it does not assert the reported symptom, never just to get a red.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
-    Make it fail by assertion.
+    Make it fail by assertion. One exception, in `jig check --pr` only: when the fix
+    commit (the one carrying `Jig-Bug`) changes only test files and code that the PR
+    base does not have, the branch added the code, so the check proves the test on that
+    commit's parent instead. Keep the fix and its test in that one commit.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
   - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test. Rebase onto
     it and take the "already fixed" path from step 1.

@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, newest_with, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -309,6 +309,22 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
+def _new_code_parent(repo: str, base: str) -> str | None:
+    """The parent of the commit carrying Jig-Bug, when that commit changes only test files and code the base lacks.
+
+    Spec 146-01: a bug in code the branch added cannot be red on the PR base, where the code does not exist. The
+    fallback base is computed from history, never read from the trailer, and the PR cannot change the PR base."""
+    fix = newest_with(repo, base, "Jig-Bug")
+    parent = git(repo, "rev-parse", "--verify", "-q", f"{fix}^1") if fix else None
+    if not parent or parent == base:
+        return None
+    paths = [p for p in (git(repo, "diff", "--name-only", "--no-renames", parent, fix) or "").splitlines()
+             if not teeth.TEST_FILE_RE.search(p)]
+    if not paths or any(git(repo, "cat-file", "-e", f"{base}:{p}") is not None for p in paths):
+        return None
+    return parent
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -373,5 +389,6 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
+        new = (lambda: _new_code_parent(repo, base)) if mode == "pr" else None
+        teeth.prove(repo, base, argv, tip, progress, new)  # trailer base is ignored on purpose; so is it in the fallback
     _check_review(repo, base, tr, (specs | set(local_flips) | ({bug} if bug else set())) - done, roots)
