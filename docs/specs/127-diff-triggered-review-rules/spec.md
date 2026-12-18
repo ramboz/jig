@@ -51,10 +51,10 @@ This spec builds that loop on surfaces jig already has:
   builds, because bug craft runs the `pr-review` skill directly
   (`skills/bug-fix/SKILL.md:334-339`). One injection site per lifecycle means
   a rule's finding is reported once.
-- **D3 — read from the base ref, through spec 123-03's seam.** A change cannot
+- **D3 — read from the base ref, through spec 148-03's seam.** A change cannot
   edit the rules that judge it (R-002 item 9). This spec depends on the
-  `_common` seam from slice 123-03 of
-  [spec 123](../123-base-anchored-gate-definitions/spec.md) and follows its
+  `_common` seam from slice 148-03 of
+  [spec 148](../148-base-anchored-gate-definitions/spec.md) and follows its
   rules:
   - the base rules apply, with a notice when the branch edits the file;
   - a file absent at the base means no rules;
@@ -90,7 +90,7 @@ This spec builds that loop on surfaces jig already has:
   - [Spec 126](../126-reviewer-recall-eval/spec.md) (reviewer recall eval) is
     the optional detectability check for a candidate and the measure of whether
     rules help (126-02's optional rules arm). Nothing here depends on it.
-  - [Spec 124](../124-commit-bound-verification-evidence/spec.md)-02 captures
+  - [Spec 149](../149-commit-bound-verification-evidence/spec.md)-02 captures
     the reviewed commit and a deliverables digest when the prompt is built.
     When that capture exists, 127-03 records the shown rule ids there, at
     prompt time, instead of recomputing them at record time.
@@ -113,7 +113,7 @@ This spec builds that loop on surfaces jig already has:
   (`review.py:480-546`) runs `git merge-base main HEAD` and `git diff
   --name-only`, with the base hard-coded as `main` (`review.py:447`).
   127-01's selection takes the same approach, using the base that spec
-  123-03's `resolve_base` returns instead of a literal `main`. On a branch that
+  148-03's `resolve_base` returns instead of a literal `main`. On a branch that
   holds several slices, the diff includes earlier slices' changes too, as
   today's block does.
 - **A4 — templates and summary (grounded).** Any
@@ -131,7 +131,7 @@ This spec builds that loop on surfaces jig already has:
   (`governance.py:77`) give a `**` / `*` grammar. `governance.py` is
   stdlib-only and imports no `_common`, so sharing the grammar means lifting the
   function into `_common`; 127-01 decides.
-- **A8 — spec 123-03's seam (sibling draft, not built).** The 123-03 draft
+- **A8 — spec 148-03's seam (sibling draft, not built).** The 148-03 draft
   defines:
   - `resolve_base` — spec 103's base rule;
   - `read_at_base(project_dir, relpath)` — text plus source (`base` or
@@ -140,7 +140,7 @@ This spec builds that loop on surfaces jig already has:
     against the merge base;
   - a `JIG_BASE_DEFINITIONS=0` bypass.
 
-  127-01's AC3 is written to that contract. If 123-03 changes it, AC3
+  127-01's AC3 is written to that contract. If 148-03 changes it, AC3
   follows.
 - **A9 — reviewers apply injected checks (not grounded).** This includes
   reviews where a richer craft skill "supersedes the baseline buckets"

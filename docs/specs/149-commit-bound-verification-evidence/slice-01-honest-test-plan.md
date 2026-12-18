@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0069]
+dependencies: [adr-0083]
 last_verified: 2026-11-21
 kind: feature
 ---
@@ -14,14 +14,14 @@ kind: feature
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 124-01 — honest-test-plan
+## Slice 149-01 — honest-test-plan
 
 **Goal:** the `## Test plan` section of a slice-land PR body states what was
 actually checked: the test run and the commit it ran on, each required review
 verdict as recorded, and the verification scenario's outcomes. Anything not
 checked says so, and no row is ticked by default.
 
-**Decision:** spec 124 D1 / ADR-0069 decision 3.
+**Decision:** spec 149 D1 / ADR-0083 decision 3.
 
 **DoR:**
 - ✅ `check_tests` already yields `green` / `red` / `warn` / `not_run`
@@ -32,7 +32,7 @@ checked says so, and no row is ticked by default.
   (`skills/_common/review_evidence.py:245`, `:382`, `:261`).
 - ✅ Spec 118's scenario table has a closed Outcome vocabulary: `pass`, `fail`,
   `not-run`, `environment-error` (`templates/docs/specs/slice-template.md:76`).
-- ⬜ ADR-0069 Accepted.
+- ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
 

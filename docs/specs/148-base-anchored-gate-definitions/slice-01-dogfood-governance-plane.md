@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0068, adr-0051]
+dependencies: [adr-0082, adr-0051]
 last_verified: 2026-11-21
 kind: feature
 ---
@@ -14,7 +14,7 @@ kind: feature
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 123-01 — dogfood-governance-plane
+## Slice 148-01 — dogfood-governance-plane
 
 **Goal:** jig carries the same governance plane `scaffold-init` writes for
 adopters (`CODEOWNERS`, `.github/workflows/jig-governance.yml`,
@@ -22,11 +22,11 @@ adopters (`CODEOWNERS`, `.github/workflows/jig-governance.yml`,
 `governance.py` rather than written by hand and pinned against drift, so jig's
 own PRs get the protected-path signal its adopters get.
 
-**Decision:** spec 123 D4. jig's copy stays **inert until branch protection is
+**Decision:** spec 148 D4. jig's copy stays **inert until branch protection is
 armed** (ADR-0051), and arming is the owner's decision, not this slice's.
 
 **DoR:**
-- ⬜ ADR-0068 Accepted (spec preamble).
+- ⬜ ADR-0082 Accepted (spec preamble).
 - ✅ `governance.render_codeowners(owner=...)`, `render_governance_workflow()` and
   `render_governance_doc()` exist (`skills/scaffold-init/governance.py:140`,
   `:168`, `:243`); the CLI exposes `render-codeowners` / `render-workflow` /

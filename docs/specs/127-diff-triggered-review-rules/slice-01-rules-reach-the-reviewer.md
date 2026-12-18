@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0072, adr-0068, 123-03]
+dependencies: [adr-0072, adr-0082, 148-03]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -28,7 +28,7 @@ under review cannot edit them.
 
 **DoR:**
 - ⬜ ADR-0072 is Accepted.
-- ⬜ Spec 123-03's `_common` seam (`resolve_base`, `read_at_base`,
+- ⬜ Spec 148-03's `_common` seam (`resolve_base`, `read_at_base`,
   `modified_on_branch`) is DONE, and its contract matches spec A8. If it
   differs, reword AC3 and AC4 to the real contract before
   READY_FOR_IMPLEMENTATION.
@@ -61,7 +61,7 @@ under review cannot edit them.
    `scaffold-init` output passes `rules-lint`. `memory.py summary` output is
    unchanged.
 3. **Rules are read from the base ref.** `review.py` reads the rules file
-   with 123-03's `read_at_base`.
+   with 148-03's `read_at_base`.
    - **Branch-only edits:** a rule added or edited only on the branch or in the
      working tree does not change which rules are selected.
    - **Branch modifies the file:** when `modified_on_branch` reports it, the
@@ -72,7 +72,7 @@ under review cannot edit them.
      file, the prompt says its rules apply after merge.
    - **No base resolves, or not a git repository:** no selection runs. The
      prompt carries one line, `Review rules: unavailable (<reason>)`, with
-     123-03's reason (`no_base` or `not_a_git_repo`; `absent_at_base` is the
+     148-03's reason (`no_base` or `not_a_git_repo`; `absent_at_base` is the
      case above).
    - **Under `JIG_BASE_DEFINITIONS=0`:** the working-tree copy is read, as for
      every base-anchored definition.
@@ -114,9 +114,9 @@ under review cannot edit them.
 8. **The file is a protected path.** `governance.PROTECTED_PATHS` lists
    `docs/memory/review-rules.md`, mirroring how `docs/conventions.md` is
    listed. The scaffolded CODEOWNERS and `scaffold.json.protected_paths` mirror
-   it, and the existing governance tests are updated. If 123-01 has landed,
-   jig's own governance plane (the four artifacts 123-01 pins) is
-   re-rendered in the same change, so 123-01's drift test stays green. The
+   it, and the existing governance tests are updated. If 148-01 has landed,
+   jig's own governance plane (the four artifacts 148-01 pins) is
+   re-rendered in the same change, so 148-01's drift test stays green. The
    generated host packages are rebuilt, so
    `scripts/build_host_packages.py --check` passes.
 

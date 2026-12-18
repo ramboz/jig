@@ -3,14 +3,14 @@ status: CONCLUDED
 topic: The Claude Code team's verification practices read against jig and servo
 created: 2026-11-21
 related:
-  - docs/decisions/adr-0068-base-anchored-gate-definitions.md
-  - docs/decisions/adr-0069-commit-bound-verification-evidence.md
+  - docs/decisions/adr-0082-base-anchored-gate-definitions.md
+  - docs/decisions/adr-0083-commit-bound-verification-evidence.md
   - docs/decisions/adr-0070-gate-modes-off-observe-enforce.md
   - docs/decisions/adr-0071-reviewer-recall-eval.md
   - docs/decisions/adr-0072-diff-triggered-review-rules.md
   - docs/decisions/adr-0073-repo-verify-skill-contract.md
-  - docs/specs/123-base-anchored-gate-definitions/spec.md
-  - docs/specs/124-commit-bound-verification-evidence/spec.md
+  - docs/specs/148-base-anchored-gate-definitions/spec.md
+  - docs/specs/149-commit-bound-verification-evidence/spec.md
   - docs/specs/125-gate-modes-observe-enforce/spec.md
   - docs/specs/126-reviewer-recall-eval/spec.md
   - docs/specs/127-diff-triggered-review-rules/spec.md
@@ -166,13 +166,13 @@ promotion (items 11, 13), and fix-evidence separation (item 9).
 ## Open questions
 
 - Does `pull_request_target` (or a base-ref read) fit every host jig scaffolds
-  for, and what is the fallback without GitHub Actions? (ADR-0068)
+  for, and what is the fallback without GitHub Actions? (ADR-0082)
 - Who owns the reviewer eval's model-call cost, and is a run per reviewer-prompt
   change affordable? (ADR-0071)
 - Should the verify-skill contract be one file across Claude Code, Codex, and
   Copilot, or one per host? (ADR-0073)
 - **Unowned: the post's commit gate itself** (block a commit when the session
-  ran neither review nor verify). ADR-0069 records how a commit was verified
+  ran neither review nor verify). ADR-0083 records how a commit was verified
   and ADR-0070 supplies the observe/enforce mechanism, but no promoted artifact
   proposes the gate. Decide whether jig wants one before drafting it.
 
@@ -185,11 +185,11 @@ working branch, so they are provisional until merged.
 
 Promoted to:
 
-- jig: [ADR-0068](../decisions/adr-0068-base-anchored-gate-definitions.md) /
-  [spec 123](../specs/123-base-anchored-gate-definitions/spec.md) — gate
+- jig: [ADR-0082](../decisions/adr-0082-base-anchored-gate-definitions.md) /
+  [spec 148](../specs/148-base-anchored-gate-definitions/spec.md) — gate
   definitions read from the base ref, plus jig dogfooding its governance plane.
-- jig: [ADR-0069](../decisions/adr-0069-commit-bound-verification-evidence.md) /
-  [spec 124](../specs/124-commit-bound-verification-evidence/spec.md) —
+- jig: [ADR-0083](../decisions/adr-0083-commit-bound-verification-evidence.md) /
+  [spec 149](../specs/149-commit-bound-verification-evidence/spec.md) —
   verification evidence bound to a commit, with `none` recorded.
 - jig: [ADR-0070](../decisions/adr-0070-gate-modes-off-observe-enforce.md) /
   [spec 125](../specs/125-gate-modes-observe-enforce/spec.md) — off / observe /

@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0069, 124-01]
+dependencies: [adr-0083, 149-01]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -15,14 +15,14 @@ arch_review: true
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 124-02 — review-freshness
+## Slice 149-02 — review-freshness
 
 **Goal:** a slice's review verdict records say which commit and which
 deliverable bytes the reviewer was shown, and jig reports a `pass` whose
 deliverables have changed since, at the transition, in `check-reviews`, and
 before landing. It reports; it does not block.
 
-**Decision:** spec 124 D2 + D3 / ADR-0069 decisions 1–2. Extends ADR-0014 §2
+**Decision:** spec 149 D2 + D3 / ADR-0083 decisions 1–2. Extends ADR-0014 §2
 with optional fields; §3 and §4 are unchanged.
 
 **DoR:**
@@ -35,8 +35,8 @@ with optional fields; §3 and §4 are unchanged.
 - ✅ The digest shape exists in spec 118's worked example:
   `sha256(json.dumps({path: sha256(bytes)}, sort_keys=True))`
   (`skills/spec-workflow/worked-example-behavioral-verification.md:50-60`).
-- ✅ 124-01 renders one PR-body row per required pass (AC3 there).
-- ⬜ ADR-0069 Accepted.
+- ✅ 149-01 renders one PR-body row per required pass (AC3 there).
+- ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
 
@@ -76,7 +76,7 @@ with optional fields; §3 and §4 are unchanged.
    - `land.py prepare` adds a readiness row: `[x] Review freshness: N bound
      records fresh`, or `[?] Review freshness: <pass> stale (…)`, plus a count
      of unbound records. It is never a blocker.
-   - 124-01's PR-body review row appends `— stale since review at <sha>` to a
+   - 149-01's PR-body review row appends `— stale since review at <sha>` to a
      stale pass.
    Unbound records print nothing at a transition.
 6. **Bug 039's rule is untouched.** The `review_reopened_at` back-edge check
@@ -92,7 +92,7 @@ with optional fields; §3 and §4 are unchanged.
 
 **Edge cases to cover explicitly:**
 - Fixing nits after the prompt was built and recording afterwards gives a
-  stale record. That is the intended signal (ADR-0069 open question 1).
+  stale record. That is the intended signal (ADR-0083 open question 1).
 - A renamed deliverable shows as `absent`, so the record is stale.
 - The slice file listed as a deliverable is excluded, so ticking DoD boxes or
   a status change never makes a record stale.
@@ -107,7 +107,7 @@ still decides whether hard gating is warranted. When it fires, the route is
 spec 125, not a switch added here.
 
 **Out of scope:** bug-record binding (the bug craft and security passes don't
-go through a `review.py` builder; spec 124 Non-goals); ADR-side
+go through a `review.py` builder; spec 149 Non-goals); ADR-side
 frame-critique records (pre-implementation, no code deliverables).
 
 **DoD:**
@@ -156,8 +156,8 @@ whether coverage and rationales are honest.
 
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
-| `docs/refinement-todo.md` | `updated` | _TBD — add a "Partial (spec 124-02)" line to "Code-staleness hard-gating for review evidence"; the trigger stays._ |
-| `docs/decisions/README.md` / ADR index | `no-op` | _TBD — ADR-0069 indexed when accepted; ADR-0014 not amended._ |
+| `docs/refinement-todo.md` | `updated` | _TBD — add a "Partial (spec 149-02)" line to "Code-staleness hard-gating for review evidence"; the trigger stays._ |
+| `docs/decisions/README.md` / ADR index | `no-op` | _TBD — ADR-0083 indexed when accepted; ADR-0014 not amended._ |
 | `.gitignore` (and the scaffolded ignore list, if any) | `updated` | _TBD — `reviews/.subject/`._ |
 | `docs/architecture.md` | `updated` | _TBD — new `_common` digest helper and the `.subject` sidecar._ |
 | `docs/specs/README.md` | `updated` | _TBD — regenerate by `workflow.py status-board` at close._ |

@@ -37,8 +37,8 @@ was set.
   `_common/parsing.py:85-99` (`ENV_FALSEY`, `env_gate_enabled`).
 - ✅ The review-passed DoD auto-tick runs after the gate in `transition`
   (`workflow.py:1625-1629`).
-- ⬜ If spec 123's base-ref seam has landed, read the `gates` block through
-  it (ADR-0068 §2: other gates opt in "when they gain a project-editable
+- ⬜ If spec 148's base-ref seam has landed, read the `gates` block through
+  it (ADR-0082 §2: other gates opt in "when they gain a project-editable
   definition"); otherwise read the working tree, as this slice's ACs say.
 - ⬜ Confirm the docs that state the `=0` bypass before editing them:
   `docs/workflow.md:443-449`, `skills/spec-workflow/SKILL.md:615`,

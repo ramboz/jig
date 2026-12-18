@@ -94,8 +94,8 @@ this spec unless stated.
   measures "recurrent" before anything refuses.
 - **"CI consumption of `check-reviews`"** and **"Code-staleness hard-gating
   for review evidence"** (*"staleness is at most a `check-reviews` warning,
-  not a gate"*) — not built here. Spec 124-02 builds the staleness warning
-  (124 D3); making it block would register it on this resolver, in
+  not a gate"*) — not built here. Spec 149-02 builds the staleness warning
+  (149 D3); making it block would register it on this resolver, in
   `observe` first, when the entry's trigger fires. CI consumption gets the
   same observe-first route.
 - **"hard write-boundary enforcement for unattended (servo-driven) jig runs"**
@@ -103,14 +103,14 @@ this spec unless stated.
   (Proposed, acceptance deferred) — an executor could set a gate's env var to
   `enforce` for its runs. Who owns the hard-deny stays ADR-0060's call.
 
-**Sibling specs (R-002):** [123](../123-base-anchored-gate-definitions/spec.md)
-owns reading gate definitions from the base ref; ADR-0068 §2 lets other gates
+**Sibling specs (R-002):** [148](../148-base-anchored-gate-definitions/spec.md)
+owns reading gate definitions from the base ref; ADR-0082 §2 lets other gates
 opt in "when they gain a project-editable definition", and `gates.<name>.mode`
-is one. Until 123 builds the seam, 125 reads the working tree and records
+is one. Until 148 builds the seam, 125 reads the working tree and records
 `mode_source`.
-[124](../124-commit-bound-verification-evidence/spec.md) records verification
+[149](../149-commit-bound-verification-evidence/spec.md) records verification
 stamps and reports staleness, and leaves blocking on either to this spec. This
-spec answers with the mechanism, not a gate: registering 124's staleness
+spec answers with the mechanism, not a gate: registering 149's staleness
 report or an "unverified landing" check as a gate is its own decision, born in
 `observe` on this resolver, and would be the first user of the anti-stuck
 valve.

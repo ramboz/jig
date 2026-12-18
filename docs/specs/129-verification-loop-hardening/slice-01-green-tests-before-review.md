@@ -50,7 +50,7 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    specs record tree (`project_layout.specs_dir`,
    `skills/_common/project_layout.py:144`), so that recording verdicts and the
    review flow's own slice edits do not make a green run stale. This is
-   129-01's own working-tree digest, not 124-02's deliverable-manifest helper:
+   129-01's own working-tree digest, not 149-02's deliverable-manifest helper:
    it identifies the tree a test run saw, not a set of named deliverables
    (spec A2).
 3. **One check, six results.** A shared `_common` predicate returns:

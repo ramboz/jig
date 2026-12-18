@@ -5,7 +5,7 @@ last_verified: 2026-11-21
 frame_review: true
 ---
 
-# ADR-0068: Gate definitions are read from the base ref, not the change under evaluation
+# ADR-0082: Gate definitions are read from the base ref, not the change under evaluation
 
 ## Status
 
@@ -121,7 +121,7 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
 
 ## Recommended Decision
 
-**Option B.** Built by [spec 123](../specs/123-base-anchored-gate-definitions/spec.md).
+**Option B.** Built by [spec 148](../specs/148-base-anchored-gate-definitions/spec.md).
 
 1. **Principle.** A gate's definition — the data and the job that decide
    pass or fail — is read from the base ref the change targets, never from the
@@ -129,7 +129,7 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
    and says so. One exception: when the file is absent at the base because the
    branch adds it, and it would judge the change that adds it, a consumer may
    treat it as absent instead of falling back (spec 127's rules file;
-   [123-03](../specs/123-base-anchored-gate-definitions/slice-03-review-config-from-base.md) BR-3).
+   [148-03](../specs/148-base-anchored-gate-definitions/slice-03-review-config-from-base.md) BR-3).
 2. **What counts as a definition, now.** The governance job and its
    protected-path list; the `review.*` config and any in-repo rubric it names.
    Spec 127's review rules will be read the same way. Other gates opt in through
@@ -184,7 +184,7 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
   consistent.** No new review pass or gate; existing passes gain a notice.
 - **[ADR-0022](./adr-0022-pluggable-oracle-boundary.md) C5 — unrelated.** Not
   re-proposed.
-- **Siblings from R-002.** [ADR-0069](./adr-0069-commit-bound-verification-evidence.md)
+- **Siblings from R-002.** [ADR-0083](./adr-0083-commit-bound-verification-evidence.md)
   anchors *what was judged* (a commit); this ADR anchors *what judges*.
   [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) owns warn vs block.
   [ADR-0072](./adr-0072-diff-triggered-review-rules.md) reads its rules through
@@ -216,7 +216,7 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
 
 ## Assumptions
 
-- **GitHub behaviour, unprobed here** (docs were egress-blocked; spec 123-02's
+- **GitHub behaviour, unprobed here** (docs were egress-blocked; spec 148-02's
   DoR probes them on a scratch repository):
   - for `pull_request`, GitHub runs the workflow file as it is in the PR (its
     merge commit) — the premise of the Context's first bullet;

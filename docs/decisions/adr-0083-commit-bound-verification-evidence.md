@@ -5,7 +5,7 @@ last_verified: 2026-11-21
 frame_review: true
 ---
 
-# ADR-0069: Verification evidence is bound to a commit, and none is a recorded value
+# ADR-0083: Verification evidence is bound to a commit, and none is a recorded value
 
 ## Status
 

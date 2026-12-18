@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0069, 124-01, 124-02]
+dependencies: [adr-0083, 149-01, 149-02]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -15,25 +15,25 @@ arch_review: true
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 124-03 — verified-by-stamp
+## Slice 149-03 — verified-by-stamp
 
 **Goal:** every slice landed with `land.py execute` leaves a stamp in the
 repository saying how it was verified, with `none` as a value and an optional
 reason. `land.py stamps --unverified` then lists the commits on a branch that
 landed unverified or without any stamp.
 
-**Decision:** spec 124 D4 / ADR-0069 decisions 4–6 (option H-6: an in-tree
+**Decision:** spec 149 D4 / ADR-0083 decisions 4–6 (option H-6: an in-tree
 landing record, mirrored as message lines).
 
 **DoR:**
-- ✅ 124-01's Test plan and 124-02's freshness check are the evidence the
+- ✅ 149-01's Test plan and 149-02's freshness check are the evidence the
   stamp is derived from.
 - ✅ A helper making a path-limited commit that leaves other staged work alone
   has a precedent: `workflow.py:4312-4319`.
 - ✅ The squash shape the query must read was probed (spec A3): stamp lines in
   the body sit above GitHub's `Co-authored-by:` paragraph, so they are not git
   trailers.
-- ⬜ ADR-0069 Accepted.
+- ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
 
@@ -48,7 +48,7 @@ landing record, mirrored as message lines).
    `--dry-run`), after its existing guards and before pushing, writes
    `<spec_dir>/verification/slice-NN-landing.md`. Its frontmatter holds
    `slice`, `verified_by`, `verified_at`, `verification_note`, `commits` and
-   `landed_at`; its body is 124-01's Test plan section. It then runs
+   `landed_at`; its body is 149-01's Test plan section. It then runs
    `git add` and a path-limited `git commit -- <record>` with the message
    `chore(land): record verification for slice NNN-NN`, a blank line, the
    stamp lines, and `Verified-commits: N`. N is the count of commits in
@@ -100,10 +100,10 @@ landing record, mirrored as message lines).
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | `tests` token | `land.py` | `check_tests` is `green` and the working tree was clean for the run | present | The run describes the landed bytes | AC1 |
 | BR-2 | `tests` token | `land.py` | `warn`, `not_run`, or green on a dirty tree | absent; the Test plan row says why | Not evidence for the commit | AC1 |
-| BR-3 | `review` token | `land.py` | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` clears and none is `stale` (124-02) | present | Review evidence matches the landed code | AC1 |
+| BR-3 | `review` token | `land.py` | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` clears and none is `stale` (149-02) | present | Review evidence matches the landed code | AC1 |
 | BR-4 | `review` token | `land.py` | a required pass is missing, not `pass`, or `stale` | absent | A bypassed gate or stale review shows in history | AC1 |
-| BR-5 | `review` token | `land.py` | required records clear but are unbound (recorded before 124-02) | present; the Test plan marks them unbound | Staleness can't be shown; same as today's gate (ADR-0069 open question 5) | AC1 |
-| BR-6 | `scenario` token | `land.py` | at least one parsed step and every step `pass` (124-01 AC4) | present | Runtime evidence was recorded | AC1 |
+| BR-5 | `review` token | `land.py` | required records clear but are unbound (recorded before 149-02) | present; the Test plan marks them unbound | Staleness can't be shown; same as today's gate (ADR-0083 open question 5) | AC1 |
+| BR-6 | `scenario` token | `land.py` | at least one parsed step and every step `pass` (149-01 AC4) | present | Runtime evidence was recorded | AC1 |
 | BR-7 | `verify` token | — | any | not emitted by this slice; accepted by the parser | ADR-0073 point 5 defines what earns it (a scenario `Produced via:` the verify skill, every step `pass`, revision equal to `Verified-at`); 128-03 adds the rule to this renderer | AC1 |
 | BR-8 | `none` | `land.py` | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
 | BR-9 | landing | `land.py` | stamp is `none` | same blockers and exit code as today | The stamp is a record, not a gate | AC7 |
@@ -120,7 +120,7 @@ landing record, mirrored as message lines).
 - A commit that only edits an existing landing record is read by rule 1. The
   test pins this so a change to the rule is deliberate.
 
-**Out of scope:** bug-fix landings (ADR-0069 open question 3), refreshing a
+**Out of scope:** bug-fix landings (ADR-0083 open question 3), refreshing a
 stamp after a PR gains commits (open question 4), and amending the tip
 instead of adding a commit (open question 2).
 

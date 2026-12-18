@@ -6,11 +6,11 @@ use_cases: [UC-17, UC-7, UC-20]
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on first use and link the term to docs/memory/glossary.md (or jig's lexicon). See docs/workflow.md "Self-defining vocabulary". -->
 
-# Spec 123: Base-anchored gate definitions
+# Spec 148: Base-anchored gate definitions
 
-> Implements [ADR-0068](../../decisions/adr-0068-base-anchored-gate-definitions.md)
+> Implements [ADR-0082](../../decisions/adr-0082-base-anchored-gate-definitions.md)
 > (Proposed). Investigation record: [R-002](../../research/R-002-claude-code-verification-assessment.md).
-> **Status: recorded, not yet built** — the ADR must be Accepted before 123-01
+> **Status: recorded, not yet built** — the ADR must be Accepted before 148-01
 > moves past DRAFT.
 
 ## Overview
@@ -53,7 +53,7 @@ where the change under evaluation supplies the definition that judges it:
 ## Decisions
 
 - **D1 — A gate's definition comes from the base ref the change targets**
-  (ADR-0068). "Definition" means the data and job that decide pass/fail: the
+  (ADR-0082). "Definition" means the data and job that decide pass/fail: the
   protected-path list and governance job, the `review.*` config and the in-repo
   rubric it names, and (later) spec 127's review rules.
 - **D2 — Out-of-band (GitHub): `pull_request_target`, diff only.** The
@@ -71,10 +71,10 @@ where the change under evaluation supplies the definition that judges it:
 **Non-goals.** Arming branch protection on jig. In-process hook enforcement
 (rejected in ADR-0051 Option C; the deferred "hard `PreToolUse` gate protecting
 `docs/decisions/**`" entry in `docs/refinement-todo.md` is untouched — see
-ADR-0068). Binding review evidence to a commit (spec 124). Off / observe /
+ADR-0082). Binding review evidence to a commit (spec 149). Off / observe /
 enforce modes (spec 125). The review-rules file itself (spec 127, which reuses
-123-03's read path). Anchoring jig's helper *code* in in-repo mode, or jig's own
-CI thresholds (ADR-0068 open questions). A job for non-GitHub forges.
+148-03's read path). Anchoring jig's helper *code* in in-repo mode, or jig's own
+CI thresholds (ADR-0082 open questions). A job for non-GitHub forges.
 
 ## Assumptions
 
@@ -90,7 +90,7 @@ CI thresholds (ADR-0068 open questions). A job for non-GitHub forges.
   spec 103's base-resolution rule lives in `hooks/scripts/lib/git_freshness.py:117`
   (`resolve_target`), and hook libs may import `_common`
   (`hooks/scripts/lib/entry_gate.py`).
-- **Unverified GitHub behaviour (docs egress-blocked; probe in 123-02's DoR):**
+- **Unverified GitHub behaviour (docs egress-blocked; probe in 148-02's DoR):**
   - **G0** — for `pull_request`, GitHub runs the workflow file as it is in the
     PR (its merge commit). Overview point 1 rests on this.
   - **G1** — a `pull_request_target` workflow runs the file from the base side
@@ -103,7 +103,7 @@ CI thresholds (ADR-0068 open questions). A job for non-GitHub forges.
     holding only `contents: read`.
   - **G5** — for a PR targeting a non-default branch, which branch's copy of a
     `pull_request_target` workflow runs (base or default) is unknown.
-- **Unverified, jig-specific:** turning on the in-boundary nudge in jig (123-01
+- **Unverified, jig-specific:** turning on the in-boundary nudge in jig (148-01
   AC3) may be noisy, because jig edits `docs/decisions/**` on most specs. If it
   is, that is a finding about the nudge's wording for every adopter, recorded in
   `docs/inbox.md`, not a reason to keep jig off its own plane.
@@ -113,23 +113,23 @@ CI thresholds (ADR-0068 open questions). A job for non-GitHub forges.
 SPIDR axes: **Paths** (out-of-band CI vs in-band helper) and **Interfaces**
 (scaffold output, a `_common` read seam). Three slices:
 
-- **123-01 (Interfaces):** jig carries the governance plane `scaffold-init`
+- **148-01 (Interfaces):** jig carries the governance plane `scaffold-init`
   writes, rendered by `governance.py` and drift-tested. No behaviour change for
   adopters beyond a `--owner` CLI flag.
-- **123-02 (Paths — out-of-band):** the scaffolded `jig-governance` check is
+- **148-02 (Paths — out-of-band):** the scaffolded `jig-governance` check is
   judged by the base branch's job and list, counts renames, and never runs PR
-  content. Re-renders jig's copy, so it depends on 123-01.
-- **123-03 (Paths — in-band):** `review.py` reads `review.*` config from the
+  content. Re-renders jig's copy, so it depends on 148-01.
+- **148-03 (Paths — in-band):** `review.py` reads `review.*` config from the
   base ref and warns when the branch modifies it, through a shared `_common`
-  seam spec 127 reuses. Independent of 123-01/02.
+  seam spec 127 reuses. Independent of 148-01/02.
 
-**Anti-horizontal-phasing.** 123-01 alone puts jig's own PRs under the same
-signal adopters get. 123-02 alone makes an adopter's armed check unbeatable by
-the PR it judges. 123-03 alone stops a branch from choosing its own reviewer
+**Anti-horizontal-phasing.** 148-01 alone puts jig's own PRs under the same
+signal adopters get. 148-02 alone makes an adopter's armed check unbeatable by
+the PR it judges. 148-03 alone stops a branch from choosing its own reviewer
 rubric silently. None is an internal-only layer.
 
 ## Slices
 
-- [123-01 — dogfood-governance-plane](slice-01-dogfood-governance-plane.md) — jig's own `CODEOWNERS`, `jig-governance.yml`, `docs/governance.md` and `protected_paths`, rendered by `governance.py` and drift-tested.
-- [123-02 — base-judged-governance-check](slice-02-base-judged-governance-check.md) — `pull_request_target` diff-only job, rename-aware, least-privilege, statically pinned; embedded-matcher parity test.
-- [123-03 — review-config-from-base](slice-03-review-config-from-base.md) — `review.*` config read from the base ref through a shared `_common` seam, with a warning when the branch modifies it.
+- [148-01 — dogfood-governance-plane](slice-01-dogfood-governance-plane.md) — jig's own `CODEOWNERS`, `jig-governance.yml`, `docs/governance.md` and `protected_paths`, rendered by `governance.py` and drift-tested.
+- [148-02 — base-judged-governance-check](slice-02-base-judged-governance-check.md) — `pull_request_target` diff-only job, rename-aware, least-privilege, statically pinned; embedded-matcher parity test.
+- [148-03 — review-config-from-base](slice-03-review-config-from-base.md) — `review.*` config read from the base ref through a shared `_common` seam, with a warning when the branch modifies it.

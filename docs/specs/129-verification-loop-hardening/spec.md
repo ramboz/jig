@@ -100,11 +100,11 @@ project, and none to jig.
 - **A1 — a `tdd.py run` leaves no record (grounded).** `cmd_run` returns the
   normalized exit code and writes nothing (`skills/tdd-loop/tdd.py:346-418`).
   129-01 has to record the result itself.
-- **A2 — spec 124 leaves the pre-review run to this spec (grounded in its
-  draft).** Spec 124's non-goals list "Running tests before review (spec
+- **A2 — spec 149 leaves the pre-review run to this spec (grounded in its
+  draft).** Spec 149's non-goals list "Running tests before review (spec
   129)", and it does not reuse that run for its landing stamp because it is on
   an earlier commit. 129-01 keeps its own working-tree digest (129-01 AC2)
-  rather than sharing 124-02's deliverable-manifest helper: it identifies the
+  rather than sharing 149-02's deliverable-manifest helper: it identifies the
   tree a test run saw, not a set of named deliverables.
 - **A3 — spec 125-01 gives new gates a resolver and an observe event
   (grounded in its draft, not built).** 125-01's resolver lives at

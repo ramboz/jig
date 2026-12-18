@@ -227,7 +227,7 @@ and 126-01 checks it before any model spend.
   input to it, and 127's detectability replay may reuse this harness.
   [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) could host the
   re-score nudge as an observe-mode check once built.
-  [ADR-0069](./adr-0069-commit-bound-verification-evidence.md) binds evidence
+  [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) binds evidence
   to commits; results here record the eval checkout's commit for the same
   reason, with no dependency between the two. servo ADR-0053 / spec 048
   applies the same idea, re-scoring on definition change against a frozen

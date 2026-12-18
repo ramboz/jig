@@ -6,9 +6,9 @@ use_cases: [UC-6, UC-7]
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on first use and link the term to docs/memory/glossary.md (or jig's lexicon). See docs/workflow.md "Self-defining vocabulary". -->
 
-# Spec 124: Commit-bound verification evidence
+# Spec 149: Commit-bound verification evidence
 
-> Implements [ADR-0069](../../decisions/adr-0069-commit-bound-verification-evidence.md) (Proposed). Investigation record: [R-002](../../research/R-002-claude-code-verification-assessment.md). **Status: recorded, not yet built** — the ADR must be Accepted before 124-01 moves past DRAFT.
+> Implements [ADR-0083](../../decisions/adr-0083-commit-bound-verification-evidence.md) (Proposed). Investigation record: [R-002](../../research/R-002-claude-code-verification-assessment.md). **Status: recorded, not yet built** — the ADR must be Accepted before 149-01 moves past DRAFT.
 >
 > Reserved on 2026-11-21 via `workflow.py new --no-push` (local provisional; the
 > number is not yet on `origin/main`).
@@ -20,7 +20,7 @@ The Claude Code team's verification post makes two points this spec takes up:
 stamped with how it was verified, where the stamp "even includes "none" so we
 can query for commits that weren't verified."
 
-jig falls short of both in three places (details and citations in ADR-0069's
+jig falls short of both in three places (details and citations in ADR-0083's
 Context):
 
 1. **The PR body ticks boxes it didn't check.** `land.py` writes "All ACs pass
@@ -37,7 +37,7 @@ Context):
    commit and writes no stamp; a slice landed through a bypassed gate looks
    like any other in history.
 
-### Decisions (from ADR-0069)
+### Decisions (from ADR-0083)
 
 - **D1 — Render, don't assert.** Every Test plan row comes from evidence or
   says `NOT RUN` / `NOT RECORDED`.
@@ -56,7 +56,7 @@ Context):
   evidence" (trigger: "First incident where stale-but-passing evidence lets a
   materially-changed slice transition to `REVIEWED`/`DONE` without re-review.
   Until then, staleness is at most a `check-reviews` warning, not a gate.").
-  124-02 builds that interim warning, which was never built
+  149-02 builds that interim warning, which was never built
   (`skills/independent-review/SKILL.md:378-380`), using a content digest rather
   than the git-log/mtime reuse the entry suggests (that machinery is
   day-granular: `skills/spec-workflow/workflow.py:2893-2909`). It does not
@@ -73,18 +73,18 @@ Context):
 - Binding bug-record evidence. The bug craft and security passes don't go
   through a `review.py` prompt builder (`skills/bug-fix/SKILL.md:335-339`), so
   only `bug-review` could be bound; a half-bound record would mislead. See
-  ADR-0069 open question 3.
+  ADR-0083 open question 3.
 - CI wiring.
 
 ### Related drafts
 
-Spec 125 / ADR-0070 (modes) is where 124-02's report and any "unverified
+Spec 125 / ADR-0070 (modes) is where 149-02's report and any "unverified
 landing" check would become enforcing. Spec 126 (reviewer recall) can use
 `land.py stamps` to see how reverted commits were verified. Spec 127 /
 ADR-0072 also adds an optional verdict-record field (`review_rules:`); both
 extend ADR-0014 §2 the way `substrate:` did. Spec 128 / ADR-0073 defines what
 earns `verify` (ADR-0073 point 5). Spec 129 moves the test run before review; that run is on an
-earlier commit than the landing, so 124-01 does not substitute it for its own
+earlier commit than the landing, so 149-01 does not substitute it for its own
 run. servo spec 046 binds servo's evaluation evidence the same way. PR #230's
 fix-evidence separation (clause 3) keys green evidence to the fix revision,
 which is compatible.
@@ -98,7 +98,7 @@ which is compatible.
   without checks (`:1537`).
 - **A2 — `land.py` creates no commits today (grounded).** Direct mode pushes
   `<branch>:main` (`:1454`); PR mode pushes and opens the PR (`:1545-1549`).
-  The landing commit in 124-03 is new behaviour.
+  The landing commit in 149-03 is new behaviour.
 - **A3 — jig's own `main` is squash-merged with the PR description as the
   message, and the description is hand-written (grounded).** `87610a9` and
   `1ccd3cd`; no merge commits in the fetched history. Branch-commit trailers
@@ -115,27 +115,27 @@ which is compatible.
   lives in `verification/`, the per-spec evidence directory spec 118 uses.
 - **A6 — other GitHub merge settings (not probed).** Squash with "commit
   messages" or "blank", and rebase merges, were not exercised. The in-tree
-  record is what keeps the stamp across them (ADR-0069 Assumptions).
+  record is what keeps the stamp across them (ADR-0083 Assumptions).
 
 ## Decomposition
 
 SPIDR (Spike / Paths / Interfaces / Data / Rules), three vertical slices in
 build order:
 
-- **124-01 (Rules):** the PR body's Test plan renders real evidence. Usable
+- **149-01 (Rules):** the PR body's Test plan renders real evidence. Usable
   alone: the next PR opened with slice-land stops claiming checks it didn't
   make.
-- **124-02 (Data):** review records bind to the deliverables they judged, and
+- **149-02 (Data):** review records bind to the deliverables they judged, and
   stale ones are reported before landing. Comes before the stamp so the
   `review` token never counts stale evidence.
-- **124-03 (Interfaces):** each landing writes a stamp, `none` included, and
+- **149-03 (Interfaces):** each landing writes a stamp, `none` included, and
   `land.py stamps` lists unverified commits.
 
 No spike: every surface involved was probed (Assumptions). Per-commit trailers
-and git notes were weighed and rejected in ADR-0069.
+and git notes were weighed and rejected in ADR-0083.
 
 ## Slices
 
-- [124-01 — honest-test-plan](slice-01-honest-test-plan.md) — PR body Test plan rows come from the test run, the recorded verdicts, and the scenario outcomes.
-- [124-02 — review-freshness](slice-02-review-freshness.md) — verdict records carry the reviewed commit and a deliverable digest; stale evidence is reported, not gated.
-- [124-03 — verified-by-stamp](slice-03-verified-by-stamp.md) — landing record plus `Verified-by:` lines with `none` as a value, and the `land.py stamps` query.
+- [149-01 — honest-test-plan](slice-01-honest-test-plan.md) — PR body Test plan rows come from the test run, the recorded verdicts, and the scenario outcomes.
+- [149-02 — review-freshness](slice-02-review-freshness.md) — verdict records carry the reviewed commit and a deliverable digest; stale evidence is reported, not gated.
+- [149-03 — verified-by-stamp](slice-03-verified-by-stamp.md) — landing record plus `Verified-by:` lines with `none` as a value, and the `land.py stamps` query.

@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0068, adr-0040]
+dependencies: [adr-0082, adr-0040]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -15,7 +15,7 @@ arch_review: true
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 123-03 — review-config-from-base
+## Slice 148-03 — review-config-from-base
 
 **Goal:** when `review.py` builds or records a craft, arch or code-health pass
 on a branch, it reads the `review.*` config from the base ref, and tells both
@@ -23,12 +23,12 @@ the orchestrator and the reviewer when the branch modifies that config or the
 in-repo rubric it names. The read goes through one `_common` seam that spec 127
 (diff-triggered review rules) reuses for its rules file.
 
-**Decision:** spec 123 D3 / ADR-0068: apply the base definition and warn; never
+**Decision:** spec 148 D3 / ADR-0082: apply the base definition and warn; never
 refuse. A new `_common` module and a changed read path for `review_config`,
 hence `arch_review`.
 
 **DoR:**
-- ⬜ ADR-0068 Accepted (spec preamble).
+- ⬜ ADR-0082 Accepted (spec preamble).
 - ✅ Every `review.*` read goes through `review_config._raw_review_block`
   (`skills/_common/review_config.py:79-105`), consumed by
   `_resolve_richer_for_pass`, `_substrate_lines` and the prompt subcommands in
@@ -42,7 +42,7 @@ hence `arch_review`.
 
 **Assumptions:** None beyond the spec's. The base is the base branch's tip, not
 the merge base: the definition that will judge the change at merge is the one
-that applies (the same choice as `pull_request_target` in 123-02).
+that applies (the same choice as `pull_request_target` in 148-02).
 
 **Acceptance Criteria:**
 
@@ -147,7 +147,7 @@ _To be written at reconciliation._
 | `docs/architecture.md` | `updated` | _TODO: the new `_common` seam and its consumers (`review_config`, `git_freshness`, later spec 127)._ |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO at reconciliation._ |
 | `docs/inbox.md` | `no-op` | _TODO at reconciliation._ |
-| `docs/refinement-todo.md` | `no-op` | _TODO: record ADR-0068's open questions that stay open._ |
+| `docs/refinement-todo.md` | `no-op` | _TODO: record ADR-0082's open questions that stay open._ |
 | `docs/memory/**` | `no-op` | _TODO: glossary term for the base-anchored read, if it earns one._ |
 | `docs/decisions/README.md` / ADR index | `no-op` | _TODO at reconciliation._ |
 | `skills/independent-review/SKILL.md` | `updated` | _TODO: say where review config is read from and what the notice means._ |

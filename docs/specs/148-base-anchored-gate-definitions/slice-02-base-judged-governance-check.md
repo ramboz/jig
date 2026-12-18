@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [123-01, adr-0068, adr-0051]
+dependencies: [148-01, adr-0082, adr-0051]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -15,22 +15,22 @@ arch_review: true
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 123-02 — base-judged-governance-check
+## Slice 148-02 — base-judged-governance-check
 
 **Goal:** the scaffolded `jig-governance` check judges each PR with the base
 branch's job and protected-path list, never the PR's copy; it counts a file
 renamed or deleted out of a protected path; and it never runs PR content.
 
-**Decision:** spec 123 D2 / ADR-0068 Option B. Changes the scaffolded
+**Decision:** spec 148 D2 / ADR-0082 Option B. Changes the scaffolded
 workflow's contract (trigger, permissions, diff source), hence `arch_review`.
 
 **DoR:**
-- ⬜ 123-01 DONE (jig's copy exists, so this slice re-renders it under the
+- ⬜ 148-01 DONE (jig's copy exists, so this slice re-renders it under the
   drift test).
 - ⬜ **Probe G0–G5** (spec Assumptions) on a scratch GitHub repository and record
   the observations in this slice before `READY_FOR_IMPLEMENTATION`. If G1 fails
   (a `pull_request_target` job cannot be a required check on the PR), stop: that
-  is ADR-0068's first kill criterion.
+  is ADR-0082's first kill criterion.
 - ✅ The job's current shape: `on: pull_request` (`governance.py:192-193`),
   checkout of the PR merge commit with `fetch-depth: 0` (`:199-201`),
   `git diff --name-only origin/<base>...HEAD` (`:204`), embedded list and
@@ -44,7 +44,7 @@ workflow's contract (trigger, permissions, diff source), hence `arch_review`.
 1. **Base-side trigger.** `render_governance_workflow()` emits
    `on: pull_request_target` and no `pull_request` trigger, so GitHub runs the
    base branch's copy of the file and its embedded list. A YAML comment says why
-   and points at ADR-0068.
+   and points at ADR-0082.
 2. **Diff only, no PR execution.** The job checks out the base side only (no
    checkout step names `github.event.pull_request.head.*` or any PR ref). It gets
    the head commit's objects as data (e.g. a fetch of `refs/pull/<n>/head`) and
@@ -85,7 +85,7 @@ workflow's contract (trigger, permissions, diff source), hence `arch_review`.
    and the base-anchored control is that forge's own code-owner approval on the
    target branch.
 9. **jig's copy follows.** jig's `.github/workflows/jig-governance.yml` and
-   `docs/governance.md` are re-rendered; 123-01's drift test is green.
+   `docs/governance.md` are re-rendered; 148-01's drift test is green.
 
 **Edge cases to cover explicitly:**
 - A PR whose only change is to the governance workflow: flagged, with the AC6

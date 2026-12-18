@@ -1,6 +1,6 @@
 ---
 status: Proposed
-dependencies: [adr-0014, adr-0016, adr-0051, adr-0055, adr-0068]
+dependencies: [adr-0014, adr-0016, adr-0051, adr-0055, adr-0082]
 last_verified: 2026-11-21
 frame_review: true
 ---
@@ -78,7 +78,7 @@ has a `review.py` builder — bug craft runs the `pr-review` skill directly
   is that pull for one skill, independent review. Recall for other skills stays
   open in that entry.
 - **A check the change can edit is broken** (R-002 item 9).
-  [ADR-0068](adr-0068-base-anchored-gate-definitions.md) (Proposed) reads gate
+  [ADR-0082](adr-0082-base-anchored-gate-definitions.md) (Proposed) reads gate
   definitions from the base ref. Review rules are gate definitions in that
   sense.
 - **No new pass or gate.** [ADR-0055](adr-0055-leanness-lens-folds-into-existing-passes.md)
@@ -195,15 +195,15 @@ what the rules are and who may change them (see Recommended Decision §7).
    quality, like the other teeth gates (ADR-0016). It writes nothing to
    `docs/memory/`. A candidate is never injected into a review.
 4. **Selection and injection.** `review.py` reads `review-rules.md` **from the
-   base ref** through ADR-0068's `_common` seam (spec 123-03: `resolve_base`,
+   base ref** through ADR-0082's `_common` seam (spec 148-03: `resolve_base`,
    `read_at_base`, `modified_on_branch`), so a branch's edit to the rules never
    changes which rules judge it.
    - **Branch edits the file:** the base rules apply, and the prompt says the
-     branch edits them, as 123-03 does for review config.
+     branch edits them, as 148-03 does for review config.
    - **File absent at the base:** no rules apply. A rules file the branch adds
-     takes effect after merge. This is 123-03's choice for a `review` block the
+     takes effect after merge. This is 148-03's choice for a `review` block the
      branch adds (its BR-3), not the seam's working-tree fallback for a missing
-     file (123-03 AC5). Here the whole file is the definition, so that fallback
+     file (148-03 AC5). Here the whole file is the definition, so that fallback
      would let the branch judge itself.
    - **No base resolves, or not a git repository:** there is no diff to select
      against, so the prompt says rules are unavailable and why.
@@ -243,8 +243,8 @@ what the rules are and who may change them (see Recommended Decision §7).
      Amending a closed record needs owner approval (ADR-0010, spec 102).
    - `record-review` stamps each craft and `bug-review` verdict with
      `review_rules:` (the ids shown, `none`, or `unavailable (<reason>)`). Like
-     ADR-0069's stance, `none` is a recorded value. When ADR-0069's prompt-time
-     capture (spec 124-02) exists, the ids are captured there when the prompt
+     ADR-0083's stance, `none` is a recorded value. When ADR-0083's prompt-time
+     capture (spec 149-02) exists, the ids are captured there when the prompt
      is built. This extends the ADR-0014 §2 verdict schema with one optional
      field, the way `substrate:` did.
    - `memory.py` reports per-rule shown and cited counts from the review
@@ -268,8 +268,8 @@ what the rules are and who may change them (see Recommended Decision §7).
 - **Extends** ADR-0014 (one optional verdict field; gate rule unchanged) and
   ADR-0016 (an optional block on the bug →DONE edge, shape-checked).
 - **Extends** ADR-0051's protected-path list by one entry.
-- **Depends on** ADR-0068 for the base-ref read.
-- **Uses** ADR-0071's harness optionally, and ADR-0069's prompt-time capture
+- **Depends on** ADR-0082 for the base-ref read.
+- **Uses** ADR-0071's harness optionally, and ADR-0083's prompt-time capture
   when present.
 - **Conforms to** ADR-0055 and ADR-0056 (no new pass; checks stay inside
   review passes) and ADR-0011 (promotion is a deliberate act; the real control
@@ -305,11 +305,11 @@ what the rules are and who may change them (see Recommended Decision §7).
   and that `memory.py summary` counts only glossary and learnings headings
   (`skills/memory-sync/memory.py:533-553`), so a new memory file does not
   disturb it.
-- **Sibling draft, not built:** spec 123-03 (DRAFT) defines the seam §4 uses.
+- **Sibling draft, not built:** spec 148-03 (DRAFT) defines the seam §4 uses.
   `resolve_base` is spec 103's base rule. `read_at_base` returns the text, its
   source (`base` or `working-tree`), the ref, and a fallback reason.
   `modified_on_branch` counts commits, uncommitted edits and untracked files
-  against the merge base. If 123-03 changes that contract, §4 follows it.
+  against the merge base. If 148-03 changes that contract, §4 follows it.
 - **Unverified, load-bearing:** a reviewer applies injected checks, including
   under a richer user-installed craft skill whose rubric "supersedes the
   baseline buckets" (`review.py:960-968`). ADR-0071's eval can measure this.

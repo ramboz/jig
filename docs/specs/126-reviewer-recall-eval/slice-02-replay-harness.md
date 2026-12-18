@@ -46,7 +46,7 @@ and the control flag rate.
 1. **Each case gets a fresh, leak-free scratch repo.** For each case, `run`
    builds a new two-commit git repo in a temp directory:
    - commit 1 is `base_commit`'s tree, on branch `main`, with an
-     `origin/main` ref pointing at it so spec 123-03's base resolution
+     `origin/main` ref pointing at it so spec 148-03's base resolution
      (`resolve_base`) finds the same base during replay;
    - commit 2 is `case_commit`'s tree, on `HEAD`, with a neutral message.
 

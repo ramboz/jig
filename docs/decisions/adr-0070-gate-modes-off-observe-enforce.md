@@ -97,7 +97,7 @@ kept on the slice or bug record.
   denominator 078 deferred. One reader of the switch for all ten gates. No new
   gate (ADR-0055). Defaults keep today's behaviour exactly.
 - **Cons:** A config surface (`gates.<name>.mode`) that a change can edit, so
-  it inherits the base-anchoring question [ADR-0068](./adr-0068-base-anchored-gate-definitions.md)
+  it inherits the base-anchoring question [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)
   owns. Hook gates gain an import of a shared helper, which is a new failure
   mode to guard. More event types in the 078 sink.
 
@@ -173,7 +173,7 @@ session, the next attempt passes.
      and whose pass-through is itself recorded (for example, a
      verification stamp of `none`). All ten current gates declare it off (see
      Option D). It is built with its first consumer.
-     [ADR-0069](./adr-0069-commit-bound-verification-evidence.md) records
+     [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) records
      verification stamps (`none` included) and leaves blocking on them to
      this ADR; this ADR adds no commit or landing gate either (no new gate).
      If one is proposed, it is born on the resolver in `observe` and is the
@@ -200,10 +200,10 @@ owner approval (spec 102); this ADR does not write one.
 [ADR-0060](./adr-0060-unattended-execution-write-boundary.md) (Proposed,
 acceptance deferred) is complementary: an unattended executor could set a
 gate's env var to `enforce` for its runs, but who owns the hard-deny at the
-write boundary stays ADR-0060's decision. [ADR-0068](./adr-0068-base-anchored-gate-definitions.md)
+write boundary stays ADR-0060's decision. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)
 §2 lets other gates opt in to base-ref reads "when they gain a
 project-editable definition". The `gates` block is one, so it is read through
-that seam once spec 123 builds it, and from the working tree (with
+that seam once spec 148 builds it, and from the working tree (with
 `mode_source` recorded) until then. PR #230's
 convention-rule `advisory` / `enforced` states are the same posture applied to
 review rules judged by a model; see Open questions.
@@ -226,7 +226,7 @@ review rules judged by a model; see Open questions.
 
 **Becomes harder:**
 - `scaffold.json` gains a block that can weaken a gate from inside a change.
-  Until ADR-0068 settles base-anchored reads, the mitigation is visibility:
+  Until ADR-0082 settles base-anchored reads, the mitigation is visibility:
   every event carries `mode_source: config`, and `gate-stats` prints each
   gate's current mode.
 - Hook gates import a shared helper. Any import or read failure must fall back
@@ -280,7 +280,7 @@ review rules judged by a model; see Open questions.
 
 1. Should the `gates` block join `governance.PROTECTED_PATHS`
    (`skills/scaffold-init/governance.py:60-67`), so lowering a gate's mode
-   needs owner review? ADR-0068 asks the same of `scaffold.json` as a whole
+   needs owner review? ADR-0082 asks the same of `scaffold.json` as a whole
    (its open questions); one answer should cover both.
 2. Vocabulary with PR #230 (unmerged; its ADR and spec numbers are
    provisional). Its `advisory` / `enforced` rule states and this ADR's

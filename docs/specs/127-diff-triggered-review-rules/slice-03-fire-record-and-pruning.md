@@ -35,7 +35,7 @@ longer earn their place. Nothing is removed without a reviewed edit.
   (`skills/_common/review_evidence.py:245-258`, `:807-820`).
 - ✅ Findings already carry bracket tags that the shared parser reads
   (`_TAGGED_ENTRY_RE`, `review_evidence.py:487`).
-- ⬜ Check whether spec 124-02 (prompt-time `reviewed_commit` + deliverables
+- ⬜ Check whether spec 149-02 (prompt-time `reviewed_commit` + deliverables
   digest) has landed; AC1 rides its capture if so.
 
 **Acceptance Criteria:**
@@ -49,7 +49,7 @@ longer earn their place. Nothing is removed without a reviewed edit.
      AC3: no base resolves, or not a git repository).
 
    When the cap cut rules, it also stamps `review_rules_overflow: <id>, …`.
-   If spec 124-02's prompt-time capture exists when this slice is built, the
+   If spec 149-02's prompt-time capture exists when this slice is built, the
    ids are captured there when the prompt is built and stamped from it,
    instead of being recomputed. Other passes get no field. Records without the field still parse and still
    clear the gate exactly as today (`verdict_clears` unchanged).

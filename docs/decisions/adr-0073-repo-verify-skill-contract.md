@@ -170,12 +170,12 @@ an unprobed frontmatter key) are each small and handled below.
    verify run becomes a gate input is decided by
    [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md), not here.
    **What earns the `verify` stamp token.**
-   [ADR-0069](./adr-0069-commit-bound-verification-evidence.md) §4 reserves
+   [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) §4 reserves
    `Verified-by: verify` for this ADR to define. It is earned by a slice
    verification scenario whose `Produced via:` line names the `verify` skill,
    with every step `pass` and a code revision equal to the commit the stamp
-   names. A scenario produced any other way earns ADR-0069's `scenario` token,
-   not `verify`. Slice 128-03 adds the rule to spec 124's renderer, which
+   names. A scenario produced any other way earns ADR-0083's `scenario` token,
+   not `verify`. Slice 128-03 adds the rule to spec 149's renderer, which
    already reads scenario outcomes; spec 128 adds no parser.
 6. **Discovery:** the stub is a genuine project skill, not a jig baseline.
    ADR-0040 D2's rule is unchanged (`jig-` prefix = jig baseline); the module
@@ -194,9 +194,9 @@ own, no lifecycle state, gate, slice frontmatter field or parser, and no
 mandate; jig runs no project's command (only jig's own, in its own repo). The
 new thing is a scaffolded file the project owns. ADR-0040 is extended, not
 superseded (point 6). [ADR-0011](./adr-0011-spec-gate-model.md)'s
-deliberateness posture is unchanged (point 5). ADR-0069 (Proposed) is a
+deliberateness posture is unchanged (point 5). ADR-0083 (Proposed) is a
 consumer: this ADR fills the one value it left open, and changes nothing else
-in it. [ADR-0068](./adr-0068-base-anchored-gate-definitions.md) owns whether a check
+in it. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) owns whether a check
 definition such as this skill is read from the base ref; this ADR does not add
 it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
 
@@ -273,6 +273,6 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
   until a servo spec asks.
 - **Is the verify skill a protected check definition?** A change that edits
   the skill can change the check that judges it (R-002 mechanism 9). Belongs to
-  ADR-0068's scope.
+  ADR-0082's scope.
 - **Existing projects.** A `migrate` step that seeds the stub, mirroring
   `seed-decisions`, once someone asks.

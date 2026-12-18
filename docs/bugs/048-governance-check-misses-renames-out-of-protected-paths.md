@@ -14,10 +14,10 @@ escalated_to:
 closure_schema: 1
 ---
 
-# Bug 043: governance-check-misses-renames-out-of-protected-paths
+# Bug 048: governance-check-misses-renames-out-of-protected-paths
 
-Reported: found while drafting spec 123 (R-002), 2026-11-21. Renumbered from
-the helper's local 042 because open PR #255 already holds bug 042.
+Reported: found while drafting spec 148 (R-002), 2026-11-21. Renumbered from
+043 when `main` took that number.
 
 ## Symptom
 
