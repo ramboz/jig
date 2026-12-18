@@ -163,13 +163,13 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 def names(cwd: str, *args: str) -> list[str] | None:
     """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
-    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True, text=True, errors="surrogateescape")
     return [p for p in r.stdout.split("\0") if p] if r.returncode == 0 else None
 
 
 def changed_files(cwd: str, base: str) -> list[str]:
     """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones."""
-    found = (names(cwd, "diff", "--name-only", "--no-renames", base) or []) + (names(cwd, "ls-files", "-o", "--exclude-standard") or [])
+    found = (names(cwd, "diff", "--name-only", "--no-renames", base) or []) + (names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name") or [])
     return list(dict.fromkeys(found))
 
 

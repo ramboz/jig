@@ -159,3 +159,17 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   `test_untracked_file_shadowing_base_code_gets_no_fallback` and
   `test_fix_to_base_code_reverted_later_gets_no_fallback`, the last for AC 1 bullet 2 on its own.
   Ignored files (`.gitignore`) are not counted.
+- Fourth review (fail), fixed:
+  - In the fallback, the worktree is the author's own commit, so a symlink there (`spec -> .`)
+    could redirect a copied test file onto base code. Every copy onto a base worktree now refuses
+    a path that goes through a symlink there (`TEETH_ENV`;
+    `test_symlink_on_the_parent_cannot_redirect_a_copied_test_file`).
+  - Reading paths with `-z` crashed on a name that is not UTF-8. Git used to quote such names, so
+    `jig check --turn` crashed, and the Stop hook swallowed the error and went silent. Paths are now
+    decoded with `surrogateescape` (`NonUtf8Names`). Untracked files are listed from the repo root
+    (`--full-name`), as the diff is.
+  - The `fix` skill says the fix commit must change code.
+- Known limit, consistent with AC 1's "code path": the condition is by path. A fix to code `main`
+  has can still take the fallback after the branch renames that file (`git mv`) or shadows it with
+  a new path, such as a `mod/` package that hides `mod.py`. It then skips the PR-base proof and the
+  tip leg, but the red/green proof on the fix parent is still genuine.

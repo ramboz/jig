@@ -53,7 +53,9 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
         if git(repo, "worktree", "add", "--detach", str(wt), base) is None:
             return "env"
         try:
-            for rel in overlay:
+            for rel in overlay:  # a symlink in the worktree (the fix parent is the author's) could redirect the copy
+                if any((wt / Path(*Path(rel).parts[:i])).is_symlink() for i in range(1, len(Path(rel).parts) + 1)):
+                    raise Block("TEETH_ENV", f"{rel} would be copied through a symlink at {base[:12]}")
                 (wt / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(Path(repo) / rel, wt / rel)
             return run_leg(wt, argv)

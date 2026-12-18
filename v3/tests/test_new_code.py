@@ -1,5 +1,7 @@
 """Spec 146-01: a fix to code the branch itself added is proven against its fix commit's parent."""
+import os
 import unittest
+from pathlib import Path
 
 from support import REAL, Repo
 
@@ -158,7 +160,7 @@ class NewCode(Repo):
         self.commit({"newpkg.py": "import importlib\nFACTOR = importlib.import_module('spec.r\u00e9gle').FACTOR\n\n\n"
                                   "def scale(x):\n    return x * FACTOR\n"}, "feat: add newpkg")
         self.fix({"newpkg.py": self.read("newpkg.py") + "# x\n", "test_newpkg.py": NEW_TEST, "spec/r\u00e9gle.py": "FACTOR = 2\n"})
-        self.assertNotEqual(self.pr().returncode, 0)
+        self.assertBlocked(self.pr(), "TEETH_VACUOUS")
 
     def test_untracked_file_shadowing_base_code_gets_no_fallback(self):  # AC 1: untracked files are in the HEAD leg
         self.on_main({"shim.py": "FACTOR = 3\n"})
@@ -174,6 +176,27 @@ class NewCode(Repo):
         self.fix({"newpkg.py": NEW_FIXED, "test_newpkg.py": NEW_TEST, "mod.py": "def add(a, b):\n    return a + b\n"})
         self.commit({"mod.py": self.read_at("mod.py", self.root)}, "revert mod")
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_symlink_on_the_parent_cannot_redirect_a_copied_test_file(self):  # AC 1: copies land where they say
+        self.on_main({"mod.py": "def add(a, b):\n    return a + b\n"})
+        self.commit({"helper.py": "THREE = 3\n"}, "feat: helper")
+        Path(self.dir, "spec").symlink_to(".")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: link")
+        self.g("rm", "-q", "spec")
+        self.fix({"helper.py": "THREE = 3  # x\n", "test_mod.py": self.HELPER_TEST,
+                  "spec/mod.py": "def add(a, b):\n    return 0\n"}, teeth=REAL)
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_ENV")
+        self.assertIn("symlink", r.stderr)
+
+    def test_parent_that_cannot_collect_the_test_says_so(self):  # AC 1: red by assertion on the parent
+        self.commit({"newpkg.py": "def other():\n    return 1\n"}, "feat: add newpkg")
+        self.fix({"newpkg.py": "def other():\n    return 1\n\n\n" + NEW_FIXED,
+                  "test_newpkg.py": NEW_TEST.replace("import newpkg\n", "import newpkg\nfrom newpkg import scale\n")})
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
+        self.assertIn("the fix commit's parent", r.stderr)
 
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
         self.add_package()
@@ -201,6 +224,18 @@ class NewCode(Repo):
         self.add_package()
         self.fix({"newpkg.py": "def scale(x):\n    return x * 5\n", "test_newpkg.py": NEW_TEST})
         self.assertBlocked(self.pr(), "TEETH_HEAD_NOT_GREEN")
+
+
+class NonUtf8Names(Repo):
+    """B-review-4: reading paths with -z must not crash on a name that is not UTF-8 (git used to quote it)."""
+
+    def test_turn_check_still_names_loose_files(self):
+        with open(os.fsencode(self.dir) + b"/b\xe9.py", "wb") as f:
+            f.write(b"x = 1\n")
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        r = self.jig("check", "--turn", env={"JIG_BASE": self.root})
+        self.assertBlocked(r, "UNCOMMITTED")
+        self.assertIn("mod.py", r.stderr)
 
 
 if __name__ == "__main__":
