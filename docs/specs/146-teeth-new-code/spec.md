@@ -124,7 +124,7 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   added").
 - 146-03 AC 5 (open question): `--turn` is unchanged, as 146-01 AC 6 and 146-03 AC 4 ask: it
   proves the newest `Jig-Bug` with the range's newest `Jig-Teeth`, and the review must cover that
-  id. A test pins it, so the owner's answer is a small change.
+  id. A test pins it. **Owner decision (2026-12-18): "Keep turn newest only".**
 - 146-03 AC 2 vs AC 4 (third review): a later commit that repeats `Jig-Bug` without teeth (this
   repo's c71ea36 does) must keep passing. So `--pr` keys teeth by bug id, not by commit: each id
   uses the newest commit that carries both it and `Jig-Teeth`, and an id with none blocks
