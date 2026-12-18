@@ -173,7 +173,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   has can still take the fallback after the branch renames that file (`git mv`) or shadows it with
   a new path, such as a `mod/` package that hides `mod.py`. It then skips the PR-base proof and the
   tip leg, but the red/green proof on the fix parent is still genuine.
-- **146-03, AC 5 (left open for the owner): decided by the builder, owner to confirm.** `--turn`
+- **146-03, AC 5 (left open for the owner): decided by the builder, confirmed by the owner on
+  2026-12-18.** `--turn`
   still proves only the newest `Jig-Bug`. Each proof costs two test runs, and the Stop hook's
   timeout covers one proof (`LEG_TIMEOUT`). `--pr` proves every bug, and in both modes the review
   must cover every bug id in the range (AC 3).
