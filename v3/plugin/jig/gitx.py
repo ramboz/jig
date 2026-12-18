@@ -8,6 +8,8 @@ import re
 import subprocess
 from pathlib import Path
 
+GIT_CMD = ("git", "-c", "core.quotePath=true")  # whatever the user's config: a name is then always ASCII on one line
+
 
 class NoBase(Exception):
     pass
@@ -15,10 +17,15 @@ class NoBase(Exception):
 
 def git(cwd: str, *args: str) -> str | None:
     # it may print file content in any encoding: an error here opens a gate, and "replace" would make two contents equal
-    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
+    r = subprocess.run([*GIT_CMD, "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
     if r.returncode != 0:
         return None
     return r.stdout.strip()
+
+
+def unquote(name: str) -> str:
+    """The real path where `names` cannot list it (a log, a patch header): git quotes `notes/é.md` as `"notes/\\303\\251.md"`."""
+    return os.fsdecode(name[1:-1].encode().decode("unicode_escape").encode("latin-1")) if name.startswith('"') else name
 
 
 def _pin_file(cwd: str) -> Path | None:
@@ -170,8 +177,8 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 def names(cwd: str, *args: str) -> list[str] | None:
     """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
-    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True, text=True, errors="surrogateescape")
-    return [p for p in r.stdout.split("\0") if p] if r.returncode == 0 else None
+    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
+    return [p for p in os.fsdecode(r.stdout).split("\0") if p] if r.returncode == 0 else None
 
 
 def changed_files(cwd: str, base: str) -> list[str]:
@@ -186,8 +193,8 @@ DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
 
 def plugin_roots(cwd: str, *refs: str) -> frozenset:
     """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
-    names = "\n".join(git(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or "" for r in refs).splitlines()  # from the root, wherever we run
-    return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
+    found = [p for r in refs for p in names(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or ()]  # from the root, wherever we run
+    return frozenset(p[: -len(m)].rstrip("/") for p in found for m in MANIFESTS if p == m or p.endswith("/" + m))
 
 
 def is_code(path: str, roots: frozenset = frozenset()) -> bool:

@@ -871,6 +871,32 @@ class OnlyTheOwnCopyToCompareTo(Repo):
         self.assertIn("not done", self.stop())
 
 
+class NonAsciiPaths(Repo):
+    def setUp(self):
+        super().setUp()
+        self.g("config", "core.quotePath", "true")  # git's default, pinned against a developer's global config
+
+    def test_commit_scan_reads_an_untracked_file_with_an_odd_name(self):
+        for path in ("notes/clé.env", 'notes/"clé".env', "notes/a\u2028b.env", "notes/a\rb.env"):
+            with self.subTest(path=path):
+                self.write(path, TOKEN_LINE + "\n")
+                r = self.jig("hook", "pre-tool-use", stdin=BASH(self.dir, "git add -A && git commit -m wip"))
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                Path(self.dir, path).unlink()
+
+    def test_stop_still_blocks_beside_a_name_that_is_not_utf8(self):
+        self.legacy_name()
+        self.g("config", "jig.enforce", "true")
+        self.write("new.py", "x = 1\n")
+        self.g("add", "new.py")
+        self.g("commit", "-qm", "feat: no trailer")
+        for quote in ("true", "false"):  # a user may have turned quoting off
+            with self.subTest(quote=quote):
+                self.g("config", "core.quotePath", quote)
+                Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)
+                self.assertIn("NO_SUBJECT", self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout)
+
+
 class UndecodableContent(Repo):
     """A latin-1 file, as an editor set to a French legacy encoding saves it, must not open a gate."""
 

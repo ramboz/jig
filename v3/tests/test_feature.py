@@ -625,6 +625,19 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
             with self.subTest(mode=mode):
                 self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
 
+    def test_non_ascii_slice_and_code_names(self):  # git prints both names quoted
+        self.g("config", "core.quotePath", "true")
+        self.write(f"{self.spec_dir}/slice-03-été.md", SLICE.format(status="done", sid="001-03", name="c"))
+        self.write("épice.py", "def f3():\n    return 3\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 3\n\nJig-Spec: 001-03")
+        self.review("001-03")
+        for step in (lambda: None, lambda: (self.squash(), self.slice_two())):  # as built, then after its squash landed
+            step()
+            for mode in ("--pr", "--turn"):
+                with self.subTest(mode=mode):
+                    self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
+
     def test_keeps_going_after_merging_the_squash_back(self):  # AC 1
         self.build(1)
         self.review("001-01")
