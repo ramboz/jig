@@ -12,7 +12,7 @@ from pathlib import Path
 V3 = Path(__file__).resolve().parent.parent
 JIG = V3 / "plugin" / "bin" / "jig"
 ENV_KEYS = ("JIG_BASE", "GITHUB_BASE_REF", "JIG_SECRET_SCAN_APPROVED", "JIG_PROTECTED_APPROVED", "JIG_SECRET_ALLOW_FILE",
-            "PEGBOARD_UNATTENDED")
+            "PEGBOARD_UNATTENDED", "JIG_WORKSPACE", "GITHUB_REPOSITORY", "GITHUB_SERVER_URL")
 
 BUG_SRC = "def add(a, b):\n    return a - b\n"
 FIXED_SRC = "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"

@@ -83,6 +83,18 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
   `owner/name` on github.com, `host/owner/name` elsewhere; lowercase letters, digits, `.`, `_`
   and `-` (frontmatter is read lowercased). `jig lint` reports `LINT_REPOS` for another shape,
   an empty list or a duplicate. No `repos:` line means the repo that holds the slice.
+- **A code repo reads its workspace.** Set `JIG_WORKSPACE`, or `git config jig.workspace`, to
+  a local checkout of the workspace (a relative path is from the repo's top). `jig check`
+  looks a `Jig-Spec` id up there only when no slice file at HEAD has it. It reads the
+  workspace at `origin/HEAD` if that ref exists, else at `HEAD`, as git data only: it never
+  fetches it and runs nothing from it, so a slice that is new on the workspace needs a fetch
+  there first. The workspace slice's `repos:` must name this repo, or `NO_SUBJECT` says which
+  repos it names. This repo is `GITHUB_REPOSITORY` on the `GITHUB_SERVER_URL` host (github.com
+  when unset), else the `origin` URL, as lowercased `host/owner/name`; an entry names it when
+  that ends with `/<entry>`. With no workspace set, nothing changes.
+- **A workspace that is set but is not a git checkout** blocks `WORKSPACE_MISSING` (overhead)
+  in `jig check --pr`: CI fails closed. `jig check --turn` notes it and accepts the ids, since
+  CI decides. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
 
 ## Unattended runs
 

@@ -15,7 +15,7 @@ from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plug
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
-from .spec import landed, log_flips, slice_id, status_at
+from .spec import frontmatter, landed, log_flips, repos, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -309,6 +309,42 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
+def _this_repo(repo: str) -> str:
+    """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
+    gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
+    url = scheme.sub("", f"{os.environ.get('GITHUB_SERVER_URL') or 'github.com'}/{gh}" if gh else git(repo, "remote", "get-url", "origin") or "")
+    head, sep, rest = url.partition("/")  # scheme gone: user@host:port, or scp's user@host:owner
+    head = re.sub(r":\d*$", "", head.rsplit("@", 1)[-1]).replace(":", "/")
+    return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
+
+
+def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> set:
+    """`unknown` when no workspace is set, else the empty set: each id names a workspace slice for this repo (spec 147)."""
+    ws = os.environ.get("JIG_WORKSPACE") or git(repo, "config", "jig.workspace")
+    if not ws:
+        return unknown
+    ws = os.path.realpath(os.path.join(git(repo, "rev-parse", "--show-toplevel") or repo, os.path.expanduser(ws)))
+    top = git(ws, "rev-parse", "--show-toplevel") if os.path.isdir(ws) else None  # a plain folder would find the repo around it
+    ref = next((r for r in ("origin/HEAD", "HEAD") if git(ws, "rev-parse", "--verify", "-q", f"{r}^{{commit}}")), None) \
+        if top and os.path.realpath(top) == ws else None  # git data only: rev-parse, ls-tree, cat-file run nothing
+    if not ref and mode == "pr":
+        raise Block("WORKSPACE_MISSING", f"the workspace {ws} (JIG_WORKSPACE or git config jig.workspace) is not a git checkout")
+    if not ref:
+        progress.note(f"workspace {ws} is not a git checkout; Jig-Spec {', '.join(sorted(unknown))} accepted here, CI decides")
+        return set()
+    paths = {slice_id(p): p for p in (git(ws, "ls-tree", "-r", "--full-tree", "--name-only", ref, "docs/specs") or "").splitlines()}
+    this = _this_repo(repo)
+    for sid in sorted(unknown & paths.keys()):
+        rs = repos(frontmatter(git(ws, "cat-file", "blob", f"{ref}:{paths[sid]}") or "") or {}) or []
+        if not any(f"/{this}".endswith(f"/{r}") for r in rs):
+            raise Block("NO_SUBJECT", f"workspace slice {sid} names repos {', '.join(rs) or 'none: it is for the workspace only'}, "
+                        f"not this repo ({this or 'unknown: no GITHUB_REPOSITORY and no origin remote'})")
+    if unknown - paths.keys():
+        raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD or at the workspace's {ref}: {', '.join(sorted(unknown - paths.keys()))}. "
+                    f"A slice not yet on the workspace's default branch is not found: merge it there, then fetch the workspace ({ws})")
+    return set()
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -359,7 +395,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
     ids = {slice_id(p) for p in (git(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or "").splitlines()}
-    unknown = specs - ids
+    unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
     if bug:
