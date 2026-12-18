@@ -117,6 +117,23 @@ class Landed(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("147-02: names only the workspace, nothing to check\n", r.stdout)
 
+    def test_a_bad_entry_is_never_the_workspace(self):  # AC 2
+        p = Path(self.ws, "docs/specs/147-x/slice-02-x.md")
+        p.write_text(p.read_text().replace("acme/app, acme/ws", "ws"))
+        self.commit(self.ws, "docs: bad")
+        r = self.landed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("147-02: bad repos entry 'ws'", r.stdout)
+
+    def test_scp_owner_of_digits(self):  # AC 1: the workspace is 123/ws, not a port
+        self.g(self.ws, "remote", "set-url", "origin", "git@github.com:123/ws.git")
+        p = Path(self.ws, "docs/specs/147-x/slice-02-x.md")
+        p.write_text(p.read_text().replace("acme/app, acme/ws", "123/ws"))
+        self.commit(self.ws, "docs: digits")
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01")
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.assertIn("147-02: names only the workspace", self.landed().stdout)
+
     def test_bad_entries_are_refused(self):  # AC 2: never a path outside --clones
         p = Path(self.ws, "docs/specs/147-x/slice-02-x.md")
         p.write_text(p.read_text().replace("acme/ws", "../ws"))

@@ -53,9 +53,9 @@ def repos(fm: dict[str, str]) -> list[str]:
 def this_repo(cwd: str) -> str:
     """The workspace as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else origin's URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
-    url = scheme.sub("", f"{(os.environ.get('GITHUB_SERVER_URL') or 'github.com').rstrip('/')}/{gh}" if gh else (git(cwd, "remote", "get-url", "origin") or "").strip())
-    head, sep, rest = url.partition("/")
-    head = re.sub(r":\d*$", "", head.rsplit("@", 1)[-1]).replace(":", "/")
+    url = f"{(os.environ.get('GITHUB_SERVER_URL') or 'https://github.com').rstrip('/')}/{gh}" if gh else (git(cwd, "remote", "get-url", "origin") or "").strip()
+    head, sep, rest = scheme.sub("", url).partition("/")  # user@host:port after a scheme; scp's user@host:owner without
+    head = re.sub(r":\d*$" if scheme.match(url) else "$^", "", head.rsplit("@", 1)[-1]).replace(":", "/")
     return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
 
 
@@ -101,7 +101,7 @@ def main(argv: list[str]) -> int:
         fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if m else {}
         if not m or fm.get("status") != "done" or frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") == "done":
             continue
-        sid, targets = f"{m.group(1)}-{m.group(2)}", [r for r in repos(fm) if not f"/{me}".endswith(f"/{r}")]
+        sid, targets = f"{m.group(1)}-{m.group(2)}", [r for r in repos(fm) if not (REPO.fullmatch(r) and f"/{me}".endswith(f"/{r}"))]
         for r in targets:
             if not REPO.fullmatch(r):
                 absent.append(f"{sid}: bad repos entry {r!r}")

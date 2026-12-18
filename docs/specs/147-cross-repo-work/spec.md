@@ -113,3 +113,13 @@ rebases and resolves the textual conflict in `check._check`.
   with a placeholder (no released tag has spec 147 yet); a test line that asserted nothing is
   gone. Left open: `landed.py` and the CI example key clones by `owner/name`, so two entries
   with the same owner and name on different hosts share one folder.
+- **Second review (fail, one blocker).** The CI example ran `python3 -` from the PR checkout
+  in the step that held the token, so a PR's `json.py` would have run beside it. Fixed: every
+  `python3` in the example runs with `-I`; the step that reads the PR's files has no token and
+  writes to `$RUNNER_TEMP`; the PR checkout has `persist-credentials: false`; the changed-file
+  list diffs against the merge-base. A test pins `-I` and the step split. Nits fixed: an scp
+  URL with an all-digit owner (`git@host:123/app`) is no longer read as a port (both copies);
+  `landed.py` checks an entry's shape before it can count as the workspace; a test shows a
+  `Jig-Teeth` command never runs when the workspace check blocks. Left as is: `landed.py`
+  copies the plugin's small helpers (AC 5 asks it to share no code), so a fix to one needs
+  the other.

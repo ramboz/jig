@@ -1,6 +1,7 @@
 """Spec 147: work whose slice is in a workspace repo and whose code is in other repos."""
 import json
 import os
+import re
 from pathlib import Path
 
 from support import V3, Repo, run
@@ -144,13 +145,33 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
         self.g("remote", "set-url", "origin", "ssh://git@ghe.example.com:2222/acme/app.git/")
         self.assertEqual(self.check().returncode, 0)
         self.name("147-02")
-        for url, ok in (("git@github.com:Acme/App.git", True), ("https://tok:s3cret@github.com/acme/app", True),
+        for url, ok in (("git@github.com:Acme/App.git", True), ("github.com:acme/app", True), ("git@github.com:123/app.git", False),
+                        ("https://tok:s3cret@github.com/acme/app", True),
                         ("https://github.com/notacme/app.git", False), ("https://github.com/acme/app-x", False)):
             with self.subTest(url=url):
                 self.g("remote", "set-url", "origin", url)
                 r = self.check()
                 self.assertEqual(r.returncode, 0 if ok else 1, r.stderr)
                 self.assertNotIn("s3cret", r.stderr)
+
+    def test_an_scp_owner_of_digits_is_no_port(self):  # AC 5
+        self.ws_slice("147-08", "repos: [123/app]")
+        self.name("147-08")
+        self.g("remote", "set-url", "origin", "git@github.com:123/app.git")
+        self.assertEqual(self.check().returncode, 0)
+        self.g("remote", "set-url", "origin", "ssh://git@github.com:123/app.git")  # after a scheme it is a port
+        self.assertBlocked(self.check(), "NO_SUBJECT")
+
+    def test_read_before_any_teeth_command(self):  # AC 1
+        marker = Path(self.ws + "-teeth-ran")
+        self.addCleanup(lambda: marker.unlink(missing_ok=True))
+        cmd = f"python3 -c \"open('{marker}', 'w')\""
+        self.g("commit", "-q", "--amend", "-m", f"fix: add\n\nJig-Spec: 147-03\nJig-Bug: B1\nJig-Teeth: base:{self.root[:12]} cmd:{cmd}")
+        for mode in ("--turn", "--pr"):
+            self.assertBlocked(self.check(mode), "NO_SUBJECT")  # 147-03 is for acme/lib
+            self.assertFalse(marker.exists())
+        self.assertBlocked(self.check("--pr", ws="/nonexistent/ws"), "WORKSPACE_MISSING")
+        self.assertFalse(marker.exists())
 
     def test_a_bad_entry_names_no_repo(self):  # AC 4, 5: a suffix match needs the lint shape
         self.ws_slice("147-07", "repos: [app]")
@@ -203,6 +224,10 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
 
     def test_ci_example_and_readme(self):  # AC 8, 9
         ci = (V3 / "ci" / "jig-check.yml").read_text()
+        landed = (V3 / "ci" / "jig-landed.yml").read_text()
+        self.assertIsNone(re.search(r"^\s+(?:run: )?python3 (?!-I )", landed, re.M))  # never the checkout's folder on the import path
+        for step in landed.split("- name: ")[1:]:
+            self.assertFalse("TOKEN:" in step and "status --json" in step, step)
         for s in ("# - uses: actions/checkout@v4", "path: .jig-workspace", "persist-credentials: false",
                   ".jig-workspace >> .git/info/exclude", "JIG_WORKSPACE", "only read"):
             self.assertIn(s, ci)

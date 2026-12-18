@@ -312,9 +312,9 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
 def _this_repo(repo: str) -> str:
     """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
-    url = scheme.sub("", f"{(os.environ.get('GITHUB_SERVER_URL') or 'github.com').rstrip('/')}/{gh}" if gh else git(repo, "remote", "get-url", "origin") or "")
-    head, sep, rest = url.partition("/")  # scheme gone: user@host:port, or scp's user@host:owner
-    head = re.sub(r":\d*$", "", head.rsplit("@", 1)[-1]).replace(":", "/")
+    url = f"{(os.environ.get('GITHUB_SERVER_URL') or 'https://github.com').rstrip('/')}/{gh}" if gh else git(repo, "remote", "get-url", "origin") or ""
+    head, sep, rest = scheme.sub("", url).partition("/")  # user@host:port after a scheme; scp's user@host:owner without
+    head = re.sub(r":\d*$" if scheme.match(url) else "$^", "", head.rsplit("@", 1)[-1]).replace(":", "/")
     return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
 
 
