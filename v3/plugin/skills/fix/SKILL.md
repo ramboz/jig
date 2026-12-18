@@ -35,8 +35,7 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
   behaviour, not an import error and not a typo). Run it and see it fail. The red on
   the base must be the bug's symptom, not an error in the test.
 - Add tests for the edge cases the report names, not only the reproduction.
-- Keep one command that runs just that test, for example
-  `python3 -m pytest tests/test_x.py::test_y`. You will pass it to `jig teeth`.
+- Keep one command that runs just that test (`python3 -m pytest tests/test_x.py::test_y`) for `jig teeth`.
 
 ## 3. Fix, then run everything
 
@@ -97,8 +96,8 @@ the first trigger.
   Jig-Teeth: <the line from step 4>
   Jig-Review: pass tree:<tree id> <reviewer name> covers:<id>
   ```
-
-  (`git commit --amend` with the new message keeps the tree, so the review still holds.)
+  (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from step 4
+  (`TEETH_VACUOUS`), replace the `Jig-Bug` and `Jig-Teeth` lines with `Jig-Spec: <slice id>` (like `007-02`), and end the `Jig-Review` line with `covers:<slice id>`.
 - Run `<jig> check --turn`. It must print `jig check: ok`.
   - `REVIEW_STALE`: code changed after the review; review again.
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
