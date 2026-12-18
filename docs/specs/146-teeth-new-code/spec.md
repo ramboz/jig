@@ -195,6 +195,16 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
     Tests: `test_older_bug_cannot_borrow_a_newer_bugs_test`,
     `test_newer_bug_cannot_borrow_an_older_bugs_test`,
     `test_a_bugs_test_may_come_in_an_earlier_commit_of_its_own_stretch`.
+    **This stops only the plain borrow; the second review showed it is not a binding.** Two ways
+    still pass a `Jig-Bug` commit that fixes nothing:
+    - touch the other bug's test file in this bug's stretch;
+    - add an always-passing test of its own and run it beside the other bug's test.
+
+    The proof still runs from the PR base to HEAD, so nothing ties a red/green flip to the bug's
+    own commits. What `--pr` proves per bug is: its own command goes red by assertion to green
+    across the PR, and names a test changed in its stretch. Whether that test is about *this* bug
+    is left to the review, which must cover every id, as it is for a single bug today. A real
+    binding (red at the stretch start, green at its end) is an open owner decision; see below.
   - A commit with two `Jig-Bug` lines kept only the last one, so the review no longer had to cover
     the others. Every id on the commit now counts (`test_every_bug_line_on_a_commit_counts`). An
     empty `Jig-Bug:` is not a subject (`NO_SUBJECT`, as before). The first `Jig-Teeth` on a commit
@@ -204,3 +214,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   code `main` has now blocks the older one (`TEETH_COLLECTION_ERROR`). The newer fix changes base
   code after the older fix's parent, so the fallback is refused. It fails closed. Before, only the
   newest bug was proven and the PR passed. The reverse order passes.
+- Second 146-03 review, nits left open: a stray `Jig-Teeth` on a newer commit with no `Jig-Bug`
+  is ignored when each bug has its own (it used to block when vacuous). With several bugs, a
+  `TRAILER_MALFORMED` block does not name the bug. A red test committed before an older bug's
+  commit falls in that older bug's stretch, so the newer bug blocks `TEETH_VACUOUS` (fails
+  closed).
