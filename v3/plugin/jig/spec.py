@@ -58,12 +58,12 @@ def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
 
 
 def landed(repo: str, ref: str, sha: str) -> bool:
-    """Commit `sha`'s code is on `ref`: every line it adds to a code file is in ref's copy (a squash landed it, spec 144)."""
-    try:  # an unreadable file: not landed, never a crash
-        return bool(code := [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p)]) and all(
-            {ln[1:] for ln in (git(repo, "diff", "-U0", "--text", "--no-color", f"{sha}^", sha, "--", p) or "").splitlines()
-             if ln.startswith("+") and not ln.startswith("+++ ")} <= set((git(repo, "show", f"{ref}:{p}") or "").splitlines())
-            for p in code)
+    """Each code file commit `sha` touched is on `ref` in a version this branch had since: a squash landed it (spec 144)."""
+    try:  # compared by blob id, never decoded; anything odd is not landed
+        code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p)]
+        raw = git(repo, "log", "--first-parent", "--no-abbrev", "--no-renames", "--format=", "--raw", f"{sha}^..HEAD", "--", *code) if code else ""
+        had = {(ln.split("\t", 1)[1], ln.split()[3]) for ln in (raw or "").splitlines() if "\t" in ln}
+        return bool(code) and all((p, git(repo, "rev-parse", f"{ref}:{p}") or "0" * 40) in had for p in code)
     except Exception:
         return False
 

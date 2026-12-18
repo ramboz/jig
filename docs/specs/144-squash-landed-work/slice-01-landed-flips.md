@@ -19,5 +19,8 @@ blocks.
 4. Still `REVIEW_STALE` / `REVIEW_COVERS` as before for any slice that has not landed, and a
    new code change after the squash still needs a fresh review of HEAD's tree.
 5. A flip commit that changes no code file is never landed.
-6. An unreadable file in a flip commit makes the slice not landed (fail safe), never a crash.
+6. Files are compared by content id, so a binary or non-UTF-8 file never crashes the check; the
+   same bytes on the base count as landed.
 7. `v3/plugin` stays within its line cap (ADR-0077).
+8. Work on the same file after the flip commit (the squash carries the newer version) still
+   lands.

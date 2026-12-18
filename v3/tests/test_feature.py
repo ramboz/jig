@@ -600,6 +600,24 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         r = self.jig("check", "--turn")
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_later_work_on_the_same_file_still_lands(self):  # AC 1: the squash carries the newer version
+        self.build(1)
+        self.write("feat1.py", "def f1():\n    return 11\n")
+        self.g("commit", "-qam", "fix: tune f1\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_the_landed_file_changed_again_after_the_squash(self):  # AC 8: main has an older version the branch had
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.write("feat1.py", "def f1():\n    return 12\n")
+        self.build(2)
+        self.review("001-02")
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
     def test_a_flip_with_no_code_never_landed(self):  # AC 5
         self.build(1, code=False)
         self.review("001-01")
@@ -607,7 +625,7 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         self.slice_two()
         self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
 
-    def test_an_unreadable_file_is_not_landed(self):  # AC 6
+    def test_an_undecodable_file_is_compared_not_read(self):  # AC 6
         self.write("blob.bin", "")
         with open(self.dir + "/blob.bin", "wb") as fh:
             fh.write(b"\xff\xfe bad bytes, not UTF-8\n")  # text to git (no NUL), undecodable to Python
@@ -616,7 +634,7 @@ class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
         self.squash()
         self.slice_two()
         r = self.pr()
-        self.assertBlocked(r, "SLICE_ALREADY_DONE")
+        self.assertEqual(r.returncode, 0, r.stderr)  # the squash carried the same bytes: landed, and no crash
         self.assertNotIn("Traceback", r.stderr)
 
 

@@ -25,11 +25,13 @@ own work already landed".
 
 ## Rule
 
-A slice the branch flips to `done` has **landed** when the base (the tip in `--pr`, else the
-merge-base) has it `done` and every line the flip commit adds to a code file is already in the
-base's copy of that file. A squash or cherry-pick of the branch lands its code; someone else's
-flip of the same slice does not carry this branch's lines. A flip commit that changes no code
-file never counts as landed (nothing to tell the two apart).
+A slice the branch flips to `done` has **landed** when the base (the tip in `--pr`; in
+`--turn`, the merge-base or the default branch) has it `done`, and every code file the flip
+commit touched is on the base in a version this branch had from that commit on (same blob). A
+squash of the branch puts the branch's then-current files on the base, even when later commits
+on the branch changed what the flip commit wrote; someone else's flip of the same slice does
+not carry this branch's file versions. Files are compared by content id, never decoded. A flip
+commit that changes no code file never counts as landed (nothing to tell the two apart).
 
 A landed slice:
 - does not block as `SLICE_ALREADY_DONE`;
@@ -48,5 +50,5 @@ still blocks, any new code still needs a subject and a fresh review of HEAD's tr
 ## Not in scope
 
 - A bypass for deliberately redoing a slice (133-06 limit 4 stands).
-- Detecting landed work whose code the base later changed again (then it blocks as before:
-  the safe direction).
+- Detecting landed work whose files the base changed again after the squash, or merged with
+  other changes (then it blocks as before: the safe direction).
