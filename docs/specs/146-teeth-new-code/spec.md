@@ -6,9 +6,9 @@ release: jig-v3
 # Spec 146: proving a fix to code the branch itself introduced
 
 > Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. **The owner chose
-> option A for problem 1 on 2026-12-18 ("Build option A"); slice 146-01 builds it.** Problems 2 and 3
-> (slices 146-02, 146-03) still wait for the owner. Status stays `DRAFT` until done, as for specs
-> 137-145. The number is provisional and local.
+> option A for problem 1 on 2026-12-18 ("Build option A"); slice 146-01 builds it.** The owner
+> asked for 146-03 to be built, and accepted its review-only binding of a proof to its bug.
+> Problem 2 (slice 146-02) still waits for the owner. The spec's status rolls up from its slices. The number is provisional and local.
 
 ## Why
 
@@ -203,8 +203,10 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
     The proof still runs from the PR base to HEAD, so nothing ties a red/green flip to the bug's
     own commits. What `--pr` proves per bug is: its own command goes red by assertion to green
     across the PR, and names a test changed in its stretch. Whether that test is about *this* bug
-    is left to the review, which must cover every id, as it is for a single bug today. A real
-    binding (red at the stretch start, green at its end) is an open owner decision; see below.
+    is left to the review, which must cover every id, as it is for a single bug today. **The
+    owner accepted this review-only binding on 2026-12-18 ("Accept review binding").** A real
+    binding (red at the stretch start, green at its end) would be a new spec, with an ADR to
+    raise the size limit.
   - A commit with two `Jig-Bug` lines kept only the last one, so the review no longer had to cover
     the others. Every id on the commit now counts (`test_every_bug_line_on_a_commit_counts`). An
     empty `Jig-Bug:` is not a subject (`NO_SUBJECT`, as before). The first `Jig-Teeth` on a commit
