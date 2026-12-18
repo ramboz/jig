@@ -404,6 +404,7 @@
 | [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-01 — Release-only and docs-only changes need no trailer | **DONE** |  |
 | [143-plugin-md-is-product](143-plugin-md-is-product/spec.md) | 143-01 — `.md` under a plugin root is product | **DONE** |  |
 | [144-squash-landed-work](144-squash-landed-work/spec.md) | 144-01 — Landed flips neither block nor need re-review | **DONE** |  |
+| [145-reviewed-tree-on-branch](145-reviewed-tree-on-branch/spec.md) | 145-01 — A review counts only if its tree is on the branch | READY |  |
 
 ## Deferred slices
 

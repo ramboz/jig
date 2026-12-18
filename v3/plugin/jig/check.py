@@ -145,6 +145,9 @@ def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], 
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
+    if not head_tree.startswith(tree) and not _review_commit_for_tree(repo, base, tree):  # what a fresh clone can check (spec 145)
+        raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
+                    "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
     if _review_stale(repo, base, tree, roots):
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
     missing = required - set(covers.split(","))

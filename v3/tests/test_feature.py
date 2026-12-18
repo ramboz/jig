@@ -768,3 +768,29 @@ class DecideSkill(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewedTreeOnBranch(FeatureRepo):  # spec 145-01
+    def test_an_amended_flip_leaves_the_review_unverifiable(self):  # AC 1
+        self.build(1, done=False)
+        self.review("001-01")
+        self.set_slice(1, "done")
+        self.g("commit", "-q", "-a", "--amend", "--no-edit")  # the reviewed commit is gone; its tree only lingers locally
+        for mode in ("--turn", "--pr"):
+            r = self.jig("check", mode)
+            self.assertBlocked(r, "REVIEW_STALE")
+            self.assertIn("no commit on this branch has", r.stderr)
+            self.assertIn("instead of amending", r.stderr)
+
+    def test_a_flip_committed_on_top_passes(self):  # AC 2
+        self.build(1, done=False)
+        self.review("001-01")
+        self.set_slice(1, "done")
+        self.g("commit", "-qam", "docs: 001-01 done\n\nJig-Spec: 001-01")
+        self.ok()
+
+    def test_a_message_only_amend_passes(self):  # AC 3
+        self.build(1)
+        self.review("001-01")
+        self.g("commit", "-q", "--amend", "-m", self.g("log", "-1", "--format=%B") + "\n\nNote: reworded.")
+        self.ok()
