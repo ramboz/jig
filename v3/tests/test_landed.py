@@ -107,6 +107,16 @@ class Landed(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("147-02: acme/ws: no git checkout", r.stdout)
 
+    def test_a_slice_for_the_workspace_only(self):  # AC 1
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01")
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        p = Path(self.ws, "docs/specs/147-x/slice-02-x.md")
+        p.write_text(p.read_text().replace("acme/app, acme/ws", "acme/ws"))
+        self.commit(self.ws, "docs: ws only")
+        r = self.landed()
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("147-02: names only the workspace, nothing to check\n", r.stdout)
+
     def test_bad_entries_are_refused(self):  # AC 2: never a path outside --clones
         p = Path(self.ws, "docs/specs/147-x/slice-02-x.md")
         p.write_text(p.read_text().replace("acme/ws", "../ws"))

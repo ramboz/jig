@@ -15,7 +15,7 @@ from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plug
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
-from .spec import frontmatter, landed, log_flips, repos, slice_id, status_at
+from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
@@ -312,7 +312,7 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
 def _this_repo(repo: str) -> str:
     """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
-    url = scheme.sub("", f"{os.environ.get('GITHUB_SERVER_URL') or 'github.com'}/{gh}" if gh else git(repo, "remote", "get-url", "origin") or "")
+    url = scheme.sub("", f"{(os.environ.get('GITHUB_SERVER_URL') or 'github.com').rstrip('/')}/{gh}" if gh else git(repo, "remote", "get-url", "origin") or "")
     head, sep, rest = url.partition("/")  # scheme gone: user@host:port, or scp's user@host:owner
     head = re.sub(r":\d*$", "", head.rsplit("@", 1)[-1]).replace(":", "/")
     return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
@@ -336,7 +336,7 @@ def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> se
     this = _this_repo(repo)
     for sid in sorted(unknown & paths.keys()):
         rs = repos(frontmatter(git(ws, "cat-file", "blob", f"{ref}:{paths[sid]}") or "") or {}) or []
-        if not any(f"/{this}".endswith(f"/{r}") for r in rs):
+        if not any(REPO.fullmatch(r) and f"/{this}".endswith(f"/{r}") for r in rs):
             raise Block("NO_SUBJECT", f"workspace slice {sid} names repos {', '.join(rs) or 'none: it is for the workspace only'}, "
                         f"not this repo ({this or 'unknown: no GITHUB_REPOSITORY and no origin remote'})")
     if unknown - paths.keys():

@@ -32,7 +32,7 @@ class ReposField(FeatureRepo):  # 147-01
 
     def test_bad_shapes(self):  # AC 2
         for line in ("repos: []", "repos:", "repos: [acme]", "repos: [a/b/c/d]", "repos: [acme/app, acme/app]",
-                     "repos: [acme/app,]", "repos: [../app]", "repos: [acme/a b]", "repos: [acme/app:1]", "repos: [./x]"):
+                     "repos: [acme/app,]", "repos: [../app]", "repos: [acme/a b]", "repos: [acme/app:1]", "repos: [./x]", "repos: [acme/app", "repos: acme/app]"):
             with self.subTest(line=line):
                 self.set_slice(1, "ready", body=with_repos("ready", "001-01", line))
                 r = self.lint()
@@ -139,6 +139,7 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
         self.name("147-05")
         self.assertBlocked(self.check(), "NO_SUBJECT")
         self.assertEqual(self.check(GITHUB_REPOSITORY="Acme/App", GITHUB_SERVER_URL="https://GHE.example.com").returncode, 0)
+        self.assertEqual(self.check(GITHUB_REPOSITORY="Acme/App", GITHUB_SERVER_URL="https://ghe.example.com/").returncode, 0)
         self.assertBlocked(self.check(GITHUB_REPOSITORY="acme/app"), "NO_SUBJECT")  # github.com when no server URL
         self.g("remote", "set-url", "origin", "ssh://git@ghe.example.com:2222/acme/app.git/")
         self.assertEqual(self.check().returncode, 0)
@@ -150,6 +151,11 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
                 r = self.check()
                 self.assertEqual(r.returncode, 0 if ok else 1, r.stderr)
                 self.assertNotIn("s3cret", r.stderr)
+
+    def test_a_bad_entry_names_no_repo(self):  # AC 4, 5: a suffix match needs the lint shape
+        self.ws_slice("147-07", "repos: [app]")
+        self.name("147-07")
+        self.assertBlocked(self.check(), "NO_SUBJECT")
 
     def test_no_origin_names_no_repo(self):  # AC 5
         self.g("remote", "remove", "origin")
@@ -180,7 +186,6 @@ class Workspace(Repo):  # 147-02: self.dir is the code repo; self.ws its workspa
         marker = Path(self.ws + "-ran")
         self.addCleanup(lambda: marker.unlink(missing_ok=True))
         self.w("config", "core.fsmonitor", f"touch {marker}; false")
-        self.w("config", "core.hooksPath", "/nonexistent")
         self.assertEqual(self.check().returncode, 0)
         self.assertFalse(marker.exists())
 

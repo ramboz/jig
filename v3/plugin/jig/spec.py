@@ -36,7 +36,7 @@ def frontmatter(text: str) -> dict[str, str] | None:
 def repos(fm: dict) -> list[str] | None:
     """The `repos:` entries in file order, or None when the line is absent (the repo that holds the slice)."""
     raw = fm.get("repos")
-    inner = raw.removeprefix("[").removesuffix("]").strip() if raw is not None else None
+    inner = (raw[1:-1] if raw[:1] == "[" and raw[-1:] == "]" else raw).strip() if raw is not None else None
     return None if inner is None else [x.strip() for x in inner.split(",")] if inner else []
 
 

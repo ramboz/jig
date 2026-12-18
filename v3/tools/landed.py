@@ -45,14 +45,15 @@ def frontmatter(text: str | None) -> dict[str, str]:
 
 
 def repos(fm: dict[str, str]) -> list[str]:
-    inner = fm.get("repos", "").removeprefix("[").removesuffix("]")
+    raw = fm.get("repos", "")
+    inner = raw[1:-1] if raw[:1] == "[" and raw[-1:] == "]" else raw
     return [x.strip() for x in inner.split(",") if x.strip()]
 
 
 def this_repo(cwd: str) -> str:
     """The workspace as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else origin's URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
-    url = scheme.sub("", f"{os.environ.get('GITHUB_SERVER_URL') or 'github.com'}/{gh}" if gh else (git(cwd, "remote", "get-url", "origin") or "").strip())
+    url = scheme.sub("", f"{(os.environ.get('GITHUB_SERVER_URL') or 'github.com').rstrip('/')}/{gh}" if gh else (git(cwd, "remote", "get-url", "origin") or "").strip())
     head, sep, rest = url.partition("/")
     head = re.sub(r":\d*$", "", head.rsplit("@", 1)[-1]).replace(":", "/")
     return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
@@ -106,12 +107,16 @@ def main(argv: list[str]) -> int:
                 absent.append(f"{sid}: bad repos entry {r!r}")
                 continue
             clone = os.path.join(a.clones, *r.split("/")[-2:])
-            ids = cache.setdefault(clone, named(clone))
+            if clone not in cache:
+                cache[clone] = named(clone)
+            ids = cache[clone]
             if ids is None:
                 absent.append(f"{sid}: {r}: no git checkout at {clone}")
             elif sid not in ids:
                 missing.append(f"{sid}: {r} has no commit naming it")
-        if targets and not any(x.startswith(f"{sid}:") for x in absent + missing):
+        if not targets and repos(fm):
+            landed.append(f"{sid}: names only the workspace, nothing to check")
+        elif targets and not any(x.startswith(f"{sid}:") for x in absent + missing):
             landed.append(f"{sid}: landed in {', '.join(targets)}")
     lines = absent + missing if absent or missing else landed or [f"no slice with repos: flipped to done since {a.base}"]
     print("\n".join(lines))

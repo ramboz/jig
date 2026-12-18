@@ -105,3 +105,11 @@ rebases and resolves the textual conflict in `check._check`.
   to github.com as a header (never stored in a clone's config), and makes blobless,
   no-checkout clones. `v3/README.md` and `v3/ci/README.md` point to both CI files.
 - **Tests.** `test_readouts.StatusJson.test_fields_and_values` now expects `"repos": null`.
+- **First review (pass, nits).** Fixed: a `repos:` entry must have the lint shape before it
+  can match this repo (`[app]` no longer matches any `*/app`); a trailing `/` on
+  `GITHUB_SERVER_URL` is dropped; an unbalanced `[acme/app` lints `LINT_REPOS`; `landed.py`
+  caches each clone's ids and says when a flipped slice names only the workspace; the CI
+  example masks the auth header, skips the workspace on any server host, and pins `JIG_REF`
+  with a placeholder (no released tag has spec 147 yet); a test line that asserted nothing is
+  gone. Left open: `landed.py` and the CI example key clones by `owner/name`, so two entries
+  with the same owner and name on different hosts share one folder.

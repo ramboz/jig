@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 env:
-  JIG_REF: v3.0.0-beta.10  # a tag or commit of ramboz/jig with spec 147
+  JIG_REF: <a tag or full commit of ramboz/jig that has spec 147>  # replace before use
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:
   landed:
@@ -50,8 +50,10 @@ jobs:
           EOF
           rm .jig-status.json
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          host=${GITHUB_SERVER_URL#https://}
           for r in $(sort -u .jig-repos); do
-            [ "$r" = "github.com/${GITHUB_REPOSITORY,,}" ] && continue  # the workspace itself
+            [ "$r" = "${host,,}/${GITHUB_REPOSITORY,,}" ] && continue  # the workspace itself
             dest=".jig-clones/${r#*/}"
             if [ -n "$TOKEN" ] && [ "${r%%/*}" = github.com ]; then
               git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
