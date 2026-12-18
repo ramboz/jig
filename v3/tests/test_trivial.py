@@ -465,6 +465,11 @@ class TrivialBesideASlice(TrivialBase, FeatureRepo):
         self.blocked()
 
 
+    def test_an_accented_doc_beside_a_tweak_needs_no_label(self):
+        self.commit("notes/épice.md", "x\n", "docs: note", why="")
+        self.commit()
+        self.ok()
+
     def test_a_file_named_head_hides_no_slice(self):
         self.write("HEAD", "x\n")
         self.set_slice(1, "done")

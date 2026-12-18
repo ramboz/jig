@@ -8,16 +8,24 @@ import re
 import subprocess
 from pathlib import Path
 
+GIT_CMD = ("git", "-c", "core.quotePath=true")  # whatever the user's config: a name is then always ASCII on one line
+
 
 class NoBase(Exception):
     pass
 
 
 def git(cwd: str, *args: str) -> str | None:
-    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True)
+    # it may print file content in any encoding: an error here opens a gate, and "replace" would make two contents equal
+    r = subprocess.run([*GIT_CMD, "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
     if r.returncode != 0:
         return None
     return r.stdout.strip()
+
+
+def unquote(name: str) -> str:
+    """The real path where `names` cannot list it (a log, a patch header): git quotes `notes/é.md` as `"notes/\\303\\251.md"`."""
+    return os.fsdecode(name[1:-1].encode().decode("unicode_escape").encode("latin-1")) if name.startswith('"') else name
 
 
 def _pin_file(cwd: str) -> Path | None:
@@ -143,6 +151,21 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     return rows
 
 
+def bug_commits(cwd: str, base: str) -> list[tuple[str, list[str], str | None]]:
+    """(sha, Jig-Bug ids, Jig-Teeth) per first-parent Jig-Bug commit, newest first; its (first) Jig-Teeth may sit
+    on a newer commit before the next Jig-Bug (spec 146-03)."""
+    out: list[tuple[str, list[str], str | None]] = []
+    teeth = None
+    for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+        sha, _, msg = row.strip("\n").partition("\x01")
+        tr = [m.groups() for m in (re.match(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$", ln) for ln in _closing_trailers(msg)) if m]
+        teeth, ids = next((v for k, v in tr if k == "Jig-Teeth"), teeth), [v for k, v in tr if k == "Jig-Bug" and v]
+        if ids:
+            out.append((sha, ids, teeth))
+            teeth = None
+    return out
+
+
 def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:
     """Newest value of each trailer key over base..HEAD."""
     found: dict[str, str] = {}
@@ -152,6 +175,12 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
     return found
 
 
+def names(cwd: str, *args: str) -> list[str] | None:
+    """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
+    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
+    return [p for p in os.fsdecode(r.stdout).split("\0") if p] if r.returncode == 0 else None
+
+
 def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
     """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
     unlike git's own merge of its parents; where git cannot redo one (before 2.35, or three parents or more) it changes all that differs from any parent."""
@@ -159,7 +188,7 @@ def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, li
     f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
     f[3::4] = [(git(cwd, "show", "-m", "--name-only", "--no-renames", "--format=", sha, "--") or "") if len(p.split()) > 2 else names
                for sha, p, names in zip(f[::4], f[1::4], f[3::4])]
-    return [(sha, parents, msg, [n for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
+    return [(sha, parents, msg, [unquote(n) for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
 
 
 def own_base(cwd: str, base: str, tip: str | None, work=None) -> str:
@@ -171,8 +200,8 @@ def own_base(cwd: str, base: str, tip: str | None, work=None) -> str:
         # a pinned base stands for another target branch only in the merge that brought it in
         merged = not tip and git(cwd, "merge-base", "--is-ancestor", base, f"{sha}^") is None
         for ref in [*refs, base] if merged else refs:
-            mine, differ = _changes(cwd, sha, ref), git(cwd, "diff", "--name-only", "--no-renames", ref, sha, "--")
-            same = {n.strip() for n in (differ or "").splitlines()}.isdisjoint(n.strip() for c in mine for n in c[3] if work(n))  # `git` strips the first name
+            mine, differ = _changes(cwd, sha, ref), names(cwd, "diff", "--name-only", "--no-renames", ref, sha)
+            same = {n.strip() for n in differ or ()}.isdisjoint(n.strip() for c in mine for n in c[3] if work(n))  # `git` strips its output
             if mine and differ is not None and same:
                 return f"{out} {sha}"
     return out
@@ -189,9 +218,9 @@ def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
 
 
 def changed_files(cwd: str, base: str) -> list[str]:
-    names = (git(cwd, "diff", "--name-only", base) or "").splitlines()
-    names += (git(cwd, "ls-files", "-o", "--exclude-standard") or "").splitlines()
-    return list(dict.fromkeys(names))
+    """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones."""
+    found = (names(cwd, "diff", "--name-only", "--no-renames", base) or []) + (names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name") or [])
+    return list(dict.fromkeys(found))
 
 
 MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")
@@ -200,8 +229,8 @@ DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
 
 def plugin_roots(cwd: str, *refs: str) -> frozenset:
     """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
-    names = "\n".join(git(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or "" for r in refs).splitlines()  # from the root, wherever we run
-    return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
+    found = [p for r in refs for p in names(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or ()]  # from the root, wherever we run
+    return frozenset(p[: -len(m)].rstrip("/") for p in found for m in MANIFESTS if p == m or p.endswith("/" + m))
 
 
 def is_code(path: str, roots: frozenset = frozenset()) -> bool:

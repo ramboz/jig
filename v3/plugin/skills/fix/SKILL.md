@@ -35,8 +35,7 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
   behaviour, not an import error and not a typo). Run it and see it fail. The red on
   the base must be the bug's symptom, not an error in the test.
 - Add tests for the edge cases the report names, not only the reproduction.
-- Keep one command that runs just that test, for example
-  `python3 -m pytest tests/test_x.py::test_y`. You will pass it to `jig teeth`.
+- Keep one command that runs just that test (`python3 -m pytest tests/test_x.py::test_y`) for `jig teeth`.
 
 ## 3. Fix, then run everything
 
@@ -55,9 +54,7 @@ the first trigger.
 - For each hit: either fix it in the same commit, or note why it is not the same bug.
 - Add or extend focused tests for any extra real hit you fix.
 - Keep it bounded: stop when you hit the time/size budget or when new hits stop being
-  the same bug class.
-
-Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix commits.
+  the same bug class. Do not turn it into a broad cleanup or add unrelated refactors.
 
 ## 4. Commit and prove it
 
@@ -66,12 +63,18 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   assertion on the base and passes now. If it refuses, read the code it prints:
   - `TEETH_VACUOUS`: the test passes without your fix. If the bug is already gone, take
     the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
-    when it does not assert the reported symptom, never just to get a red.
+    when it does not assert the reported symptom, never just to get a red. Only when the fix
+    changes nothing but test files (conftest, fixtures) and the defect is in them: teeth copies
+    them onto the base, so the new test passes there. Record that fix under the slice whose tests
+    it restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
+    the red by assertion you saw with the new test and the old test files.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
-    Make it fail by assertion.
+    Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
+    one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
+    and no code the PR base has changes after that commit's parent (a later merge of the base
+    branch counts), the check proves the test on that parent instead. Keep both in the fix commit.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
-  - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test. Rebase onto
-    it and take the "already fixed" path from step 1.
+  - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test; rebase onto it and take the "already fixed" path from step 1.
   - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run.
 - Keep the `Jig-Teeth:` line it prints.
 
@@ -93,10 +96,10 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   Jig-Teeth: <the line from step 4>
   Jig-Review: pass tree:<tree id> <reviewer name> covers:<id>
   ```
-
-  (`git commit --amend` with the new message keeps the tree, so the review still holds.)
+  (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from step 4
+  (`TEETH_VACUOUS`), replace the `Jig-Bug` and `Jig-Teeth` lines with `Jig-Spec: <slice id>` (like `007-02`), and end the `Jig-Review` line with `covers:<slice id>`.
 - Run `<jig> check --turn`. It must print `jig check: ok`.
-  - `REVIEW_STALE`: code changed after the review; review again.
+  - `REVIEW_STALE`: code changed after the review (review again), or a rebase or squash dropped the reviewed commit (review again).
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.
 

@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from support import FIXED_SRC, V3, Repo, jig, payload
+from support import FIXED_SRC, TESTS, V3, VACUOUS, Repo, jig, payload
 
 
 def digest(text):
@@ -879,6 +879,110 @@ class OnlyTheOwnCopyToCompareTo(Repo):
         self.commit("mine.py")
         self.amend_trailers(["Jig-Bug: B1"])
         self.assertIn("not done", self.stop())
+
+
+class NonAsciiPaths(Repo):
+    def setUp(self):
+        super().setUp()
+        self.g("config", "core.quotePath", "true")  # git's default, pinned against a developer's global config
+
+    def test_commit_scan_reads_an_untracked_file_with_an_odd_name(self):
+        for path in ("notes/clé.env", 'notes/"clé".env', "notes/a\u2028b.env", "notes/a\rb.env"):
+            with self.subTest(path=path):
+                self.write(path, TOKEN_LINE + "\n")
+                r = self.jig("hook", "pre-tool-use", stdin=BASH(self.dir, "git add -A && git commit -m wip"))
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                Path(self.dir, path).unlink()
+
+    def test_stop_still_blocks_beside_a_name_that_is_not_utf8(self):
+        self.legacy_name()
+        self.g("config", "jig.enforce", "true")
+        self.write("new.py", "x = 1\n")
+        self.g("add", "new.py")
+        self.g("commit", "-qm", "feat: no trailer")
+        for quote in ("true", "false"):  # a user may have turned quoting off
+            with self.subTest(quote=quote):
+                self.g("config", "core.quotePath", quote)
+                Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)
+                self.assertIn("NO_SUBJECT", self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout)
+
+
+class UndecodableContent(Repo):
+    """A latin-1 file, as an editor set to a French legacy encoding saves it, must not open a gate."""
+
+    def put(self, rel, data):
+        Path(self.dir, rel).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.dir, rel).write_bytes(data)
+
+    def commit(self, rel, data, msg="wip"):
+        self.put(rel, data)
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+
+    def pre(self, cmd, env=None):
+        return self.jig("hook", "pre-tool-use", stdin=BASH(self.dir, cmd), env=env)
+
+    def assertStop(self, code):
+        self.g("config", "jig.enforce", "true")
+        r = self.jig("hook", "stop", stdin=payload(cwd=self.dir))
+        self.assertIn(code, r.stdout, r.stderr)
+
+    def test_commit_with_a_secret_beside_a_latin1_file(self):
+        self.put("b.txt", b"caf\xe9\n")
+        self.put("creds.txt", AWS.encode() + b"\n")
+        self.g("add", "-A")
+        for cmd in ("git commit -m wip", "git commit -am wip", "git add -A && git commit -m wip"):
+            with self.subTest(cmd=cmd):
+                r = self.pre(cmd)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+    def test_commit_with_a_secret_inside_an_undecodable_file(self):
+        for name, data in (("latin1", b"caf\xe9 " + AWS.encode() + b"\n"), ("nul", b"\x00\xe9\n" + AWS.encode() + b"\n")):
+            with self.subTest(name):
+                self.put("b.txt", data)
+                self.g("add", "-A")
+                r = self.pre("git commit -m wip")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+    def test_commit_of_a_clean_latin1_file_passes_without_an_error(self):
+        self.put("b.txt", b"caf\xe9\n")
+        self.g("add", "-A")
+        r = self.pre("git commit -m wip")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+
+    def test_commit_when_an_approval_file_is_latin1(self):
+        line = f"other.txt | AWS access key id | {'0' * 64} | cl".encode() + b"\xe9 de d\xe9mo\n"
+        self.put("creds.txt", AWS.encode() + b"\n")
+        self.g("add", "-A")
+        with self.subTest("owner"):
+            self.put(".git/owner-allow", line)
+            r = self.pre("git commit -m wip", env={"JIG_SECRET_ALLOW_FILE": str(Path(self.dir, ".git/owner-allow"))})
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        with self.subTest("base"):
+            self.g("rm", "-q", "--cached", "creds.txt")
+            Path(self.dir, "creds.txt").unlink()
+            self.commit(".jig/secret-allow", line)
+            self.put("creds.txt", AWS.encode() + b"\n")
+            self.g("add", "-A")
+            r = self.pre("git commit -m wip", env={"JIG_BASE": self.sha()})
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+    def test_stop_sees_a_latin1_slice_flipped_to_done(self):
+        self.commit("docs/specs/001-x/slice-01-y.md", b"---\nstatus: done\n---\ncaf\xe9\n")
+        self.assertStop("NO_SUBJECT")
+
+    def test_stop_judges_a_test_that_prints_latin1(self):
+        self.write("mod.py", FIXED_SRC)
+        self.commit("test_mod.py", TESTS.encode() + b'import sys\nsys.stdout.buffer.write(b"\\xe9")\n', "fix: add")
+        self.amend_trailers(self.trailer_args(teeth=VACUOUS))
+        self.assertStop("TEETH_VACUOUS")
+
+    def test_stop_sees_one_latin1_letter_of_a_spec_change_after_the_review(self):
+        spec = "docs/specs/001-x/spec.md"
+        self.put(spec, b"---\nstatus: ready\n---\n1. pay\xe9\n")
+        self.good_fix()
+        self.commit(spec, b"---\nstatus: ready\n---\n1. pay\xe8\n", "docs: letter")
+        self.assertStop("REVIEW_STALE")
 
 
 class Shipped(unittest.TestCase):

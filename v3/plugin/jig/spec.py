@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .gitx import git, is_code
+from .gitx import git, is_code, names, unquote
 
 SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
 SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_PATH shape, matched anywhere in a path
@@ -37,20 +37,13 @@ def status_at(repo: str, ref: str, path: str) -> str | None:
     return fm.get("status") if fm else None
 
 
-def done_flips(repo: str, base: str) -> dict[str, str]:
-    """Slice id -> path for slices that are `done` at HEAD but were not at base."""
-    names = (git(repo, "diff", "--name-only", base, "HEAD") or "").splitlines()
-    return {slice_id(p): p for p in names
-            if slice_id(p) and status_at(repo, "HEAD", p) == "done" and status_at(repo, base, p) != "done"}
-
-
 def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
     """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
     out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", "HEAD", "--not", *base.split(), "--") or ""
     flips = {}
     for block in out.split("\x00")[1:]:
-        sha, *names = block.split("\n")
-        for p in (n for n in names if slice_id(n)):
+        sha, *quoted = block.split("\n")
+        for p in (n for n in map(unquote, quoted) if slice_id(n)):
             if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
                 flips[slice_id(p)] = p
                 (shas if shas is not None else {})[slice_id(p)] = sha
@@ -61,11 +54,11 @@ def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> boo
     """Each code file commit `sha` touched was, in some commit on `ref` since the fork, in a version this branch had
     from `sha` on: a squash landed it, whatever `ref` did to the file later (spec 144). By blob id, never decoded."""
     try:  # a deletion, the pre-flip version or anything odd is no proof
-        code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p, roots)]
+        code = [p for p in names(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or () if is_code(p, roots)]
 
         def versions(rng: str) -> set:
             raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *(":/" + p for p in code)) or ""
-            return {(ln.split("\t", 1)[1], ln.split()[3]) for ln in raw.splitlines() if "\t" in ln and ln.split()[3].strip("0")}
+            return {(unquote(ln.split("\t", 1)[1]), ln.split()[3]) for ln in raw.splitlines() if "\t" in ln and ln.split()[3].strip("0")}
         both = versions(f"{sha}^..HEAD") & versions(f"{git(repo, 'merge-base', sha, ref)}..{ref}")
         return bool(code) and all(any(q == p and b != git(repo, "rev-parse", f"{sha}^:{p}") for q, b in both) for p in code)
     except Exception:

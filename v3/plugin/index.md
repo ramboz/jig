@@ -48,7 +48,7 @@ Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 
 Use the `spec` skill to write `docs/specs/NNN-name/` (`<jig> lint` checks numbered ACs),
 then the `build` skill per slice: test first, commit with `Jig-Spec: <slice id>`, get a
-fresh `review` skill pass, then set `status: done`. The check requires one `Jig-Spec`
+fresh `review` skill pass, then set `status: done` in a new commit. The check requires one `Jig-Spec`
 for each done flip and one `Jig-Review` that covers them:
 
 ```

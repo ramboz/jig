@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from support import BUG_SRC, JIG, REAL, V3, VACUOUS, Repo, clean_env, jig, run
+from support import BUG_SRC, JIG, REAL, V3, VACUOUS, Repo, clean_env, jig
 
 
 def digest(text):
@@ -500,6 +500,69 @@ class Acceptances(CheckBase):
         self.assertIn("(overhead)", self.jig("check", "--pr").stderr)
 
 
+class NonAsciiPaths(CheckBase):
+    """Git prints an odd name quoted (`"notes/\\303\\251pice.md"`); jig must judge the real one."""
+
+    def setUp(self):
+        super().setUp()
+        self.g("config", "core.quotePath", "true")  # git's default, pinned against a developer's global config
+
+    def commit(self, path, text="notes\n"):
+        self.write(path, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "add a file")
+
+    def test_docs_only_commit_with_an_accented_name_passes(self):
+        self.commit("notes/épice.md")
+        self.ok()
+
+    def test_docs_only_commit_with_other_odd_names_passes(self):  # git quotes `"`, `\\` and a tab whatever its config
+        for path in ('notes/"épice".md', "notes/a\\b.md", "notes/a\tb.md"):
+            self.write(path, "notes\n")
+        self.commit("notes/a\u2028b.md")
+        self.ok()
+
+    def test_an_uncommitted_accented_doc_is_not_uncommitted_code(self):
+        self.write("notes/épice.md", "brouillon\n")
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_an_accented_doc_after_the_review_keeps_it_fresh(self):
+        self.good_fix()
+        self.commit("notes/épice.md")
+        self.ok()
+
+    def test_code_with_an_odd_name_still_needs_a_subject(self):
+        for path in ("src/épice.py", "x.md\u2028docs/evil.py"):  # U+2028 is no line end: this is one code file
+            with self.subTest(path=path):
+                self.commit(path, "X = 1\n")
+                self.blocked("NO_SUBJECT")
+                self.g("checkout", "-q", "-B", "fix", "main")
+
+    def test_a_name_that_is_not_utf8_does_not_crash_the_check(self):
+        self.legacy_name()
+        for quote in ("true", "false"):  # a user may have turned quoting off
+            with self.subTest(quote=quote):
+                self.g("config", "core.quotePath", quote)
+                self.g("checkout", "-q", "-B", "fix", "main")
+                self.commit("notes/a.md")
+                r = self.jig("check", "--turn")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.commit("src/a.py", "X = 1\n")
+                self.blocked("NO_SUBJECT")
+
+    def test_secret_approval_names_and_matches_the_real_path(self):
+        owner = self.dir + ".owner-allow"
+        self.addCleanup(lambda: os.path.exists(owner) and os.remove(owner))
+        for path in ("rig/épice.test.mjs", 'rig/"épice".test.mjs'):
+            with self.subTest(path=path):
+                self.commit(path, FIXTURE)
+                self.assertIn(f"{path} | {PEM_RULE} | {digest(FIXTURE)} |", self.jig("check", "--turn").stderr)
+                Path(owner).write_text(entry(path, FIXTURE) + "\n", encoding="utf-8")
+                self.blocked("NO_SUBJECT", env={"JIG_SECRET_ALLOW_FILE": owner})  # past the secret layer
+                self.g("checkout", "-q", "-B", "fix", "main")
+
+
 class AlreadyFixedAtTip(CheckBase):
     """AC 133-07: a bug PR whose test already passes on the base branch tip is refused."""
 
@@ -722,13 +785,6 @@ class ClosedPipe(CheckBase):
 class CiTemplate(Repo):
     """AC 6: the workflow template's command, run as CI runs it (PR base ref, no config)."""
 
-    def clone_as_ci(self):
-        ci = self.dir + "-ci"
-        run(["git", "clone", "-q", self.dir, ci], self.dir)
-        run(["git", "checkout", "-q", "fix"], ci)
-        self.addCleanup(lambda: run(["rm", "-rf", ci], self.dir))
-        return ci
-
     def test_template_runs_check_pr_with_full_history(self):
         from support import V3
         text = (V3 / "ci" / "jig-check.yml").read_text()
@@ -739,24 +795,24 @@ class CiTemplate(Repo):
 
     def test_ci_passes_good(self):
         self.good_fix()
-        ci = self.clone_as_ci()
+        ci = self.fresh_clone()
         env = {"GITHUB_BASE_REF": "main"}
         self.assertEqual(jig(ci, "check", "--pr", env=env).returncode, 0)
 
     def test_ci_fails_missing_review(self):
         self.good_fix(review=None)
-        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        r = jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, "REVIEW_MISSING")
 
     def test_ci_fails_forged_teeth(self):
         self.good_fix(teeth=VACUOUS)
-        ci = self.clone_as_ci()
+        ci = self.fresh_clone()
         r = jig(ci, "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, "TEETH_VACUOUS")
 
     def ci_blocks(self, code, **kw):
         self.good_fix(**kw)
-        r = jig(self.clone_as_ci(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
+        r = jig(self.fresh_clone(), "check", "--pr", env={"GITHUB_BASE_REF": "main"})
         self.assertBlocked(r, code)
 
     def test_ci_fails_missing_teeth(self):
