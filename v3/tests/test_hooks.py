@@ -791,6 +791,16 @@ class AdoptionBranch(Repo):  # GH-287
         self.commit("feat: mul")
         self.assertIn("NO_SUBJECT", self.stop())
 
+    def test_a_labelled_tweak_beside_the_adoption_passes_in_a_turn(self):
+        self.install()
+        self.write("mod.py", FIXED_SRC)
+        self.commit("style: one value\n\nJig-Trivial: one display value, asked for by the owner")
+        self.assertEqual(self.stop(), "")
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("one display value", r.stderr)
+        self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")  # the adoption PR still needs the owner's override
+
     def test_after_adoption_the_same_files_need_a_trailer(self):
         self.install()
         self.g("checkout", "-q", "-b", "later")

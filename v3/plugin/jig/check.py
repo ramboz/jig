@@ -343,7 +343,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     own = base if base_ref else own_base(repo, base)
-    whys, bare = trivial_commits(repo, base)[0], trivial_commits(repo, own)[1]
+    whys, bare = trivial_commits(repo, base, adopting)[0], trivial_commits(repo, own, adopting)[1]
     if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
         progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
         return
