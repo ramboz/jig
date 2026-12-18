@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 ## Slice 146-03 — `--pr` proves every `Jig-Bug` commit in the range

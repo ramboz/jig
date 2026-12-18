@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 release: jig-v3
 ---
 
@@ -157,3 +157,9 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   tested). Also: `--turn` keeps its old `TEETH_MISSING` text, the fix-commit leg reports
   `TEETH_ENV`/`TEETH_NO_TESTS` as the other legs do, and when the newest `Jig-Bug:` is empty but
   an older commit names an id, `--pr` now proves that id where it used to block `NO_SUBJECT`.
+- Fifth review (pass), nits left open: an earlier *untrailered* commit can fix code on the PR
+  base while the `Jig-Bug` commit touches only new code, so the fallback proves only what that
+  commit changed, and the base code's assertions are never seen red (the tip leg could not
+  import the test either). When the newest `Jig-Bug:` is empty and an older one names an id,
+  `--pr` proves the older id and `--turn` still blocks `NO_SUBJECT`. A commit with two
+  `Jig-Teeth` lines gives its ids the first one.

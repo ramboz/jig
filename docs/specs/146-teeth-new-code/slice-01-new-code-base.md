@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DONE
 ---
 
 ## Slice 146-01 — A fix to branch-new code is proven against its fix commit's parent
