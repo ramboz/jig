@@ -19,6 +19,7 @@ from .spec import landed, log_flips, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
+CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
 SECTION_HEAD_RE = re.compile(r"^#+\s")
@@ -249,9 +250,7 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
     if key in cache:
         progress.note("secret scan: cached")
         row = cache[key]
-        if isinstance(row, list) and len(row) == 3:
-            return row[0], row[1], row[2]
-        return None
+        return (row[0], row[1], row[2]) if isinstance(row, list) and len(row) == 3 else None
     with progress.step("secret scan"):
         hit = _committed_secret(repo, base, allow)
     cache[key] = [hit[0], hit[1], hit[2]] if hit else []
@@ -261,11 +260,19 @@ def _committed_secret_cached(repo: str, base: str, explicit: bool = False,
     return hit
 
 
+def _all_mine(repo: str, base: str) -> bool:
+    """Every commit since the base is by this git user and on no other branch: there is nobody else's work to leave out."""
+    branch, me = git(repo, "branch", "--show-current") or "", git(repo, "config", "user.email")
+    rev = ("rev-list", "--count", "HEAD", "--not", base)
+    return git(repo, *rev) == git(repo, *rev, "-F", f"--committer=<{me}>", f"--exclude={branch}", "--branches",
+                                  f"--exclude=*/{branch}", "--remotes")
+
+
 def _pin_note(repo: str, secret: bool = False) -> str:
     """Optional note for choosing an earlier base when range may include prior work."""
     pin = read_pin(repo)
     if not os.environ.get("JIG_BASE") and pin and pin[1] != (git(repo, "branch", "--show-current") or ""):
-        if secret:
+        if secret or _all_mine(repo, resolve_base(repo)):
             return ""
         why = "the base was set on " + (f"`{pin[1]}`" if pin[1] else "a detached HEAD")
     elif base_note(repo) == "default":
@@ -288,6 +295,15 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
         if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
             raise
         raise Block(b.code, b.detail + _pin_note(repo, b.code == "SECRET_COMMITTED")) from b
+
+
+def _adoption(repo: str, base: str) -> tuple[str, ...]:
+    """What the `adopt` skill installs, while neither it nor a checker is at the base: no trailer fits that commit."""
+    m = re.search(r"^\s*JIG_PLUGIN:\s*[\"']?([^\s\"'#]+)", git(repo, "show", f"HEAD:{CI_JOB}") or "", re.M)
+    plugin = os.path.normpath(m.group(1)) if m else ""
+    here, before, job = (git(repo, "cat-file", "-e", f) is not None
+                         for f in (f"HEAD:{plugin}/bin/jig", f"{base}:{plugin}/bin/jig", f"{base}:{CI_JOB}"))
+    return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
@@ -315,6 +331,10 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
+    adopting = _adoption(repo, base) if mode == "turn" else ()
+    if any(p.startswith(adopting) for p in committed):
+        progress.note("adoption files need no trailer here; their PR still needs the owner's override")
+        committed = [p for p in committed if not p.startswith(adopting)]
     shas: dict = {}
     local_flips = log_flips(repo, base, shas)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
@@ -351,5 +371,4 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
         teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
-    required_flips = set(local_flips)
-    _check_review(repo, base, tr, (specs | required_flips | ({bug} if bug else set())) - done, roots)
+    _check_review(repo, base, tr, (specs | set(local_flips) | ({bug} if bug else set())) - done, roots)

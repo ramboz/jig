@@ -22,7 +22,7 @@ class BesideAnotherStopHook(Repo):
         self.commit_fix()  # NO_SUBJECT on every stop
         outs = [self.stop(False)] + [self.stop() for _ in range(20)]
         self.assertEqual([o.get("decision") for o in outs], ["block"] + [None] * 20)
-        self.assertTrue(all("NO_SUBJECT" in o["systemMessage"] for o in outs[1:]))
+        self.assertEqual(outs[1:], [{}] * 20)  # nothing changed: silent (GH-287)
 
     def test_changing_reasons_never_block_more_than_three_in_a_row(self):  # AC 3
         self.commit_fix()
@@ -66,6 +66,7 @@ class ServoCoordinatorFinding(Repo):
         r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False))
         self.assertEqual((r.returncode, r.stdout), (0, ""))  # the adoption gate (46613d7) is
         self.g("config", "jig.enforce", "true")  # once adopted, the same range is unproven work, as designed
+        Path(self.dir, ".git", "jig-stop-state.json").unlink()  # as if this turn changed something (GH-287)
         reason = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout)["reason"]
         self.assertIn("NO_SUBJECT", reason)
         return reason
