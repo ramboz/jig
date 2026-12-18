@@ -138,7 +138,7 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     Jig trailer lines are still seen when users separate them with blank lines
     while editing commit messages.
     """
-    args = ["log", "--format=%B%x00", f"{base}..HEAD"]
+    args = ["log", "--format=%B%x00", "HEAD", "--not", *base.split(), "--"]
     if first_parent:
         args.insert(1, "--first-parent")
     out = git(cwd, *args) or ""
@@ -179,6 +179,32 @@ def names(cwd: str, *args: str) -> list[str] | None:
     """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
     r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
     return [p for p in os.fsdecode(r.stdout).split("\0") if p] if r.returncode == 0 else None
+
+
+def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
+    """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
+    unlike git's own merge of its parents; where git cannot redo one (before 2.35, or three parents or more) it changes all that differs from any parent."""
+    args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
+    f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
+    f[3::4] = [(git(cwd, "show", "-m", "--name-only", "--no-renames", "--format=", sha, "--") or "") if len(p.split()) > 2 else names
+               for sha, p, names in zip(f[::4], f[1::4], f[3::4])]
+    return [(sha, parents, msg, [unquote(n) for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
+
+
+def own_base(cwd: str, base: str, tip: str | None) -> str:
+    """What to leave out of HEAD to get this branch's own open commits, space-separated: `base` and the default branch (in CI, `tip`, the PR's base)."""
+    refs = (git(cwd, "rev-parse", "--verify", "-q", r) for r in ([tip] if tip else ["origin/HEAD", "origin/main", "origin/master"]))
+    return " ".join(dict.fromkeys([base, *filter(None, refs)]))
+
+
+def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
+    """Of the commits in HEAD but not in `base` with a path that `counts`, bar a version bump: the `Jig-Trivial` reasons, and the ids that give none."""
+    whys, bare = [], []
+    for sha, parents, msg, names in _changes(cwd, "HEAD", base):
+        if any(counts(n) and (len(parents.split()) != 1 or not routine(cwd, parents, n, sha)) for n in names):
+            why = next((ln[12:].strip() for ln in _closing_trailers(msg) if ln.startswith("Jig-Trivial:")), "")
+            (whys if why else bare).append(why or sha)
+    return whys, bare
 
 
 def changed_files(cwd: str, base: str) -> list[str]:
@@ -224,24 +250,25 @@ def _toml_bump(old: str, new: str, sections: tuple) -> bool:
         and all(ok(b, j) for *_, j1, j2 in ops for j in range(j1, j2))
 
 
-def routine(cwd: str, base: str, path: str) -> bool:
+def routine(cwd: str, base: str, path: str, head: str = "HEAD") -> bool:
     """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
     try:
-        return _routine(cwd, base, path)
+        return _routine(cwd, base, path, head)
     except Exception:  # undecodable, too deep, odd shape: product work, never a crash the Stop hook would swallow
         return False
 
 
-def _routine(cwd: str, base: str, path: str) -> bool:
+def _routine(cwd: str, base: str, path: str, head: str) -> bool:
     name = path.rsplit("/", 1)[-1]
-    if not (git(cwd, "ls-tree", "--full-tree", "HEAD", "--", path) or "").startswith("100"):  # a regular file: no link, submodule
+    log = re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name) is not None  # a document: no CHANGELOG.yml workflow or .py
+    if not log and ("node_modules/" in path or (name not in TOML_VERSION and name not in JSON_VERSION_FILES
+                                                and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES)):
+        return False  # checked before any git call: a binary file never reaches `git show`
+    if not (git(cwd, "ls-tree", "--full-tree", head, "--", path) or "").startswith("100"):  # a regular file: no link, submodule
         return False
-    if re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
+    if log:
         return True
-    if "node_modules/" in path or (name not in TOML_VERSION and name not in JSON_VERSION_FILES
-                                   and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES):
-        return False  # checked before reading content: a binary file never reaches `git show`
-    old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"HEAD:{path}")
+    old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"{head}:{path}")
     if old is None or new is None:  # added
         return False
     if name in TOML_VERSION:

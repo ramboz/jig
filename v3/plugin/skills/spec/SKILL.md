@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Turn a feature request into a spec with numbered acceptance criteria and small slices. Use when the user asks for a new feature, capability or behaviour change and no spec exists yet, or says "write a spec", "plan this feature". Produces docs/specs/NNN-name/ files that `jig lint` accepts.
+description: Turn a feature request into a spec with numbered acceptance criteria and small slices. Use when the user asks for a new feature, capability or behaviour change and no spec exists yet, or says "write a spec", "plan this feature". Not for a trivial tweak (copy, colour, spacing): commit that with `Jig-Trivial: <why>`. Produces docs/specs/NNN-name/ files that `jig lint` accepts.
 ---
 
 # Write a spec

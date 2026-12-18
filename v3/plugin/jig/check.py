@@ -402,11 +402,21 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
+    def counts(p: str) -> bool:
+        return is_code(p, roots) and not p.startswith(adopting)
+    whys = gitx.trivial_commits(repo, base, counts)[0]
+    own = gitx.own_base(repo, base, base_tip(repo, base_ref))
+    bare = gitx.trivial_commits(repo, own, counts)[1]
+    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
+        progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
+        return
     tr = trailers(repo, base, first_parent=True)
     bugs = bug_commits(repo, base)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
-    if not bugs and not specs:
-        raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
+    if not bugs and not specs and not local_flips:
+        where = f" ({', '.join(bare[:5])})" if bare else ""
+        raise Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
+                    "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)")
     unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")

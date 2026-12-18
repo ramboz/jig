@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fix a reported bug with proof. Use when the user says "fix this bug", "this is broken", "regressed", "why is this failing" and wants a fix. Produces a test that fails before the fix, a review by someone other than you, and commit trailers a hook and CI verify.
+description: Fix a reported bug with proof. Use when the user says "fix this bug", "this is broken", "regressed", "why is this failing" and wants a fix. Not for a trivial one (a typo, an obvious one-liner): commit that with `Jig-Trivial: <why>`. Produces a test that fails before the fix, a review by someone other than you, and commit trailers a hook and CI verify.
 ---
 
 # Fix a reported bug
