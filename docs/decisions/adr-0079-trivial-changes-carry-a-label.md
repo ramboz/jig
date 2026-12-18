@@ -53,6 +53,9 @@ changes code carries `Jig-Trivial:` with a reason, and it prints the reasons.
   branch, nor code it only moves. The block names the commits without one. A merge counts
   when it differs from git's own merge of its parents (`--remerge-diff`, git 2.35): a
   conflict resolved by hand, or a side dropped. An older git treats every merge of code so.
+  A commit changes code by the rule the check applies to the whole range: a plugin's `.md`
+  files count (spec 143); a version bump or a changelog does not (spec 142), nor, in a turn
+  on the branch that first installs jig, the files `adopt` adds.
 - **Only for work with no subject.** If the branch's own commits carry a `Jig-Bug`, a
   `Jig-Spec` or a slice flipped to `done`, every rule holds as before, and a later trivial
   commit still makes the review stale. Otherwise the label would be a way around a failed

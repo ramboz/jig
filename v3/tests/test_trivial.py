@@ -167,6 +167,34 @@ class Trivial(TrivialBase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
 
+class WhatCounts(TrivialBase):
+    """A commit needs the label when it changes what the check counts as work: a plugin's skills count (spec 143), a version bump does not (142)."""
+
+    def setUp(self):
+        super().setUp()
+        self.g("checkout", "-q", "main")
+        self.write("plug/.claude-plugin/plugin.json", '{"name": "plug", "version": "1.0.0"}\n')
+        self.write("plug/skills/x/SKILL.md", "Say hello.\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: a plugin")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--ff-only", "main")
+
+    def test_a_labelled_typo_in_a_skill_passes(self):
+        self.commit("plug/skills/x/SKILL.md", "Say hello!\n", "docs: fix a typo in a skill")
+        self.ok()
+
+    def test_an_unlabelled_skill_edit_beside_a_labelled_tweak_blocks(self):
+        sha = self.commit("plug/skills/x/SKILL.md", "Say goodbye.\n", "feat: the skill says goodbye", why="")
+        self.commit()
+        self.assertIn(sha, self.blocked())
+
+    def test_a_version_bump_needs_no_label(self):
+        self.commit("plug/.claude-plugin/plugin.json", '{"name": "plug", "version": "1.0.1"}\n', "chore: release 1.0.1", why="")
+        self.commit()
+        self.ok()
+
+
 class TrivialAfterASessionStart(TrivialBase):
     """The Stop hook's base is pinned at session start, so a later update brings the default branch's commits into the range."""
 

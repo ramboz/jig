@@ -158,14 +158,14 @@ def own_base(cwd: str, base: str) -> str:
     return next((sha for sha in left if sha and git(cwd, "merge-base", "--is-ancestor", base, sha) is not None), base)
 
 
-def trivial_commits(cwd: str, base: str, skip: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
-    """Of the commits in base..HEAD that change code outside `skip`: the `Jig-Trivial` reasons, and the short ids that give none. A merge
+def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
+    """Of the commits in base..HEAD with a path that `counts`: the `Jig-Trivial` reasons, and the short ids that give none. A merge
     changes what it leaves unlike git's own merge of its parents; git before 2.35 cannot redo one, so there any merge of code counts."""
     whys, bare = [], []
     args = ("--name-only", "--no-renames", "--format=%x00%h%x00%B%x00", f"{base}..HEAD")
     fields = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
     for sha, msg, names in zip(fields[::3], fields[1::3], fields[2::3]):
-        if any(n and is_code(n) and not n.startswith(skip) for n in names.split("\n")):
+        if any(n and counts(n) for n in names.split("\n")):
             why = next((ln[12:].strip() for ln in _closing_trailers(msg) if ln.startswith("Jig-Trivial:")), "")
             (whys if why else bare).append(why or sha)
     return whys, bare

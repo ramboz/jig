@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import fnmatch
+import functools
 import hashlib
 import json
 import os
@@ -11,8 +12,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import (NoBase, base_note, base_tip, changed_files, git, is_code, own_base, plugin_roots, read_pin, resolve_base, routine,
-                   trailer_values, trailers, trivial_commits)
+from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, own_base, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, trivial_commits
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -352,7 +352,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     own = base if base_ref else own_base(repo, base)
-    whys, bare = trivial_commits(repo, base, adopting)[0], trivial_commits(repo, own, adopting)[1]
+    counts = functools.lru_cache(None)(lambda p: is_code(p, roots) and not p.startswith(adopting) and not routine(repo, base, p))
+    whys, bare = trivial_commits(repo, base, counts)[0], trivial_commits(repo, own, counts)[1]  # per commit, what `committed` counts
     if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
         progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
         return

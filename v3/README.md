@@ -27,7 +27,8 @@ style: show four peppers on library cards
 Jig-Trivial: one display value, asked for by the owner
 ```
 
-- Every commit of yours that changes code needs the label. `jig check` prints the reasons and
+- Every commit of yours that changes code needs the label. A plugin's skills and other `.md`
+  files count as code; docs, changelogs and version bumps do not. `jig check` prints the reasons and
   passes, in the Stop hook and in CI. Commits already on the remote's default branch do not count
   as yours. After updating from another shared branch, run `jig base <that branch>`.
 - A merge needs one only if you changed code in it: a conflict you resolved, or a side you dropped.
