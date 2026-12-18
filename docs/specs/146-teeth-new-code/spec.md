@@ -5,9 +5,10 @@ release: jig-v3
 
 # Spec 146: proving a fix to code the branch itself introduced
 
-> Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. **Draft: the owner
-> picks an option for each problem below before anything is built.** The number is provisional
-> and local, as for specs 137-145.
+> Reported by the gauge session (ramboz/gauge, branch `v1-poc`) on 2026-12-18. The number is
+> provisional and local, as for specs 137-145. **Owner decision (2026-12-18):** "Raise the cap to
+> 3K, then build spec 146 and 147 in parallel local sessions"; built with the recommended options
+> (A, T1, and 146-03). Status stays `DRAFT` until done.
 
 ## Why
 
@@ -113,3 +114,18 @@ Merge with the owner's override, as the coordinator recommends. Even with 146-01
 would need jig at a version that has it, and bug 002 is only proven once 146-03 is built too.
 Both bugs passed `teeth` against a branch-local base and passed fresh review, and that evidence
 is in the trailers. Later gauge PRs fix code that exists on `main`, so they are unaffected.
+
+## Deviation log
+
+- 146-01 AC 1 reads "every non-test path changed by the commit". The build counts only non-test
+  *code* paths (`is_code`), and needs at least one. A bug note or a board row in the fix commit
+  therefore does not cancel the fallback, and a commit that changes only tests gets none (it fails
+  closed, as today). This matches the slice's goal ("touches only code that the branch itself
+  added").
+- 146-03 AC 5 (open question): `--turn` still proves only the newest `Jig-Bug` commit, as before;
+  a test pins it so the owner's answer is a one-line change. The review must cover every bug id in
+  both modes.
+- `TEETH_MISSING` now names the bug id and the commit, in both modes.
+- The `fix` skill's `TEETH_VACUOUS` entry also carries 146-01 AC 4's squash advice, since that is
+  where an agent reads it.
+- Option T2 is in `docs/refinement-todo.md` with its trigger (146-02 AC 3).

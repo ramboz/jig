@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import teeth
-from .gitx import NoBase, base_note, base_tip, changed_files, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
+from .gitx import NoBase, base_note, base_tip, changed_files, commit_jig_lines, git, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -309,6 +309,14 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
+def _new_code_parent(repo: str, base: str, sha: str, roots: frozenset) -> str | None:
+    """The fix commit's first parent when every non-test code path it changes is absent from the base (spec 146-01)."""
+    parent = git(repo, "rev-parse", "--verify", "-q", f"{sha}^1")
+    paths = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^1", sha) or "").splitlines()
+             if is_code(p, roots) and not teeth.TEST_FILE_RE.search(p)]
+    return parent if parent and paths and all(git(repo, "cat-file", "-e", f"{base}:{p}") is None for p in paths) else None
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -351,7 +359,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     tr = trailers(repo, base, first_parent=True)
-    bug = tr.get("Jig-Bug")
+    bug = [(sha, dict(reversed(rows))) for sha, rows in commit_jig_lines(repo, base, first_parent=True)
+           if any(k == "Jig-Bug" for k, _ in rows)]  # each fix commit with its own trailers (spec 146-03)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
     if not bug and not specs:
         raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
@@ -362,10 +371,10 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    if bug:
-        raw = tr.get("Jig-Teeth")
+    for sha, t in bug if mode == "pr" else bug[:1]:  # --turn proves the newest only, as before
+        raw = t.get("Jig-Teeth")
         if raw is None:
-            raise Block("TEETH_MISSING", "no Jig-Teeth trailer")
+            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer on the commit that carries Jig-Bug: {t['Jig-Bug']} ({sha[:12]})")
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
         try:
             argv = shlex.split(m.group(1)) if m else []
@@ -373,5 +382,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
-    _check_review(repo, base, tr, (specs | set(local_flips) | ({bug} if bug else set())) - done, roots)
+        if len(bug) > 1:
+            progress.note(f"teeth for {t['Jig-Bug']}")
+        parent = _new_code_parent(repo, base, sha, roots) if mode == "pr" else None
+        teeth.prove(repo, base, argv, tip, progress, parent)  # trailer base is ignored on purpose
+    _check_review(repo, base, tr, (specs | set(local_flips) | {t["Jig-Bug"] for _, t in bug}) - done, roots)

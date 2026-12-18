@@ -66,9 +66,17 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   assertion on the base and passes now. If it refuses, read the code it prints:
   - `TEETH_VACUOUS`: the test passes without your fix. If the bug is already gone, take
     the "already fixed" / "does not reproduce" path from step 1. Rewrite the test only
-    when it does not assert the reported symptom, never just to get a red.
+    when it does not assert the reported symptom, never just to get a red. If the defect
+    is in the test harness (conftest, fixtures, test helpers), the fixed harness is copied
+    onto the base with the test, so the test passes there. Then commit the fix under the
+    slice whose tests it restores (`Jig-Spec`, not `Jig-Bug`), keep a bug note that says
+    why, and give the reviewer the red you saw with the new test and the old harness.
+    In CI, the message may say to squash: the fix and its test must be in the commit
+    that carries the trailer.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
-    Make it fail by assertion.
+    Make it fail by assertion. When every non-test code file your fix commit changes is
+    new on this branch (absent from the PR base), CI proves the test on that commit's
+    parent instead; locally, pin a branch-local base before the bug (`<jig> base <sha>`).
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
   - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test. Rebase onto
     it and take the "already fixed" path from step 1.

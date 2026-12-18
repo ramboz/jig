@@ -20,6 +20,10 @@
 **Risk:** Event name or behavior may differ from expectations. Test before relying on it.
 **Closed without building:** the concrete need named in this entry's own deferred-slice companion (011-04: "real telemetry to replace the Task-spawn proxy") was satisfied a different way — [spec 041](specs/041-routing-observability/spec.md)'s `PreToolUse`/`Skill` trace hook (`jig-skill-trace.sh` → `.claude/skill-usage.jsonl` → `routing-stats`) gives real per-skill telemetry without needing the undocumented `SubagentStart` event at all. No further need has surfaced since. Won't-build.
 
+### Decision: v3 teeth for a test-harness fix (spec 146 option T2)
+**Deferred:** [spec 146](specs/146-teeth-new-code/spec.md) slice 02 took option T1: a fix to the test harness (conftest, fixtures, helpers) is recorded under the slice whose tests it restores, because `teeth` copies the fixed harness onto the base and the new test passes there (`TEETH_VACUOUS`). Option T2 would rerun the base leg with only the test files the command names copied in and accept a red by assertion there. It is sound for real harness bugs, but a "fix" made only in test helpers could then mask a product bug, with review as the only guard.
+**Resolution trigger:** a second project reports the case (the first was gauge bug 004).
+
 ### Decision: Multi-central federation membership
 **Deferred:** Spec 034 (Federation tier) v1 enforces exactly one central per member with a clear error on second-federation attempt. Real shared libraries belonging to two product orgs (e.g., a UI kit consumed by two product federations) would need `central_repo` to become a list, with declared precedence for conventions / glossary / ADR merges — adding schema and merge-precedence complexity to slice 034-01. Surfaced by `/jig:clarify` on `docs/specs/034-federation-tier/spec.md` Q2 (Scope & Boundaries).
 **Resolution trigger:** First real shared-library user asks for multi-central support. Until then, `repos.yaml` schema design should leave the door open (treat `central_repo` as a scalar in v1 but reserve the option to widen to a list additively, not as a breaking change).

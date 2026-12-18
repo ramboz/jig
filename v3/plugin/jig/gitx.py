@@ -123,24 +123,29 @@ def _closing_trailers(msg: str) -> list[str]:
     return block
 
 
-def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, str]]:
-    """All `Jig-*:` lines over base..HEAD, newest commit first.
+def commit_jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Each commit in base..HEAD with its closing `Jig-*:` lines, newest commit first.
 
     We parse full commit bodies (`%B`) instead of `%(trailers:only)` so valid
     Jig trailer lines are still seen when users separate them with blank lines
     while editing commit messages.
     """
-    args = ["log", "--format=%B%x00", f"{base}..HEAD"]
+    args = ["log", "--format=%H%n%B%x00", f"{base}..HEAD"]
     if first_parent:
         args.insert(1, "--first-parent")
-    out = git(cwd, *args) or ""
-    rows: list[tuple[str, str]] = []
-    for msg in out.split("\x00"):
-        for line in _closing_trailers(msg):
-            m = re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", line.rstrip())
-            if m:
-                rows.append((m.group(1), m.group(2).strip()))
-    return rows
+    out: list[tuple[str, list[tuple[str, str]]]] = []
+    for chunk in (git(cwd, *args) or "").split("\x00"):
+        sha, _, msg = chunk.lstrip("\n").partition("\n")
+        rows = [(m.group(1), m.group(2).strip()) for m in (re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", ln.rstrip())
+                                                         for ln in _closing_trailers(msg)) if m]
+        if sha:
+            out.append((sha, rows))
+    return out
+
+
+def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, str]]:
+    """All `Jig-*:` lines over base..HEAD, newest commit first."""
+    return [kv for _, rows in commit_jig_lines(cwd, base, first_parent=first_parent) for kv in rows]
 
 
 def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:

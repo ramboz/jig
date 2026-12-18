@@ -37,6 +37,18 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 - On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
   and CI still refuse that PR, so it needs the owner's override.
 
+## How `jig check --pr` proves bug fixes
+
+- Every first-parent commit in the range that carries `Jig-Bug` is proven with its own `Jig-Teeth`
+  command, and the review must cover every bug id. A `Jig-Bug` commit without `Jig-Teeth` blocks
+  `TEETH_MISSING`. `--turn` still proves only the newest one.
+- The `base:` in `Jig-Teeth` is never read: the test must fail by assertion on the PR base.
+- A fix to code the branch itself added cannot fail there, as the code is absent. When the PR base fails on an
+  import, and every non-test code file the fix commit changed is absent from the PR base, the test is proven
+  on the fix commit's parent instead (stderr: `test on fix parent <sha>`), with no base-tip leg. If it
+  already passes there, `TEETH_VACUOUS` asks for the fix and its test in the commit that carries the
+  trailer. A fix that also touches a file the PR base has gets no fallback.
+
 ## Machine-readable output
 
 For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
