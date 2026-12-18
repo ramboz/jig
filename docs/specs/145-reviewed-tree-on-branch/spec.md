@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -21,3 +21,12 @@ and passes; a fresh clone or CI does not have the object and fails closed with a
 | # | Slice | Where |
 |---|---|---|
 | 01 | A review counts only if its tree is HEAD's or a commit's on the branch; the build skill commits the flip on top | `v3/plugin/jig/check.py`, `v3/plugin/skills/build/SKILL.md` |
+
+## Deviation log
+
+- Review (pass) nits left open: the review skill says a later `status:` flip is allowed but not
+  that it must be committed on top (the build skill says so); the message's advice ("commit the
+  flip on top") misses a tree lost to a local rebase or squash, which its closing clause covers;
+  `_review_stale` no longer needs its own "no reviewed commit" branch; CI now also blocks a review
+  that names a tree reachable only through a merge's second parent (trailers were never read
+  there); the new test class sits after `unittest.main()` in `test_feature.py` (discovery finds it).
