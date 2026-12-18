@@ -83,6 +83,8 @@ class Denies(Repo):
         with open(owner, "w") as f:
             f.write(line)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture), env).returncode, 0)
+        in_context = "import x from 'x';\n" + fixture + "export { sample };\n"
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", in_context), env).returncode, 0)  # same finding, other lines
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture + "MIIEvQIBADANBgkq\n"), env).returncode, 2)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/g.mjs", fixture), env).returncode, 2)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, owner, line), env).returncode, 2)  # the agent cannot edit approvals

@@ -40,7 +40,7 @@ Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 ## Guardrails (enforced by hooks, not by asking nicely)
 
 - Writes or commits containing secrets are blocked.
-- Owner-approved false positives use `path | rule | sha256 | reason`, and count only from `$JIG_SECRET_ALLOW_FILE` (default `~/.jig/secret-allow`) or `.jig/secret-allow` at the base.
+- Owner-approved false positives use `path | rule | sha256 | reason` (sha256 of the flagged snippet the block prints, so it holds across branches and bases while other secrets still block), and count only from `$JIG_SECRET_ALLOW_FILE` (default `~/.jig/secret-allow`) or `.jig/secret-allow` at the base.
 - Branch-added allow entries never count. `JIG_SECRET_SCAN_APPROVED=1` remains an explicit bypass.
 - Force-push, `reset --hard`, `git clean -f` and `rm -rf` are blocked; ask the owner.
 - `docs/conventions.md` is the owner's file; do not edit it.
