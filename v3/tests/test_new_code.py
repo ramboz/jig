@@ -1,5 +1,6 @@
 """Spec 146-01: a fix to code the branch itself added is proven against its fix commit's parent."""
 import os
+import shlex
 import unittest
 from pathlib import Path
 
@@ -31,9 +32,9 @@ class NewCode(Repo):
     def add_package(self):
         return self.commit({"newpkg.py": NEW_BUG}, "feat: add newpkg")
 
-    def fix(self, files=None, base=None, teeth=CMD):
+    def fix(self, files=None, base=None, teeth=CMD, covers="B1"):
         self.commit(files or {"newpkg.py": NEW_FIXED, "test_newpkg.py": NEW_TEST}, "fix: scale")
-        self.amend_trailers(self.trailer_args(teeth=teeth, base=base))
+        self.amend_trailers(self.trailer_args(teeth=teeth, base=base, covers=covers))
         return self.sha()
 
     def pr(self, *extra, env=None):
@@ -197,6 +198,18 @@ class NewCode(Repo):
         r = self.pr()
         self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
         self.assertIn("the fix commit's parent", r.stderr)
+
+    def test_each_bug_falls_back_to_its_own_parent(self):  # 146-03 with 146-01: gauge's two fixes to new code
+        first = self.add_package()
+        self.commit({"newpkg.py": NEW_FIXED, "test_newpkg.py": NEW_TEST}, "fix: scale")
+        self.amend_trailers(["Jig-Bug: B0", f"Jig-Teeth: base:{first[:12]} cmd:{shlex.join(CMD)}"])
+        second = self.commit({"newpkg2.py": NEW_BUG}, "feat: add newpkg2")
+        self.fix({"newpkg2.py": NEW_FIXED, "test_newpkg2.py": NEW_TEST.replace("newpkg", "newpkg2")},
+                 teeth=["python3", "-m", "unittest", "test_newpkg2.TestScale"], covers="B0,B1")
+        r = self.pr()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for parent in (first, second):
+            self.assertIn(f"test on fix parent {parent[:12]}", r.stderr)
 
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
         self.add_package()

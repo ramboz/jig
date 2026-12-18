@@ -143,13 +143,19 @@ def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple
     return rows
 
 
-def newest_with(cwd: str, base: str, key: str) -> str | None:
-    """The newest first-parent commit in base..HEAD whose closing trailers hold `key`, or None."""
+def bug_commits(cwd: str, base: str) -> list[tuple[str, str, str | None]]:
+    """(sha, Jig-Bug, Jig-Teeth) per first-parent Jig-Bug commit, newest first; its Jig-Teeth may sit on a newer
+    commit before the next Jig-Bug (spec 146-03)."""
+    out: list[tuple[str, str, str | None]] = []
+    teeth = None
     for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
         sha, _, msg = row.strip("\n").partition("\x01")
-        if any(ln.startswith(f"{key}:") for ln in _closing_trailers(msg)):
-            return sha
-    return None
+        tr = dict(m.groups() for m in (re.match(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$", ln) for ln in _closing_trailers(msg)) if m)
+        teeth = tr.get("Jig-Teeth", teeth)
+        if "Jig-Bug" in tr:
+            out.append((sha, tr["Jig-Bug"], teeth))
+            teeth = None
+    return out
 
 
 def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, str]:

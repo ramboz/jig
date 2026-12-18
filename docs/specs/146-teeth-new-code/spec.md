@@ -173,3 +173,16 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   has can still take the fallback after the branch renames that file (`git mv`) or shadows it with
   a new path, such as a `mod/` package that hides `mod.py`. It then skips the PR-base proof and the
   tip leg, but the red/green proof on the fix parent is still genuine.
+- **146-03, AC 5 (left open for the owner): decided by the builder, owner to confirm.** `--turn`
+  still proves only the newest `Jig-Bug`. Each proof costs two test runs, and the Stop hook's
+  timeout covers one proof (`LEG_TIMEOUT`). `--pr` proves every bug, and in both modes the review
+  must cover every bug id in the range (AC 3).
+- 146-03, pairing: a bug's `Jig-Teeth` is the one on its own commit, or on a newer commit before
+  the next `Jig-Bug`. A range with one bug and its `Jig-Teeth` on a later commit passes as before
+  (AC 4). A `Jig-Teeth` only on an *older* commit than its bug is no longer used
+  (`TEETH_MISSING`). Before, the newest `Jig-Teeth` anywhere in the range was used. With several
+  bugs, a block names the bug. The 146-01 fallback now uses each bug commit's own parent.
+- 146-03, size: the plugin was 2207 lines against ADR-0078's 2200 limit. Comments and docstrings
+  added in this spec were trimmed, the limit is unchanged, and the plugin is at 2198. The 146-01
+  base check now uses `rev-parse --verify base:<path>`, which also sees a submodule on the base
+  (a nit from the fifth 146-01 review).
