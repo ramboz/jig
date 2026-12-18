@@ -6,6 +6,8 @@ jig makes "done" mean proven. Two rules for any code change that is not trivial:
 2. **Someone else reviews it.** A fresh reviewer (not you) checks the fix against the report and records a verdict.
 
 If a stop hook says you are not done while you wait for the user, just stop again; never repeat your question. Ask the user before spending a new review.
+If the owner wants to try the work before its review, add the trailer `Jig-Hold: owner-check`. The stop hook then
+waits, and `<jig> check --turn` says `review on hold`: not done yet. CI still needs the review, and recording it ends the hold. Only the owner's word starts a hold.
 
 ## Trivial changes skip both rules
 

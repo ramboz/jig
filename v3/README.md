@@ -65,6 +65,34 @@ Jig-Trivial: one display value, asked for by the owner
 - On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
   and CI still refuse that PR, so it needs the owner's override.
 
+## Trying the work before it is reviewed
+
+The default order is build, review, done. To try the work yourself first, say so. The agent then
+adds this trailer to the commit and waits for you:
+
+```
+Jig-Spec: 007-01
+Jig-Hold: owner-check
+```
+
+- The Stop hook no longer asks for a review of the slices and fixes committed so far, or of the
+  tweaks you ask for. Each tweak's commit names its slice (`Jig-Spec`), and so does a merge of
+  another branch's code. A tweak to a bug fix is amended into the fix's commit, which keeps its
+  proof (spec 146). Code in a commit or merge that names nothing, a
+  `Jig-Trivial` one included, needs a review. So does later work on something else, unless it gets the trailer too.
+- Docs, changelog and version-bump commits need no name, and merging the default branch in, or rebasing
+  onto it, keeps the hold. When a block names a way to keep the work on hold, following it clears that block.
+- Recording a review ends the hold on what it covers, so there is nothing to remove. To try a
+  later change first as well, the agent adds the trailer again, on an empty commit if need be.
+- `jig check --pr` and CI ignore the hold: the work cannot merge there without its review.
+- It covers the review only. A slice marked `done` keeps needing a current review: held work that
+  changes code the reviewed work changed, or the finished slice's own file, makes it stale. To put
+  that slice on hold too, set it back to `ready`. Rework of a slice that was `done` before this
+  branch can be held as it is. A bug fix's teeth, uncommitted code and secrets
+  block as before.
+- `jig status` shows held slices as `on-hold:owner-check`. In a repo without the CI job, that is
+  the only reminder that a review is still due.
+
 ## Machine-readable output
 
 For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
@@ -100,6 +128,7 @@ done ones included, in number order (`--all` changes nothing):
 their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or
 `{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "..."}`.
 `code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`).
+An ok that only a `Jig-Hold` allows adds `"on_hold": [<ids>]`: that work still needs its review.
 
 ## Cross-repo work
 

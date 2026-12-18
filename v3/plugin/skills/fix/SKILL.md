@@ -80,6 +80,9 @@ the first trigger.
 
 ## 5. Independent review
 
+- If the owner wants to try the fix first, amend the message now with `Jig-Bug`, `Jig-Teeth`
+  and `Jig-Hold: owner-check`, tell them what to try, and stop. Amend their tweaks
+  into this commit: a second `Jig-Bug` commit needs its own proof. Review once they are happy.
 - Start a fresh read-only reviewer subagent. Give it the report, the diff
   (`git diff <base>..HEAD`) and nothing else from this conversation. Ask: does the test
   prove the reported bug, is the fix the root cause, anything unrelated changed?
@@ -98,7 +101,7 @@ the first trigger.
   ```
   (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from step 4
   (`TEETH_VACUOUS`), replace the `Jig-Bug` and `Jig-Teeth` lines with `Jig-Spec: <slice id>` (like `007-02`), and end the `Jig-Review` line with `covers:<slice id>`.
-- Run `<jig> check --turn`. It must print `jig check: ok`.
+- Run `<jig> check --turn`. It must print `jig check: ok`; `ok (review on hold: ...)` is not done.
   - `REVIEW_STALE`: code changed after the review (review again), or a rebase or squash dropped the reviewed commit (review again).
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.

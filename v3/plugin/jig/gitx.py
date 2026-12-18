@@ -15,6 +15,9 @@ class NoBase(Exception):
     pass
 
 
+REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
+
+
 def git(cwd: str, *args: str) -> str | None:
     # it may print file content in any encoding: an error here opens a gate, and "replace" would make two contents equal
     r = subprocess.run([*GIT_CMD, "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
@@ -131,24 +134,27 @@ def _closing_trailers(msg: str) -> list[str]:
     return block
 
 
-def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, str]]:
-    """All `Jig-*:` lines over base..HEAD, newest commit first.
+def jig_commits(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Each commit in base..HEAD, newest first, with its `Jig-*:` lines.
 
     We parse full commit bodies (`%B`) instead of `%(trailers:only)` so valid
     Jig trailer lines are still seen when users separate them with blank lines
     while editing commit messages.
     """
-    args = ["log", "--format=%B%x00", "HEAD", "--not", *base.split(), "--"]
+    args = ["log", "--format=%H%n%B%x00", "HEAD", "--not", *base.split(), "--"]
     if first_parent:
         args.insert(1, "--first-parent")
-    out = git(cwd, *args) or ""
-    rows: list[tuple[str, str]] = []
-    for msg in out.split("\x00"):
-        for line in _closing_trailers(msg):
-            m = re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", line.rstrip())
-            if m:
-                rows.append((m.group(1), m.group(2).strip()))
-    return rows
+    commits = []
+    for entry in (git(cwd, *args) or "").split("\x00"):
+        sha, _, msg = entry.strip().partition("\n")
+        found = (re.match(r"^(Jig-[A-Za-z]+):\s*(.*)$", line.rstrip()) for line in _closing_trailers(msg))
+        if sha:
+            commits.append((sha, [(m.group(1), m.group(2).strip()) for m in found if m]))
+    return commits
+
+
+def _jig_lines(cwd: str, base: str, *, first_parent: bool = False) -> list[tuple[str, str]]:
+    return [row for _, rows in jig_commits(cwd, base, first_parent=first_parent) for row in rows]
 
 
 def bug_commits(cwd: str, base: str) -> list[tuple[str, list[str], str | None]]:

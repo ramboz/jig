@@ -57,7 +57,7 @@ review covered. For a feature, review the whole branch once at the end, so one r
 covers all the slices. Amending only the message keeps the tree, so the review stays valid:
 
 ```
-git -c trailer.ifexists=replace commit --amend --no-edit --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
+git -c trailer.ifexists=replace commit --amend --allow-empty --no-edit --trailer "Jig-Review: pass tree:<sha> <reviewer> covers:<ids>"
 ```
 
 Then run `<jig> check --turn`. Flipping a slice's `status:` line in a new commit is allowed,

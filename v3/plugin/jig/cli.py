@@ -101,8 +101,10 @@ def main(argv: list[str]) -> int:
             _result(teeth.trailer(base, argv_t))
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
-            check(".", "turn" if a.turn else "pr", ref, progress)
-            _result(json.dumps({"version": 1, "ok": True}) if a.json else "jig check: ok")
+            held = check(".", "turn" if a.turn else "pr", ref, progress)
+            note = f" (review on hold: {', '.join(sorted(held))})" if held else ""
+            _result(json.dumps({"version": 1, "ok": True, **({"on_hold": sorted(held)} if held else {})}) if a.json
+                    else "jig check: ok" + note)
         return 0
     except Block as b:
         progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here

@@ -37,8 +37,16 @@ write one for a feature.
 1. Commit code and tests. Put `Jig-Spec: <slice id>` in the commit message's trailer
    paragraph (last paragraph). Several slices: one commit each, or list ids separated by
    commas.
-2. Run the `review` skill on the whole diff. Fix what it finds, commit, and review again
-   until it says `pass`. Any code change after a `pass` makes that review stale.
+   If the owner wants to try the work before it is reviewed, add `Jig-Hold: owner-check` to
+   that paragraph, tell them what to try and where, and stop: no review yet. For work already
+   committed or reviewed, use an empty commit:
+   `git commit --allow-empty -m "chore: owner check" -m "Jig-Hold: owner-check"`.
+   It holds every slice committed so far. Commit their tweaks with the same `Jig-Spec`, or
+   they need a review. Only the owner's word starts a hold, never your own.
+2. When the owner is happy with it, or did not ask to try it, run the `review` skill on the
+   whole diff. Fix what it finds, commit, and review again until it says `pass`. Any code
+   change after a `pass` makes that review stale. A recorded review ends the hold on the
+   slices it covers.
 3. When the review passes, change the slice's frontmatter to `status: done` and commit it on
    top, with its `Jig-Spec` trailer. Do not amend the reviewed commit: the review names its
    tree, and an amend leaves that tree on no commit, so CI cannot check it. A status-only
@@ -63,7 +71,8 @@ Its spec lives in a **workspace** repo and its code in the repos it names (spec 
 - Code changed, or a slice flipped to `done`, with no `Jig-Spec`/`Jig-Bug` trailer (or `Jig-Trivial`, for code only).
 - Every slice flipped to `done` in this branch is named in a `Jig-Spec` trailer, and
   every `Jig-Spec` id is a real slice file.
-- A `Jig-Review: pass` for the current tree that covers every slice you finished.
+- A `Jig-Review: pass` for the current tree that covers every slice you finished. The
+  stop hook does not ask it for a slice on hold that is not `done`; CI always does.
 
 Slices already `done` on the base are not re-checked. `<jig> status` shows each open
 slice's state and evidence without changing anything (`--all` adds the done ones).

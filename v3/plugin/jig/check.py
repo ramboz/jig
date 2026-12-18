@@ -12,12 +12,12 @@ from pathlib import Path
 
 from . import gitx, teeth
 from .gitx import NoBase, base_note, base_tip, bug_commits, changed_files, git, is_code, names, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, unquote
+from .hold import REVIEW_RE, Commit, finished, held_ids, own_work, trunk, unheld
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_at
 
-REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^status:")
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
@@ -134,27 +134,78 @@ def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = f
     return _non_merge_count(repo, reviewed) > 0
 
 
-def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], roots: frozenset = frozenset()) -> None:
-    raw = tr.get("Jig-Review")
-    if raw is None:
-        raise Block("REVIEW_MISSING", "no Jig-Review trailer")
+def _held_stale(repo: str, reviewed: str, work: list[Commit], rest: list[Commit], ids: set[str], roots: frozenset) -> bool:
+    """`_review_stale` beside work on hold (ADR-0082). Stale when a commit after the review needs one of its own, or when
+    anything since changed code the reviewed commits changed, or the file of a slice in `ids`."""
+    patterns = _review_ignore_patterns(repo)
+    changed = {p for p in names(repo, "diff", "--name-only", "--no-renames", reviewed, "HEAD") or ()
+               if _substantive_path_change(repo, reviewed, "HEAD", p, patterns, roots)}
+    later = {c.sha for c in work[:[c.sha for c in work].index(reviewed)]}
+    ours = {p for c in rest for p in c.paths}
+    return bool(changed) and (any(c.sha in later for c in rest) or any(p in ours or slice_id(p) in ids for p in changed))
+
+
+def _review_parts(raw: str) -> tuple[str, ...]:
     m = REVIEW_RE.match(raw.strip())
     if not m:
         raise Block("TRAILER_MALFORMED", f"Jig-Review does not match '<verdict> tree:<sha> <reviewer> covers:<ids>': {raw!r}")
-    verdict, tree, _reviewer, covers = m.groups()
+    return m.groups()
+
+
+def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], roots: frozenset = frozenset(),
+                  waits: set[str] = frozenset(), work: list[Commit] = (), unnamed: bool = False) -> None:
+    """Raise Block unless a passing review covers `work`, less what is on hold (`waits`)."""
+    rest = unheld(work, waits, unnamed)
+    if waits:
+        required = (required & set().union(*(c.due for c in work))) - waits
+    raw = tr.get("Jig-Review")
+    if waits and not rest and not required:
+        if raw is not None:
+            _review_parts(raw)
+        return
+    if raw is None:
+        what = ", ".join(sorted(required)) or (f"commit {rest[0].sha[:12]}" if rest else "")
+        raise Block("REVIEW_MISSING", f"this change{f' ({what})' if what else ''} has not been reviewed yet (no Jig-Review trailer)")
+    verdict, tree, _reviewer, covers = _review_parts(raw)
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if not head_tree.startswith(tree) and not _review_commit_for_tree(repo, base, tree):  # what a fresh clone can check (spec 145)
+    reviewed = _review_commit_for_tree(repo, base, tree)
+    if not head_tree.startswith(tree) and not reviewed:  # what a fresh clone can check (spec 145)
         raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
                     "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
-    if _review_stale(repo, base, tree, roots):
+    if _held_stale(repo, reviewed, work, rest, set(covers.split(",")) - waits, roots) if waits and reviewed else _review_stale(repo, base, tree, roots):
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
     missing = required - set(covers.split(","))
     if missing:
         need = ", ".join(sorted(required))
         miss = ", ".join(sorted(missing))
         raise Block("REVIEW_COVERS", f"review covers {covers!r}, missing {miss}. Required in this range: {need}")
+
+
+def _check_turn_review(repo: str, base: str, tr: dict[str, str], required: set[str], roots: frozenset,
+                       work: list[Commit], refs: list[str]) -> set[str]:
+    """`_check_review`, with the owner's hold (ADR-0082): the ids on hold, less slices marked `done`, need no review yet.
+    Returns those. A block names a way to wait for the owner only when a dry run of it passes."""
+    named = set().union(*(c.ids for c in work))
+    held, done = held_ids(repo, base) & named, finished(repo, refs, named)
+    try:
+        _check_review(repo, base, tr, required, roots, held - done, work)
+        return held - done
+    except Block as b:
+        both = ", ".join(sorted(held & done))
+        keep = "name its slice in its commit (`Jig-Spec`)" if any(re.fullmatch(r"\d+-\d+", i) for i in held - done) else "amend it into the fix's commit"
+        ways = ((held - done, True, f"To keep a tweak on hold, {keep}"),
+                (named - done, False,
+                 "If the owner wants to try it first, add `Jig-Hold: owner-check` in an empty commit on top"),
+                (held if both else set(), False, f"A hold does not cover a slice marked done: set {both} back to `ready` until the review passes"))
+        for waits, unnamed, way in ways if b.code in ("REVIEW_MISSING", "REVIEW_STALE") else ():
+            try:
+                _check_review(repo, base, tr, required, roots, waits, work, unnamed)
+            except Block:
+                continue
+            raise Block(b.code, f"{b.detail}. {way}") from b
+        raise
 
 
 def _added_by_path(patch: str) -> dict[str, str]:
@@ -288,10 +339,10 @@ def _pin_note(repo: str, secret: bool = False) -> str:
             "To leave them out, run `jig base <ref this work started from>`. To take them in, prove and review them with yours")
 
 
-def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
-    """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
+def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> set[str]:
+    """Raise Block when the work is not proven. mode is 'turn' or 'pr'. Returns the ids whose review is on hold."""
     try:
-        _check(repo, mode, base_ref, progress)
+        return _check(repo, mode, base_ref, progress)
     except Block as b:
         # these two do not depend on what is in the range
         if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
@@ -371,7 +422,7 @@ def _routine_repeat(repo: str, bugs: list, i: int, roots: frozenset) -> bool:
     return paths is not None and all(not is_code(p, roots) or routine(repo, f"{sha}^1", p, sha) for p in paths)
 
 
-def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
+def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> set[str]:
     try:
         base = resolve_base(repo, base_ref)
     except NoBase as e:
@@ -411,7 +462,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                         "or start a fresh branch, and drop the commit that flips it")
     if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
-        return
+        return set()
     def counts(p: str) -> bool:
         return is_code(p, roots) and not p.startswith(adopting)
     whys = gitx.trivial_commits(repo, base, counts)[0]
@@ -419,7 +470,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     bare = gitx.trivial_commits(repo, own, counts)[1]
     if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own):
         progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
-        return
+        return set()
     tr = trailers(repo, base, first_parent=True)
     bugs = bug_commits(repo, base)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
@@ -453,4 +504,14 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
         except Block as b:
             raise Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail) from b
-    _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
+    required = (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done
+    if mode != "turn":  # CI wants the review before the merge, hold or not
+        _check_review(repo, base, tr, required, roots)
+        return set()
+    ignored = _review_ignore_patterns(repo)
+    refs = trunk(repo, base)
+    work = own_work(repo, base, refs, shas, done, lambda sha, p: counts(p) and not _ignored(p, ignored) and not routine(repo, f"{sha}^", p, sha))
+    waits = _check_turn_review(repo, base, tr, required, roots, work, refs)
+    if waits:
+        progress.note(f"review on hold while the owner tries {', '.join(sorted(waits))}; jig check --pr still needs it")
+    return waits

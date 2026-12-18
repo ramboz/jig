@@ -5,7 +5,15 @@ from pathlib import Path
 
 from .check import REVIEW_RE
 from .gitx import NoBase, git, resolve_base, trailer_values, trailers
+from .hold import waiting
 from .spec import frontmatter, repos, slice_id
+
+
+def _base(repo: str) -> str:
+    try:
+        return resolve_base(repo)
+    except NoBase:
+        return git(repo, "rev-list", "--max-parents=0", "HEAD") or "HEAD"
 
 
 def collect(repo: str) -> list[dict]:
@@ -13,10 +21,7 @@ def collect(repo: str) -> list[dict]:
     specs = sorted(Path(repo, "docs/specs").glob("*/spec.md"))
     if not specs:
         return []
-    try:
-        base = resolve_base(repo)
-    except NoBase:
-        base = git(repo, "rev-list", "--max-parents=0", "HEAD") or "HEAD"
+    base = _base(repo)
     claimed = set(trailer_values(repo, base, "Jig-Spec"))
     m = REVIEW_RE.match(trailers(repo, base).get("Jig-Review", "").strip())
     review = (m.group(1), set(m.group(4).split(","))) if m else None
@@ -47,6 +52,7 @@ def render(repo: str, show_all: bool = False) -> str:
     specs = collect(repo)
     if not specs:
         return "no specs under docs/specs\n"
+    held = waiting(repo, _base(repo))  # text only: the --json shape is unchanged (ADR-0082)
     out, todo, hidden = [], [], 0
     for spec in specs:
         out.append(f"{spec['id']}: {spec['status']}")
@@ -54,6 +60,7 @@ def render(repo: str, show_all: bool = False) -> str:
             todo.append((3, len(todo), f"  no slices yet  {spec['status']}  ({spec['id']})"))
         for x in spec["slices"]:
             ev = (["spec-trailer"] if x["spec_trailer"] else []) + ([f"reviewed:{x['review']}"] if x["review"] else [])
+            ev += ["on-hold:owner-check"] if x["id"] in held else []
             out.append(f"  {x['id']}  {x['status']:<6} {' '.join(ev)}".rstrip())
             if x["status"] == "done" and not ev:
                 hidden += 1
