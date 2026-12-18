@@ -10,8 +10,8 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from . import teeth
-from .gitx import GIT_CMD, NoBase, base_note, base_tip, changed_files, git, git_names, is_code, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, unquote
+from . import gitx, teeth
+from .gitx import NoBase, base_note, base_tip, bug_commits, changed_files, git, is_code, names, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, unquote
 from .progress import QUIET, Progress
 from .reasons import Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
@@ -22,6 +22,7 @@ STATUS_LINE = re.compile(r"^status:")
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
+SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  # the commit hook and `jig check` read the same diff
 SECTION_HEAD_RE = re.compile(r"^#+\s")
 DEVIATION_HEAD_RE = re.compile(r"^(?:#+\s*deviation(?:\s+log)?\b|\*\*deviation(?:\s+log)?\b)", re.I)
 
@@ -115,7 +116,7 @@ def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = f
     if head_tree.startswith(reviewed_tree):
         return False
     patterns = _review_ignore_patterns(repo)
-    changed = git_names(repo, "diff", "--name-only", reviewed_tree, head_tree)
+    changed = names(repo, "diff", "--name-only", reviewed_tree, head_tree)
     if changed is None:
         return True
     substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns, roots)]
@@ -127,7 +128,7 @@ def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = f
     reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
     if not reviewed:
         return True
-    scope = set(git_names(repo, "diff", "--name-only", base, reviewed) or ())
+    scope = set(names(repo, "diff", "--name-only", base, reviewed) or ())
     if code & scope:
         return True
     return _non_merge_count(repo, reviewed) > 0
@@ -174,7 +175,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
 
 def _patch(repo: str, *args: str) -> str:
     """Return a diff as text; force text mode and decode lossily."""
-    r = subprocess.run([*GIT_CMD, "-C", repo, *args], capture_output=True)
+    r = subprocess.run([*gitx.GIT_CMD, "-C", repo, *args], capture_output=True)
     if r.returncode != 0:
         return ""
     return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
@@ -223,7 +224,7 @@ def _trunk_base(repo: str, base: str, explicit: bool = False) -> bool:
 def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozenset:
     """Secret approvals from owner file plus base-committed allowlist."""
     try:
-        owner = Path(owner_allow_path()).read_text()
+        owner = Path(owner_allow_path()).read_text(errors="surrogateescape")
     except OSError:
         owner = ""
     at_base = git(repo, "show", f"{base}:{ALLOW_FILE}") if base and _trunk_base(repo, base, explicit) else None
@@ -232,9 +233,8 @@ def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozen
 
 def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str, str] | None:
     """Return first secret hit in commit history or net diff since base."""
-    flags = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")
-    for patch in (_patch(repo, "log", "-p", "-m", *flags, "--format=", f"{base}..HEAD"),
-                  _patch(repo, "diff", *flags, base, "HEAD")):
+    for patch in (_patch(repo, "log", "-p", "-m", *SCAN_FLAGS, "--format=", f"{base}..HEAD"),
+                  _patch(repo, "diff", *SCAN_FLAGS, base, "HEAD")):
         for path, text in _added_by_path(patch).items():
             hit = scan_hit(text, path, allow)
             if hit:
@@ -308,6 +308,23 @@ def _adoption(repo: str, base: str) -> tuple[str, ...]:
     return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
 
 
+def _new_code_parent(repo: str, base: str, fix: str) -> str | None:
+    """Spec 146-01: the fix's parent, when it changes only tests and code the base lacks, so its bug cannot be red there.
+    Computed from history, never from the trailer; the PR cannot change the PR base."""
+    parent = git(repo, "rev-parse", "--verify", "-q", f"{fix}^1")
+    if not parent or parent == base:
+        return None
+    fixed = names(repo, "diff", "--name-only", "--no-renames", parent, fix)  # -z: a quoted name reads as absent
+    fixed = [p for p in fixed if not teeth.TEST_FILE_RE.search(p)] if fixed is not None else []
+    roots, copied = plugin_roots(repo, base, "HEAD"), set(teeth._overlay(repo, parent))
+    # The legs differ only by parent..worktree (untracked too) minus the copies: none of it may be code the base
+    # has, or placing the trailer would choose the base (a later commit could fix, or restore, old code).
+    later = [p for p in changed_files(repo, parent) if is_code(p, roots) and p not in copied]
+    if not fixed or any(git(repo, "rev-parse", "--verify", "-q", f"{base}:{p}") for p in fixed + later):  # sees gitlinks
+        return None
+    return parent
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -329,7 +346,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                     "to check; run `jig base <sha>` with the commit this work started from")
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
-    committed = [p for p in git_names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
+    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
@@ -350,21 +367,22 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     tr = trailers(repo, base, first_parent=True)
-    bug = tr.get("Jig-Bug")
+    bugs = bug_commits(repo, base)
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
-    if not bug and not specs:
+    if not bugs and not specs:
         raise Block("NO_SUBJECT", "work changed without a Jig-Bug or Jig-Spec trailer")
     unnamed = set(local_flips) - specs
     if unnamed:
         raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
-    ids = {slice_id(p) for p in git_names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()}
+    ids = {slice_id(p) for p in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()}
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    if bug:
-        raw = tr.get("Jig-Teeth")
+    for i, (sha, ids, raw) in enumerate(bugs if mode == "pr" else bugs[:1]):  # --turn: the hook's time covers one proof
+        bug, lo = ", ".join(ids), bugs[i + 1][0] if i + 1 < len(bugs) else base  # its stretch: lo..hi, its test changes there
+        own = (names(repo, "diff", "--name-only", "--no-renames", lo, f"{bugs[i - 1][0]}^1" if i else "HEAD") or []) if len(bugs) > 1 else None
         if raw is None:
-            raise Block("TEETH_MISSING", "no Jig-Teeth trailer")
+            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer for {bug} ({sha[:12]})")
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
         try:
             argv = shlex.split(m.group(1)) if m else []
@@ -372,5 +390,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
             argv = []
         if not argv:
             raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
-        teeth.prove(repo, base, argv, tip, progress)  # trailer base is ignored on purpose
-    _check_review(repo, base, tr, (specs | set(local_flips) | ({bug} if bug else set())) - done, roots)
+        new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
+        try:
+            teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
+        except Block as b:
+            raise Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail) from b
+    _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
