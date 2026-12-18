@@ -360,6 +360,27 @@
 | [123-custom-test-command-contract](123-custom-test-command-contract/spec.md) | 123-02 — dead-end-policy-recipe | **DONE** | Built-in runner list is closed (pytest, vitest, jest, node); no per-framework adapters. No-runner `detect`/`run` end with a hint line of at most 300 characters (`bug.py` quotes it). `skills/tdd-loop/test-command-recipes.md` holds ONE Gradle wrapper example (header counts of the first `<testsuite>` per report; stub-tested only, not real Gradle); not a catalogue. JUnit-XML reader demand-gated in refinement-todo. |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-01 — owner-review pass | **DONE** |  |
 | [124-owner-acceptance-review](124-owner-acceptance-review/spec.md) | 124-02 — authoring question | **DONE** |  |
+| [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-01 — gate-mode-resolver | DRAFT |  |
+| [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-02 — observe-report-and-promotion | DRAFT |  |
+| [125-gate-modes-observe-enforce](125-gate-modes-observe-enforce/spec.md) | 125-03 — mode-aware-gates-and-override | DRAFT |  |
+| [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-01 — case-corpus | DRAFT |  |
+| [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-02 — replay-harness | DRAFT |  |
+| [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-03 — per-pass-report | DRAFT |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-01 — rules-reach-the-reviewer | DRAFT |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | DRAFT |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | DRAFT |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-01 — scaffold-writes-verify-stub | DRAFT |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-02 — jig-verifies-itself | DRAFT |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-03 — scenarios-name-the-verify-skill | DRAFT |  |
+| [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-01 — green-tests-before-review | DRAFT |  |
+| [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-02 — three-rounds-then-a-person | DRAFT |  |
+| [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-03 — property-tests-where-they-fit | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-01 — dogfood-governance-plane | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-02 — base-judged-governance-check | DRAFT |  |
+| [148-base-anchored-gate-definitions](148-base-anchored-gate-definitions/spec.md) | 148-03 — review-config-from-base | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-01 — honest-test-plan | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-02 — review-freshness | DRAFT |  |
+| [149-commit-bound-verification-evidence](149-commit-bound-verification-evidence/spec.md) | 149-03 — verified-by-stamp | DRAFT |  |
 
 ## Deferred slices
 
