@@ -1,5 +1,6 @@
 ---
 status: DONE
+release: jig-v3
 ---
 
 # Spec 136: a regenerated status board is status-only drift

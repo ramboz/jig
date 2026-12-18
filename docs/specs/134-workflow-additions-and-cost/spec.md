@@ -1,5 +1,6 @@
 ---
 status: DONE
+release: jig-v3
 ---
 
 # Spec 134: small workflow additions and a cost report

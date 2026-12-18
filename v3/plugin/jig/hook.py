@@ -21,6 +21,9 @@ DESTRUCTIVE = [re.compile(p) for p in (
     r"(?i:\brm\s+(?:-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|--recursive\s+--force)\b)",
 )]
 PROTECTED = ("docs/conventions.md",)
+UNATTENDED = "PEGBOARD_UNATTENDED"  # "1": no user is present (servo `ready launch`); the name is a proposal, kept here only
+LEAVE = ("no user is present, so do not launch a new review; if you cannot fix it without one, "
+         "commit what you have, leave it on this branch for review, and stop")
 WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
 SHELL_TOOLS = {"bash", "shell", "powershell"}
 
@@ -82,7 +85,8 @@ def _one(data: dict) -> str | None:
     if name in SHELL_TOOLS:
         cmd = str(args.get("command") or "")
         if any(p.search(cmd) for p in DESTRUCTIVE):
-            return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). Ask the owner."
+            return "Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). " + (
+                "No user is present: leave it for the owner." if _no_user() else "Ask the owner.")
         commit, stages = COMMIT_RE.search(cmd), re.search(r"\bgit\s+add\b", cmd)
         if commit and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             scope = "HEAD" if stages or _pathspec_or_all(commit.group(1)) else "--cached"
@@ -123,6 +127,9 @@ def _one(data: dict) -> str | None:
         rule = scan_text(_written_text(args), _rel(path, cwd) if path else "", _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
+
+
+def _no_user() -> bool: return os.environ.get(UNATTENDED) == "1"  # read per call: the hook is one process per event
 
 
 COMMIT_RE = re.compile(GIT + r"commit\b([^;&|]*)")
@@ -194,8 +201,8 @@ def _state(cwd: str) -> tuple[int, str, str]:
     """From the last stop, or session start: blocks so far in its loop, the code that blocked it and its `_work`."""
     try:
         raw = json.loads(_counter(cwd).read_text())
-        return int(raw["count"]), raw["reason"], raw["work"]
-    except (AttributeError, KeyError, OSError, TypeError, ValueError):  # no git directory, no file, or not ours
+        return int(raw.get("count") or 0), str(raw.get("reason") or ""), str(raw.get("work") or "")
+    except (AttributeError, OSError, TypeError, ValueError):  # no git directory, no file, or not a JSON object
         return 0, "", ""
 
 
@@ -233,15 +240,18 @@ def stop(data: dict) -> dict | None:
     except Block as b:
         if b.code != "SECRET_COMMITTED" and not _adopted(cwd):
             return None
-        _record_state(cwd, n + 1, b.code, work)
+        released = n >= MAX_STOP_BLOCKS and b.code not in ("SECRET_COMMITTED", last)
+        _record_state(cwd, 0 if released else n + 1, "" if released else b.code, work)
         if b.code == "SECRET_COMMITTED":  # never released
             return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
         if inherited:  # the block is from before this session
             return None
-        if b.code == last or n >= MAX_STOP_BLOCKS:
-            return {"systemMessage": f"jig: check still failing ({b.code}). Nothing to do now: jig lets this stop, and CI will refuse the work until it is fixed."}
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; ask the user before launching a new review. "
-                                               "If you are waiting for the user, or not claiming it is done, just stop again: do not repeat your message or question."}
+        if b.code == last or released:
+            return {"systemMessage": f"jig: check still failing ({b.code}). Nothing to do now: jig is letting this stop, and CI will refuse the work "
+                                     "until it is fixed." + (f" Note: {LEAVE}." if _no_user() else "")}
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; " + (f"{LEAVE}." if _no_user() else (
+            "ask the user before launching a new review. If you are waiting for the user, or not claiming it is done, just stop again: "
+            "do not repeat your message or question."))}
     except Exception:
         return None
     _record_state(cwd, 0, "", work)

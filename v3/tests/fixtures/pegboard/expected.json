@@ -1,0 +1,97 @@
+{
+ "note": "Each priced session is single-item, so these totals hold whatever the per-call split. project comes from registry.json (path -> owner/name).",
+ "totals": {
+  "claude": {
+   "usd": 1.5
+  },
+  "copilot": {
+   "credits": 5.0
+  },
+  "codex": {
+   "tokens": 9000
+  }
+ },
+ "not_yet_priced": {
+  "claude": [
+   "c-live-0003"
+  ]
+ },
+ "sessions": {
+  "c-run-0001": {
+   "project": "acme/shop",
+   "release": "checkout-v2",
+   "spec": "007",
+   "slice": "007-02",
+   "item_source": "tag",
+   "activity": "implement",
+   "activity_source": "tag",
+   "run_id": "a1b2c3d4e5f6",
+   "amount": 1.2,
+   "unit": "usd",
+   "also_supported_by": [
+    "run",
+    "branch",
+    "trailer"
+   ]
+  },
+  "c-att-0002": {
+   "project": "acme/shop",
+   "release": "checkout-v2",
+   "spec": "007",
+   "slice": "007-01",
+   "item_source": "request",
+   "run_id": null,
+   "amount": 0.3,
+   "unit": "usd",
+   "calls": {
+    "m4": {
+     "agent": null,
+     "activity_source": "guess"
+    },
+    "m5": {
+     "agent": "jig:reviewer",
+     "activity": "review",
+     "activity_source": "subagent"
+    }
+   }
+  },
+  "p-rev-0004": {
+   "project": "acme/shop",
+   "release": "checkout-v2",
+   "spec": "007",
+   "slice": "007-01",
+   "item_source": "tag",
+   "activity": "review",
+   "activity_source": "tag",
+   "run_id": null,
+   "amount": 5.0,
+   "unit": "credits"
+  },
+  "x-0005": {
+   "project": "acme/shop",
+   "release": null,
+   "spec": null,
+   "slice": null,
+   "item_source": "none",
+   "activity_source": "guess",
+   "run_id": null,
+   "amount": 9000,
+   "unit": "tokens"
+  }
+ },
+ "ledger_check": {
+  "a1b2c3d4e5f6": {
+   "settled": 1.2,
+   "from_host_logs": 1.2,
+   "gap": 0.0
+  }
+ },
+ "warnings": [
+  "spec 008: release 'no-such-plan' has no docs/releases/no-such-plan.md"
+ ],
+ "hopper": {
+  "passes": 2,
+  "launched": 1,
+  "claimed_elsewhere": 1
+ }
+}

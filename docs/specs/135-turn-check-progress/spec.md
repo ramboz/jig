@@ -1,5 +1,6 @@
 ---
 status: DONE
+release: jig-v3
 ---
 
 # Spec 135: `jig check` says what it is doing

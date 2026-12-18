@@ -394,7 +394,7 @@ class Session:
 
     def __init__(self, path: Path, seen: set):
         self.path, self.seen = path, seen
-        self.project = self.name = self.short = ""
+        self.project = self.name = self.short = self.sid = self.cwd = self.branch = ""
         self.calls: list[Call] = []
         self.span, self.request = Span(), 0
         self.agents: dict = {}  # agent id -> (name, kind, hint, ticket)
@@ -509,6 +509,7 @@ class Copilot(Session):
 
     def read(self) -> None:
         self.short, self.name = self.path.parent.name[:8], self.given_name()
+        self.sid = self.path.parent.name
         self.by_id: dict[str, Call] = {}
         self.host_total = self.own = 0.0
         self.gaps: list[tuple[str, float]] = []  # (when, host total minus itemised calls so far)
@@ -554,6 +555,7 @@ class Copilot(Session):
 
     def located(self, ctx: dict) -> None:
         folder = ctx.get("gitRoot") or ctx.get("cwd") or ""
+        self.cwd, self.branch = self.cwd or ctx.get("cwd") or "", self.branch or ctx.get("branch") or ""
         copilot_home = self.path.parents[2]  # its chat folders are not projects
         if folder and copilot_home not in (Path(folder), *Path(folder).parents):
             self.project = self.project or project_of(folder)
@@ -592,7 +594,7 @@ class Claude(Session):
     WANTED = ('"type":"user"', '"type":"assistant"', '"cost-state"')
 
     def read(self) -> None:
-        self.short = self.path.stem[:8]
+        self.short, self.sid = self.path.stem[:8], self.path.stem
         self.by_id: dict[str, Call] = {}
         self.spawned: dict = {}  # Agent tool call id -> (tags, span) where it ran
         self.totals: dict = {}  # model -> (dollars, kinds) at the last cost-state
@@ -637,6 +639,7 @@ class Claude(Session):
                 self.totals[model] = now
             return
         self.project = self.project or project_of(e.get("cwd") or "")
+        self.cwd, self.branch = self.cwd or e.get("cwd") or "", self.branch or e.get("gitBranch") or ""
         m = e["message"]
         if e.get("type") == "user":
             if who is None:
@@ -798,6 +801,8 @@ class Codex(Session):
                 self.started(self.who, role if isinstance(role, str) else "subagent", "")
             self.parent = self.parent or p.get("forked_from_id")  # a forked conversation
             url = (p.get("git") or {}).get("repository_url")
+            self.sid, self.cwd = self.thread or self.path.stem, p.get("cwd") or ""
+            self.branch = (p.get("git") or {}).get("branch") or ""
             self.project = self.project or owner_name(url or "") or project_of(p.get("cwd") or "")
         elif kind == "turn_context":
             self.model = p.get("model") or self.model
@@ -1069,6 +1074,9 @@ def rows(sessions: list[Session], since: str) -> list[dict]:
             "project": s.project,
             "path": s.path,
             "session": f"{s.name[:48]} ({s.short})" if s.name else s.short,
+            "sid": s.sid or s.path.stem,
+            "cwd": s.cwd,
+            "branch": s.branch,
         }
         for c in s.calls:
             if not c.cost:
@@ -1091,8 +1099,54 @@ def rows(sessions: list[Session], since: str) -> list[dict]:
             ("task", "source", "ticket", "spec", "evidence", "agent", "skill", "model"),
             NOT_ITEMISED,
         )
-        out += [{**base, **blank, "tags": {}, "cost": v, "when": when} for when, v in s.extra]
+        out += [{**base, **blank, "tags": {}, "cost": v, "when": when, "remainder": True} for when, v in s.extra]
     return [{**r, "month": r["when"][:7]} for r in out if r["when"][:10] >= since]
+
+
+# spend-record v1 (gauge `schemas/spend-record-v1.schema.json`); v3/README.md lists the differences
+UNITS = {"claude": "usd", "copilot": "credits", "codex": "tokens"}
+ACTIVITY = {"research": "research", "architecture": "architecture", "decide": "architecture", "spec": "spec",
+            "implement": "implement", "build": "implement", "debug": "fix", "fix": "fix", "review": "review",
+            "coordinate": "dispatch", "dispatch": "dispatch", "shape": "shape", "evaluate": "evaluate"}
+ACTIVITY_SOURCE = {"tag": "tag", "agent": "subagent", "skill": "skill", "guess": "guess"}
+ITEM_SOURCE = {"tag": "tag", "commit": "trailer", "spec or bug file": "file", "request": "request",
+               "pull request": "request", "subagent description": "request"}
+PROJECT = re.compile(r"[^/\s]+/[^/\s]+")
+
+
+def record(r: dict) -> dict:
+    """One report row as a spend record: null, never a placeholder, for what is not known."""
+    def known(v):
+        return None if v in (None, "", NONE, NOT_ITEMISED, "?", "main session") else v
+
+    ticket, rest = known(r["ticket"]), r.get("remainder")
+    slice_ = ticket if ticket and SLICE.fullmatch(ticket) else None
+    spec = slice_[:3] if slice_ else ticket if ticket and re.fullmatch(r"\d{3}", ticket) else None
+    task = known(r["task"])
+    activity = None if rest or not task else ACTIVITY.get(task.lower(), "other")
+    return {
+        "v": 1, "kind": "spend", "host": r["host"], "session": r["sid"], "at": r["when"], "amount": round(r["cost"], 10),
+        "unit": UNITS[r["host"]], "model": known(r["model"]), "agent": known(r["agent"]),
+        "skill": known(r["skill"]), "project": r["project"] if PROJECT.fullmatch(r["project"]) else None,
+        "activity": activity, "activity_source": ACTIVITY_SOURCE.get(r["source"], "none") if activity else "none",
+        "release": None, "spec": spec, "slice": slice_,
+        "item_source": ITEM_SOURCE.get(r["evidence"], "none") if spec else "none",
+        "run_id": known(r["tags"].get("run")), "tags": r["tags"],
+        "task": task, "ticket": ticket, "ticket_source": None if rest or not ticket else r["evidence"],
+        "cwd": known(r["cwd"]), "branch": known(r["branch"]), "priced": "remainder" if rest else "call",
+    }
+
+
+def unpriced_lines(sessions: list[Session], since: str, project: str | None) -> list[dict]:
+    """A session with calls but no cost the host recorded: listed, with no amount to sum by mistake."""
+    out = []
+    for s in sessions:
+        at = max((c.when for c in s.calls), default="")
+        if s.unpriced and at and at[:10] >= since and (not project or project.lower() in s.project.lower()):
+            out.append({"v": 1, "kind": "unpriced", "host": s.host, "session": s.sid or s.path.stem, "at": at,
+                        "cwd": s.cwd or None, "branch": s.branch or None,
+                        "project": s.project if PROJECT.fullmatch(s.project) else None})
+    return out
 
 
 def value(r: dict, dim: str) -> str:
@@ -1216,7 +1270,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--ticket", help="only this ticket, slice (007-01), spec ('spec 007') or bug")
     p.add_argument("--since", default="", help="YYYY-MM-DD")
     p.add_argument("--top", type=int, help="rows per table (default 15, or all with --by)")
-    p.add_argument("--json", action="store_true")
+    out = p.add_mutually_exclusive_group()
+    out.add_argument("--json", action="store_true")
+    out.add_argument("--records", action="store_true", help="JSON Lines, one spend record per priced unit")
     a = p.parse_args(argv)
     dims = [d.strip() for d in a.by.split(",")] if a.by else []
     if any(d not in DIMS and not re.fullmatch(r"tag\.[a-z][\w-]*", d) for d in dims):
@@ -1234,6 +1290,14 @@ def main(argv: list[str]) -> int:
         data = [r for r in data if a.project.lower() in r["project"].lower()]
     if a.ticket:
         data = [r for r in data if a.ticket.lower() in (r["ticket"].lower(), r["spec"].lower())]
+    if a.records:  # nothing selected is an empty stream, not an error
+        lines = [record(r) for r in data] + ([] if a.ticket else unpriced_lines(sessions, a.since, a.project))
+        try:
+            sys.stdout.writelines(json.dumps(x, sort_keys=True) + "\n" for x in lines)
+            sys.stdout.flush()
+        except BrokenPipeError:  # a reader that left (`| head`) is not an error
+            sys.stdout = None
+        return 0
     if not data:
         print(f"no costs found in {len(logs)} session logs for that selection", file=sys.stderr)
         return 1

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ramboz/gauge/schemas/spend-record-v1.schema.json",
+  "title": "Gauge spend record v1 (proposed)",
+  "description": "One priced unit of AI work: a model call where the host itemises it, else a session remainder. Amount is in the host's own unit; gauge keeps no price table and never converts or sums across units. Every attribution dimension is either a value or null; null is reported as 'unattributed', never folded into another bucket. Status: proposed with docs/research/gauge-modernization.md; ADR-0022 (Proposed) would make it the contract.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "v", "host", "session", "at", "amount", "unit",
+    "model", "agent", "skill", "project",
+    "activity", "activity_source",
+    "release", "spec", "slice", "item_source",
+    "run_id"
+  ],
+  "properties": {
+    "v": { "const": 1 },
+    "host": { "enum": ["claude", "copilot", "codex"] },
+    "session": { "type": "string", "minLength": 1, "description": "The host's own session (or thread) id." },
+    "at": { "type": "string", "format": "date-time", "description": "When the host logged the call (UTC)." },
+    "amount": { "type": "number", "minimum": 0 },
+    "unit": {
+      "enum": ["usd", "credits", "tokens"],
+      "description": "claude: usd from the host's own cost totals; copilot: AI credits; codex: tokens (no price recorded). Lowercase, as servo's ledger."
+    },
+    "model": { "type": ["string", "null"] },
+    "agent": { "type": ["string", "null"], "description": "Subagent type or role as the host recorded it (e.g. 'jig:reviewer', 'Explore'); null for the main agent." },
+    "skill": { "type": ["string", "null"], "description": "Skill loaded for the request, as the host recorded it." },
+    "project": { "type": ["string", "null"], "pattern": "^[^/\\s]+/[^/\\s]+$", "description": "owner/name of the repository." },
+    "activity": {
+      "type": ["string", "null"],
+      "enum": ["shape", "spec", "architecture", "implement", "fix", "review", "evaluate", "dispatch", "research", "other", null]
+    },
+    "activity_source": { "enum": ["tag", "subagent", "skill", "run", "guess", "none"] },
+    "release": { "type": ["string", "null"], "pattern": "^[a-z0-9-]+$", "description": "shaper release slug, reached only via the spec's jig `release:` frontmatter." },
+    "spec": { "type": ["string", "null"], "pattern": "^\\d{3}$" },
+    "slice": { "type": ["string", "null"], "pattern": "^\\d{3}-\\d{2}$" },
+    "item_source": {
+      "enum": ["tag", "run", "branch", "trailer", "file", "request", "none"],
+      "description": "Strongest evidence for spec/slice, in precedence order: jig tag item= > run_id (servo/hopper) > hopper/NNN-MM branch > Jig-Spec trailer > spec/slice file touched > request text > none."
+    },
+    "run_id": { "type": ["string", "null"], "description": "PEGBOARD_RUN_ID minted by servo `ready launch`, when the call belongs to a launched run." },
+    "tags": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Raw `jig tag key=value` pairs in force for the call."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "activity": { "const": null } } },
+      "then": { "properties": { "activity_source": { "const": "none" } } }
+    },
+    {
+      "if": { "properties": { "spec": { "const": null }, "slice": { "const": null } } },
+      "then": { "properties": { "item_source": { "const": "none" } } }
+    }
+  ]
+}

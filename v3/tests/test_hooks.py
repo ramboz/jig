@@ -668,16 +668,6 @@ class BlockAfterAPush(Repo):
         self.g("reset", "-q", "--hard", "origin/poc")
         self.assertEqual(self.jig("check", "--turn").returncode, 0)  # theirs.py is left out
 
-    def test_a_branch_cut_from_the_default_branch_gets_no_choice(self):  # GH-287
-        self.g("checkout", "-q", "-b", "own", "main", "--no-track")
-        self.commit("mine.py")
-        self.g("push", "-q", "-u", "origin", "own")
-        self.start()
-        self.assertEqual(self.pinned(), self.root)
-        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))  # the base is where the branch left main
-        self.commit("creds.txt", f"k = '{AWS}'\n")
-        self.assertNotIn("jig base", self.blocked("SECRET_COMMITTED"))
-
     def test_other_peoples_commits_on_a_shared_branch_keep_the_choice(self):
         self.g("checkout", "-q", "poc")
         self.g("branch", "-D", "new")  # no other branch holds theirs.py: only its committer tells

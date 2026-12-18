@@ -272,14 +272,12 @@ def _pin_note(repo: str, secret: bool = False) -> str:
     """Optional note for choosing an earlier base when range may include prior work."""
     pin = read_pin(repo)
     if not os.environ.get("JIG_BASE") and pin and pin[1] != (git(repo, "branch", "--show-current") or ""):
-        if secret:
+        if secret or _all_mine(repo, resolve_base(repo)):
             return ""
         why = "the base was set on " + (f"`{pin[1]}`" if pin[1] else "a detached HEAD")
     elif base_note(repo) == "default":
         why = "the upstream is this branch's own pushed copy and jig took the base from the default branch instead"
     else:
-        return ""
-    if _all_mine(repo, resolve_base(repo)):
         return ""
     if secret:
         return (f". Note: {why}. If the secret is in a commit from before this branch's work, do not rewrite that commit: "
