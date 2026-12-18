@@ -81,3 +81,8 @@ plugin's first skills need a trailer.
 - Review nits left open: a skill folder's `README.md` stays docs though a skill may tell agents
   to read it; a symlinked `.claude-plugin` folder hides its root; `plugin_roots` lists the whole
   tree twice per check (a cost in large monorepos).
+- Branch review (2026-12-18) found the Stop hook's change fingerprint (`_work` in `hook.py`,
+  from PR #290) still read plugin `.md` as docs, so an uncommitted skill edit never reached the
+  check at stop time. Fixed (roots read at HEAD there) with a test. Option B covers only plugins
+  with a manifest file; a plugin a marketplace lists without one (`strict: false`) keeps its
+  skills as docs. A folder name that git quotes (non-ASCII) hides its root.

@@ -89,3 +89,9 @@ still blocks, any new code still needs a subject and a fresh review of HEAD's tr
   commit). This is a finding on an open spec, not an amendment of a closed record. New tests:
   the base changing the file after the squash, someone else's redo with its own code, a
   deletion on both sides, and the base restoring the pre-flip version.
+- Branch review (2026-12-18) nits: the "Not in scope" line about landed files the base changed
+  again is superseded by the history search above (AC 9 now passes that case). AC 7's cap is
+  ADR-0078's 2,200 since spec 143. Still open: a base that squash-landed this branch, reverted it
+  and then had someone else redo and flip the slice reads as landed; a branch commit that
+  restores the base's version of every file the flip touched can too (the fresh-tree review
+  still holds in both); an all-zero id now marks a deletion in SHA-1 and SHA-256 repos alike.

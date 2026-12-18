@@ -131,3 +131,4 @@ is product for a skills plugin. Flagged for the owner; a fix would be its own sp
   lockfile a version bump can change resolution; a formatting-only or mode-only JSON change is
   routine (TOML needs a changed line); `ls-tree` runs before the cheap name filter (one git
   call per changed code file); quoted non-ASCII paths fail closed.
+- AC 7's cap is ADR-0078's 2,200 since spec 143 (ADR-0077's 2,100 when 142-01 was built).

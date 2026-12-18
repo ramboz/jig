@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .check import CI_JOB, _added_by_path, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, is_code, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, is_code, plugin_roots, read_pin, resolve_base, trailer_values, trailers, write_pin
 from .reasons import Block
 from .scan import scan_text
 
@@ -193,7 +193,8 @@ def _counter(cwd: str) -> Path | None:
 def _work(cwd: str) -> str:
     """HEAD, the base and the uncommitted code. The same at the end of a turn as before it means the turn changed no work."""
     top = git(cwd, "rev-parse", "--show-toplevel") or cwd
-    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") if is_code(p)]
+    roots = plugin_roots(top, "HEAD")  # a skill edit is work too (spec 143)
+    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") if is_code(p, roots)]
     return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED"))])
 
 

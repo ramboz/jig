@@ -49,6 +49,16 @@ class PluginMarkdown(Repo):
         stop = json.loads(self.jig("hook", "stop", stdin=json.dumps({"cwd": self.dir})).stdout)
         self.assertIn("NO_SUBJECT", stop["reason"])
 
+    def test_the_stop_hook_sees_an_uncommitted_skill_edit(self):  # AC 2: review of the branch
+        def stop():
+            r = self.jig("hook", "stop", stdin=json.dumps({"cwd": self.dir, "session_id": "s"}))
+            return json.loads(r.stdout) if r.stdout else {}
+        self.assertEqual(stop(), {})  # a quiet turn: nothing changed
+        self.write("skills/x/SKILL.md", "# x, edited but not committed\n")
+        out = stop()
+        self.assertEqual(out.get("decision"), "block", out)
+        self.assertIn("UNCOMMITTED", out["reason"])
+
     def test_docs_under_a_plugin_root_stay_docs(self):  # AC 3
         self.each({"README.md": "# r\n", "skills/x/README.md": "r\n", "CHANGELOG.md": "# c\n", "CHANGELOG": "c\n",
                    "LICENSE.md": "MIT\n", "docs/guide.md": "# g\n", "hosts/codex/docs/g.md": "# g\n"}, self.passes)
