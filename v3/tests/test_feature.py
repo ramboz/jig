@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from support import V3, Repo, jig
+from support import V3, Repo, jig, run
 
 SLICE = "---\nstatus: {status}\n---\n\n## Slice {sid} — {name}\n\n**Acceptance Criteria:**\n\n1. It works.\n2. It is tested.\n"
 SPEC = "---\nstatus: ready\n---\n\n# Spec 001: demo\n\n## Slices\n\n- slice-01-a.md\n- slice-02-b.md\n"
@@ -296,10 +296,12 @@ class ReviewedCommitKept(FeatureRepo):
     def test_a_second_review_replaces_the_first_line(self):
         self.reviewed()
         self.flip("--amend", "--no-edit")
-        command = next(ln for ln in (V3 / "plugin/skills/review/SKILL.md").read_text().splitlines() if "commit --amend --trailer" in ln)
+        skill = (V3 / "plugin/skills/review/SKILL.md").read_text().splitlines()
+        command = next(ln for ln in skill if ln.startswith("git ") and "--trailer" in ln)  # run as written, with no editor
         for old, new in (("<sha>", self.tree()), ("<reviewer>", "opus"), ("<ids>", "001-01")):
             command = command.replace(old, new)
-        self.g(*shlex.split(command)[1:])
+        r = run(["git", *shlex.split(command)[1:]], self.dir, env={"GIT_EDITOR": "false"})
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.g("log", "-1", "--format=%B").count("Jig-Review:"), 1)
         self.ok_everywhere()
 
