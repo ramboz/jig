@@ -5,7 +5,7 @@ jig makes "done" mean proven. Two rules for any code change that is not trivial:
 1. **A bug fix needs teeth.** Write a test that fails on base and passes on your fix, then record it with `jig teeth`.
 2. **Someone else reviews it.** A fresh reviewer (not you) checks the fix against the report and records a verdict.
 
-If a stop hook says you are not done, treat it as a gate, not permission to spend a new review.
+If a stop hook says you are not done while you wait for the user, just stop again; never repeat your question. Ask the user before spending a new review.
 
 ## Trivial changes skip both rules
 
@@ -36,7 +36,7 @@ Jig-Teeth: base:<sha12> cmd:<shell-quoted test command>
 Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 ```
 
-`<jig>` is `{{JIG}}`. It checks the work the same way the CI job and the stop hook do.
+`<jig>` is `{{JIG}}`. It checks the work the way the CI job does. The stop hook skips turns that changed nothing, so its silence is not proof.
 ## Guardrails (enforced by hooks, not by asking nicely)
 
 - Writes or commits containing secrets are blocked.

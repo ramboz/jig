@@ -5,8 +5,8 @@ description: Fix a reported bug with proof. Use when the user says "fix this bug
 
 # Fix a reported bug
 
-You are done only when `jig check --turn` prints `jig check: ok`. The stop hook and the
-CI job run the same check, so do not try to talk past it.
+You are done only when `jig check --turn` prints `jig check: ok`. The CI job runs the same
+check, so do not try to talk past it. A silent stop hook is not proof.
 
 `<jig>` below is the jig command given in the session context ("`<jig>` is ..."). It is
 a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, run
