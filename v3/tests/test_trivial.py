@@ -1,4 +1,4 @@
-"""Trivial changes need no spec, bug record, teeth or review: a `Jig-Trivial: <why>` trailer says so (ADR-0078)."""
+"""Trivial changes need no spec, bug record, teeth or review: a `Jig-Trivial: <why>` trailer says so (ADR-0079)."""
 import os
 import shutil
 import unittest

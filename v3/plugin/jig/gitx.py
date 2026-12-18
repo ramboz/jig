@@ -1,6 +1,8 @@
 """Git helpers: base resolution and trailer reading."""
 from __future__ import annotations
 
+import difflib
+import json
 import os
 import re
 import subprocess
@@ -175,8 +177,71 @@ def changed_files(cwd: str, base: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def is_code(path: str) -> bool:
-    return not path.endswith(".md") and not path.startswith("docs/") and path != ".jig/secret-allow"
+MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")
+DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
+
+
+def plugin_roots(cwd: str, *refs: str) -> frozenset:
+    """Folders holding a plugin manifest at any of `refs` ("" is the repo root): their `.md` files are product (spec 143)."""
+    names = "\n".join(git(cwd, "ls-tree", "-r", "--full-tree", "--name-only", r) or "" for r in refs).splitlines()  # from the root, wherever we run
+    return frozenset(p[: -len(m)].rstrip("/") for p in names for m in MANIFESTS if p == m or p.endswith("/" + m))
+
+
+def is_code(path: str, roots: frozenset = frozenset()) -> bool:
+    root = max((r for r in roots if not r or path.startswith(r + "/")), key=len, default=None)
+    if path == ".jig/secret-allow":
+        return False
+    if root is not None and path.endswith(".md"):  # in a plugin, .md is product but for its docs/ and README, CHANGELOG, LICENSE
+        return not (path[len(root):].lstrip("/").startswith("docs/") or DOC_NAME.fullmatch(path.rsplit("/", 1)[-1]))
+    return not path.endswith(".md") and not path.startswith("docs/")
+
+
+VERSION = r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.+-]+)?"
+JSON_VERSION_FILES = ("package.json", ".release-please-manifest.json", ".claude-plugin/plugin.json",
+                      ".codex-plugin/plugin.json", ".plugin/plugin.json")  # a file name, or folder/name
+TOML_VERSION = {"pyproject.toml": ("[project]", "[tool.poetry]"), "Cargo.toml": ("[package]",)}
+
+
+def _toml_bump(old: str, new: str, sections: tuple) -> bool:
+    """Every changed line sets `version` to a version string inside one of the named sections."""
+    a, b = (t.replace("\r\n", "\n").split("\n") for t in (old, new))  # TOML breaks lines only there
+
+    def ok(lines, i):
+        head = next((ln.strip() for ln in reversed(lines[:i]) if ln.strip().startswith("[")), "")
+        return head in sections and re.fullmatch(rf'version\s*=\s*"{VERSION}"', lines[i].strip()) is not None
+    ops = [o for o in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if o[0] != "equal"]
+    return bool(ops) and all(ok(a, i) for _, i1, i2, _, _ in ops for i in range(i1, i2)) \
+        and all(ok(b, j) for *_, j1, j2 in ops for j in range(j1, j2))
+
+
+def routine(cwd: str, base: str, path: str) -> bool:
+    """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
+    try:
+        return _routine(cwd, base, path)
+    except Exception:  # undecodable, too deep, odd shape: product work, never a crash the Stop hook would swallow
+        return False
+
+
+def _routine(cwd: str, base: str, path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    if not (git(cwd, "ls-tree", "--full-tree", "HEAD", "--", path) or "").startswith("100"):  # a regular file: no link, submodule
+        return False
+    if re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name):  # a document: no CHANGELOG.yml workflow or .py
+        return True
+    if "node_modules/" in path or (name not in TOML_VERSION and name not in JSON_VERSION_FILES
+                                   and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES):
+        return False  # checked before reading content: a binary file never reaches `git show`
+    old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"HEAD:{path}")
+    if old is None or new is None:  # added
+        return False
+    if name in TOML_VERSION:
+        return _toml_bump(old, new, TOML_VERSION[name])
+    a, b = (json.loads(t, object_pairs_hook=list) for t in (old, new))  # pairs keep key order and duplicates
+    if [k for k, _ in a] != [k for k, _ in b]:
+        return False
+    vers = name == ".release-please-manifest.json"
+    return all(x == y or ((vers or k == "version") and isinstance(y, str) and re.fullmatch(VERSION, y) is not None)
+               for (k, x), (_, y) in zip(a, b))
 
 
 def trailer_values(cwd: str, base: str, key: str, *, first_parent: bool = False) -> list[str]:

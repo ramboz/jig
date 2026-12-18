@@ -4,7 +4,7 @@ dependencies: [ADR-0076]
 last_verified: 2026-12-17
 ---
 
-# ADR-0078: v3 lets a trivial change through on a `Jig-Trivial` label
+# ADR-0079: v3 lets a trivial change through on a `Jig-Trivial` label
 
 ## Status
 
