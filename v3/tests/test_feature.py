@@ -517,16 +517,221 @@ class AlreadyDoneAtBaseTip(FeatureRepo):
         self.assertBlocked(r, "SLICE_ALREADY_DONE")
         self.assertIn("rebase", r.stderr)
 
-    def test_branch_continued_after_its_own_squash_merge_blocks(self):
+    def test_a_status_only_landing_of_the_slice_still_blocks(self):  # 133-06 AC 5, kept by 144-01 AC 3
         self.build(1)
         self.review("001-01")
-        self.base_marks_done(1)  # the squash commit on main
+        self.base_marks_done(1)  # someone else's flip: main has the slice done but not this branch's code
         self.write("more.py", "y = 2\n")
         self.g("add", "-A")
         self.g("commit", "-qm", "feat: more\n\nJig-Spec: 001-02")
         r = self.pr()
         self.assertBlocked(r, "SLICE_ALREADY_DONE")
         self.assertIn("fresh branch", r.stderr)
+
+
+class SquashLandedWork(AlreadyDoneAtBaseTip):  # spec 144-01
+    """The branch's own work landed on main by a squash; the branch keeps going."""
+
+    test_base_tip_done_after_fork_blocks = test_base_tip_not_done_does_not_block = None
+    test_turn_mode_skips_the_check = test_update_branch_merge_does_not_clear_the_gate = None
+    test_a_status_only_landing_of_the_slice_still_blocks = None
+
+    def squash(self):
+        self.g("checkout", "-q", "main")
+        self.g("checkout", "fix", "--", ".")
+        self.g("commit", "-qm", "feat: slices (#1)")
+        self.g("checkout", "-q", "fix")
+
+    def slice_two(self, review=True):
+        self.build(2)
+        if review:
+            self.review("001-02")
+
+    def test_keeps_going_after_a_squash(self):  # AC 1
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        for mode in ("--pr", "--turn"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
+
+    def test_keeps_going_after_merging_the_squash_back(self):  # AC 1
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("merge", "-q", "main", "-m", "Merge branch main")
+        self.slice_two()
+        for mode in ("--pr", "--turn"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.pr(mode).returncode, 0, self.pr(mode).stderr)
+
+    def test_from_a_subfolder(self):  # AC 1: the check runs where the session is
+        from support import jig as run_jig
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = run_jig(f"{self.dir}/docs", "check", "--pr", "--base-ref", "main")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_nothing_new_after_the_squash(self):  # AC 2
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_new_work_still_needs_its_own_review(self):  # AC 4
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two(review=False)
+        self.assertBlocked(self.pr(), "REVIEW_STALE")
+        self.review("001-01")  # a fresh tree, but it does not cover the new slice
+        self.assertBlocked(self.pr(), "REVIEW_COVERS")
+
+    def test_code_on_main_without_the_flip_is_not_landed(self):  # AC 4: the slice is not done there
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("checkout", "-q", "main")
+        self.set_slice(1, "ready")
+        self.g("commit", "-qam", "docs: reopen 001-01")
+        self.g("checkout", "-q", "fix")
+        self.slice_two()
+        self.assertBlocked(self.pr(), "REVIEW_COVERS")
+
+    def test_turn_mode_finds_the_squash_on_the_default_branch(self):  # AC 1: no --base-ref given
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_later_work_on_the_same_file_still_lands(self):  # AC 8: the squash carries the newer version
+        self.build(1)
+        self.write("feat1.py", "def f1():\n    return 11\n")
+        self.g("commit", "-qam", "fix: tune f1\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_the_landed_file_changed_again_after_the_squash(self):  # AC 1: main has an older version the branch had
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.write("feat1.py", "def f1():\n    return 12\n")
+        self.build(2)
+        self.review("001-02")
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_a_file_the_branch_later_moved_or_reverted_is_no_proof(self):  # AC 3: review of 144-01
+        original = self.g("show", f"{self.root}:mod.py") + "\n"
+        cases = (("feat1.py", "def f1():\n    return 1\n", lambda: self.g("mv", "feat1.py", "pkg_feat1.py")),
+                 ("mod.py", "def add(a, b):\n    return a + b + 0\n", lambda: self.write("mod.py", original)))
+        for path, text, later in cases:
+            with self.subTest(path=path):
+                self.g("checkout", "-q", "fix")
+                self.g("reset", "-q", "--hard", self.root)
+                self.write(path, text)  # the flip commit touches this one code file
+                self.set_slice(1, "done")
+                self.g("add", "-A")
+                self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+                later()
+                self.g("add", "-A")
+                self.g("commit", "-qm", "refactor: undo\n\nJig-Spec: 001-01")
+                self.review("001-01")
+                self.g("checkout", "-q", "main")
+                self.g("reset", "-q", "--hard", self.root)
+                self.g("checkout", "-q", "fix")
+                self.base_marks_done(1)  # someone else's flip: status only, the base's own files
+                self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_a_ref_that_holds_head_is_not_a_base(self):  # AC 4: a fast-forwarded local main proves nothing
+        self.jig("base", self.sha())
+        self.build(1)
+        self.build(2)
+        self.review("001-02")
+        self.g("branch", "-f", "main", "HEAD")
+        self.assertBlocked(self.jig("check", "--turn"), "REVIEW_COVERS")
+
+    def test_the_base_changed_the_file_again_after_the_squash(self):  # AC 9: a busy base keeps the proof
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.g("checkout", "-q", "main")
+        self.write("feat1.py", "def f1():\n    return 'changed on main later'\n")
+        self.g("commit", "-qam", "feat: someone else's later change")
+        self.g("checkout", "-q", "fix")
+        self.slice_two()
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+        self.g("merge", "-q", "-X", "theirs", "main", "-m", "Merge branch main")  # take main's newer feat1.py
+        self.review("001-02")  # the merge changed the tree under the review
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def on_main(self, files, flip=True, msg="feat: someone else's work"):
+        self.g("checkout", "-q", "main")
+        for rel, text in files.items():
+            if text is None:
+                self.g("rm", "-q", rel)
+            else:
+                self.write(rel, text)
+        if flip:
+            self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+        self.g("checkout", "-q", "fix")
+
+    def test_someone_elses_redo_with_its_own_code_blocks(self):  # AC 3: their versions are not ours
+        self.build(1)
+        self.review("001-01")
+        self.on_main({"feat1.py": "def f1():\n    return 'their own'\n"})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_a_deletion_on_both_sides_is_no_proof(self):  # AC 3
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+        self.g("rm", "-q", "mod.py")
+        self.g("commit", "-qm", "refactor: drop mod\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.on_main({"mod.py": None})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_the_base_restoring_the_pre_flip_version_is_no_proof(self):  # AC 3
+        original = self.g("show", "main:mod.py") + "\n"
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")
+        self.set_slice(1, "done")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: slice 1\n\nJig-Spec: 001-01")
+        self.write("mod.py", original)
+        self.g("commit", "-qam", "revert: back to the original\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.on_main({"mod.py": "x = 0\n"}, flip=False, msg="chore: churn")
+        self.on_main({"mod.py": original})
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_a_flip_with_no_code_never_landed(self):  # AC 5
+        self.build(1, code=False)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        self.assertBlocked(self.pr(), "SLICE_ALREADY_DONE")
+
+    def test_an_undecodable_file_is_compared_not_read(self):  # AC 6
+        self.write("blob.bin", "")
+        with open(self.dir + "/blob.bin", "wb") as fh:
+            fh.write(b"\xff\xfe bad bytes, not UTF-8\n")  # text to git (no NUL), undecodable to Python
+        self.build(1)
+        self.review("001-01")
+        self.squash()
+        self.slice_two()
+        r = self.pr()
+        self.assertEqual(r.returncode, 0, r.stderr)  # the squash carried the same bytes: landed, and no crash
+        self.assertNotIn("Traceback", r.stderr)
 
 
 class DecideSkill(unittest.TestCase):
@@ -563,3 +768,29 @@ class DecideSkill(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewedTreeOnBranch(FeatureRepo):  # spec 145-01
+    def test_an_amended_flip_leaves_the_review_unverifiable(self):  # AC 1
+        self.build(1, done=False)
+        self.review("001-01")
+        self.set_slice(1, "done")
+        self.g("commit", "-q", "-a", "--amend", "--no-edit")  # the reviewed commit is gone; its tree only lingers locally
+        for mode in ("--turn", "--pr"):
+            r = self.jig("check", mode)
+            self.assertBlocked(r, "REVIEW_STALE")
+            self.assertIn("no commit on this branch has", r.stderr)
+            self.assertIn("instead of amending", r.stderr)
+
+    def test_a_flip_committed_on_top_passes(self):  # AC 2
+        self.build(1, done=False)
+        self.review("001-01")
+        self.set_slice(1, "done")
+        self.g("commit", "-qam", "docs: 001-01 done\n\nJig-Spec: 001-01")
+        self.ok()
+
+    def test_a_message_only_amend_passes(self):  # AC 3
+        self.build(1)
+        self.review("001-01")
+        self.g("commit", "-q", "--amend", "-m", self.g("log", "-1", "--format=%B") + "\n\nNote: reworded.")
+        self.ok()

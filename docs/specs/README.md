@@ -401,8 +401,10 @@
 | [140-pinned-checker-ci](140-pinned-checker-ci/spec.md) | 140-01 — A pinned-fetch CI template that `adopt` offers beside the committed one | DRAFT | Proposed follow-on, not committed (needs an owner decision on budget). |
 | [141-cost-records](141-cost-records/spec.md) | 141-01 — `cost.py --records` | **DONE** |  |
 | [141-cost-records](141-cost-records/spec.md) | 141-02 — `--records` lists sessions not yet priced | **DONE** |  |
-| [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-01 — Release-only and docs-only changes need no trailer | DRAFT |  |
-| [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-02 — Test-only changes need no trailer (owner decision pending) | DRAFT |  |
+| [142-no-subject-changes](142-no-subject-changes/spec.md) | 142-01 — Release-only and docs-only changes need no trailer | **DONE** |  |
+| [143-plugin-md-is-product](143-plugin-md-is-product/spec.md) | 143-01 — `.md` under a plugin root is product | **DONE** |  |
+| [144-squash-landed-work](144-squash-landed-work/spec.md) | 144-01 — Landed flips neither block nor need re-review | **DONE** |  |
+| [145-reviewed-tree-on-branch](145-reviewed-tree-on-branch/spec.md) | 145-01 — A review counts only if its tree is on the branch | **DONE** |  |
 
 ## Deferred slices
 
