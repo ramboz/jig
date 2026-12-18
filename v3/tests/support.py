@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,14 @@ class Repo(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
 
+    def legacy_name(self):
+        """main and `fix` gain a file whose name is latin-1. In the index only: macOS cannot hold such a name on disk."""
+        name = "old/caf\udce9.txt"
+        self.g("update-index", "--add", "--cacheinfo", f"100644,{self.sha('HEAD:mod.py')},{name}")
+        self.g("update-index", "--skip-worktree", name)
+        self.g("commit", "-qm", "legacy")
+        self.g("branch", "-f", "main")
+
     def commit_fix(self, msg="fix: add"):
         self.write("mod.py", FIXED_SRC)
         self.write("test_mod.py", TESTS)
@@ -100,6 +109,15 @@ class Repo(unittest.TestCase):
     def good_fix(self, **kw):
         self.commit_fix()
         self.amend_trailers(self.trailer_args(**kw))
+
+    def fresh_clone(self):
+        """What CI sees of branch `fix`. --no-local: a plain path clone also copies unreachable objects."""
+        ci = self.dir + "-ci"
+        self.addCleanup(shutil.rmtree, ci, ignore_errors=True)
+        shutil.rmtree(ci, ignore_errors=True)
+        self.g("clone", "-q", "--no-local", "-b", "fix", self.dir, ci)
+        self.g("-C", ci, "remote", "set-head", "origin", "main")  # it follows the branch checked out here, `fix`
+        return ci
 
     def jig(self, *args, **kw):
         return jig(self.dir, *args, **kw)
