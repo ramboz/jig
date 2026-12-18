@@ -117,8 +117,8 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
 
 ## Deviation log
 
-- **146-01, the "new code" condition is stricter than AC 1 states (owner to approve the AC
-  wording).** The first review failed the slice: AC 1's condition looks only at the diff of the
+- **146-01, the "new code" condition is stricter than AC 1 first said (the owner approved the new
+  AC 1 wording on 2026-12-18).** The first review failed the slice: AC 1's condition looks only at the diff of the
   commit carrying `Jig-Bug`, so the author picks the fallback base by choosing which commit
   carries the trailer. Two ways the review showed:
   - Break existing code in one commit, put the trailer on a commit that touches only a new
@@ -129,11 +129,10 @@ is in the trailers. Later gauge PRs fix code that exists on `main`, so they are 
   parent and HEAD. Test files that are copied onto the parent, and docs, are not counted. With
   that, the red/green flip can only come from code the branch added. Regression tests:
   `test_trailer_on_a_new_file_commit_cannot_pick_the_base` and
-  `test_existing_code_fixed_after_the_trailer_commit_gets_no_fallback`. Proposed AC 1 wording:
-  "...and no code path present on the PR base changes between that commit's parent and HEAD,
-  apart from test files copied onto the parent".
-- A fix commit that changes only test files gets no fallback (fail closed). AC 1's "every
-  non-test path" was vacuously true there.
+  `test_existing_code_fixed_after_the_trailer_commit_gets_no_fallback`. AC 1 now states the
+  condition in full.
+- A fix commit that changes only test files gets no fallback (fail closed). AC 1 now requires
+  at least one non-test path.
 - Review nits left open: `Jig-Teeth` is read as the newest value in the range while the
   fallback base comes from the newest `Jig-Bug` commit, so a later `Jig-Teeth` on another commit
   pairs with that base (that belongs with 146-03). A merge commit that carries `Jig-Bug` falls

@@ -9,10 +9,17 @@ branch itself added, without letting the author choose the base.
 
 **Acceptance Criteria (draft, option A):**
 
-1. In `--pr` mode, when the PR-base leg is `collection-error` and every non-test path changed by
-   the commit carrying `Jig-Bug` (against its first parent) is absent from the PR base tree,
-   `jig check` proves the test against that commit's first parent instead: red by assertion
-   there and green on HEAD. Test files changed since that parent are copied in, as today.
+1. In `--pr` mode, `jig check` proves the test against the first parent of the commit carrying
+   `Jig-Bug` instead of the PR base when all of these hold:
+   - the PR-base leg is `collection-error`;
+   - that commit changes at least one non-test path, and every non-test path it changes (against
+     its first parent) is absent from the PR base tree;
+   - no code path present on the PR base changes between that commit's parent and HEAD, apart
+     from test files copied onto the parent.
+
+   The test must be red by assertion on the parent and green on HEAD. Test files changed since
+   that parent are copied in, as today. (Tightened after review, approved by the owner on
+   2026-12-18; see the spec's deviation log.)
 2. The `base:` in `Jig-Teeth` is still not read. A trailer that names another base gives the
    same result.
 3. A fix that touches any non-test path present on the PR base still blocks
