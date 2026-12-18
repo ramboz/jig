@@ -407,7 +407,7 @@
 | [145-reviewed-tree-on-branch](145-reviewed-tree-on-branch/spec.md) | 145-01 — A review counts only if its tree is on the branch | **DONE** |  |
 | [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-01 — A fix to branch-new code is proven against its fix commit's parent | **DONE** |  |
 | [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-02 — A test-harness defect goes under the slice it restores | DRAFT |  |
-| [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-03 — `--pr` proves every `Jig-Bug` commit in the range | DRAFT |  |
+| [146-teeth-new-code](146-teeth-new-code/spec.md) | 146-03 — `--pr` proves every `Jig-Bug` commit in the range | **DONE** |  |
 
 ## Deferred slices
 
