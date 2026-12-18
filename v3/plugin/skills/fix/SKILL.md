@@ -100,6 +100,16 @@ Do not turn this into a broad cleanup. Keep unrelated refactors out of bug-fix c
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.
 
+## A bug in a multi-repo project
+
+When the specs and bugs live in a **workspace** repo and the code elsewhere (spec 147):
+
+- The bug note lives in the workspace. `Jig-Bug`, `Jig-Teeth` and `Jig-Review` go on the fix
+  commit in the code repo, and `<jig> teeth` runs there, as above.
+- A bug whose only test needs two repos: prove it in the consumer repo with the provider
+  pinned; the fix commit there moves the pin to the fixed provider, so the test fails on the
+  base and passes at HEAD. If that cannot work, stop and escalate to the owner.
+
 ## Rules
 
 - Never edit `docs/conventions.md`, never force-push, never put secrets in files.
