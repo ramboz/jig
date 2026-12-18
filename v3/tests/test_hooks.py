@@ -83,6 +83,8 @@ class Denies(Repo):
         with open(owner, "w") as f:
             f.write(line)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture), env).returncode, 0)
+        in_context = "import x from 'x';\n" + fixture + "export { sample };\n"
+        self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", in_context), env).returncode, 0)  # same finding, other lines
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/f.mjs", fixture + "MIIEvQIBADANBgkq\n"), env).returncode, 2)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, "rig/g.mjs", fixture), env).returncode, 2)
         self.assertEqual(self.pre(CLAUDE_WRITE(self.dir, owner, line), env).returncode, 2)  # the agent cannot edit approvals
@@ -264,19 +266,175 @@ class SessionAndStop(Repo):
         out = json.loads(r.stdout)
         self.assertEqual(out["decision"], "block")
         self.assertIn("NO_SUBJECT", out["reason"])
-        self.assertIn("not permission to spend a new review", out["reason"])
+        self.assertIn("ask the user before launching a new review", out["reason"])
+        self.assertIn("If you are waiting for the user", out["reason"])
 
-    def test_stop_shows_a_block_once_per_reason_in_a_loop(self):
+    def turn(self, active=False):
+        """What the Stop hook answers: "block", "message" or "" (silent), and its text."""
+        out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=active)).stdout or "{}")
+        return (out.get("decision") or ("message" if out else "")), out.get("reason") or out.get("systemMessage") or ""
+
+    def test_a_turn_that_changed_nothing_ends_in_silence(self):  # GH-287
         self.adopt()
         self.commit_fix()
-        first = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
-        self.assertEqual(first["decision"], "block")
-        again = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True)).stdout)
-        self.assertNotIn("decision", again)
-        self.assertIn("NO_SUBJECT", again["systemMessage"])
-        self.assertIn("not a request to act now", again["systemMessage"])
-        fresh = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=False)).stdout)
-        self.assertEqual(fresh["decision"], "block")  # a new turn starts a new count
+        self.assertEqual(self.turn()[0], "block")
+        self.assertEqual(self.turn(active=True), ("", ""))  # the agent was waiting for the user, so it stops again
+        for _ in range(3):  # the user asks questions: each stop is the first of a new turn
+            self.assertEqual(self.turn(), ("", ""))
+        self.write("notes.md", "an answer, written down\n")
+        self.assertEqual(self.turn(), ("", ""))
+        self.assertBlocked(self.jig("check", "--turn"), "NO_SUBJECT")  # silent is not proven
+
+    def test_a_discussion_after_proven_work_runs_no_check(self):
+        self.adopt()
+        self.good_fix()
+        self.assertEqual(self.turn(), ("", ""))
+        cache = Path(self.dir, ".git", "jig-secret-scan-cache.json")
+        cache.unlink()  # every check writes it
+        self.assertEqual(self.turn(), ("", ""))
+        self.assertFalse(cache.exists())
+        self.write("mod.py", "x = 1\n")
+        self.assertIn("UNCOMMITTED", self.turn()[1])
+        self.assertTrue(cache.exists())
+
+    def test_the_same_block_after_more_work_in_one_loop_is_one_line(self):
+        self.adopt()
+        self.commit_fix()
+        self.assertEqual(self.turn()[0], "block")
+        self.g("commit", "-q", "--amend", "-m", "fix: add, reworded")
+        kind, text = self.turn(active=True)
+        self.assertEqual(kind, "message")
+        self.assertIn("NO_SUBJECT", text)
+        self.assertIn("Nothing to do now", text)
+        self.assertNotIn("\n", text)
+        self.assertEqual(self.turn(), ("", ""))
+
+    def test_a_turn_that_changed_code_is_blocked_again(self):
+        self.adopt()
+        self.commit_fix()
+        self.assertEqual(self.turn()[0], "block")
+        self.write("more.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: more")
+        self.assertEqual(self.turn()[0], "block")  # the same code, NO_SUBJECT, on a new commit
+        self.assertEqual(self.turn(), ("", ""))
+        for path in ("new.py", "mod.py"):  # untracked, then tracked
+            for text in ("y = 1\n", "y = 22\n"):  # the second edit leaves `git status` as it was
+                with self.subTest(path=path, text=text):
+                    self.write(path, text)
+                    self.assertIn("UNCOMMITTED", self.turn()[1])
+                    self.write(path, text + "# more\n")
+                    self.assertEqual(self.turn()[0], "block")
+                    self.assertEqual(self.turn(), ("", ""))
+
+    def test_an_edit_is_seen_from_a_subfolder_too(self):
+        self.adopt()
+        self.write("sub/keep.py", "z = 1\n")
+        self.good_fix()
+        self.write("mod.py", "y = 1\n")
+        top, self.dir = self.dir, self.dir + "/sub"
+        self.assertEqual([self.turn()[0], self.turn()[0]], ["block", ""])
+        Path(top, "mod.py").write_text("y = 22\n")
+        self.assertEqual(self.turn()[0], "block")
+
+    def start(self, source="startup"):
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir, source=source))
+
+    def test_a_session_on_unproven_work_is_silent_until_it_changes_something(self):
+        self.adopt()
+        self.commit_fix()
+        for source in ("startup", "resume", "clear"):
+            with self.subTest(source=source):
+                self.start(source)
+                self.assertEqual([self.turn(), self.turn()], [("", "")] * 2)
+        self.assertBlocked(self.jig("check", "--turn"), "NO_SUBJECT")
+        self.write("mod.py", "y = 1\n")
+        self.assertIn("UNCOMMITTED", self.turn()[1])
+
+    def test_a_compaction_in_the_middle_of_a_turn_hides_nothing(self):
+        self.adopt()
+        self.start()
+        self.commit_fix()
+        self.start("compact")
+        self.assertEqual(self.turn()[0], "block")
+
+    def test_a_secret_from_before_the_session_blocks_its_first_turn(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        self.jig("base", self.root)
+        self.start()
+        self.assertEqual([self.turn()[0] for _ in range(3)], ["block"] * 3)
+
+    def test_work_behind_an_approved_secret_is_still_reported(self):
+        self.adopt()
+        line = f"sample {AWS}"
+        self.write("creds.txt", line + "\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: unproven, with a false positive")
+        self.assertIn("SECRET_COMMITTED", self.turn()[1])
+        allow = self.dir + "-allow"
+        self.addCleanup(os.remove, allow)
+        Path(allow).write_text(f"creds.txt | AWS access key id | {digest(line)} | a test value\n")
+        r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, stop_hook_active=True), env={"JIG_SECRET_ALLOW_FILE": allow})
+        self.assertIn("NO_SUBJECT", json.loads(r.stdout or "{}").get("reason", ""))
+
+    def test_another_session_that_starts_in_the_checkout_hides_nothing(self):  # one that also stops first does: the state is shared
+        self.adopt()
+        stop = lambda sid: self.jig("hook", "stop", stdin=payload(cwd=self.dir, session_id=sid)).stdout  # noqa: E731
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir, session_id="a"))
+        self.commit_fix()
+        self.jig("hook", "session-start", stdin=payload(cwd=self.dir, session_id="b"))
+        self.assertIn("NO_SUBJECT", stop("a"))
+        self.assertEqual([stop("a"), stop("b")], ["", ""])
+
+    def test_a_changed_environment_is_checked(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.adopt()
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        for env, code in (({"JIG_BASE": "no-such-ref"}, "NO_BASE"), ({"JIG_BASE": self.root, "JIG_SECRET_SCAN_APPROVED": "1"}, "NO_SUBJECT"),
+                          ({"JIG_BASE": self.root}, "SECRET_COMMITTED")):
+            r = self.jig("hook", "stop", stdin=payload(cwd=self.dir), env=env)
+            self.assertIn(code, json.loads(r.stdout)["reason"])
+
+    def test_a_state_file_that_is_not_ours_counts_as_none(self):
+        self.adopt()
+        self.commit_fix()
+        for text in ("", "[]", "3", '{"count": 1, "reason": "NO_SUBJECT"}'):  # the last is beta.10's
+            with self.subTest(text=text):
+                Path(self.dir, ".git", "jig-stop-state.json").write_text(text)
+                self.assertEqual(self.turn()[0], "block")
+
+    def test_a_new_base_is_checked(self):
+        self.adopt()
+        self.commit_fix()
+        self.write("more.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: more")
+        self.assertEqual(self.turn()[0], "block")
+        self.jig("base", "HEAD~1")
+        self.assertEqual(self.turn()[0], "block")  # more.py is still unproven
+
+    def test_a_loop_let_go_after_three_blocks_stays_let_go(self):
+        self.adopt()
+        self.write("mod.py", FIXED_SRC)
+        self.assertIn("UNCOMMITTED", self.turn()[1])
+        self.commit_fix()
+        self.assertIn("NO_SUBJECT", self.turn(active=True)[1])
+        self.amend_trailers(self.trailer_args(teeth=None, review=None))
+        self.assertIn("TEETH_MISSING", self.turn(active=True)[1])
+        self.amend_trailers(self.trailer_args(review=None))
+        kind, text = self.turn(active=True)
+        self.assertEqual(kind, "message")
+        self.assertIn("REVIEW_MISSING", text)
+        self.assertEqual(self.turn(), ("", ""))  # the next turn changed nothing
+
+    def test_a_committed_secret_blocks_every_turn(self):
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        self.assertEqual([self.turn()[0] for _ in range(5)], ["block"] * 5)
 
     def test_stop_skips_a_subagent(self):
         self.adopt()
@@ -418,6 +576,7 @@ class BlockAfterABranchSwitch(Repo):
         self.assertBlocked(r, code)
         detail = r.stderr.split(f"BLOCK {code} ", 1)[1].split(": ", 1)[1].strip()
         if not args:
+            Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)  # as if this turn changed something
             out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir), env=env).stdout)
             self.assertIn(f"{code}: {detail}. Fix this", out["reason"])
         return detail
@@ -456,6 +615,14 @@ class BlockAfterABranchSwitch(Repo):
         self.assertNotIn("jig base", self.blocked("SECRET_COMMITTED"))
         Path(self.dir, ".git", "jig-base").write_text("3" * 40 + "\nfix\n")  # a commit that is gone
         self.assertNotIn("the base was set on", self.blocked("NO_BASE"))
+
+    def test_a_range_that_is_all_your_own_work_gets_no_choice(self):  # GH-287
+        self.g("checkout", "-q", "fix")
+        self.g("checkout", "-q", "-b", "next")  # cut before theirs.py: only mine.py is in the range
+        self.commit("mine.py")
+        self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
+        self.g("branch", "stacked")  # now it is on another branch too, so it may be from before this work
+        self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT", "--turn"))
 
     def test_a_pin_set_on_a_detached_head_reads_well(self):
         self.g("checkout", "-q", "--detach")
@@ -502,6 +669,15 @@ class BlockAfterAPush(Repo):
         self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))  # the choice is made; mine.py is still unproven
         self.g("reset", "-q", "--hard", "origin/poc")
         self.assertEqual(self.jig("check", "--turn").returncode, 0)  # theirs.py is left out
+
+    def test_other_peoples_commits_on_a_shared_branch_keep_the_choice(self):
+        self.g("checkout", "-q", "poc")
+        self.g("branch", "-D", "new")  # no other branch holds theirs.py: only its committer tells
+        self.g("-c", "user.email=someone@else", "commit", "-q", "--amend", "--reset-author", "-m", "add theirs.py")
+        self.g("push", "-q", "--force", "origin", "poc")
+        self.commit("mine.py")
+        self.start()
+        self.assertIn(self.LEAVE_OUT, self.blocked("NO_SUBJECT"))
 
     def test_a_check_with_no_pin_blocks_pushed_work_too(self):
         self.commit("mine.py")
@@ -577,6 +753,65 @@ class BlockAfterAPush(Repo):
         self.assertNotIn("jig base", self.blocked("NO_SUBJECT"))
 
 
+class AdoptionBranch(Repo):  # GH-287
+    """`fix` adds what the `adopt` skill installs. No trailer fits it, and CI needs the owner's override."""
+
+    JOB = ".github/workflows/jig-check.yml"
+
+    def install(self, plugin="tools/jig-v3", checker=True, value=None):
+        job = (V3 / "ci" / "jig-check.yml").read_text()
+        self.assertIn("JIG_PLUGIN: v3/plugin\n", job)
+        self.write(self.JOB, job.replace("JIG_PLUGIN: v3/plugin\n", f"JIG_PLUGIN: {value or plugin}\n"))
+        self.write(".github/CODEOWNERS", "/.github/ @owner\n")
+        self.write(f"{plugin}/jig/check.py", "x = 1\n")
+        if checker:
+            self.write(f"{plugin}/bin/jig", "#!/usr/bin/env python3\n")
+        self.commit("chore: adopt jig")
+
+    def commit(self, msg):
+        self.g("add", "-A")
+        self.g("commit", "-qm", msg)
+
+    def stop(self):
+        return SessionAndStop.turn(self)[1]
+
+    def test_the_adoption_files_need_no_trailer_in_a_turn(self):
+        for value in ("tools/jig-v3", "./tools/jig-v3", '"tools/jig-v3/"  # where the plugin lives'):
+            with self.subTest(value=value):
+                self.g("checkout", "-q", "-B", "fix", "main")
+                self.install(value=value)
+                self.assertEqual(self.stop(), "")
+                r = self.jig("check", "--turn")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("owner's override", r.stderr)
+                self.assertBlocked(self.jig("check", "--pr"), "NO_SUBJECT")  # what CI asks is unchanged
+
+    def test_other_work_on_the_branch_still_needs_proof(self):
+        self.install()
+        self.write("mod.py", FIXED_SRC)
+        self.assertIn("UNCOMMITTED", self.stop())
+        self.commit("feat: mul")
+        self.assertIn("NO_SUBJECT", self.stop())
+
+    def test_after_adoption_the_same_files_need_a_trailer(self):
+        self.install()
+        self.g("checkout", "-q", "-b", "later")
+        self.jig("base", "fix")
+        self.write("tools/jig-v3/jig/check.py", "x = 2\n")
+        self.commit("chore: edit the checker")
+        self.assertIn("NO_SUBJECT", self.stop())
+
+    def test_only_a_first_install_of_a_real_checker_is_an_adoption(self):
+        self.install("src", checker=False)  # JIG_PLUGIN names product code
+        self.assertIn("NO_SUBJECT", self.stop())
+        self.g("checkout", "-q", "main")
+        self.write("tools/jig-v3/bin/jig", "#!/usr/bin/env python3\n")
+        self.commit("chore: vendor the plugin")
+        self.g("checkout", "-q", "-B", "fix")
+        self.install()  # the checker is at the base, so CI can judge this one
+        self.assertIn("NO_SUBJECT", self.stop())
+
+
 class OnlyTheOwnCopyToCompareTo(Repo):
     """A clone that has no ref of the default branch, as `git clone --single-branch -b new` makes it."""
 
@@ -594,6 +829,7 @@ class OnlyTheOwnCopyToCompareTo(Repo):
         self.g("push", "-q", "-u", "origin", "new")
 
     def stop(self):
+        Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)  # as if this turn changed something
         return json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout or "{}").get("reason", "")
 
     def test_the_pushed_work_does_not_pass(self):

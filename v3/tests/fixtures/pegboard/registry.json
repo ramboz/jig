@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "projects": [
+  {
+   "id": "acme/shop",
+   "path": "/w/shop",
+   "repo": "repo"
+  }
+ ]
+}

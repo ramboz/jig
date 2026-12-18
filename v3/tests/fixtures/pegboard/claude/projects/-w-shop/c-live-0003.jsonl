@@ -1,0 +1,2 @@
+{"cwd":"/w/shop","sessionId":"c-live-0003","gitBranch":"main","timestamp":"2026-12-01T10:01:00.000Z","type":"user","turnOrigin":"human","isMeta":false,"message":{"role":"user","content":"Explore the cart module."}}
+{"cwd":"/w/shop","sessionId":"c-live-0003","gitBranch":"main","timestamp":"2026-12-01T10:02:00.000Z","type":"assistant","requestId":"r-m6","message":{"id":"m6","model":"claude-sonnet-5-5","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":0,"output_tokens":500,"cache_read_input_tokens":0}}}

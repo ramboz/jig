@@ -39,11 +39,12 @@ write one for a feature.
    commas.
 2. Run the `review` skill on the whole diff. Fix what it finds, commit, and review again
    until it says `pass`. Any code change after a `pass` makes that review stale.
-3. When the review passes, change the slice's frontmatter to `status: done` in a new commit
-   that repeats the `Jig-Spec` and `Jig-Review` lines. Do not amend it into the reviewed
-   commit: CI needs that one to see that only the status changed (the `status:` line, and the
-   status cells a regenerated `docs/specs/README.md` board changes). Any other spec edit,
-   except to a deviation log, needs a new review.
+3. When the review passes, change the slice's frontmatter to `status: done` and commit it on
+   top, with its `Jig-Spec` trailer. Do not amend the reviewed commit: the review names its
+   tree, and an amend leaves that tree on no commit, so CI cannot check it. A status-only
+   change does not invalidate the review: the `status:` line, and
+   the status cells a regenerated `docs/specs/README.md` board changes. Any other doc
+   edit does.
 4. Run `<jig> check --turn`. It must say ok.
 
 ## What the check verifies

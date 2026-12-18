@@ -1,5 +1,6 @@
 ---
 status: DRAFT
+release: jig-v3
 ---
 
 # Spec 137: jig on v3, v2 removed, 3.0 released

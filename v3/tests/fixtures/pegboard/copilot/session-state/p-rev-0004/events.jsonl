@@ -1,0 +1,7 @@
+{"type":"session.start","data":{"sessionId":"p-rev-0004","context":{"cwd":"/w/shop","branch":"main","repository":"acme/shop"}},"id":"p-rev-0004-1","timestamp":"2026-12-02T09:00:01.000Z"}
+{"type":"user.message","data":{"content":"Review 007-01 against its criteria."},"id":"p-rev-0004-2","timestamp":"2026-12-02T09:00:02.000Z"}
+{"type":"session.usage_record","data":{"usage":{"accounting":{"sourceSessionId":"p-rev-0004","usageId":"u1"},"model":"claude-sonnet-5.5","copilotUsage":{"totalNanoAiu":2000000000}}},"id":"p-rev-0004-3","timestamp":"2026-12-02T09:00:03.000Z"}
+{"type":"assistant.message","data":{"apiCallId":"u1","toolRequests":[{"name":"bash","arguments":{"command":"jig tag task=review item=007-01"}}]},"id":"p-rev-0004-4","timestamp":"2026-12-02T09:00:04.000Z"}
+{"type":"session.usage_record","data":{"usage":{"accounting":{"sourceSessionId":"p-rev-0004","usageId":"u2"},"model":"claude-sonnet-5.5","copilotUsage":{"totalNanoAiu":3000000000}}},"id":"p-rev-0004-5","timestamp":"2026-12-02T09:00:05.000Z"}
+{"type":"assistant.message","data":{"apiCallId":"u2","toolRequests":[]},"id":"p-rev-0004-6","timestamp":"2026-12-02T09:00:06.000Z"}
+{"type":"session.shutdown","data":{"totalNanoAiu":5000000000},"id":"p-rev-0004-7","timestamp":"2026-12-02T09:00:07.000Z"}

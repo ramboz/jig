@@ -4,13 +4,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .gitx import git
+from .gitx import git, is_code
 
 SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
 SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_PATH shape, matched anywhere in a path
 STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def slice_id(path: str) -> str | None:
@@ -43,7 +44,7 @@ def done_flips(repo: str, base: str) -> dict[str, str]:
             if slice_id(p) and status_at(repo, "HEAD", p) == "done" and status_at(repo, base, p) != "done"}
 
 
-def log_flips(repo: str, base: str) -> dict[str, str]:
+def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
     """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
     out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", f"{base}..HEAD") or ""
     flips = {}
@@ -52,7 +53,23 @@ def log_flips(repo: str, base: str) -> dict[str, str]:
         for p in (n for n in names if slice_id(n)):
             if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
                 flips[slice_id(p)] = p
+                (shas if shas is not None else {})[slice_id(p)] = sha
     return flips
+
+
+def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> bool:
+    """Each code file commit `sha` touched was, in some commit on `ref` since the fork, in a version this branch had
+    from `sha` on: a squash landed it, whatever `ref` did to the file later (spec 144). By blob id, never decoded."""
+    try:  # a deletion, the pre-flip version or anything odd is no proof
+        code = [p for p in (git(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or "").splitlines() if is_code(p, roots)]
+
+        def versions(rng: str) -> set:
+            raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *(":/" + p for p in code)) or ""
+            return {(ln.split("\t", 1)[1], ln.split()[3]) for ln in raw.splitlines() if "\t" in ln and ln.split()[3].strip("0")}
+        both = versions(f"{sha}^..HEAD") & versions(f"{git(repo, 'merge-base', sha, ref)}..{ref}")
+        return bool(code) and all(any(q == p and b != git(repo, "rev-parse", f"{sha}^:{p}") for q, b in both) for p in code)
+    except Exception:
+        return False
 
 
 def lint_file(path: Path) -> list[tuple[str, str]]:
@@ -63,6 +80,11 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     out = []
     if fm.get("status") not in STATUSES:
         out.append(("LINT_STATUS", f"status must be one of {sorted(STATUSES)}, got {fm.get('status')!r}"))
+    rel = fm.get("release")
+    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside docs/specs/
+        docs = next((p.parent for p in path.absolute().parents if p.name == "specs" and p.parent.name == "docs"), Path("docs"))
+        if not SLUG.fullmatch(rel) or not (docs / "releases" / f"{rel}.md").is_file():
+            out.append(("LINT_RELEASE", f"release {rel!r} names no file docs/releases/{rel}.md"))
     if path.name.startswith("slice-"):
         m = re.search(r"^(?:#+|\*\*)[^\n]*acceptance criteria[^\n]*\n(.*?)(?=^#|\Z)", text, re.I | re.S | re.M)
         if not m or not NUMBERED.search(m.group(1)):

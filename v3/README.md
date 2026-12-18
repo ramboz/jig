@@ -21,13 +21,106 @@ ask for permission. (In the sandbox comparison S1 run, adding `--add-dir` remove
 - `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
 - Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
   changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
-  commit, `jig check` blocks in the author's clone too, before the push, and names the commit to
-  put back. It reads the branch's own reflog, so merged work on another branch is not affected,
-  and a detached HEAD or a branch that never had the commit is only caught in CI.
+  commit, `jig check` blocks in the author's clone too, before the push (spec 145).
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
-- The Stop hook now surfaces each non-secret block reason once per stop loop and frames it as a gate, not permission to spend a new review.
+- The Stop hook frames a block as a gate, not permission to spend a new review.
+
+## When the Stop hook blocks
+
+- Only when the work changed since the turn before: a commit, an edit to code, or a new `jig base`. A
+  discussion ends in silence, also in a new session on unproven work. The hook cannot tell who made a
+  change: an edit you make between two turns counts too.
+- An agent that is waiting for you can stop again without repeating its question. It is blocked again in
+  the same turn only when it changes the work and fails for another reason, at most three times.
+- Sessions in one checkout share this memory: a change reported to one is not reported to the other.
+- A committed secret blocks every time.
+- Silence is not proof. `jig check --turn` gives the answer at any time, and CI refuses unproven work.
+- On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
+  and CI still refuse that PR, so it needs the owner's override.
+
+## Machine-readable output
+
+For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
+
+`jig status --json` prints one object. It lists every spec and slice under `docs/specs/`,
+done ones included, in number order (`--all` changes nothing):
+
+```json
+{"version": 1, "specs": [
+  {"id": "139-factory-readouts", "path": "docs/specs/139-factory-readouts/spec.md",
+   "status": "ready", "release": "jig-v3", "slices": [
+     {"id": "139-01", "path": "docs/specs/139-factory-readouts/slice-01-status-json.md",
+      "status": "ready", "spec_trailer": false, "review": null}]}]}
+```
+
+- `version`: `1`. It changes only when a field is removed or changes meaning; new fields
+  may appear without a change, so ignore keys you do not know.
+- `specs`: `[]` when there are none. Each has `id` (the folder name), `path`
+  (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
+  `slices`.
+- `slices`: each has `id` (`NNN-MM`; `null` for a `slice-*.md` file whose name is not
+  `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `spec_trailer` and `review`.
+- `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
+  file says); `"?"` when the file has no `status:` line, `""` when the line is empty.
+- `release`: frontmatter values are read lowercased, so `release: Jig-V3` reads `jig-v3`.
+- `spec_trailer`: `true` when a commit since the base names the slice in `Jig-Spec`.
+- `review`: `"pass"` or `"fail"` when the newest `Jig-Review` since the base covers the
+  slice, else `null`. Any verdict other than `pass` reads `"fail"`, as `jig check` treats it. Both evidence fields read the same base as `jig check`.
+
+`jig check --turn --json` and `jig check --pr --json` print one object on stdout and keep
+their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or
+`{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "..."}`.
+`code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`).
+
+## Unattended runs
+
+When a dispatcher launches a session with no one watching (servo's `ready launch` sets
+`PEGBOARD_UNATTENDED=1`; the name is a proposal and lives in one constant in `jig/hook.py`),
+no Stop or pre-tool-use hook message tells the agent to ask the user. (The session-start
+context, `index.md`, is static and still says to ask the owner about a destructive command.) A Stop block says not to launch a new
+review and, if the agent cannot fix the problem without one, to commit what it has, leave it
+on the branch for review, and stop. The pre-tool-use deny for a destructive command says to
+leave it for the owner. Only the value `1` turns this on. The decisions do not change: the
+hook stays soft and fail-open, and the required `jig check --pr` CI job is still the gate.
+
+## Beside servo v1's Stop hook
+
+Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
+
+| | jig | servo v1 (`templates/stop-hook.sh`) |
+|---|---|---|
+| Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
+| Counts | consecutive failing stops in one stop loop that changed the work, blocked or quiet; ignored on a new turn (`stop_hook_active` false), cleared when a stop passes or on a release | turns in the session's `.servo/runs/<session>.jsonl` |
+| Lets go | after one block per unchanged reason (a later stop that changed nothing is silent and not counted; one that changed the work gets a `systemMessage` and counts); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
+| On its own error | lets the agent stop | lets the agent stop (its template treats gate exit 2 as an environment error) |
+
+- **Order and reason.** Claude Code runs matching hooks in parallel, in no documented order
+  ([hooks reference](https://code.claude.com/docs/en/hooks.md)). A `block` keeps the agent going and an
+  omitted decision allows the stop (its Stop decision table); no mixed-result rule is stated. How the host combines two blocking reasons is not documented and was not probed
+  here; expect the agent to see servo's, jig's, or both. Each reason stands alone, so either
+  is enough to act on. jig's `systemMessage` is shown to the user, not documented as reaching
+  the agent. How Copilot and Codex combine two blocking hooks was not probed.
+- **The caps.** While servo blocks, every stop jig sees has `stop_hook_active` true, so jig
+  treats a long servo loop as one stop loop: it blocks once for a reason that does not change
+  and then stays quiet, and it never blocks more than 3 stops in a row. Once servo lets go,
+  jig adds at most 3 more blocks. The two caps do not reset each other.
+- **The host's cap.** Claude Code's hooks reference: after stop hooks have continued the turn
+  8 times in a row, it ends the turn; the count resets when the agent calls a tool, and
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises it (whether it counts across hooks is not stated).
+  Copilot ends the turn after 8 consecutive blocks (the release plan's Risks, from spec
+  132's probes). An agent that acts on a block calls tools, which resets the host's count, so in
+  practice servo's 20 (counted per session, across turns) is the longer bound. Not probed.
+- **A committed secret** is never released by jig, so it outlasts servo's cap; only the host's
+  cap ends that loop.
+- **servo's `NO_SUBJECT` finding** (servo `docs/research/servo-v1-poc-plan.md`, 2026-12-10).
+  jig 3.0.0-beta.1 blocked a servo coordinator session because the base was
+  merge-base(`origin/main`, HEAD) and its 61 commits had no `Jig-` trailer. It was fixed in
+  beta.2 by 46613d7: the Stop hook enforces only in repos that adopted jig. The per-worktree
+  pin (c7125d5, 7ff7313) did not change this; the pin still spans the 61 commits. If servo
+  adopts jig, the block comes back by design and offers `jig base <ref>` to leave the earlier
+  commits out (`v3/tests/test_stop_composition.py`).
 
 ## Install from a GitHub tag (all hosts)
 
@@ -180,6 +273,61 @@ with all the work since the previous one, however long that was. A session with 
 repository whose folder is gone shows under the folder's name (1.9% of Codex tokens). Codex
 threads it starts on its own (`guardian`, which checks commands) count as review. Commands
 a Codex script builds at run time are not read (about 1% of its scripts).
+
+### Per-record JSON
+
+`python3 v3/tools/cost.py --records` prints JSON Lines, one object per priced unit (spec 141):
+a model call where the host itemises it, else a session remainder the host counted but did
+not itemise. `--host`, `--project`, `--ticket` and `--since` select as they do for the report;
+an empty selection prints nothing and exits 0. Records sum per host to the report's totals.
+A session with no recorded cost (a running Claude Code session) yields no record.
+
+The shape is gauge's spend-record v1 (`schemas/spend-record-v1.schema.json`, ramboz/gauge
+`v1-poc` f775858); `v3/tests/test_cost_records.py` validates every record against it.
+
+| Field | Value |
+|---|---|
+| `v` | `1` |
+| `host` | `claude`, `copilot`, `codex` |
+| `session` | the host's full session or thread id |
+| `at` | when the host logged the call (its own timestamp) |
+| `amount`, `unit` | in the host's unit: `usd` (Claude Code), `credits` (Copilot), `tokens` (Codex) |
+| `model`, `agent`, `skill` | as the host recorded them; `agent` is `null` for the main agent |
+| `project` | `owner/name`, or `null` when the host gave only a folder (join on `cwd`) |
+| `activity`, `activity_source` | cost.py's task, mapped to the schema's words; source `tag`, `subagent`, `skill`, `guess` or `none` |
+| `spec`, `slice`, `item_source` | from the ticket when it is a slice (`NNN-MM`) or spec (`NNN`); source `tag`, `trailer`, `file`, `request` or `none` |
+| `release`, `run_id` | always `null` from cost.py (`run_id` reads a `jig tag run=` if one was given) |
+| `tags` | the `jig tag` pairs in force for the call |
+| `task` | cost.py's own task word (`build`, `debug`, `ship`, `docs`, ...) before mapping |
+| `ticket`, `ticket_source` | the raw ticket (a bug id or `SITES-1234` too) and cost.py's evidence for it |
+| `cwd`, `branch` | where the host's log has them, else `null` |
+| `priced` | `call` or `remainder` |
+
+Every spend record has `"kind": "spend"`. A session with model calls but no cost the host
+recorded yet (a running Claude Code session) gets one line instead, with no amount or unit so
+it cannot be summed (spec 141-02); `at` is its last logged call, and `--ticket` leaves these
+lines out:
+
+```json
+{"v": 1, "kind": "unpriced", "host": "claude", "session": "<id>", "at": "<last call>", "cwd": "/w/shop", "branch": "main", "project": null}
+```
+
+Differences from spend-record v1, for gauge to join or map:
+
+- `release` and `run_id` are `null`: the spec's `release:` frontmatter, servo's ledger and
+  hopper's passes are gauge's joins. `item_source` never says `run` or `branch` for the same
+  reason (`branch` is in the record).
+- `project` is `null` where the host recorded only a folder that is not a git checkout any
+  more; gauge's registry maps `cwd` to a project.
+- Activity mapping: `debug` and `fix` are `fix`; `coordinate` is `dispatch`; `build` is
+  `implement`; `decide` is `architecture`; `ship`, `docs`, `compaction` and any other tag
+  word are `other`. A compaction's source is `none` (the host priced it apart).
+- Item evidence: a `commit` (a ticket in a `git commit` command) is `trailer`; a spec or bug
+  file touched is `file`; a pull request or a subagent's description is `request`.
+- `kind` is not in the schema (allowed as an extra field); an `unpriced` line is not a spend
+  record and does not validate as one.
+- Extra fields (`task`, `ticket`, `ticket_source`, `cwd`, `branch`, `priced`) are allowed by
+  the schema (`additionalProperties`).
 
 ## Claude Code
 

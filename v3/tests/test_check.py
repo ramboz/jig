@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -139,7 +140,7 @@ def entry(path, text, rule=PEM_RULE, reason="inert detector fixture"):
 
 
 class ExactContentApproval(CheckBase):
-    """An owner-approved false positive is exact path + rule + full content; everything else still blocks."""
+    """An owner-approved false positive is exact path + rule + flagged finding; everything else still blocks."""
 
     def test_default_owner_file_is_under_home_dot_jig(self):
         sys.path.insert(0, str(V3 / "plugin"))
@@ -186,6 +187,87 @@ class ExactContentApproval(CheckBase):
         self.commit(FIXTURE)
         r = self.jig("check", "--turn")
         self.assertIn(f"{self.P} | {PEM_RULE} | {digest(FIXTURE)} |", r.stderr)
+
+    def test_approval_survives_other_commits_and_a_different_base(self):
+        kw = self.approve(entry(self.P, FIXTURE))
+        self.commit("const before = 1;\n")
+        mid = self.sha()
+        self.commit("const before = 1;\n" + FIXTURE)
+        self.commit("const before = 1;\n" + FIXTURE + "export default sample;\n")
+        self.commit("x\n", "other.txt")
+        self.passes_secret_layer(**kw)
+        for base in (self.root, mid):
+            with self.subTest(base=base[:7]):
+                self.passes_secret_layer(env={**kw["env"], "JIG_BASE": base})
+
+    def test_message_prints_a_digest_of_the_finding_not_the_range(self):
+        self.commit("const before = 1;\n" + FIXTURE + "export default sample;\n")
+        r = self.jig("check", "--turn")
+        self.assertIn(f"{self.P} | {PEM_RULE} | {digest(FIXTURE)} |", r.stderr)
+
+    def test_legacy_whole_range_digest_still_approves_that_exact_content(self):
+        text = "const before = 1;\n" + FIXTURE
+        self.commit(text)
+        self.passes_secret_layer(**self.approve(entry(self.P, text)))
+
+    def test_a_different_secret_in_the_approved_file_still_blocks(self):
+        kw = self.approve(entry(self.P, FIXTURE))
+        self.commit(FIXTURE)
+        self.commit(FIXTURE + f"const other = '{HDR}\\nMIIEvQIBADANBgkqhkiG9w0B';\n")
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_a_key_body_after_an_approved_bare_header_still_blocks(self):
+        kw = self.approve(entry(self.P, HDR + "\n"))
+        self.commit(HDR + "\n")
+        self.passes_secret_layer(**kw)
+        self.write(self.P, HDR + "\n" + HDR + "\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END " + "PRIVATE KEY-----\n")
+        self.g("add", "-A")
+        self.g("commit", "-q", "--no-verify", "-m", "test: add key")  # a machine-wide secret hook would refuse it
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_a_key_rotated_and_reverted_within_the_range_still_blocks(self):
+        pem = lambda c: f"{HDR}\nMIIEv{c}IBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj\n-----END " + "PRIVATE KEY-----\n"  # noqa: E731
+        kw = self.approve(entry(self.P, pem("Q")))
+        for c in "QRQ":
+            self.write(self.P, pem(c))
+            self.g("add", "-A")
+            self.g("commit", "-q", "--no-verify", "-m", "test: key")
+        self.blocked("SECRET_COMMITTED", **kw)
+
+    def test_one_approved_key_does_not_cover_another_crlf_or_encrypted_key(self):
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig.scan import scan_hit
+        rsa, end = "-----BEGIN " + "RSA PRIVATE KEY-----", "-----END " + "RSA PRIVATE KEY-----"
+        enc = "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B2C3D4E5F60718293A4B5C6D7E8F9\n\n"
+        for name, pre, nl in (("crlf", "", "\r\n"), ("encrypted", enc, "\n")):
+            k1, k2 = (f"{rsa}\n{pre}{body}\n{end}\n".replace("\n", nl) for body in (
+                "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun", "MIIEpAIBAAKCAQEAx9f8kz3QvW2bT5mR7nL0pYcH4sJ6uA1oD8eG3iK5tN9wXyZb"))
+            with self.subTest(key=name):
+                rule, d = scan_hit(k1, "k.pem")
+                allow = frozenset({("k.pem", rule, d)})
+                self.assertIsNone(scan_hit("x = 1" + nl + k1, "k.pem", allow))
+                self.assertIsNotNone(scan_hit(k1 + k2, "k.pem", allow))
+
+    def test_quoted_key_bodies_stay_distinct_and_blank_lines_scan_fast(self):
+        sys.path.insert(0, str(V3 / "plugin"))
+        from jig.scan import scan_hit
+        head = "-----BEGIN " + "PRIVATE KEY-----"
+        k1, k2 = (f"const k = '{head}\\n' +\n  '{body}\\n' +\n  'done';\n" for body in (
+            "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj", "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDH1/yTPdC9bZtP"))
+        rule, d = scan_hit(k1, "k.mjs")
+        self.assertIsNotNone(scan_hit(k2, "k.mjs", frozenset({("k.mjs", rule, d)})))
+        b1, b2 = (f"MIIEv{c}IBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj" for c in "QR")
+        pem = f"{head}\n{b1}\n-----END PRIVATE KEY-----\n"
+        rule, d = scan_hit(pem, "k.pem")
+        allow = frozenset({("k.pem", rule, d)})
+        self.assertIsNotNone(scan_hit(f"{pem}{b2}\n{b1}\n", "k.pem", allow))  # rotated to b2, then back, in the range
+        self.assertIsNone(scan_hit(f"from x import (\n    ExactContentApproval,\n)\nh = ['e3b0c44298fc1c149afbf4c8996fb924e3b0c442',\n]\n{pem}", "k.pem", allow))
+        cert = "-----BEGIN CERTIFICATE-----\n" + f"{b2}\n" * 3 + "-----END CERTIFICATE-----\n"
+        self.assertIsNone(scan_hit(pem + cert, "k.pem", allow))  # a key + certificate bundle needs one approval
+        self.assertIsNone(scan_hit(cert + b2, "c.pem"))  # no key header: base64 lines alone are not flagged
+        start = time.monotonic()
+        self.assertIsNotNone(scan_hit(head + "\n" + " \n" * 40 + "done", "k.pem"))
+        self.assertLess(time.monotonic() - start, 1)
 
     def test_changed_or_appended_content_invalidates_the_approval(self):
         kw = self.approve(entry(self.P, FIXTURE))
