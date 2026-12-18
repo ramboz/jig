@@ -6,10 +6,10 @@ release: jig-v3
 # Spec 147: work whose slice is in a workspace repo and whose code is in other repos
 
 > **Approved to build by the owner (2026-12-18): "Raise the cap to 3K, then build spec 146 and
-> 147 in parallel local sessions".** Built with the recommended options below; ADR-0080 stays
-> Proposed until the owner accepts it. The number is provisional and local, as for specs 137-146. Options, pros and cons, and line costs are in
+> 147 in parallel local sessions".** Built with the recommended options below; the owner accepted
+> ADR-0080 on 2026-12-18 ("Accept ADR-0080"). The number is provisional and local, as for specs 137-146. Options, pros and cons, and line costs are in
 > [R-003](../../research/R-003-cross-repo-proof.md); the hard-to-reverse part is
-> [ADR-0080](../../decisions/adr-0080-cross-repo-workspace-proof.md) (Proposed). The slices below
+> [ADR-0080](../../decisions/adr-0080-cross-repo-workspace-proof.md) (Accepted). The slices below
 > draft the recommended options; if the owner picks others, the slices change and keep their shape.
 
 ## Why
