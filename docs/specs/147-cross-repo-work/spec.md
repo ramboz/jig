@@ -129,3 +129,10 @@ rebases and resolves the textual conflict in `check._check`.
   reads a bare `owner/name` as github.com while `jig check` matches it by suffix on any host;
   `repos: Acme/App` lints clean because frontmatter is lowercased first (documented); the CI
   example tests check strings, not its inline Python.
+- **Merge with v3-poc (spec 146 landed first) and its review (pass, nits).** Both sides of
+  `check.py` were kept; the workspace `ls-tree` reads through 146's `names()` (`-z`), now
+  tested with a non-ASCII slice name. The review found `landed.py` missed a flipped slice
+  with a non-ASCII file name (it read `ls-tree` without `-z`), which let it pass silently: fixed
+  inline with `-z` (it imports nothing from the plugin) and tested. The two code comments
+  that still said "ADR-0080, Proposed" now name it as accepted. Left open: a `repos:` entry is
+  echoed into the block message as written (the lint shape allows no control characters).

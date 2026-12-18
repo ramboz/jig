@@ -1,8 +1,8 @@
 # Example only (spec 147-04): for a WORKSPACE repo whose slices name code repos in `repos:`.
 # Copy to .github/workflows/jig-landed.yml in the workspace. On a PR that flips slices to `done`,
 # it clones the repos those slices name and fails unless each has merged a commit whose
-# `Jig-Spec` trailer names the slice: code repos merge first, the workspace flip last (ADR-0080,
-# Proposed). Whether to make this a required check is the owner's call.
+# `Jig-Spec` trailer names the slice: code repos merge first, the workspace flip last (ADR-0080).
+# Whether to make this a required check is the owner's call.
 #
 # JIG_REF pins the jig commit whose `jig status --json` and v3/tools/landed.py run here. The
 # token reads the code repos: give it Contents: read on those repos only (a fine-grained token);

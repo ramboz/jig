@@ -107,6 +107,20 @@ class Landed(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("147-02: acme/ws: no git checkout", r.stdout)
 
+    def test_a_slice_with_a_non_ascii_name(self):  # AC 1: never missed, so never a silent pass
+        self.g(self.ws, "checkout", "-q", "main")
+        p = Path(self.ws, "docs/specs/147-x/slice-04-é.md")
+        p.write_text(SLICE.format(status="ready", line="repos: [acme/app]\n", sid="147-04"))
+        self.commit(self.ws, "docs: 147-04")
+        self.g(self.ws, "checkout", "-q", "flip")
+        self.g(self.ws, "merge", "-q", "main")
+        p.write_text(p.read_text().replace("status: ready", "status: done"))
+        self.commit(self.ws, "docs: flip 147-04")
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01, 147-02")
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        r = self.landed()
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (1, "147-04: acme/app has no commit naming it"))
+
     def test_a_slice_for_the_workspace_only(self):  # AC 1
         self.commit(self.app, "feat: a\n\nJig-Spec: 147-01")
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")

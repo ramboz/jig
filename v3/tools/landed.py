@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Has every repo a cross-repo slice names merged its code? (spec 147-04, ADR-0080 Proposed)
+"""Has every repo a cross-repo slice names merged its code? (spec 147-04, ADR-0080)
 
 Run in a workspace checkout before the PR that flips slices to `done` merges:
 
@@ -96,7 +96,8 @@ def main(argv: list[str]) -> int:
         return 2
     me, missing, absent, cache = this_repo("."), [], [], {}
     landed: list[str] = []
-    for path in sorted((git(".", "ls-tree", "-r", "--full-tree", "--name-only", "HEAD", "docs/specs") or "").splitlines()):
+    listed = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", "--name-only", "HEAD", "docs/specs"], capture_output=True)
+    for path in sorted(p for p in os.fsdecode(listed.stdout).split("\0") if p):  # -z: a non-ASCII name unquoted, never missed
         m = SLICE.match(path)
         fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if m else {}
         if not m or fm.get("status") != "done" or frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") == "done":
