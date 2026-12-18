@@ -80,6 +80,43 @@ class NewCode(Repo):
         self.fix({"test_newpkg.py": NEW_TEST})
         self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
 
+    HELPER_TEST = ("import unittest\nimport mod\nimport helper\n\n\n"
+                   "class TestAdd(unittest.TestCase):\n    def test_add(self):\n"
+                   "        self.assertEqual(mod.add(2, helper.THREE), 5)\n")
+
+    def test_trailer_on_a_new_file_commit_cannot_pick_the_base(self):  # AC 3: code on the base changed after the parent
+        self.commit({"mod.py": "def add(a, b):\n    return a + b\n"}, "main correct")  # make main correct
+        self.g("branch", "-f", "main")
+        self.root = self.sha()
+        self.commit({"mod.py": "def add(a, b):\n    return 0\n", "helper.py": "THREE = 3\n"}, "wip: break add")
+        self.fix({"helper.py": "THREE = 3  # x\n", "test_mod.py": self.HELPER_TEST}, teeth=REAL)
+        self.commit({"mod.py": "def add(a, b):\n    return a + b\n"}, "restore add")
+        r = self.pr()
+        self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
+        self.assertNotIn("fix parent", r.stderr)
+
+    def test_existing_code_fixed_after_the_trailer_commit_gets_no_fallback(self):  # AC 3
+        self.commit({"helper.py": "THREE = 3\n"}, "feat: helper")
+        self.fix({"helper.py": "THREE = 3  # x\n", "test_mod.py": self.HELPER_TEST}, teeth=REAL)
+        self.commit({"mod.py": "def add(a, b):\n    return a + b\n"}, "the actual fix")
+        self.assertBlocked(self.pr(), "TEETH_COLLECTION_ERROR")
+
+    def test_later_docs_and_new_code_keep_the_fallback(self):  # AC 1: only code the base has matters after the fix
+        self.write("README.md", "# x\n")
+        self.write("test_other.py", "X = 1\n")  # a test file the base has: copied onto both legs, so it may change
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: readme")
+        self.g("branch", "-f", "main")
+        self.root = self.sha()
+        self.add_package()
+        self.fix()
+        self.commit({"README.md": "# x\n\nnewpkg\n", "newpkg_extra.py": "Y = 1\n",
+                     "test_other.py": "X = 2\n"}, "docs, tests and more new code")
+        r = self.pr()
+        self.assertEqual(r.returncode, 1, r.stderr)  # no review covers the later commit; teeth itself must pass
+        self.assertIn("test on fix parent", r.stderr)
+        self.assertNotIn("TEETH_", r.stderr)
+
     def test_fix_already_green_on_its_parent_is_vacuous(self):  # AC 4
         self.add_package()
         self.commit({"newpkg.py": NEW_FIXED}, "fix: scale, untested")

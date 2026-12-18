@@ -114,3 +114,28 @@ Merge with the owner's override, as the coordinator recommends. Even with 146-01
 would need jig at a version that has it, and bug 002 is only proven once 146-03 is built too.
 Both bugs passed `teeth` against a branch-local base and passed fresh review, and that evidence
 is in the trailers. Later gauge PRs fix code that exists on `main`, so they are unaffected.
+
+## Deviation log
+
+- **146-01, the "new code" condition is stricter than AC 1 states (owner to approve the AC
+  wording).** The first review failed the slice: AC 1's condition looks only at the diff of the
+  commit carrying `Jig-Bug`, so the author picks the fallback base by choosing which commit
+  carries the trailer. Two ways the review showed:
+  - Break existing code in one commit, put the trailer on a commit that touches only a new
+    helper, then restore the code. The check passed a PR that fixes nothing.
+  - Put the real fix to existing code in a commit after the trailer commit (AC 3's own case).
+
+  The built condition adds: no code path the PR base has may change between the fix commit's
+  parent and HEAD. Test files that are copied onto the parent, and docs, are not counted. With
+  that, the red/green flip can only come from code the branch added. Regression tests:
+  `test_trailer_on_a_new_file_commit_cannot_pick_the_base` and
+  `test_existing_code_fixed_after_the_trailer_commit_gets_no_fallback`. Proposed AC 1 wording:
+  "...and no code path present on the PR base changes between that commit's parent and HEAD,
+  apart from test files copied onto the parent".
+- A fix commit that changes only test files gets no fallback (fail closed). AC 1's "every
+  non-test path" was vacuously true there.
+- Review nits left open: `Jig-Teeth` is read as the newest value in the range while the
+  fallback base comes from the newest `Jig-Bug` commit, so a later `Jig-Teeth` on another commit
+  pairs with that base (that belongs with 146-03). A merge commit that carries `Jig-Bug` falls
+  back to its first parent; this is consistent with AC 1 but not tested. A merge of the base
+  branch after the fix commit changes code the base has, so it gets no fallback (fails closed).

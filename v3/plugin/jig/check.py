@@ -318,9 +318,19 @@ def _new_code_parent(repo: str, base: str) -> str | None:
     parent = git(repo, "rev-parse", "--verify", "-q", f"{fix}^1") if fix else None
     if not parent or parent == base:
         return None
-    paths = [p for p in (git(repo, "diff", "--name-only", "--no-renames", parent, fix) or "").splitlines()
-             if not teeth.TEST_FILE_RE.search(p)]
-    if not paths or any(git(repo, "cat-file", "-e", f"{base}:{p}") is not None for p in paths):
+    def diff(a: str, b: str) -> list[str]:
+        return (git(repo, "diff", "--name-only", "--no-renames", a, b) or "").splitlines()
+
+    def on_base(p: str) -> bool:
+        return git(repo, "cat-file", "-e", f"{base}:{p}") is not None
+
+    fixed = [p for p in diff(parent, fix) if not teeth.TEST_FILE_RE.search(p)]
+    roots = plugin_roots(repo, base, "HEAD")
+    # The legs differ only by parent..HEAD minus the test files copied onto the parent: none of it may be code the
+    # base has, or the trailer's placement would choose the base (a later commit could fix, or restore, old code).
+    later = [p for p in diff(parent, "HEAD") if is_code(p, roots)
+             and not (teeth.TEST_FILE_RE.search(p) and (Path(repo) / p).is_file())]
+    if not fixed or any(on_base(p) for p in fixed + later):
         return None
     return parent
 
