@@ -408,6 +408,27 @@ class TrivialAfterItsOwnSquash(WithOrigin):
             self.assertIn(undo, self.blocked())
             self.g("merge", "-q", "-m", "update again", "origin/main")
 
+    def test_code_written_in_a_merge_of_three_branches_has_not_landed(self):
+        for name in ("one", "two"):
+            self.g("checkout", "-q", "-b", name, "main")
+            self.commit(f"{name}.md", "x\n", f"docs: {name}", why="")
+        self.g("checkout", "-q", "-B", "mine", "main")
+        self.commit("n.md", "x\n", "docs: n", why="")
+        self.g("merge", "-q", "-m", "merge all three", "one", "two")
+        self.write("evil.py", "x = 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-q", "--amend", "-m", "merge all three")
+        merge = self.g("rev-parse", "--short", "HEAD")
+        self.assertEqual(len(self.g("log", "-1", "--format=%p").split()), 3)
+        self.commit()
+        self.assertIn(merge, self.blocked())
+
+    def test_a_file_name_with_a_leading_space_has_not_landed(self):
+        self.g("checkout", "-q", "-B", "mine", "main")
+        bare = self.commit(" a.py", "x = 1\n", "feat: a", why="")
+        self.commit()
+        self.assertIn(bare, self.blocked())
+
     def test_a_squash_that_main_reverted_has_not_landed(self):
         self.squash()
         self.on_main("revert", "--no-edit", "HEAD")

@@ -154,9 +154,11 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
     """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
-    unlike git's own merge of its parents; git before 2.35 cannot redo one, so there it changes all that differs from either parent."""
+    unlike git's own merge of its parents; where git cannot redo one (before 2.35, or three parents or more) it changes all that differs from any parent."""
     args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
     f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
+    f[3::4] = [(git(cwd, "show", "-m", "--name-only", "--no-renames", "--format=", sha, "--") or "") if len(p.split()) > 2 else names
+               for sha, p, names in zip(f[::4], f[1::4], f[3::4])]
     return [(sha, parents, msg, [n for n in names.split("\n") if n]) for sha, parents, msg, names in zip(f[::4], f[1::4], f[2::4], f[3::4])]
 
 
@@ -170,7 +172,8 @@ def own_base(cwd: str, base: str, tip: str | None, work=None) -> str:
         merged = not tip and git(cwd, "merge-base", "--is-ancestor", base, f"{sha}^") is None
         for ref in [*refs, base] if merged else refs:
             mine, differ = _changes(cwd, sha, ref), git(cwd, "diff", "--name-only", "--no-renames", ref, sha, "--")
-            if mine and differ is not None and not any(work(n) for n in {*differ.splitlines()} & {n for c in mine for n in c[3]}):
+            same = {n.strip() for n in (differ or "").splitlines()}.isdisjoint(n.strip() for c in mine for n in c[3] if work(n))  # `git` strips the first name
+            if mine and differ is not None and same:
                 return f"{out} {sha}"
     return out
 
