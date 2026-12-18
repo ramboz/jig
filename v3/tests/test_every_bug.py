@@ -69,6 +69,73 @@ class EveryBug(Repo):
                 self.assertBlocked(r, "REVIEW_COVERS")
                 self.assertIn("missing B2", r.stderr)
 
+    def test_later_commit_repeating_a_proven_bug_needs_no_teeth(self):  # the layout of this repo's c71ea36
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B1", self.teeth(REAL)])
+        self.write("docs/notes.md", "release\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"chore: release\n\nJig-Bug: B1\nJig-Review: pass tree:{self.tree()} opus covers:B1")
+        for mode in ("--turn", "--pr"):
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode, "--base-ref", "main")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stderr.count("test on HEAD"), 1, r.stderr)
+
+    def repeat(self, ids, files=None):
+        for rel, text in (files or {"docs/notes.md": "release\n"}).items():
+            self.write(rel, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"chore: repeat\n\nJig-Bug: {ids}")
+
+    def review(self, covers):
+        self.write("docs/review.md", "ok\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", f"docs: review\n\nJig-Review: pass tree:{self.tree()} opus covers:{covers}")
+
+    def b1(self):
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B1", self.teeth(REAL)])
+
+    def test_repeat_with_a_version_bump_needs_no_teeth(self):
+        self.write("pkg/.claude-plugin/plugin.json", '{"name": "p", "version": "1.0.0"}\n')
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: plugin")
+        self.b1()
+        self.repeat("B1", {"pkg/.claude-plugin/plugin.json": '{"name": "p", "version": "1.0.1"}\n'})
+        self.review("B1")
+        self.assertEqual(self.pr().returncode, 0, self.pr().stderr)
+
+    def test_repeat_that_changes_code_still_needs_teeth(self):
+        self.b1()
+        self.repeat("B1", {"mod2.py": FIX2})
+        self.review("B1")
+        self.assertBlocked(self.pr(), "TEETH_MISSING")
+
+    def test_repeat_cannot_lend_its_test_to_a_newer_bug(self):  # the repeat lands B2's test; B2's own commit only docs
+        self.b1()
+        self.repeat("B1", {"test_mod2.py": TEST2, "mod2.py": FIX2})
+        self.write("docs/y.md", "y\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "docs: b2\n\nJig-Bug: B2\n" + self.teeth(REAL2))
+        self.review("B1,B2")
+        self.assertBlocked(self.pr(), "TEETH_VACUOUS")  # B2's stretch is its own commit: no test there
+
+    def test_interleaved_repeat_passes(self):
+        self.b1()
+        self.bug2()
+        self.repeat("B1")
+        self.review("B1,B2")
+        for mode in ("--turn", "--pr"):
+            with self.subTest(mode=mode):
+                r = self.jig("check", mode, "--base-ref", "main")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_repeat_with_an_extra_id_needs_teeth(self):
+        self.b1()
+        self.repeat("B1, B9")
+        self.review("B1,B9")
+        self.assertBlocked(self.pr(), "TEETH_MISSING")
+
     def test_turn_proves_only_the_newest_bug(self):  # AC 5 (decided: the Stop hook's time budget covers one proof)
         self.bug2(teeth=VACUOUS)
         self.bug1()

@@ -325,6 +325,16 @@ def _new_code_parent(repo: str, base: str, fix: str) -> str | None:
     return parent
 
 
+def _routine_repeat(repo: str, bugs: list, i: int, roots: frozenset) -> bool:
+    """A Jig-Bug commit with no teeth that repeats ids an older commit with teeth carries, and changes no code but
+    routine bumps (a release or review commit, as this repo's c71ea36): no proof of its own. Stretches stay per commit."""
+    sha, ids, _ = bugs[i]
+    if not any(set(ids) <= set(o[1]) and o[2] for o in bugs[i + 1:]):
+        return False
+    paths = names(repo, "diff", "--name-only", "--no-renames", f"{sha}^1", sha)
+    return paths is not None and all(not is_code(p, roots) or routine(repo, f"{sha}^1", p, sha) for p in paths)
+
+
 def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
     try:
         base = resolve_base(repo, base_ref)
@@ -388,7 +398,9 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     unknown = specs - ids
     if unknown:
         raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
-    for i, (sha, ids, raw) in enumerate(bugs if mode == "pr" else bugs[:1]):  # --turn: the hook's time covers one proof
+    todo = [i for i, b in enumerate(bugs) if b[2] is not None or not _routine_repeat(repo, bugs, i, roots)]
+    for i in todo if mode == "pr" else todo[:1]:  # --turn: the hook's time covers one proof
+        sha, ids, raw = bugs[i]
         bug, lo = ", ".join(ids), bugs[i + 1][0] if i + 1 < len(bugs) else base  # its stretch: lo..hi, its test changes there
         own = (names(repo, "diff", "--name-only", "--no-renames", lo, f"{bugs[i - 1][0]}^1" if i else "HEAD") or []) if len(bugs) > 1 else None
         if raw is None:
