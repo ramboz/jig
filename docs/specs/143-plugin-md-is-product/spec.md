@@ -31,9 +31,9 @@ Hook configs (`hooks/*.json`) and manifests are already code: only `.md` is affe
   `skills/` folder of ordinary notes in a repo that is no plugin.
 - **Option B: plugin roots from their manifests (recommended).** A folder that holds
   `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` or `.plugin/plugin.json` at the
-  base is a plugin root. Every `.md` under a plugin root is product, except files named exactly
-  `README`, `CHANGELOG` or `LICENSE` with `.md`, `.txt` or `.rst`, and anything under the
-  root's own `docs/`. It follows what the host
+  base is a plugin root. Every `.md` under a plugin root is product, except `README.md`,
+  `CHANGELOG.md`, `LICENSE.md` and the `.md` files under the root's own `docs/`. Other files
+  keep today's rule. It follows what the host
   itself loads, needs no setting, and covers files outside the usual folders.
 - **Option C: a repo setting.** A list of product globs (`git config jig.productPath`, or a
   file read at the base like `.jig/secret-allow`). Flexible, but off by default, so the repos
@@ -68,12 +68,16 @@ plugin's first skills need a trailer.
 
 ## Deviation log
 
-- The owner's tightened exceptions (exact names) keep a document extension: a bare `CHANGELOG`
-  goes through spec 142's rule instead, which requires a regular file. A bare exemption under a
-  plugin root let a `CHANGELOG` submodule or symlink count as docs, a hole spec 142's reviews had
-  closed; the existing 142 tests caught it. Bare `README` and `LICENSE` stay code, as before 143.
-- Not fixed here, older than spec 143: `is_code` decides from the path alone, so a submodule
-  named like a document (`notes.md`, or `CHANGELOG.md` under a plugin root) counts as docs.
-- Roots are read at both the base and HEAD. Only HEAD's is observable in a test (a skill edited
-  after review in a plugin the branch added); deleting a manifest is itself a code change, so the
-  base read is belt and braces.
+- The exact-name exceptions are `.md` only, and the plugin rule touches only `.md` files. A
+  first build exempted bare names, which let a `CHANGELOG` submodule or symlink count as docs (a
+  hole spec 142 had closed; its tests caught it); a second exempted `.txt`/`.rst` names and any
+  file under a nested root's `docs/`, which the review of 143-01 found made some non-`.md` files
+  newly docs. Both narrowed, with tests.
+- Not fixed here, older than spec 143: `is_code` decides from the path alone, so a submodule or
+  symlink named like a `.md` document counts as docs, inside a plugin root or not.
+- Roots are read at both the base and HEAD; both are tested through review staleness (a skill
+  edited after a review, in a plugin the branch added, or after the manifest was removed).
+- `landed()` in `spec.py` (spec 144) also takes the roots, so plugin `.md` counts there too.
+- Review nits left open: a skill folder's `README.md` stays docs though a skill may tell agents
+  to read it; a symlinked `.claude-plugin` folder hides its root; `plugin_roots` lists the whole
+  tree twice per check (a cost in large monorepos).

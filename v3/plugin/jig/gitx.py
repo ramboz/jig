@@ -159,7 +159,7 @@ def changed_files(cwd: str, base: str) -> list[str]:
 
 
 MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")
-DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.(?:md|txt|rst)")  # a bare CHANGELOG goes through `routine`
+DOC_NAME = re.compile(r"(?:README|CHANGELOG|LICENSE)\.md")
 
 
 def plugin_roots(cwd: str, *refs: str) -> frozenset:
@@ -172,7 +172,7 @@ def is_code(path: str, roots: frozenset = frozenset()) -> bool:
     root = max((r for r in roots if not r or path.startswith(r + "/")), key=len, default=None)
     if path == ".jig/secret-allow":
         return False
-    if root is not None:  # in a plugin, only its docs/ and README, CHANGELOG, LICENSE are docs
+    if root is not None and path.endswith(".md"):  # in a plugin, .md is product but for its docs/ and README, CHANGELOG, LICENSE
         return not (path[len(root):].lstrip("/").startswith("docs/") or DOC_NAME.fullmatch(path.rsplit("/", 1)[-1]))
     return not path.endswith(".md") and not path.startswith("docs/")
 

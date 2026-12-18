@@ -50,8 +50,8 @@ class PluginMarkdown(Repo):
         self.assertIn("NO_SUBJECT", stop["reason"])
 
     def test_docs_under_a_plugin_root_stay_docs(self):  # AC 3
-        self.each({"README.md": "# r\n", "skills/x/README.rst": "r\n", "CHANGELOG.md": "# c\n", "CHANGELOG": "c\n",
-                   "LICENSE.txt": "MIT\n", "docs/guide.md": "# g\n", "hosts/codex/docs/g.md": "# g\n"}, self.passes)
+        self.each({"README.md": "# r\n", "skills/x/README.md": "r\n", "CHANGELOG.md": "# c\n", "CHANGELOG": "c\n",
+                   "LICENSE.md": "MIT\n", "docs/guide.md": "# g\n", "hosts/codex/docs/g.md": "# g\n"}, self.passes)
 
     def test_a_nested_root_covers_its_own_folder_only(self):  # AC 8
         self.each({"hosts/codex/skills/y/SKILL.md": "# y2\n"}, self.blocked)
@@ -75,6 +75,36 @@ class PluginMarkdown(Repo):
         self.passes()
         self.files({"new/skills/z/SKILL.md": "# z, after review\n"}, "docs: tweak\n\nJig-Spec: 001-01")
         for r in self.modes():  # base has no manifest there: only HEAD's makes the skill product
+            self.assertBlocked(r, "REVIEW_STALE")
+
+    def test_only_markdown_changes_rule(self):  # review of 143-01: other files keep today's rule
+        self.each({"hosts/codex/docs/run.py": "x = 1\n", "README.txt": "r\n", "LICENSE.rst": "r\n"}, self.blocked)
+        self.g("reset", "-q", "--hard", self.pinned())
+        import os
+        os.symlink("mod.py", self.dir + "/CHANGELOG.txt")
+        self.files({}, "chore: link")
+        self.blocked()
+
+    def test_md_outside_every_root_keeps_todays_rule(self):  # AC 8: only a nested root, and a look-alike folder
+        self.g("checkout", "-q", "main")
+        self.g("rm", "-rq", ".claude-plugin")
+        self.files({"plug/.plugin/plugin.json": MANIFEST}, "chore: roots")
+        self.g("checkout", "-q", "fix")
+        self.g("reset", "-q", "--hard", "main")
+        self.jig("base", self.sha())
+        self.each({"notes/notes.md": "m\n", "plugin/x.md": "x\n", "skills/x/SKILL.md": "# not in a plugin\n"}, self.passes)
+        self.each({"plug/skills/s/SKILL.md": "# s\n", "hosts/codex/skills/y/SKILL.md": "# y2\n"}, self.blocked)
+
+    def test_a_manifest_removed_after_review_still_makes_skill_edits_stale(self):  # AC 4: roots read at the base
+        self.write("docs/specs/001-a/spec.md", "x\n")
+        self.write("docs/specs/001-a/slice-01-a.md", "---\nstatus: ready\n---\n\n**Acceptance Criteria:**\n\n1. a\n")
+        self.g("rm", "-q", ".claude-plugin/plugin.json")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: drop manifest\n\nJig-Spec: 001-01")
+        self.g("commit", "-q", "--amend", "-m", f"chore: drop manifest\n\nJig-Spec: 001-01\nJig-Review: pass tree:{self.tree()} r covers:001-01")
+        self.passes()
+        self.files({"skills/x/SKILL.md": "# x, after review\n"}, "docs: tweak\n\nJig-Spec: 001-01")
+        for r in self.modes():
             self.assertBlocked(r, "REVIEW_STALE")
 
     def test_bare_readme_and_license_stay_code(self):  # AC 3

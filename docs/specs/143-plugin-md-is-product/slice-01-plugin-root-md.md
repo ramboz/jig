@@ -14,11 +14,11 @@ like any other product change.
 2. A changed `.md` under a plugin root is code for `jig check` and the Stop hook: alone, it
    blocks `NO_SUBJECT` without a trailer. Examples: `skills/x/SKILL.md`, `agents/r.md`,
    `commands/c.md`, `index.md`.
-3. Still docs under a plugin root: files named exactly `README`, `CHANGELOG` or `LICENSE`
-   with `.md`, `.txt` or `.rst`, at any depth, and anything under the root's `docs/`. A bare
-   `CHANGELOG` passes through spec 142's rule (a regular file only); bare `README` and `LICENSE`
-   stay code, as before. `README-advanced.md` and `CHANGELOG-notes.md` under a root are
-   product.
+3. Only `.md` files change rule. Under a plugin root, `README.md`, `CHANGELOG.md` and
+   `LICENSE.md` at any depth and any `.md` under the root's `docs/` stay docs;
+   `README-advanced.md` or `CHANGELOG-notes.md` are product. Every other file keeps today's
+   rule: a bare `CHANGELOG` or `CHANGELOG.txt` goes through spec 142 (a regular file only), and
+   `README.txt`, `LICENSE` or a script under a root's `docs/` stay code.
 4. A PR that deletes the manifest in the same change still has its `.md` edits treated as
    product (roots are read at the base too).
 5. In a repo with no plugin manifest, `.md` and `docs/**` are docs, as today.
