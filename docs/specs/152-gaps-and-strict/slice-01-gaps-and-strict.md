@@ -19,8 +19,9 @@ the user sees every gap at once.
 6. `jig check --turn` still exits 1 on any gap, and now names every gap it can find, not only the first.
 7. `--json` adds `gaps`, a list of `{"code", "kind", "detail"}`. `ok` still mirrors the exit code. When it is
    false, `code`, `kind` and `detail` are there as before.
-8. On GitHub Actions, gaps are also written to the job summary in plain words and shown as one warning. Text from
-   the PR cannot add a workflow command. Elsewhere neither is written.
+8. On GitHub Actions, `--pr` also writes its gaps to the job summary in plain words and shows them as one warning,
+   also when something else is refused. Elsewhere it does neither. Text from the PR cannot add a workflow command to
+   the output of `jig check` or `jig lint`.
 9. The Stop hook's decisions and messages do not change.
 10. The CI template, its README, the `adopt` skill and `v3/README.md` say that gaps only warn and how to add
     `--strict`.

@@ -339,7 +339,7 @@ def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> se
     if not ref and mode == "pr":
         raise Block("WORKSPACE_MISSING", f"the workspace {ws} (JIG_WORKSPACE or git config jig.workspace) is not a git checkout")
     if not ref:
-        progress.note(f"workspace {ws} is not a git checkout; Jig-Spec {', '.join(sorted(unknown))} accepted here, CI decides")
+        progress.note(f"workspace {ws} is not a git checkout; Jig-Spec {', '.join(sorted(unknown))} accepted here unchecked")
         return set()
     paths = {slice_id(p): p for p in names(ws, "ls-tree", "-r", "--full-tree", "--name-only", ref, "docs/specs") or ()}
     this = _this_repo(repo)

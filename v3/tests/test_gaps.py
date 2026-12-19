@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -143,6 +145,28 @@ class Gaps(GapRepo):
         self.g("checkout", "-q", "fix")
         self.assertBlocked(self.soft(), "TEETH_ALREADY_FIXED")
 
+    def test_a_fix_parent_that_cannot_run_does_not_hide_a_red_head(self):  # AC 4
+        self.g("checkout", "-q", "-B", "fix", "main")
+        Path(self.dir, "real").mkdir()
+        Path(self.dir, "tests").symlink_to("real")
+        self.write("newmod.py", "def two():\n    return 1\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "feat: new module")
+        Path(self.dir, "tests").unlink()
+        self.write("newmod.py", "def two():\n    return 3\n")  # still wrong
+        self.write("tests/test_newmod.py", "import sys, unittest\nsys.path.insert(0, '.')\nimport newmod\n"
+                   "class T(unittest.TestCase):\n    def test(self):\n        self.assertEqual(newmod.two(), 2)\nunittest.main()\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "fix: two")
+        self.amend_trailers(self.trailer_args(teeth=["python3", "tests/test_newmod.py"]))
+        r = self.soft()
+        self.assertBlocked(r, "TEETH_HEAD_NOT_GREEN")
+        self.assertIn("test on fix parent", r.stderr)
+
+    def test_the_message_says_when_head_cannot_be_imported_either(self):
+        self.legs((1, "ImportError"), (1, "SyntaxError\nImportError"))
+        self.assertIn("HEAD", self.soft().stderr.split("GAP TEETH_COLLECTION_ERROR", 1)[1].splitlines()[0])
+
     def test_a_failed_review_is_refused_when_its_line_is_malformed_too(self):  # AC 4
         self.good_fix(review=None)
         self.amend_trailers(["Jig-Review: fail"])
@@ -208,6 +232,26 @@ class GitHubActions(GapRepo):  # AC 8
                 self.assertNotIn("REVIEW_MISSING", text)
                 self.assertEqual(sum(ln.startswith("::warning") for ln in r.stderr.splitlines()), 1)
                 self.assertNotIn("::warning", r.stdout)
+
+    def test_gaps_next_to_a_refusal_reach_the_summary_too(self):
+        self.good_fix(teeth=None, review="fail")
+        r, text = self.ci(GITHUB_ACTIONS="true")
+        self.assertBlocked(r, "REVIEW_VERDICT")
+        self.assertIn("No test proves the fix", text)
+        self.assertNotIn("not fail", text + r.stderr)
+        self.assertEqual(r.stderr.count("::warning"), 1)
+
+    def test_lint_cannot_add_a_command_either(self):
+        self.write("docs/specs/001-x/slice-01-a.md", "---\nstatus: '##[error]owned'\n---\n\n## Slice 001-01\n")
+        r = self.jig("lint", "docs/specs")
+        self.assertEqual(r.returncode, 1)
+        self.assertNoCommand(r)
+
+    def test_a_reader_that_left_does_not_change_the_result(self):
+        self.good_fix(review=None)
+        r = subprocess.run(["bash", "-c", f"'{sys.executable}' -u '{V3}/plugin/bin/jig' check --pr --base-ref main 2>&1 | head -1; exit ${{PIPESTATUS[0]}}"],
+                           cwd=self.dir, env={**os.environ, "GITHUB_ACTIONS": "true"}, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_nothing_is_written_without_gaps_or_outside_actions(self):
         self.good_fix()

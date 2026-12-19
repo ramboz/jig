@@ -8,14 +8,17 @@ from contextlib import contextmanager
 from typing import TextIO
 
 
+def one_line(text: str) -> str:
+    """`text` may quote a PR: a line break or `##[` in it could start a GitHub Actions command."""
+    return text.replace("\r", "\\r").replace("\n", "\\n").replace("##[", "## [")
+
+
 class Progress:
     def __init__(self, out: TextIO | None = None, prefix: str = ""):
         self.out, self.prefix = out, prefix
 
     def note(self, text: str) -> None:
-        """One line. `text` may quote a PR: a line break or `##[` in it could start a GitHub Actions command."""
-        text = text.replace("\r", "\\r").replace("\n", "\\n").replace("##[", "## [")
-        self._write(f"{self.prefix}{text}\n")
+        self._write(f"{self.prefix}{one_line(text)}\n")
 
     @contextmanager
     def step(self, label: str) -> Iterator[None]:

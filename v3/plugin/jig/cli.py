@@ -11,7 +11,7 @@ from pathlib import Path
 from . import hook, spec, status, teeth
 from .check import check
 from .gitx import NoBase, git, read_pin, resolve_base, write_pin
-from .progress import Progress
+from .progress import Progress, one_line
 from .reasons import GAPS, REASONS, Block
 from .scan import scan_text
 
@@ -31,15 +31,19 @@ def _result(line: str) -> None:
         pass
 
 
-def _warn_ci(gaps: list[Block]) -> None:
+def _warn_ci(gaps: list[Block], refused: bool = False) -> None:
     """On GitHub Actions: the gaps in plain words in the job summary, and one warning. Fixed words only, so a PR's text adds no command."""
-    if os.environ.get("GITHUB_ACTIONS") != "true":
+    if not gaps or os.environ.get("GITHUB_ACTIONS") != "true":
         return
     words = list(dict.fromkeys(GAPS[g.code] for g in gaps))
-    print(f"::warning title=jig check::{'. '.join(words)}. Accepted gaps do not fail this job.", file=sys.stderr)
+    why = "The job fails for another reason: see its log." if refused else "Accepted gaps do not fail this job."
+    try:
+        print(f"::warning title=jig check::{'. '.join(words)}. {why}", file=sys.stderr)
+    except OSError:  # the reader left
+        pass
     try:
         with open(os.environ.get("GITHUB_STEP_SUMMARY") or os.devnull, "a") as fh:
-            fh.write("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + "\nThese do not fail the job. The job's log has the details.\n")
+            fh.write("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + f"\n{why}\n")
     except OSError:
         pass
 
@@ -75,7 +79,7 @@ def main(argv: list[str]) -> int:
         return hook.main(a.event, PLUGIN_ROOT)
     if a.cmd == "lint":
         found = spec.lint(a.paths or [d for d in ("docs/specs", "docs/decisions") if os.path.isdir(d)])
-        print("\n".join(found))
+        print("\n".join(map(one_line, found)))
         return 1 if found else 0
     if a.cmd == "tag":  # the host logs the command; cost reports read it back
         bad = [x for x in a.pairs if not re.fullmatch(r"[a-z][a-z0-9_-]*=[^\s;&|'\"`()<>$*\\]+", x)]
@@ -128,7 +132,7 @@ def main(argv: list[str]) -> int:
             strict = a.strict or hook._no_user()
             check(".", "turn" if a.turn else "pr", ref, progress, None if strict else gaps)
             name_gaps()
-            if gaps and not a.turn:
+            if not a.turn:
                 _warn_ci(gaps)
             found = [g.as_json() for g in gaps]
             if a.json:
@@ -141,6 +145,8 @@ def main(argv: list[str]) -> int:
         return 0
     except Block as b:
         name_gaps()
+        if getattr(a, "pr", False):
+            _warn_ci(gaps, refused=True)
         progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here
         if b.code in hook.NEXT_STEP and hook._no_user():
             progress.note(hook.next_step(b.code))

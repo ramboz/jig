@@ -1,4 +1,5 @@
 """AC 1: jig teeth proves teeth."""
+import itertools
 import sys
 import time
 import unittest
@@ -9,7 +10,41 @@ from support import IMPORT_ERR, REAL, V3, VACUOUS, Repo
 
 sys.path.insert(0, str(V3 / "plugin"))
 from jig import teeth  # noqa: E402
-from jig.reasons import Block  # noqa: E402
+from jig.reasons import GAPS, Block  # noqa: E402
+
+
+class EveryCombination(unittest.TestCase):
+    """What each mix of leg results means, with and without `soft` (spec 152-01 AC 2, 4). The legs are stubbed."""
+    KINDS = ("pass", "assertion", "collection-error", "no-tests", "env", "raise")  # raise: the test files could not be placed
+
+    def prove(self, soft, legs):
+        def at(repo, ref, overlay, argv):
+            if legs[ref] == "raise":
+                raise Block("TEETH_ENV", f"not placed at {ref}")
+            return legs[ref]
+        with mock.patch.object(teeth, "leg_at_base", at), mock.patch.object(teeth, "run_leg", lambda *a: legs["head"]), \
+                mock.patch.object(teeth, "_overlay", lambda *a: ["test_x.py"]):
+            try:
+                teeth.prove(".", "base", ["test_x.py"], "tip" if "tip" in legs else None,
+                            new_code=lambda: "parent" if "parent" in legs else None, soft=soft)
+            except Block as b:
+                return b.code
+        return "ok"
+
+    def test_all(self):
+        for base, parent, head, tip in itertools.product(self.KINDS, (None, *self.KINDS), self.KINDS[:-1], (None, *self.KINDS)):
+            legs = {k: v for k, v in (("base", base), ("parent", parent), ("head", head), ("tip", tip)) if v}
+            moved = parent and base == "collection-error"  # the proof is at the fix's parent, and the tip is not asked
+            red, tip = (parent, None) if moved else (base, tip)
+            false_claim = red == "pass" or head == "assertion" or tip == "pass" or (red, head) == ("assertion", "collection-error")
+            proven = (red, head) == ("assertion", "pass") and tip not in ("pass", "raise")
+            with self.subTest(**legs):
+                strict, soft = self.prove(False, legs), self.prove(True, legs)
+                self.assertEqual(strict == "ok", proven)
+                self.assertEqual("ok" if soft == "ok" else "gap" if soft in GAPS else "refused",
+                                 "refused" if false_claim else "ok" if proven else "gap")
+                if strict not in GAPS:  # what stopped it before stops it now, for the same reason
+                    self.assertEqual(soft, strict)
 
 
 class Teeth(Repo):
