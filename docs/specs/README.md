@@ -412,6 +412,8 @@
 | [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-02 — A code repo resolves `Jig-Spec` through its workspace | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
 | [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-03 — Skills: one review across repos; bugs in the workspace | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
 | [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-04 — The workspace flip lands last | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number provisional. |
+| [150-landing-by-content](150-landing-by-content/spec.md) | 150-01 — `landed.py` judges landing by content through PR head refs | **DONE** | Built 2026-12-18 ("Approve and build 150"): landing judged by content via PR heads. ADR-0084 Accepted; ADR-0080 amended 2026-12-19. Number provisional. |
+| [150-landing-by-content](150-landing-by-content/spec.md) | 150-02 — The example job fetches PR heads; docs say any squash setting works | **DONE** | Built 2026-12-18 ("Approve and build 150"): landing judged by content via PR heads. ADR-0084 Accepted; ADR-0080 amended 2026-12-19. Number provisional. |
 
 ## Deferred slices
 

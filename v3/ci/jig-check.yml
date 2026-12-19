@@ -14,9 +14,9 @@
 # We do not use `pull_request_target`: it would run this YAML from the base, but this job
 # executes PR code (`jig check` runs the Jig-Teeth test command), which is the textbook
 # unsafe use of that trigger (write token + secrets exposed to PR-controlled code).
-# Repo settings this job relies on (probed in spec 132-07; see v3/ci/README.md): keep the squash
-# merge "Default commit message" on COMMIT_MESSAGES (the PR_TITLE title variant is fine), so the
-# trailers stay the last paragraph of the squashed commit.
+# Repo settings (probed in spec 132-07; see v3/ci/README.md): this job reads the trailers from
+# the PR's commits before merge, so any squash "Default commit message" works (ADR-0084);
+# COMMIT_MESSAGES keeps them in the default branch's history for people reading it.
 # First adoption: the PR that adds the plugin has no base copy and fails closed below;
 # merge it with an owner override.
 name: jig-check

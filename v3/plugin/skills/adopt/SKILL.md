@@ -37,8 +37,8 @@ On the protected branch:
 3. **Require branches to be up to date before merging.** The duplicate-number lint
    sees both numbers only if the PR head contains the base, and a squash of a stale
    branch can change the reviewed tree.
-4. Squash merge: keep "Default commit message" on `COMMIT_MESSAGES` (only the title
-   may be `PR_TITLE`), so the `Jig-*` trailers stay the last paragraph.
+4. Squash merge: any "Default commit message" works; `jig check` reads the trailers
+   before merge. `COMMIT_MESSAGES` keeps them in history (advice, ADR-0084).
 
 Say plainly: **the first adoption PR needs an owner override.** CI looks for the
 checker at the PR base, and the base has none yet, so `jig-check` fails closed. A solo
