@@ -92,3 +92,18 @@ route breaks on GitHub's co-author block.
   GitLab do). Not probed for other hosts.
 - The code repo's own `jig-check` job proved the PR head before merge, so "the head's content
   is on the default branch" carries that proof over.
+
+## Amendments
+
+> Per [ADR-0010](adr-0010-amendment-scope-records-vs-live-prose.md): this is an Accepted record,
+> so the refinement is recorded here; the prose above is kept as accepted.
+
+- 2026-12-19, approved by the owner ("Fix the two follow-ups in spec 150 and ADR-0084"): the
+  second assumption holds only for a PR head whose `jig-check` run passed before it merged.
+  Option A reads every PR head in the clone, including PRs from forks and PRs closed without
+  merging, which no check proved and whose authors may not be able to merge. Such a ref lands a
+  slice when every file it changed already has its version on the default branch, for example
+  a PR that copies main's latest version of one file and names the slice while the slice's real
+  PR is still open. `landed.py` checks the order code and flip merge in, not who wrote a ref;
+  the workspace flip PR is still reviewed. Telling merged PRs apart needs the host's API
+  (option C, rejected). Recorded in spec 150's deviation log.

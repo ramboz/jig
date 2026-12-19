@@ -92,6 +92,19 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   default branch had also changed one of its files, reads as not landed. "Require branches to
   be up to date before merging" (v3/ci/README.md item 3) avoids it.
 
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): this spec
+> is DONE, so later corrections are recorded here; the sections above are kept as built.
+
+- 2026-12-19, approved by the owner ("Fix the two follow-ups in spec 150 and ADR-0084"):
+  Clarification 1's open point is closed. ADR-0080 was amended on 2026-12-19 to point to
+  ADR-0084, with the owner's approval ("Amend ADR-0080").
+- 2026-12-19, same approval: ADR-0084's assumption that `jig-check` proved the PR head is now
+  qualified in its own Amendments section. It holds only for heads that passed that check
+  before merging, not for PRs from forks or PRs closed without merging (see the deviation log's
+  "Refs from people who cannot merge").
+
 ## What it means for hopper
 
 hopper runs `landed.py` before opening the workspace flip PR. Its code-repo clones must hold
