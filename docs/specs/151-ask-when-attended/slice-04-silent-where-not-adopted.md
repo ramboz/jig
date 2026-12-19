@@ -1,5 +1,5 @@
 ---
-status: ready
+status: DONE
 ---
 
 ## Slice 151-04 — A repo that has not adopted jig hears nothing from it
