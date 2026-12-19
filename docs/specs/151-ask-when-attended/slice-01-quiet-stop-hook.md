@@ -1,5 +1,5 @@
 ---
-status: ready
+status: DONE
 ---
 
 ## Slice 151-01 — With a user present, the Stop hook blocks only on a committed secret

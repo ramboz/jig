@@ -1,5 +1,5 @@
 ---
-status: ready
+status: DONE
 ---
 
 ## Slice 151-03 — Unattended refusals close the gaps the last review found

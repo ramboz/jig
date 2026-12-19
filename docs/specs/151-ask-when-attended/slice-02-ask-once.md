@@ -1,5 +1,5 @@
 ---
-status: ready
+status: DONE
 ---
 
 ## Slice 151-02 — The agent checks, then asks once
