@@ -73,7 +73,7 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   blob that only a merge's result has (a conflict resolution) counts; a deleted file is checked
   against the tip's own listing, so a non-UTF-8 name is never counted as gone, and a failed
   listing reads as not landed; only refs naming a slice the PR flips are diffed, so the cost
-  does not grow with every merged PR head; the CI clone stops on failure before any fetch; the
+  is not spent diffing every merged PR head (each ref still costs a `merge-base` and a `log`); the CI clone stops on failure before any fetch; the
   blobless test points the clone's origin at a missing path, so a lazy fetch fails even as root.
 - **Refs from people who cannot merge** (third review): rule 2 reads every PR head, including
   fork PRs and PRs closed unmerged. Such a ref lands a slice if all the files it changed already
@@ -84,6 +84,10 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   rejected). Left for the owner.
 - **ADR-0080 amended** on 2026-12-19 with the owner's approval ("Amend ADR-0080"), closing
   Clarification 1's open point.
+- **"On the default branch" includes merged side branches** (fourth review): `seen` covers every
+  commit since the fork, not only the first-parent line, so a blob that existed only in a side
+  branch's intermediate commit, later merged, counts. It needs an identical blob; this matches
+  AC 2's "in a commit since that fork" and rule 1's granularity.
 - **Fails closed on a stale squash:** a PR squashed while behind the default branch, where the
   default branch had also changed one of its files, reads as not landed. "Require branches to
   be up to date before merging" (v3/ci/README.md item 3) avoids it.
