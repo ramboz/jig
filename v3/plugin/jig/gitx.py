@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import functools
 import json
 import os
 import re
@@ -250,6 +251,32 @@ def _toml_bump(old: str, new: str, sections: tuple) -> bool:
         and all(ok(b, j) for *_, j1, j2 in ops for j in range(j1, j2))
 
 
+MARK, START, END = "x-release-please-version", "x-release-please-start-version", "x-release-please-end"
+
+
+@functools.lru_cache(maxsize=None)
+def _marked_paths(cwd: str, head: str) -> frozenset:
+    """Text files at `head` that hold a release-please marker, from the repo root: one `git grep` for them all."""
+    r = subprocess.run(["git", "-C", cwd, "grep", "-lzIF", "--full-name", "-e", "x-release-please", head, "--", ":(top)"],
+                       capture_output=True)  # exit 1: none
+    return frozenset(p.split(":", 1)[1] for p in os.fsdecode(r.stdout).split("\0") if p)
+
+
+def _marked_bump(old: str, new: str) -> bool:
+    """release-please's generic updater: only versions change, on lines marked in both old and new (bug B-release-please-marker)."""
+    a, b = old.split("\n"), new.split("\n")
+    if "\0" in old + new or len(a) != len(b):
+        return False
+
+    def marked(lines, i):
+        block = next((ln for ln in reversed(lines[:i]) if START in ln or END in ln), "")
+        return MARK in lines[i] or (block.rfind(START) > block.rfind(END) and START not in lines[i] and END not in lines[i])
+    pairs = [(i, x, y) for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    split = re.compile(r"(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?(?:\+[0-9A-Za-z.]+)?)")  # what release-please writes: no `-` to hide a marker in
+    return bool(pairs) and all(marked(a, i) and marked(b, i) and split.split(x)[::2] == split.split(y)[::2]
+                               and len(split.split(x)) == len(split.split(y)) for i, x, y in pairs)
+
+
 def routine(cwd: str, base: str, path: str, head: str = "HEAD") -> bool:
     """A change that needs no Jig-Spec or Jig-Bug (spec 142): a changelog, or a version bump and nothing else."""
     try:
@@ -261,18 +288,23 @@ def routine(cwd: str, base: str, path: str, head: str = "HEAD") -> bool:
 def _routine(cwd: str, base: str, path: str, head: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     log = re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name) is not None  # a document: no CHANGELOG.yml workflow or .py
-    if not log and ("node_modules/" in path or (name not in TOML_VERSION and name not in JSON_VERSION_FILES
-                                                and "/".join(path.split("/")[-2:]) not in JSON_VERSION_FILES)):
-        return False  # checked before any git call: a binary file never reaches `git show`
-    if not (git(cwd, "ls-tree", "--full-tree", head, "--", path) or "").startswith("100"):  # a regular file: no link, submodule
+    known = name in TOML_VERSION or name in JSON_VERSION_FILES or "/".join(path.split("/")[-2:]) in JSON_VERSION_FILES
+    if not log and ("node_modules/" in path or not (known or path in _marked_paths(cwd, head))):
+        return False  # no git call per file: a big PR's product code is most of what reaches here
+    tree = (git(cwd, "ls-tree", "-l", "--full-tree", head, "--", path) or "").split()
+    if tree[:1] != ["100644"] and tree[:1] != ["100755"]:  # a regular file: no link, submodule
         return False
     if log:
         return True
+    if not known and int(tree[3]) > 1 << 20:  # a big file is no version line
+        return False
     old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"{head}:{path}")
     if old is None or new is None:  # added
         return False
+    if not known or (name in TOML_VERSION and not _toml_bump(old, new, TOML_VERSION[name])):
+        return _marked_bump(old, new)
     if name in TOML_VERSION:
-        return _toml_bump(old, new, TOML_VERSION[name])
+        return True
     a, b = (json.loads(t, object_pairs_hook=list) for t in (old, new))  # pairs keep key order and duplicates
     if [k for k, _ in a] != [k for k, _ in b]:
         return False
