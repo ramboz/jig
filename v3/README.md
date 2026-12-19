@@ -133,8 +133,10 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
   fork from the default branch, and every file that ref
   added or changed is on the default branch since its fork with the same blob id, and every
   file it deleted is gone at the tip. A later change to such a file does not undo it. So any
-  squash message works: jig reads trailers only from a branch's commits before it merges. It
-  reads local clones only and never fetches; fetch the PR heads first.
+  squash message works: `jig check` reads trailers from a branch's commits before it merges,
+  and nothing depends on them surviving the merge (the default-branch check above uses them
+  only when they are there). It reads local clones only and never fetches; fetch the PR
+  heads first.
   `v3/ci/jig-landed.yml` is an example workspace job that does.
 
 ## Unattended runs
