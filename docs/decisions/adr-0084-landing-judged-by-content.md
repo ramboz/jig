@@ -104,3 +104,6 @@ route breaks on GitHub's co-author block.
   PR is still open. `landed.py` checks the order code and flip merge in, not who wrote a ref;
   the workspace flip PR is still reviewed. Telling merged PRs apart needs the host's API
   (option C, rejected). Recorded in spec 150's deviation log.
+- 2026-12-19, approved by the owner ("delete the three merged branches, and fix the numbers"): the number is final. `v3-poc` has no
+  ADR-0082 or ADR-0083 (they are on the `main`-based branch `ccr-8cc8a4fd-rgnriz`), and no other
+  branch uses ADR-0084.

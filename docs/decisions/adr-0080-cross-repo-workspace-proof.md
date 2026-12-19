@@ -87,3 +87,5 @@ Option A.
 - 2026-12-19, approved by the owner ("Amend ADR-0080"): "landed" is now judged by content, not
   by a merged commit's trailers, and the squash-message assumption above no longer holds; see
   [ADR-0084](adr-0084-landing-judged-by-content.md) (spec 150).
+- 2026-12-19, approved by the owner ("delete the three merged branches, and fix the numbers"): the number is final. ADR-0079 is
+  "trivial changes carry a label" on `v3-poc`, and no other branch uses ADR-0080.
