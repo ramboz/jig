@@ -69,10 +69,15 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
 - **Known limits, accepted by AC 2:** a squash that is later reverted still reads as landed
   ("a later change does not undo it"). One fully merged ref naming a slice lands it even when
   a second PR for it is open, the same one-commit granularity as rule 1.
-- **Review fixes:** merges on the default branch are read with `--diff-merges=separate`, so
-  `log.diffMerges` cannot change the parse; a deleted file is checked against the tip's own
-  listing, so a non-UTF-8 name is never counted as gone; the blobless test points the clone's
-  origin at a missing path, so a lazy fetch would fail even as root.
+- **Review fixes:** merges on the default branch are read with `--diff-merges=separate`, so a
+  blob that only a merge's result has (a conflict resolution) counts; a deleted file is checked
+  against the tip's own listing, so a non-UTF-8 name is never counted as gone, and a failed
+  listing reads as not landed; only refs naming a slice the PR flips are diffed, so the cost
+  does not grow with every merged PR head; the CI clone stops on failure before any fetch; the
+  blobless test points the clone's origin at a missing path, so a lazy fetch fails even as root.
+- **Fails closed on a stale squash:** a PR squashed while behind the default branch, where the
+  default branch had also changed one of its files, reads as not landed. "Require branches to
+  be up to date before merging" (v3/ci/README.md item 3) avoids it.
 
 ## What it means for hopper
 

@@ -66,7 +66,7 @@ jobs:
             if [ -n "$TOKEN" ] && [ "${r%%/*}" = github.com ]; then
               set -- -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
             fi
-            git "$@" clone -q --filter=blob:none --no-checkout "https://$r" "$dest"
+            git "$@" clone -q --filter=blob:none --no-checkout "https://$r" "$dest" || exit 1  # never fetch into a folder the PR made
             # PR heads (GitHub) and merge-request heads (GitLab): a squash merge may have dropped
             # the trailers, and these refs keep the commits that carry them, also after the
             # branch is deleted. Blobless: landed.py compares blob ids from trees only.

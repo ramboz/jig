@@ -99,9 +99,12 @@ def unlanded(clone: str, tip: str, ref: str, fork: str) -> list[str] | None:
     if not diff:
         return None
     raw = z(git(clone, "log", "--diff-merges=separate", "--raw", "-z", "--no-renames", "--no-abbrev", "--format=",
-                f"{fork}..{tip}"))  # separate: a merge's result per parent, whatever log.diffMerges says
+                f"{fork}..{tip}"))  # separate: a blob only a merge's result has (a conflict resolution) counts too
     seen = {(path, meta.split()[3]) for meta, path in zip(raw[0::2], raw[1::2])}
-    at_tip = set(z(git(clone, "ls-tree", "-r", "-z", "--name-only", tip)))
+    listing = git(clone, "ls-tree", "-r", "-z", "--name-only", tip)
+    if listing is None:  # never read a failed listing as "every deleted file is gone"
+        return [f"{len(diff) // 2} files: cannot list {tip[:12]}"]
+    at_tip = set(z(listing))
     out = []
     for meta, path in zip(diff[0::2], diff[1::2]):
         _, _, _, blob, status = meta.split()
@@ -113,10 +116,11 @@ def unlanded(clone: str, tip: str, ref: str, fork: str) -> list[str] | None:
     return out
 
 
-def named(clone: str) -> tuple[set[str], dict[str, list[tuple[str, list[str]]]]] | None:
+def named(clone: str, wanted: set[str]) -> tuple[set[str], dict[str, list[tuple[str, list[str]]]]] | None:
     """For a clone: the slice ids its default branch's commits name in `Jig-Spec` (rule 1), and for each slice
     another ref names on its first-parent line since its fork, that ref and the files of it the default branch
-    lacks (rule 2, ADR-0084). None when it is no git checkout."""
+    lacks (rule 2, ADR-0084), for the `wanted` slices only: a ref naming none of them is never diffed. None when
+    it is no git checkout."""
     top = git(clone, "rev-parse", "--show-toplevel") if os.path.isdir(clone) else None
     if not top or os.path.realpath(top.strip()) != os.path.realpath(clone):
         return None
@@ -131,8 +135,9 @@ def named(clone: str) -> tuple[set[str], dict[str, list[tuple[str, list[str]]]]]
             continue
         fork = (git(clone, "merge-base", tip, ref) or "").strip()
         names = trailer_ids(git(clone, "log", "--first-parent", "--format=%B%x00", "--grep=Jig-Spec", f"{fork}..{ref}")) if fork else set()
-        lacking = unlanded(clone, tip, ref, fork) if names - ids else None
-        for sid in names - ids if lacking is not None else ():
+        names = names & wanted - ids
+        lacking = unlanded(clone, tip, ref, fork) if names else None
+        for sid in names if lacking is not None else ():
             refs.setdefault(sid, []).append((ref, lacking))
     return ids, refs
 
@@ -163,19 +168,22 @@ def main(argv: list[str]) -> int:
     if listed.returncode:  # never read a failed listing as "nothing flipped"
         print(f"cannot list the slices at HEAD: {os.fsdecode(listed.stderr).strip()}")
         return 2
+    flipped = []
     for path in sorted(p for p in os.fsdecode(listed.stdout).split("\0") if p):  # -z: a non-ASCII name unquoted, never missed
         m = SLICE.match(path)
         fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if m else {}
-        if not m or fm.get("status") != "done" or frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") == "done":
-            continue
-        sid, targets = f"{m.group(1)}-{m.group(2)}", [r for r in repos(fm) if not (REPO.fullmatch(r) and f"/{me}".endswith(f"/{r}"))]
+        if m and fm.get("status") == "done" and frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") != "done":
+            flipped.append((f"{m.group(1)}-{m.group(2)}", fm))
+    wanted = {sid for sid, _ in flipped}
+    for sid, fm in flipped:
+        targets = [r for r in repos(fm) if not (REPO.fullmatch(r) and f"/{me}".endswith(f"/{r}"))]
         for r in targets:
             if not REPO.fullmatch(r):
                 absent.append(f"{sid}: bad repos entry {r!r}")
                 continue
             clone = os.path.join(a.clones, *r.split("/")[-2:])
             if clone not in cache:
-                cache[clone] = named(clone)
+                cache[clone] = named(clone, wanted)
             if cache[clone] is None:
                 absent.append(f"{sid}: {r}: no git checkout at {clone}")
             elif line := why(r, sid, *cache[clone]):

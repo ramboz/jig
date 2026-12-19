@@ -293,13 +293,39 @@ class Landed(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("(deleted)", r.stdout)
 
-    def test_merge_diff_config_does_not_change_the_parse(self):  # 150-01 AC 2
+    def test_a_blob_only_a_merge_result_has(self):  # 150-01 AC 2: a conflict resolved in the merge commit
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
-        self.g(self.app, "config", "log.diffMerges", "combined")
-        self.pr(self.app, 12, {"a.txt": "a\n"}, msg="feat: a\n\nJig-Spec: 147-03")
-        self.pr(self.app, 13, {"a.txt": "a\n"})
-        self.g(self.app, "merge", "-q", "--no-ff", "-m", "Merge pull request #12", "refs/pull/12/head")
-        self.assertEqual(self.landed().returncode, 0)  # 13's a.txt arrived through a merge commit
+        self.pr(self.app, 12, {"a.txt": "theirs\n"}, msg="feat: x")
+        Path(self.app, "a.txt").write_text("ours\n")
+        self.commit(self.app, "feat: ours")
+        self.pr(self.app, 13, {"a.txt": "resolved\n"})  # 13 ships the file as the merge below resolves it
+        self.g(self.app, "merge", "-q", "-s", "ours", "--no-commit", "refs/pull/12/head")
+        Path(self.app, "a.txt").write_text("resolved\n")
+        self.commit(self.app, "Merge pull request #12")
+        self.assertEqual(self.landed().returncode, 0)
+
+    def test_a_ref_naming_another_slice_is_ignored(self):  # 150-01 AC 2
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01, 147-02")
+        self.pr(self.app, 14, {"z.txt": "z\n"}, msg="feat: z\n\nJig-Spec: 999-01")  # unmerged, names another slice
+        r = self.landed()
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("refs/pull/14", r.stdout)
+
+    def test_an_unrelated_ref_and_a_merge_request_head(self):  # 150-01 AC 2, 3
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.g(self.app, "checkout", "-q", "--orphan", "other")
+        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01, 147-02")
+        self.g(self.app, "update-ref", "refs/pull/15/head", "other")  # no fork: never landed
+        self.g(self.app, "checkout", "-qf", "main")
+        self.assertEqual(self.landed().returncode, 1)
+        self.g(self.app, "update-ref", "-d", "refs/pull/15/head")
+        self.pr(self.app, 16, {"a.txt": "a\n"})
+        self.g(self.app, "update-ref", "refs/merge-requests/16/head", "refs/pull/16/head")
+        self.g(self.app, "update-ref", "-d", "refs/pull/16/head")
+        self.assertIn("refs/merge-requests/16/head is not on its default branch: a.txt", self.landed().stdout)
+        self.squash_ref(self.app, "refs/merge-requests/16/head")
+        self.assertEqual(self.landed().returncode, 0)
 
     def test_outside_the_plugin(self):  # AC 5
         self.assertNotIn("plugin", LANDED.resolve().relative_to(V3).parts)
