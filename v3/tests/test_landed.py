@@ -304,13 +304,38 @@ class Landed(unittest.TestCase):
         self.commit(self.app, "Merge pull request #12")
         self.assertEqual(self.landed().returncode, 0)
 
-    def test_a_ref_naming_another_slice_is_ignored(self):  # 150-01 AC 2
-        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
-        self.commit(self.app, "feat: a\n\nJig-Spec: 147-01, 147-02")
+    def test_a_ref_naming_another_slice_is_never_diffed(self):  # 150-01 AC 2: cost stays with the flipped slices
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("landed_under_test", LANDED)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
         self.pr(self.app, 14, {"z.txt": "z\n"}, msg="feat: z\n\nJig-Spec: 999-01")  # unmerged, names another slice
+        self.pr(self.app, 15, {"a.txt": "a\n"})  # unmerged, names 147-01 and 147-02
+        calls, real = [], mod.git
+        mod.git = lambda cwd, *args: calls.append(args) or real(cwd, *args)
+        ids, refs = mod.named(self.app, {"147-01"})
+        diffed = [a[-1] for a in calls if a[0] == "diff"]
+        self.assertEqual(diffed, ["refs/pull/15/head"])  # refs/pull/14 is listed but never diffed
+        self.assertEqual(set(refs), {"147-01"})  # 147-02 is named too, but not asked for
+        self.assertEqual(refs["147-01"], [("refs/pull/15/head", ["a.txt"])])
+
+    def test_only_the_first_parent_line_names_a_slice(self):  # 150-01 AC 2: a trailer merged in from elsewhere does not count
+        self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
+        self.g(self.app, "checkout", "-qb", "other")
+        Path(self.app, "other.txt").write_text("o\n")
+        self.commit(self.app, "feat: other\n\nJig-Spec: 147-01, 147-02")
+        self.g(self.app, "checkout", "-q", "main")
+        self.g(self.app, "checkout", "-qb", "pr16")
+        Path(self.app, "a.txt").write_text("a\n")
+        self.commit(self.app, "feat: unrelated")
+        self.g(self.app, "merge", "-q", "--no-ff", "-m", "Merge branch other", "other")
+        self.g(self.app, "update-ref", "refs/pull/16/head", "pr16")
+        self.g(self.app, "checkout", "-q", "main")
+        self.g(self.app, "branch", "-qD", "pr16", "other")
+        self.squash(self.app, 16)  # every file of the ref lands, but its own line never names the slice
         r = self.landed()
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertNotIn("refs/pull/14", r.stdout)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("147-01: acme/app has no commit naming it", r.stdout)
 
     def test_an_unrelated_ref_and_a_merge_request_head(self):  # 150-01 AC 2, 3
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
