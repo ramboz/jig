@@ -39,7 +39,7 @@ LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plu
 
 
 def run_leg(cwd: Path, argv: list[str]) -> str:
-    """pass | assertion | collection-error | no-tests | env | exit (it ended by itself with another status)"""
+    """pass | assertion | collection-error | no-tests | env"""
     try:
         r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=LEG_TIMEOUT,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})  # keep the tree clean for --turn
@@ -54,9 +54,7 @@ def run_leg(cwd: Path, argv: list[str]) -> str:
         return "collection-error"
     if RUNNER_MISSING_RE.search(text):
         return "env"
-    if r.returncode == 1:
-        return "assertion"
-    return "exit" if 1 < r.returncode < 126 else "env"  # below 0 or from 126: a signal, or a command the shell could not run
+    return "assertion" if r.returncode == 1 else "env"
 
 
 def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> str:
@@ -102,8 +100,7 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
     def leg(label: str, at: str, files: list[str]) -> str:
         with progress.step(f"test on {label} {at[:12]}"):
             try:
-                kind = leg_at_base(repo, at, files, argv)
-                return "env" if kind == "exit" else kind  # red must be an assertion
+                return leg_at_base(repo, at, files, argv)
             except Block as b:
                 if not soft:
                     raise
@@ -116,8 +113,6 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
         base_k = leg("fix parent", parent, _overlay(repo, parent))
     with progress.step("test on HEAD"):
         head_k = run_leg(Path(repo), argv)
-    if head_k == "exit" and not (soft and base_k == "assertion"):  # it ran on the base, so here it fails
-        head_k = "env"
     found = []  # in the order they are reported
     if "no-tests" in (base_k, head_k):
         found.append(Block("TEETH_NO_TESTS", "the test command matched 0 tests"))
@@ -133,8 +128,10 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
         where = f"the fix commit's parent {parent[:12]}" if parent else "the base"
         also = "; HEAD fails on one too" if soft and head_k == base_k else ""
         found.append(Block("TEETH_COLLECTION_ERROR", f"{where} fails on an import/collection error, not an assertion{also}"))
-    if head_k == "assertion" or head_k != "pass" and not found:
-        found.append(Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({head_k})"))
+    ran = soft and base_k == "assertion"  # then the runner works and HEAD must pass, whatever went wrong there
+    if head_k == "assertion" or head_k != "pass" and (ran or not found):
+        why = "could not run or matched no tests there, though it ran before the fix" if found and ran else head_k
+        found.append(Block("TEETH_HEAD_NOT_GREEN", f"the test is not green on HEAD ({why})"))
     if tip and tip != base and (not found or soft and all(b.code in GAPS for b in found)):
         if leg("branch tip", tip, overlay) == "pass":
             found.append(Block("TEETH_ALREADY_FIXED", "the test already passes on the base branch tip without this fix"))

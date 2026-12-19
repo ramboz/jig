@@ -127,17 +127,17 @@ class Gaps(GapRepo):
 
     def test_a_leg_that_could_not_run_does_not_hide_a_false_claim(self):  # AC 4
         ok, red, env, imp, none = (0, ""), (1, "AssertionError"), (3, ""), (1, "ImportError"), (5, "no tests ran")
-        killed = (137, "")  # out of memory, as a shell reports it
         for base, head, code in ((imp, red, "TEETH_HEAD_NOT_GREEN"), (env, red, "TEETH_HEAD_NOT_GREEN"),
                                  (none, red, "TEETH_HEAD_NOT_GREEN"),
-                                 (red, env, "TEETH_HEAD_NOT_GREEN"),  # it ran on the base; mocha exits with the count of failures
+                                 # it ran on the base, so HEAD must pass: no guess about the status or the output
+                                 *((red, head, "TEETH_HEAD_NOT_GREEN") for head in (
+                                     env, none, (255, ""), (137, ""), (1, "python3: No module named tool"), (1, "collected 0 items"))),
                                  (ok, env, "TEETH_VACUOUS"), (ok, none, "TEETH_VACUOUS")):
             with self.subTest(base=base, head=head):
                 self.legs(base, head)
                 self.assertBlocked(self.soft(), code)
                 self.assertEqual(self.soft("--strict").returncode, 1)
-        for base, head, code in ((imp, ok, "TEETH_COLLECTION_ERROR"), (env, ok, "TEETH_ENV"), (red, killed, "TEETH_ENV"),
-                                 (env, env, "TEETH_ENV"), (none, ok, "TEETH_NO_TESTS")):
+        for base, head, code in ((imp, ok, "TEETH_COLLECTION_ERROR"), (env, ok, "TEETH_ENV"), (env, env, "TEETH_ENV"), (none, ok, "TEETH_NO_TESTS")):
             with self.subTest(base=base, head=head):
                 self.legs(base, head)
                 self.assertGaps(self.soft(), code)

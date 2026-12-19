@@ -2,6 +2,7 @@
 passes a stream: hook output is the host's channel to the agent, so hooks stay quiet."""
 from __future__ import annotations
 
+import re
 import sys
 import time
 import traceback
@@ -17,9 +18,11 @@ def one_line(text: str) -> str:
 
 def crash(kind: type, err: BaseException, tb: object) -> None:
     """sys.excepthook: the usual traceback, whose message may name a PR's file."""
+    if sys.stderr is None:  # closed before start: print would use stdout
+        return
     for part in traceback.format_exception(kind, err, tb):  # type: ignore[arg-type]
-        part = part.strip("\n")
-        print(part.replace("##[", "## [") if part.startswith("  File ") else one_line(part), file=sys.stderr)
+        for line in part.strip("\n").split("\n"):  # an indented line of ours stays; `::` starts a command only after spaces
+            print(re.sub(r"^\s*::", ": :", one_line(line)), file=sys.stderr)
 
 
 class Progress:
