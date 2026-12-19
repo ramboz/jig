@@ -105,6 +105,10 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   before merging, not for PRs from forks or PRs closed without merging (see the deviation log's
   "Refs from people who cannot merge").
 
+- 2026-12-19, approved by the owner ("delete the three merged branches, and fix the numbers"): the number is final. Specs 148 and 149
+  are on the `main`-based branch `ccr-8cc8a4fd-rgnriz`, not on `v3-poc`, and no other branch
+  uses 150.
+
 ## What it means for hopper
 
 hopper runs `landed.py` before opening the workspace flip PR. Its code-repo clones must hold
