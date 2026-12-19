@@ -46,7 +46,7 @@ class BaseCheckerJudgesTamperedHead(Repo):
         self.g("commit", "-qm", "chore: tamper")
         head_copy = run([sys.executable, str(self.dir) + "/v3/plugin/bin/jig", "check", "--pr"], self.dir)
         self.assertEqual(head_copy.returncode, 0)
-        base_copy = run([sys.executable, str(JIG), "check", "--pr"], self.dir, env={"JIG_BASE": self.root})
+        base_copy = run([sys.executable, str(JIG), "check", "--pr", "--strict"], self.dir, env={"JIG_BASE": self.root})
         self.assertEqual(base_copy.returncode, 1, base_copy.stderr)
         self.assertIn("NO_SUBJECT", base_copy.stderr)
 

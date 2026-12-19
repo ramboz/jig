@@ -151,6 +151,7 @@ class Unattended(Repo):
             r = self.jig("hook", "session-start", stdin=payload(cwd=self.dir), env=env)
             return json.loads(r.stdout)["additionalContext"]
         self.assertIn("No user is present in this run", context(ON))
+        self.assertIn("launch a fresh reviewer yourself", context(ON))
         self.assertNotIn("o user is present", context({}))
 
     def test_a_committed_secret_still_blocks_and_does_not_ask(self):  # AC 2, 6

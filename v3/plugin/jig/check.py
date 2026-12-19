@@ -8,12 +8,13 @@ import os
 import re
 import shlex
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from . import gitx, teeth
 from .gitx import NoBase, base_note, base_tip, bug_commits, changed_files, git, is_code, names, plugin_roots, read_pin, resolve_base, routine, trailer_values, trailers, unquote
 from .progress import QUIET, Progress
-from .reasons import Block
+from .reasons import GAPS, Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_at
 
@@ -288,15 +289,24 @@ def _pin_note(repo: str, secret: bool = False) -> str:
             "To leave them out, run `jig base <ref this work started from>`. To take them in, prove and review them with yours")
 
 
-def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
-    """Raise Block when the work is not proven. mode is 'turn', 'pr', or 'secrets': only what the Stop hook refuses with a user present."""
-    try:
-        _check(repo, mode, base_ref, progress)
-    except Block as b:
+def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET, gaps: list | None = None) -> None:
+    """Raise Block when the work is not proven. mode is 'turn', 'pr', or 'secrets': only what the Stop hook refuses with a user present.
+    With a `gaps` list, what a user may accept is added to it and the check goes on, so a gap never hides a refusal (spec 152)."""
+    def noted(b: Block) -> Block:
         # these two do not depend on what is in the range
         if mode == "pr" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
-            raise
-        raise Block(b.code, b.detail + _pin_note(repo, b.code == "SECRET_COMMITTED")) from b
+            return b
+        note = _pin_note(repo, b.code == "SECRET_COMMITTED")
+        return b if any(note in g.detail for g in gaps or ()) else Block(b.code, b.detail + note)  # said once
+
+    def gap(b: Block) -> None:
+        if gaps is None or b.code not in GAPS:
+            raise b
+        gaps.append(noted(b))
+    try:
+        _check(repo, mode, base_ref, progress, gap)
+    except Block as b:
+        raise noted(b) from b
 
 
 def _adoption(repo: str, base: str) -> tuple[str, ...]:
@@ -371,8 +381,8 @@ def _routine_repeat(repo: str, bugs: list, i: int, roots: frozenset) -> bool:
     return paths is not None and all(not is_code(p, roots) or routine(repo, f"{sha}^1", p, sha) for p in paths)
 
 
-def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> None:
-    try:
+def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: Callable[[Block], None]) -> None:
+    try:  # raised, never a gap: without a base nothing was scanned for secrets
         base = resolve_base(repo, base_ref)
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
@@ -390,14 +400,14 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     if mode == "secrets":
         return
     if not base_ref and base_note(repo) == "own-copy":  # the secret scan above still covers what is not pushed
-        raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
-                    "to check; run `jig base <sha>` with the commit this work started from")
+        return gap(Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
+                         "to check; run `jig base <sha>` with the commit this work started from"))
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
     committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
-        raise Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}")
+        gap(Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}"))
     adopting = _adoption(repo, base) if mode == "turn" else ()
     if any(p.startswith(adopting) for p in committed):
         progress.note("adoption files need no trailer here; their PR still needs the owner's override")
@@ -409,8 +419,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s], roots) for r in refs)}  # own work a squash landed (144)
     for sid, path in (local_flips if tip else {}).items():
         if sid not in done and status_at(repo, tip, path) == "done":
-            raise Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
-                        "or start a fresh branch, and drop the commit that flips it")
+            gap(Block("SLICE_ALREADY_DONE", f"slice {sid} is already done on {base_ref}; rebase onto {base_ref} "
+                      "or start a fresh branch, and drop the commit that flips it"))
     if not committed and not local_flips:
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
@@ -427,32 +437,40 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     specs = set(trailer_values(repo, base, "Jig-Spec", first_parent=True))
     if not bugs and not specs and not local_flips:
         where = f" ({', '.join(bare[:5])})" if bare else ""
-        raise Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
-                    "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)")
+        gap(Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
+                  "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)"))
     unnamed = set(local_flips) - specs
     if unnamed:
-        raise Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}")
+        gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}"))
     ids = {slice_id(p) for p in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()}
-    unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
-    if unknown:
-        raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
+    try:
+        unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
+        if unknown:
+            raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}")
+    except Block as b:
+        gap(b)
     todo = [i for i, b in enumerate(bugs) if b[2] is not None or not _routine_repeat(repo, bugs, i, roots)]
     for i in todo if mode == "pr" else todo[:1]:  # --turn: the hook's time covers one proof
         sha, ids, raw = bugs[i]
         bug, lo = ", ".join(ids), bugs[i + 1][0] if i + 1 < len(bugs) else base  # its stretch: lo..hi, its test changes there
         own = (names(repo, "diff", "--name-only", "--no-renames", lo, f"{bugs[i - 1][0]}^1" if i else "HEAD") or []) if len(bugs) > 1 else None
         if raw is None:
-            raise Block("TEETH_MISSING", f"no Jig-Teeth trailer for {bug} ({sha[:12]})")
+            gap(Block("TEETH_MISSING", f"no Jig-Teeth trailer for {bug} ({sha[:12]})"))
+            continue
         m = re.match(r"base:\S+ cmd:(.+)$", raw)
         try:
             argv = shlex.split(m.group(1)) if m else []
         except ValueError:
             argv = []
         if not argv:
-            raise Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}")
+            gap(Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}"))
+            continue
         new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
         try:
             teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
         except Block as b:
-            raise Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail) from b
-    _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
+            gap(Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail))
+    try:
+        _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
+    except Block as b:
+        gap(b)

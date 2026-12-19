@@ -21,8 +21,11 @@ probed on a real repo in spec 132-07.
 
 5. **Install your test dependencies before `jig check` runs.** The teeth legs execute the
    `Jig-Teeth` command recorded in the PR, so the runner (pytest, jest, ...) and the project's
-   dependencies must be installed in the CI job. If they are missing, `jig check` blocks with
-   `TEETH_ENV` (the test command could not run) instead of proving anything.
+   dependencies must be installed in the CI job. If they are missing, nothing is
+   proven: `jig check` reports `TEETH_ENV`, which fails the job only with `--strict`.
+6. **Decide whether gaps fail the job.** A committed secret, a test or review claim shown to be false, and a
+   missing base always do. Anything else, such as a missing review, is a warning in the job summary. To refuse
+   those too, run `check --pr --strict` in the workflow. Repos whose PRs come from unattended agents should.
 
 Solo setups get no protection for the protected files (`docs/conventions.md`, workflows, `.github/CODEOWNERS`, `v3/plugin/`) without "Include administrators": the owner's login can skip review and the required check.
 

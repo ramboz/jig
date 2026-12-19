@@ -12,7 +12,7 @@ from . import hook, spec, status, teeth
 from .check import check
 from .gitx import NoBase, git, read_pin, resolve_base, write_pin
 from .progress import Progress
-from .reasons import REASONS, Block
+from .reasons import GAPS, REASONS, Block
 from .scan import scan_text
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +23,19 @@ def _result(line: str) -> None:
     try:
         print(line)
     except BrokenPipeError:
+        pass
+
+
+def _warn_ci(gaps: list[Block]) -> None:
+    """On GitHub Actions: the gaps in plain words in the job summary, and one warning. Fixed words only, so a PR's text adds no command."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    words = list(dict.fromkeys(GAPS[g.code] for g in gaps))
+    print(f"::warning title=jig check::{'. '.join(words)}. Accepted gaps do not fail this job.", file=sys.stderr)
+    try:
+        with open(os.environ.get("GITHUB_STEP_SUMMARY") or os.devnull, "a") as fh:
+            fh.write("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + "\nThese do not fail the job. The job's log has the details.\n")
+    except OSError:
         pass
 
 
@@ -38,6 +51,7 @@ def main(argv: list[str]) -> int:
     g.add_argument("--pr", action="store_true")
     c.add_argument("--base-ref")
     c.add_argument("--json", action="store_true")
+    c.add_argument("--strict", action="store_true", help="refuse gaps too, at the first one")
     sub.add_parser("base").add_argument("ref", nargs="?")
     s = sub.add_parser("scan")
     s.add_argument("path", nargs="?")
@@ -87,6 +101,11 @@ def main(argv: list[str]) -> int:
             print(f"SECRET: {rule}", file=sys.stderr)
         return 1 if rule else 0
     progress = Progress(sys.stderr, f"jig {a.cmd}: ")  # stdout keeps only the result line
+    gaps: list[Block] = []
+
+    def name_gaps() -> None:  # --turn still fails on them: its exit code says whether the work is proven
+        for g in gaps:
+            progress.note(f"{'BLOCK' if a.turn else 'GAP'} {g.code} ({REASONS[g.code]}): {g.detail}")
     try:
         if a.cmd == "teeth":
             argv_t = a.test[1:] if a.test[:1] == ["--"] else a.test
@@ -101,13 +120,26 @@ def main(argv: list[str]) -> int:
             _result(teeth.trailer(base, argv_t))
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
-            check(".", "turn" if a.turn else "pr", ref, progress)
-            _result(json.dumps({"version": 1, "ok": True}) if a.json else "jig check: ok")
+            strict = a.strict or hook._no_user()
+            check(".", "turn" if a.turn else "pr", ref, progress, None if strict else gaps)
+            name_gaps()
+            if gaps and not a.turn:
+                _warn_ci(gaps)
+            found = [g.as_json() for g in gaps]
+            if a.json:
+                _result(json.dumps({"version": 1, "ok": False, **found[0], "gaps": found} if a.turn and gaps else {"version": 1, "ok": True, "gaps": found}))
+            elif not gaps:
+                _result("jig check: ok")
+            elif not a.turn:
+                _result(f"jig check: {len(gaps)} gap{'s' * (len(gaps) > 1)}, nothing refused (--strict refuses gaps)")
+            return 1 if a.turn and gaps else 0
         return 0
     except Block as b:
+        name_gaps()
         progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here
         if b.code in hook.NEXT_STEP and hook._no_user():
             progress.note(hook.next_step(b.code))
         if getattr(a, "json", False):
-            _result(json.dumps({"version": 1, "ok": False, "code": b.code, "kind": REASONS[b.code], "detail": b.detail}))
+            found = [g.as_json() for g in [*gaps, *[b] * (b.code in GAPS)]]
+            _result(json.dumps({"version": 1, "ok": False, **b.as_json(), "gaps": found}))
         return 1

@@ -50,7 +50,7 @@ jobs:
       # Cross-repo work (spec 147): in a code repo whose slices live in a workspace repo, uncomment
       # these two steps and JIG_WORKSPACE below. The token must only read the workspace (a fine-grained
       # token with Contents: read on that one repo); a public workspace needs none. Without the
-      # checkout, `jig check --pr` blocks WORKSPACE_MISSING on a Jig-Spec it cannot find here.
+      # checkout, `jig check --pr` reports WORKSPACE_MISSING on a Jig-Spec it cannot find here.
       # - uses: actions/checkout@v4
       #   with:
       #     repository: acme/workspace
@@ -60,11 +60,13 @@ jobs:
       # - run: echo .jig-workspace >> .git/info/exclude
       # Install the project's test dependencies (including the test runner, e.g. pytest)
       # here, before `jig check`: it runs the test command named in the Jig-Teeth trailer
-      # (same trust as running the PR's tests). Without them it blocks with TEETH_ENV.
+      # (same trust as running the PR's tests). Without them nothing is proven, and TEETH_ENV is only a warning.
       # lint runs before check: `jig check` executes the PR's Jig-Teeth command, which
       # could rewrite .jig-base; nothing from the base checkout runs after that.
       - name: jig lint
         run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
+      # Fails on a committed secret or a false test or review claim. Other gaps, such as a missing review,
+      # are a warning in the job summary. To refuse those too, add --strict (ADR-0085).
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}

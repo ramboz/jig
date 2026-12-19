@@ -141,7 +141,7 @@ class NotAdopted(Repo):
 
     def test_the_guardrails_are_still_named(self):  # AC 4
         text = self.context()
-        for words in ("secrets", "orce-push", "docs/conventions.md"):
+        for words in ("secrets", "orce-push", "reset --hard", "clean -f", "rm -" "rf", "docs/conventions.md"):
             self.assertIn(words, text)
 
     def test_each_sign_of_adoption_brings_the_rules(self):  # AC 5

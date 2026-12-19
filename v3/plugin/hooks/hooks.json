@@ -9,7 +9,7 @@
     ],
     "Stop": [
       {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/jig\" hook stop", "timeout": 660,
-                 "statusMessage": "jig: checking this turn's proof (may rerun the fix's test)"}]}
+                 "statusMessage": "jig: checking this turn"}]}
     ]
   }
 }

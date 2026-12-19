@@ -6,7 +6,8 @@
 > jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer. Elsewhere the agent is told to
 > leave jig out of it unless you ask, and the hooks refuse only secrets, destructive commands and edits to
 > `docs/conventions.md`. Where it applies, the Stop hook blocks only on a committed secret while you are present,
-> and enforces the whole check in an unattended run.
+> and enforces the whole check in an unattended run. Trailers count only until that work lands, so add the
+> workflow (or set `jig.enforce` in each clone) to make it last.
 
 The v3 plugin lives in `v3/plugin/` on the `v3-poc` branch. It is named **`jig-v3`**, so it
 installs next to the v2 plugin (`jig`) in the same profile. Skills are namespaced by plugin
@@ -42,7 +43,7 @@ Jig-Trivial: one display value, asked for by the owner
   the earlier work has passed.
 - After a squash merge, start a fresh branch for the next tweak: the old branch's commits are not on
   the default branch, so they are still checked with it.
-- Secrets and uncommitted code still block.
+- A secret still blocks, and uncommitted code is still reported.
 - CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
 
 ## Review-staleness tuning
@@ -50,7 +51,7 @@ Jig-Trivial: one display value, asked for by the owner
 - `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
 - Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
   changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
-  commit, `jig check` blocks in the author's clone too, before the push (spec 145).
+  commit, `jig check` says so in the author's clone too, before the push (spec 145).
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
@@ -63,7 +64,11 @@ With you present, in a repo that adopted jig (ADR-0085):
   what is missing, such as a review. Your answer settles it. If you go ahead, it lists the gaps in the PR.
   Nothing forces it to ask: that is an instruction, not a gate.
 - The Stop hook blocks only on a committed secret, and does so every time. Its silence is not proof.
-- `jig check` and the CI job are as strict as before, so a PR with gaps still fails in CI.
+- In CI, `jig check --pr` fails on a committed secret, on a test or review claim shown to be false, and when it
+  finds no base to compare with. Any other gap is a warning in the job summary. To refuse gaps too, use
+  `jig check --pr --strict`. An unattended run is always strict.
+- With no remote, a new session on the default branch starts its base at the current commit, so it does not see
+  a secret committed before it. A `git clone --single-branch` has the same limit, and can read as not adopted.
 
 In an unattended run the Stop hook blocks on every finding:
 
@@ -74,8 +79,8 @@ In an unattended run the Stop hook blocks on every finding:
   at most three times.
 - Sessions in one checkout share this memory: a change reported to one is not reported to the other.
 
-On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
-and CI still refuse that PR, so it needs the owner's override.
+On the branch that adopts jig, the files the `adopt` skill installs need no trailer. CI
+still fails on that PR when the checker comes from the PR's base, so it needs the owner's override.
 
 ## Machine-readable output
 
@@ -109,9 +114,11 @@ done ones included, in number order (`--all` changes nothing):
   slice, else `null`. Any verdict other than `pass` reads `"fail"`, as `jig check` treats it. Both evidence fields read the same base as `jig check`.
 
 `jig check --turn --json` and `jig check --pr --json` print one object on stdout and keep
-their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true}` or
-`{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "..."}`.
-`code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`).
+their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true, "gaps": []}` or
+`{"version": 1, "ok": false, "code": "NO_SUBJECT", "kind": "overhead", "detail": "...", "gaps": [...]}`.
+`code` is a stable reason code and `kind` is `substantive` or `overhead` (`jig/reasons.py`). `gaps` lists what a
+user may accept, each with `code`, `kind` and `detail`. **`ok` mirrors the exit code, so `--pr` without `--strict`
+says `ok` with gaps in the list:** a dispatcher that needs proven work passes `--strict`, which stops at the first gap.
 
 ## Cross-repo work
 
@@ -133,7 +140,7 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
   when unset), else the `origin` URL, as lowercased `host/owner/name`; an entry names it when
   that ends with `/<entry>`. With no workspace set, nothing changes.
 - **A workspace that is set but is not a git checkout** blocks `WORKSPACE_MISSING` (overhead)
-  in `jig check --pr`: CI fails closed. `jig check --turn` notes it and accepts the ids, since
+  in `jig check --pr --strict`, and a warning without `--strict`. `jig check --turn` notes it and accepts the ids, since
   CI decides. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
 - **Code first, flip last.** The code repos merge first; the workspace PR that flips the slice
   to `done` merges last. `python3 v3/tools/landed.py --base origin/main --clones <dir>`, run in
