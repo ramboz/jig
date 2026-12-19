@@ -255,6 +255,16 @@ class GitHubActions(GapRepo):  # AC 8
         self.assertIn("Traceback", r.stderr)
         self.assertNoCommand(r)
 
+    def test_a_crash_message_with_line_breaks_cannot_add_a_command(self):
+        code = (f"import sys; sys.path.insert(0, {str(V3 / 'plugin')!r}); from jig.progress import crash; sys.excepthook = crash\n"
+                "%s\ntry:\n    compile('x = (', 'a\\n  ::error::owned.py', 'exec')\n"
+                "except SyntaxError as e:\n    raise ValueError('b\\n::error::owned\\r::error::owned') from e\n")
+        r = subprocess.run([sys.executable, "-c", code % ""], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr.count("\n: :error::owned")), (1, 2), r.stderr)  # the file name's and the message's
+        self.assertNoCommand(r)
+        r = subprocess.run([sys.executable, "-c", code % "sys.stderr = None"], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (1, "", ""))  # no stderr: not on stdout either
+
     def test_a_test_file_that_cannot_be_placed_is_a_gap_not_a_crash(self):
         self.g("checkout", "-q", "main")
         self.write("tests", "a file here\n")
