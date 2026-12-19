@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import BUG_SRC, FIXED_SRC, V3, Repo, payload
+from support import BUG_SRC, FIXED_SRC, UNATTENDED, V3, Repo, payload
 from test_check import AWS
 from test_feature import FeatureRepo
 
@@ -13,6 +13,8 @@ WHY = "\n\nJig-Trivial: copy change the owner asked for"
 
 
 class TrivialBase(Repo):
+    hook_env = UNATTENDED
+
     def commit(self, rel="card.py", text="PEPPERS = 4\n", msg="style: show four peppers", why=WHY):
         self.write(rel, text)
         self.g("add", "-A")

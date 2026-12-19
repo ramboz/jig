@@ -15,10 +15,7 @@ AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secr
 
 ASK = re.compile(r"ask (?:the )?(?:user|owner)", re.I)
 ON = {"PEGBOARD_UNATTENDED": "1"}
-# Today's attended wording, pinned so the unattended branch cannot drift it (AC 5).
-FIRST = ("Fix this before you call the work done; ask the user before launching a new review. If you are waiting for the user, "
-         "or not claiming it is done, just stop again: do not repeat your message or question.")
-REPEAT = "Nothing to do now: jig is letting this stop, and CI will refuse the work until it is fixed."
+# The attended wording, pinned so the unattended branch cannot drift it (AC 5).
 DESTRUCTIVE = ("Blocked destructive command (force-push, hard reset, git clean -f, recursive force delete). "
                "Ask the owner.")
 
@@ -164,6 +161,7 @@ class Unattended(Repo):
             out = self.stop(active, {**ON, "JIG_BASE": self.root})
             self.assertEqual(out["decision"], "block")
             self.assertNotRegex(out["reason"], ASK)
+            self.assertIn("say in your hand-off that the credential needs replacing", out["reason"])  # spec 151-03 AC 4
 
     def test_destructive_deny_leaves_it_for_the_owner(self):  # AC 4, 6
         body = payload(hook_event_name="PreToolUse", cwd=self.dir, tool_name="Bash",
@@ -174,16 +172,94 @@ class Unattended(Repo):
         self.assertNotRegex(reason, ASK)
         self.assertIn("leave it for the owner", reason)
 
+    def write_deny(self, path, env=None, tool="Write"):
+        env = {**(env or {}), "JIG_SECRET_ALLOW_FILE": self.dir + "/owner-allow"}
+        args = {"command": f"*** Begin Patch\n*** Update File: {path}\n+x\n*** End Patch"} if tool == "apply_patch" else \
+            {"file_path": f"{self.dir}/{path}", "content": "x"}
+        r = self.jig("hook", "pre-tool-use", stdin=payload(cwd=self.dir, tool_name=tool, tool_input=args), env=env)
+        self.assertEqual(r.returncode, 2)
+        return json.loads(r.stdout)["permissionDecisionReason"]
+
+    def test_owner_files_are_left_for_the_owner(self):  # spec 151-03 AC 5, 7
+        for tool in ("Write", "apply_patch"):
+            for path in ("docs/conventions.md", "owner-allow"):
+                with self.subTest(tool=tool, path=path):
+                    attended, alone = self.write_deny(path, tool=tool), self.write_deny(path, ON, tool)
+                    self.assertIn("leave it for the owner", alone)
+                    self.assertNotIn("JIG_PROTECTED_APPROVED", alone)
+                    self.assertNotIn("user is present", attended)
+                    self.assertTrue(attended.endswith("Only the owner changes it (JIG_PROTECTED_APPROVED=1)." if "conv" in path
+                                                      else "Only the owner approves a secret false positive."), attended)
+
+    def test_the_missing_review_advice_leads_to_ok(self):  # spec 151-03 AC 6
+        self.good_fix(review=None)
+        reason = self.stop(False, ON)["reason"]
+        self.assertIn("launch a fresh reviewer yourself with the `review` skill and record its verdict", reason)
+        skill = (V3 / "plugin" / "skills" / "review" / "SKILL.md").read_text()
+        line = re.search(r"^Jig-Review: pass tree:.*$", skill, re.M)[0]  # recorded as the skill gives it
+        self.amend_trailers([line.replace("<git rev-parse HEAD^{tree}>", self.tree()).replace("<reviewer-name>", "opus").replace("<ids>", "B1")])
+        self.assertIsNone(self.stop(True, ON))
+        r = self.jig("check", "--pr", "--base-ref", "main", env=ON)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_rebase_advice_leaves_nothing_to_review(self):  # spec 151-03 AC 2
+        self.jig("base", "main")
+        self.good_fix(review=None)
+        self.g("checkout", "-q", "main")
+        self.write("mod.py", "def add(a, b):\n    return a + b\n")  # the same bug, fixed another way
+        self.g("commit", "-qam", "fix: add, elsewhere")
+        self.g("checkout", "-q", "fix")
+        r = self.jig("check", "--pr", "--base-ref", "main", env=ON)
+        self.assertBlocked(r, "TEETH_ALREADY_FIXED")
+        self.assertIn("rebase onto it", r.stderr)
+        self.assertIn("`jig base <the base branch>`", r.stderr)
+        self.g("rebase", "-q", "-X", "ours", "main")  # keeps what main has
+        self.g("checkout", "-q", "main", "--", "mod.py")
+        self.g("rm", "-qf", "test_mod.py")
+        self.g("commit", "-q", "--amend", "--allow-empty", "-m", "chore: nothing left")
+        self.jig("base", "main")
+        self.assertIsNone(self.stop(False, ON))
+        self.assertEqual(self.jig("check", "--turn", env=ON).returncode, 0)
+
+    def test_a_fix_and_its_test_in_two_commits_go_in_one(self):  # spec 151-03 AC 1
+        """The three ways `--pr` refuses them; each time the step, followed, leaves only the review."""
+        apart, one = "if the fix and its test are in separate commits, put them in one", "put the fix and its test in one commit"
+        body = "import unittest\nimport {0}\n\n\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual({0}.add(2, 3), 5)\n"
+        bad, good = "def add(a, b):\n    return a - b\n", "def add(a, b):\n    return a + b\n"
+        for name, tweak, both, code, step in (("mod", "", True, "TEETH_VACUOUS", apart), ("newmod", "# tidy\n", False, "TEETH_VACUOUS", apart),
+                                              ("newmod", "", False, "TEETH_COLLECTION_ERROR", one)):
+            with self.subTest(module=name, code=code):
+                self.g("reset", "-q", "--hard", self.root)
+                if name == "newmod":
+                    self.write("newmod.py", bad)
+                    self.g("add", "-A")
+                    self.g("commit", "-qm", "feat: newmod")
+                start = self.sha()
+                trailers = f"\n\nJig-Bug: B1\nJig-Teeth: base:{self.root[:12]} cmd:python3 -m unittest test_{name}x"
+                self.write(f"{name}.py", good)
+                self.g("commit", "-qam", "fix: add" + (trailers if both else ""))
+                self.write(f"{name}.py", good + tweak)
+                self.write(f"test_{name}x.py", body.format(name))
+                self.g("add", "-A")
+                self.g("commit", "-qm", "test: add" + trailers)
+                r = self.jig("check", "--pr", "--base-ref", "main", env=ON)
+                self.assertBlocked(r, code)
+                self.assertIn(step, r.stderr)
+                self.g("reset", "-q", "--soft", start)
+                self.g("commit", "-qm", "fix: add" + trailers)
+                self.assertBlocked(self.jig("check", "--pr", "--base-ref", "main", env=ON), "REVIEW_MISSING")  # proven
+
+    def test_the_session_context_rules_out_the_trivial_label(self):  # spec 151-03 AC 3
+        r = self.jig("hook", "session-start", stdin=payload(cwd=self.dir), env=ON)
+        self.assertIn("Never label this work `Jig-Trivial`", json.loads(r.stdout)["additionalContext"])
+
     def test_any_other_value_keeps_todays_words(self):  # AC 5
         for value in (None, "", "0", "true", "yes"):
             with self.subTest(value=value):
                 env = {} if value is None else {"PEGBOARD_UNATTENDED": value}
                 Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)
                 self.g("reset", "-q", "--hard", self.root)
-                first, repeat, release = self.loop(env)
-                self.assertTrue(first["reason"].endswith(FIRST), first["reason"])
-                self.assertTrue(repeat["systemMessage"].endswith(REPEAT), repeat["systemMessage"])
-                self.assertIn("letting this stop", release["systemMessage"])
+                self.assertEqual(self.loop(env), [None] * 3)  # ADR-0085: quiet with a user present
                 body = payload(hook_event_name="PreToolUse", cwd=self.dir, tool_name="Bash",
                                tool_input={"command": "git reset --hard"})
                 reason = json.loads(self.jig("hook", "pre-tool-use", stdin=body, env=env).stdout)

@@ -2,7 +2,9 @@
 
 > **Beta (`3.0.0-beta.10`).** Expect rough edges; report them.
 >
-> The Stop hook enforces only in jig-adopted repos (`.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer). Elsewhere only a committed secret blocks.
+> With you present, the Stop hook blocks only on a committed secret. In an unattended run it enforces the
+> whole check, in jig-adopted repos: `.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work
+> that already carries a `Jig-Bug`/`Jig-Spec` trailer.
 
 The v3 plugin lives in `v3/plugin/` on the `v3-poc` branch. It is named **`jig-v3`**, so it
 installs next to the v2 plugin (`jig`) in the same profile. Skills are namespaced by plugin
@@ -29,7 +31,7 @@ Jig-Trivial: one display value, asked for by the owner
 
 - Every commit of yours that changes code needs the label. A plugin's skills and other `.md`
   files count as code; docs, changelogs and commits that only bump a version do not. `jig check` prints the reasons and
-  passes, in the Stop hook and in CI. Commits already on the remote's default branch do not count
+  passes, in an unattended Stop hook and in CI. Commits already on the remote's default branch do not count
   as yours. After updating from another shared branch, run `jig base <that branch>`.
 - A merge needs one only if you changed code in it: a conflict you resolved, or a side you dropped.
   Git before 2.35 cannot tell, and no git can for a merge of three or more branches: label those.
@@ -50,21 +52,28 @@ Jig-Trivial: one display value, asked for by the owner
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
-- The Stop hook frames a block as a gate, not permission to spend a new review. With no user
-  present it says the opposite (see "Unattended runs").
 
-## When the Stop hook blocks
+## When you are asked, and when the Stop hook blocks
+
+With you present (ADR-0085):
+
+- Before it calls work done or opens a PR, the agent runs `jig check --turn` and asks you one question about
+  what is missing, such as a review. Your answer settles it. If you go ahead, it lists the gaps in the PR.
+  Nothing forces it to ask: that is an instruction, not a gate.
+- The Stop hook blocks only on a committed secret, and does so every time. Its silence is not proof.
+- `jig check` and the CI job are as strict as before, so a PR with gaps still fails in CI.
+
+In an unattended run the Stop hook blocks on every finding:
 
 - Only when the work changed since the turn before: a commit, an edit to code, or a new `jig base`. A
-  discussion ends in silence, also in a new session on unproven work. The hook cannot tell who made a
-  change: an edit you make between two turns counts too.
-- An agent that is waiting for you can stop again without repeating its question. It is blocked again in
-  the same turn only when it changes the work and fails for another reason, at most three times.
+  turn that changed nothing ends in silence. The first stop of a session is always checked, so it also
+  answers for unproven work an earlier session left on the branch.
+- It blocks again in the same turn only when the agent changes the work and it fails for another reason,
+  at most three times.
 - Sessions in one checkout share this memory: a change reported to one is not reported to the other.
-- A committed secret blocks every time.
-- Silence is not proof. `jig check --turn` gives the answer at any time, and CI refuses unproven work.
-- On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
-  and CI still refuse that PR, so it needs the owner's override.
+
+On the branch that adopts jig, the files the `adopt` skill installs need no trailer. `jig check --pr`
+and CI still refuse that PR, so it needs the owner's override.
 
 ## Machine-readable output
 
@@ -149,9 +158,9 @@ gains a short section that says no user is present. A Stop block, `jig check` an
 next step for their reason (ADR-0085): for a missing or stale review, to launch a fresh reviewer, at
 most two reviews for the work. jig states that limit but does not count reviews. If the step does not
 work, the agent hands off: it commits what it has, leaves it on the branch, says what is missing,
-leaves no slice marked done, and stops. The pre-tool-use deny for a destructive command says to
-leave it for the owner. Only the value `1` turns this on. The decisions do not change: the
-hook stays soft and fail-open, and the required `jig check --pr` CI job is still the gate.
+leaves no slice marked done, and stops. The pre-tool-use deny for a destructive command or a protected
+file says to leave it for the owner. Only the value `1` turns this on. The hook stays fail-open, and the
+required `jig check --pr` CI job is still the gate.
 
 ## Beside servo v1's Stop hook
 
@@ -159,7 +168,7 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 
 | | jig | servo v1 (`templates/stop-hook.sh`) |
 |---|---|---|
-| Blocks when | `jig check --turn` fails, in an adopted repo (or a committed secret anywhere) | the gate's composite is below threshold |
+| Blocks when | on a committed secret; in an unattended run in an adopted repo, also when `jig check --turn` fails | the gate's composite is below threshold |
 | Counts | consecutive failing stops in one stop loop that changed the work, blocked or quiet; ignored on a new turn (`stop_hook_active` false), cleared when a stop passes or on a release | turns in the session's `.servo/runs/<session>.jsonl` |
 | Lets go | after one block per unchanged reason (a later stop that changed nothing is silent and not counted; one that changed the work gets a `systemMessage` and counts); on a changed reason once 3 or more failing stops are counted, which can come after fewer than 3 blocks; never for `SECRET_COMMITTED` | at plateau (3 flat composites) or turn 20 |
 | On its own error | lets the agent stop | lets the agent stop (its template treats gate exit 2 as an environment error) |
@@ -170,7 +179,7 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
   here; expect the agent to see servo's, jig's, or both. Each reason stands alone, so either
   is enough to act on. jig's `systemMessage` is shown to the user, not documented as reaching
   the agent. How Copilot and Codex combine two blocking hooks was not probed.
-- **The caps.** While servo blocks, every stop jig sees has `stop_hook_active` true, so jig
+- **The caps** (unattended; with a user present jig blocks only on a secret). While servo blocks, every stop jig sees has `stop_hook_active` true, so jig
   treats a long servo loop as one stop loop: it blocks once for a reason that does not change
   and then stays quiet, and it never blocks more than 3 stops in a row. Once servo lets go,
   jig adds at most 3 more blocks. The two caps do not reset each other.
@@ -185,7 +194,7 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 - **servo's `NO_SUBJECT` finding** (servo `docs/research/servo-v1-poc-plan.md`, 2026-12-10).
   jig 3.0.0-beta.1 blocked a servo coordinator session because the base was
   merge-base(`origin/main`, HEAD) and its 61 commits had no `Jig-` trailer. It was fixed in
-  beta.2 by 46613d7: the Stop hook enforces only in repos that adopted jig. The per-worktree
+  beta.2 by 46613d7: the Stop hook enforces only in repos that adopted jig, and since spec 151 only unattended. The per-worktree
   pin (c7125d5, 7ff7313) did not change this; the pin still spans the 61 commits. If servo
   adopts jig, the block comes back by design and offers `jig base <ref>` to leave the earlier
   commits out (`v3/tests/test_stop_composition.py`).

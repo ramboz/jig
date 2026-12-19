@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from support import FIXED_SRC, TESTS, V3, VACUOUS, Repo, jig, payload
+from support import FIXED_SRC, TESTS, UNATTENDED, V3, VACUOUS, Repo, jig, payload
 
 
 def digest(text):
@@ -190,6 +190,8 @@ class Denies(Repo):
 
 
 class SessionAndStop(Repo):
+    hook_env = UNATTENDED
+
     def adopt(self):
         self.g("config", "jig.enforce", "true")
 
@@ -266,8 +268,7 @@ class SessionAndStop(Repo):
         out = json.loads(r.stdout)
         self.assertEqual(out["decision"], "block")
         self.assertIn("NO_SUBJECT", out["reason"])
-        self.assertIn("ask the user before launching a new review", out["reason"])
-        self.assertIn("If you are waiting for the user", out["reason"])
+        self.assertIn("act on it yourself", out["reason"])
 
     def turn(self, active=False):
         """What the Stop hook answers: "block", "message" or "" (silent), and its text."""
@@ -305,7 +306,7 @@ class SessionAndStop(Repo):
         kind, text = self.turn(active=True)
         self.assertEqual(kind, "message")
         self.assertIn("NO_SUBJECT", text)
-        self.assertIn("Nothing to do now", text)
+        self.assertIn("as a hand-off", text)
         self.assertNotIn("\n", text)
         self.assertEqual(self.turn(), ("", ""))
 
@@ -340,13 +341,13 @@ class SessionAndStop(Repo):
     def start(self, source="startup"):
         self.jig("hook", "session-start", stdin=payload(cwd=self.dir, source=source))
 
-    def test_a_session_on_unproven_work_is_silent_until_it_changes_something(self):
+    def test_a_session_on_unproven_work_is_told_once(self):  # spec 151-01 AC 4: an earlier session's work is this run's to prove
         self.adopt()
         self.commit_fix()
         for source in ("startup", "resume", "clear"):
             with self.subTest(source=source):
                 self.start(source)
-                self.assertEqual([self.turn(), self.turn()], [("", "")] * 2)
+                self.assertEqual([self.turn()[0] for _ in range(3)], ["block", "", ""])
         self.assertBlocked(self.jig("check", "--turn"), "NO_SUBJECT")
         self.write("mod.py", "y = 1\n")
         self.assertIn("UNCOMMITTED", self.turn()[1])
@@ -555,6 +556,7 @@ class SessionAndStop(Repo):
 
 class BlockAfterABranchSwitch(Repo):
     """The session started on `fix`, so the base is pinned there. Then someone else's commit lands on main."""
+    hook_env = UNATTENDED
 
     LEAVE_OUT, TAKE_IN = "`jig base <ref this work started from>`", "prove and review them with yours"
 
@@ -634,6 +636,7 @@ class BlockAfterABranchSwitch(Repo):
 
 class BlockAfterAPush(Repo):
     """origin has `main`, the default, and `poc`, one commit of someone else's ahead. `new` starts from origin/poc."""
+    hook_env = UNATTENDED
 
     LEAVE_OUT, COPY = BlockAfterABranchSwitch.LEAVE_OUT, "the upstream is this branch's own pushed copy"
     commit, blocked = BlockAfterABranchSwitch.commit, BlockAfterABranchSwitch.blocked
@@ -726,11 +729,12 @@ class BlockAfterAPush(Repo):
         self.commit("mine.py")
         self.g("push", "-q", "-u", "origin", "new")
         self.start()
-        detail = self.blocked("SECRET_COMMITTED")
-        self.assertIn(self.COPY, detail)
-        self.assertIn("do not rewrite that commit", detail)
-        self.assertIn(self.LEAVE_OUT, detail)
-        self.assertNotIn("take them in", detail)
+        for env in (UNATTENDED, {"PEGBOARD_UNATTENDED": ""}):  # the Stop hook gives the same note with a user present
+            detail = self.blocked("SECRET_COMMITTED", env=env)
+            self.assertIn(self.COPY, detail)
+            self.assertIn("do not rewrite that commit", detail)
+            self.assertIn(self.LEAVE_OUT, detail)
+            self.assertNotIn("take them in", detail)
         self.jig("base", "origin/poc")
         self.blocked("NO_SUBJECT")
         self.commit("creds.txt", f"k = '{AWS}'\n")
@@ -755,6 +759,7 @@ class BlockAfterAPush(Repo):
 
 class AdoptionBranch(Repo):  # GH-287
     """`fix` adds what the `adopt` skill installs. No trailer fits it, and CI needs the owner's override."""
+    hook_env = UNATTENDED
 
     JOB = ".github/workflows/jig-check.yml"
 
@@ -824,6 +829,7 @@ class AdoptionBranch(Repo):  # GH-287
 
 class OnlyTheOwnCopyToCompareTo(Repo):
     """A clone that has no ref of the default branch, as `git clone --single-branch -b new` makes it."""
+    hook_env = UNATTENDED
 
     commit, start = BlockAfterABranchSwitch.commit, BlockAfterAPush.start
 
@@ -882,6 +888,8 @@ class OnlyTheOwnCopyToCompareTo(Repo):
 
 
 class NonAsciiPaths(Repo):
+    hook_env = UNATTENDED
+
     def setUp(self):
         super().setUp()
         self.g("config", "core.quotePath", "true")  # git's default, pinned against a developer's global config
@@ -909,6 +917,7 @@ class NonAsciiPaths(Repo):
 
 class UndecodableContent(Repo):
     """A latin-1 file, as an editor set to a French legacy encoding saves it, must not open a gate."""
+    hook_env = UNATTENDED
 
     def put(self, rel, data):
         Path(self.dir, rel).parent.mkdir(parents=True, exist_ok=True)

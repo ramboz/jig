@@ -1,11 +1,19 @@
 # jig (v3)
 
-jig makes "done" mean proven. Two rules for any code change that is not trivial:
+jig asks for proof before work is called done. Two rules for any code change that is not trivial:
 
 1. **A bug fix needs teeth.** Write a test that fails on base and passes on your fix, then record it with `jig teeth`.
 2. **Someone else reviews it.** A fresh reviewer (not you) checks the fix against the report and records a verdict.
 
-If a stop hook says you are not done while you wait for the user, just stop again; never repeat your question. Ask the user before spending a new review.
+## Before you call work done, or open a PR
+
+Run `<jig> check --turn`. If it is not ok, ask the user one question that covers every gap, in plain words: no reason codes or trailer names.
+The check names only the first gap, so look for the others yourself: test proof, review, uncommitted code. For example:
+"Tests pass. Nobody has reviewed this yet. Do you want a review now, or to try it first?"
+
+- Do not ask what the user has already told you. Do as they answer, and ask again only if the gaps change.
+- If they go ahead with gaps, list those in the PR description.
+- Fix these, do not ask: a committed secret, a test that does not prove the fix, a failed review, a mistake in a trailer.
 
 ## Trivial changes skip both rules
 
@@ -23,10 +31,10 @@ Use the `fix` skill (with the `review` skill):
 3. If the root cause looks repeatable, run a short bounded sibling sweep and include real hits.
 4. Commit fix and test together.
 5. Run `<jig> teeth -- <the one test command>` to print `Jig-Teeth:`.
-6. Ask a fresh reviewer subagent to review against the report. It must reply
+6. If the user wants a review, ask a fresh reviewer subagent to review against the report. It must reply
    `pass` or `fail` with reasons. Record it as `Jig-Review:`.
 7. Amend the commit message with the trailers (below). Do not edit code after review.
-8. `<jig> check --turn` must print `jig check: ok` before you say you are done.
+8. `<jig> check --turn` must print `jig check: ok` before you say it is proven.
 
 ## Trailers (last paragraph of the commit message)
 
@@ -36,7 +44,7 @@ Jig-Teeth: base:<sha12> cmd:<shell-quoted test command>
 Jig-Review: pass tree:<git rev-parse HEAD^{tree}> <reviewer> covers:<bug id>
 ```
 
-`<jig>` is `{{JIG}}`. It checks the work the way the CI job does. The stop hook skips turns that changed nothing, so its silence is not proof.
+`<jig>` is `{{JIG}}`. It checks the work the way the CI job does. The stop hook is silent after a turn that changed nothing, and with a user present it blocks only on a committed secret: its silence is not proof.
 ## Guardrails (enforced by hooks, not by asking nicely)
 
 - Writes or commits containing secrets are blocked.

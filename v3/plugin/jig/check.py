@@ -289,12 +289,12 @@ def _pin_note(repo: str, secret: bool = False) -> str:
 
 
 def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET) -> None:
-    """Raise Block when the work is not proven. mode is 'turn' or 'pr'."""
+    """Raise Block when the work is not proven. mode is 'turn', 'pr', or 'secrets': only what the Stop hook refuses with a user present."""
     try:
         _check(repo, mode, base_ref, progress)
     except Block as b:
         # these two do not depend on what is in the range
-        if mode != "turn" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
+        if mode == "pr" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
             raise
         raise Block(b.code, b.detail + _pin_note(repo, b.code == "SECRET_COMMITTED")) from b
 
@@ -377,7 +377,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
     except NoBase as e:
         raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
     progress.note(f"base {base[:12]}")
-    if mode == "turn" and os.environ.get("JIG_SECRET_SCAN_APPROVED") == "1":
+    if mode != "pr" and os.environ.get("JIG_SECRET_SCAN_APPROVED") == "1":
         progress.note("secret scan: skipped (JIG_SECRET_SCAN_APPROVED=1)")
     else:
         leaked = _committed_secret_cached(repo, base, bool(base_ref), progress)
@@ -387,6 +387,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress) -> No
                         "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential. "
                         f"If the owner has reviewed it as a false positive, the owner adds `{path} | {rule} | {d} | <why>` "
                         f"to {owner_allow_path()} (or to {ALLOW_FILE} on the base branch). Entries added on this branch do not count")
+    if mode == "secrets":
+        return
     if not base_ref and base_note(repo) == "own-copy":  # the secret scan above still covers what is not pushed
         raise Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
                     "to check; run `jig base <sha>` with the commit this work started from")

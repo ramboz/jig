@@ -4,11 +4,12 @@ import os
 import shutil
 from pathlib import Path
 
-from support import Repo, payload
+from support import UNATTENDED, Repo, payload
 
 
 class BesideAnotherStopHook(Repo):
     """servo's hook blocks on every stop below threshold, so every stop jig sees has stop_hook_active true."""
+    hook_env = UNATTENDED
 
     def setUp(self):
         super().setUp()
@@ -45,6 +46,7 @@ class BesideAnotherStopHook(Repo):
 
 class ServoCoordinatorFinding(Repo):
     """servo v1-poc-plan, 2026-12-10: beta.1 blocked a servo coordinator session with NO_SUBJECT over 61 commits."""
+    hook_env = UNATTENDED
 
     def setUp(self):
         super().setUp()
@@ -85,6 +87,7 @@ class ServoCoordinatorFinding(Repo):
 
 class StopState(Repo):
     """The stop-state file: anything that is not a JSON object with a count reads as no state."""
+    hook_env = UNATTENDED
 
     def test_a_broken_state_file_reads_as_a_fresh_loop(self):
         self.g("config", "jig.enforce", "true")
