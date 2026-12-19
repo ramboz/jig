@@ -304,7 +304,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
             raise b
         gaps.append(noted(b))
     try:
-        _check(repo, mode, base_ref, progress, gap)
+        _check(repo, mode, base_ref, progress, gap, gaps is not None)
     except Block as b:
         raise noted(b) from b
 
@@ -381,7 +381,7 @@ def _routine_repeat(repo: str, bugs: list, i: int, roots: frozenset) -> bool:
     return paths is not None and all(not is_code(p, roots) or routine(repo, f"{sha}^1", p, sha) for p in paths)
 
 
-def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: Callable[[Block], None]) -> None:
+def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: Callable[[Block], None], soft: bool) -> None:
     try:  # raised, never a gap: without a base nothing was scanned for secrets
         base = resolve_base(repo, base_ref)
     except NoBase as e:
@@ -400,8 +400,11 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     if mode == "secrets":
         return
     if not base_ref and base_note(repo) == "own-copy":  # the secret scan above still covers what is not pushed
-        return gap(Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
-                         "to check; run `jig base <sha>` with the commit this work started from"))
+        own_copy = Block("NO_BASE", "the only branch to compare against is this branch's own pushed copy, which holds the work "
+                         "to check; run `jig base <sha>` with the commit this work started from")
+        if mode == "pr":
+            raise own_copy  # what is pushed was not scanned, so a pass would say too much
+        return gap(own_copy)
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
     committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
@@ -467,10 +470,12 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
             continue
         new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
         try:
-            teeth.prove(repo, base, argv, tip, progress, new, own)  # trailer base is ignored, as in the fallback
+            teeth.prove(repo, base, argv, tip, progress, new, own, soft)  # trailer base is ignored, as in the fallback
         except Block as b:
             gap(Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail))
     try:
         _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
     except Block as b:
+        if soft and b.code == "TRAILER_MALFORMED" and re.match(r"\s*fail", tr["Jig-Review"], re.I):
+            raise Block("REVIEW_VERDICT", f"the review did not pass: {tr['Jig-Review']!r}") from b
         gap(b)

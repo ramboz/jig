@@ -13,6 +13,8 @@ class Progress:
         self.out, self.prefix = out, prefix
 
     def note(self, text: str) -> None:
+        """One line. `text` may quote a PR: a line break or `##[` in it could start a GitHub Actions command."""
+        text = text.replace("\r", "\\r").replace("\n", "\\n").replace("##[", "## [")
         self._write(f"{self.prefix}{text}\n")
 
     @contextmanager

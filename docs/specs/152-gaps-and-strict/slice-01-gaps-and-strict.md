@@ -15,7 +15,7 @@ the user sees every gap at once.
 3. With `PEGBOARD_UNATTENDED=1`, `jig check` is strict without the option.
 4. A secret, a test shown not to prove the fix, or a review that did not pass exits 1 without `--strict`, also
    when there are gaps that an earlier version would have stopped at first.
-5. `jig check --pr` with no base at all exits 1 without `--strict`.
+5. `jig check --pr` with no base at all, or only the branch's own pushed copy, exits 1 without `--strict`.
 6. `jig check --turn` still exits 1 on any gap, and now names every gap it can find, not only the first.
 7. `--json` adds `gaps`, a list of `{"code", "kind", "detail"}`. `ok` still mirrors the exit code. When it is
    false, `code`, `kind` and `detail` are there as before.

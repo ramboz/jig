@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
 
-from support import UNATTENDED, V3, VACUOUS, Repo, jig
+from support import FIXED_SRC, UNATTENDED, V3, VACUOUS, Repo, jig
 
 AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
 PR = ("check", "--pr", "--base-ref", "main")
@@ -98,6 +99,56 @@ class Gaps(GapRepo):
             with self.subTest(args=args):
                 self.assertBlocked(self.soft(args=args), "NO_BASE")
 
+    def test_only_the_own_pushed_copy_to_compare_with_is_refused(self):  # AC 5: what was pushed was not scanned
+        origin = self.dir + "-origin"
+        self.addCleanup(shutil.rmtree, origin, True)
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.good_fix(teeth=VACUOUS, review="fail")
+        self.g("push", "-q", "-u", "origin", "fix")
+        self.g("branch", "-D", "main")
+        self.assertBlocked(self.soft(args=("check", "--pr")), "NO_BASE")
+
+    def legs(self, base, head):
+        """Teeth whose test exits as told on the base, where mod.py subtracts, and on HEAD."""
+        self.g("checkout", "-q", "-B", "fix", "main")
+        self.write("mod.py", FIXED_SRC)
+        self.write("test_legs.py", "import sys\nimport mod\n"
+                   f"end = {head!r} if mod.add(1, 1) == 2 else {base!r}\n"
+                   "print(end[1])\nsys.exit(end[0])\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "fix: add")
+        self.amend_trailers(self.trailer_args(teeth=["python3", "test_legs.py"]))
+
+    def test_a_leg_that_could_not_run_does_not_hide_a_false_claim(self):  # AC 4
+        ok, red, env, imp, none = (0, ""), (1, "AssertionError"), (3, ""), (1, "ImportError"), (5, "no tests ran")
+        for base, head, code in ((imp, red, "TEETH_HEAD_NOT_GREEN"), (env, red, "TEETH_HEAD_NOT_GREEN"),
+                                 (none, red, "TEETH_HEAD_NOT_GREEN"), (ok, env, "TEETH_VACUOUS"), (ok, none, "TEETH_VACUOUS")):
+            with self.subTest(base=base, head=head):
+                self.legs(base, head)
+                self.assertBlocked(self.soft(), code)
+                self.assertEqual(self.soft("--strict").returncode, 1)
+        for base, head, code in ((imp, ok, "TEETH_COLLECTION_ERROR"), (env, ok, "TEETH_ENV"), (red, env, "TEETH_ENV"),
+                                 (none, ok, "TEETH_NO_TESTS")):
+            with self.subTest(base=base, head=head):
+                self.legs(base, head)
+                self.assertGaps(self.soft(), code)
+
+    def test_already_fixed_on_the_base_branch_is_refused_though_the_old_base_could_not_run(self):  # AC 4
+        self.legs((1, "ImportError"), (0, ""))
+        self.g("checkout", "-q", "main")
+        self.write("mod.py", FIXED_SRC)
+        self.g("commit", "-qam", "fix: the same, landed first")
+        self.g("checkout", "-q", "fix")
+        self.assertBlocked(self.soft(), "TEETH_ALREADY_FIXED")
+
+    def test_a_failed_review_is_refused_when_its_line_is_malformed_too(self):  # AC 4
+        self.good_fix(review=None)
+        self.amend_trailers(["Jig-Review: fail"])
+        self.assertBlocked(self.soft(), "REVIEW_VERDICT")
+        self.assertBlocked(self.soft("--strict"), "TRAILER_MALFORMED")  # AC 2
+
     def test_turn_names_every_gap_and_fails(self):  # AC 6
         self.good_fix(teeth=None, review=None)
         self.write("mod.py", "x = 1\n")
@@ -171,15 +222,38 @@ class GitHubActions(GapRepo):  # AC 8
         self.good_fix(review=None)
         self.assertGaps(self.soft(env={"GITHUB_ACTIONS": "true", "GITHUB_STEP_SUMMARY": "/nonexistent/x"}), "REVIEW_MISSING")
 
+    def assertNoCommand(self, r):
+        self.assertIn("owned", r.stdout + r.stderr)  # the text is printed, so this checks something
+        for ln in (r.stdout + r.stderr).splitlines():
+            if not ln.startswith("::warning title=jig check::"):
+                self.assertFalse(ln.lstrip().startswith("::") or "##[" in ln, ln)  # the runner's two command forms
+            else:
+                self.assertNotIn("owned", ln)
+
     def test_text_from_the_pr_cannot_add_a_command(self):
-        self.good_fix(review=None, teeth=None, bug="B1%0A::error::owned")
-        self.write("a\n::error::owned.py", "x = 1\n")
+        self.good_fix(review=None, teeth=None, bug="B1##[error]owned")
+        for extra in ((), ("--json",)):
+            self.assertNoCommand(self.ci(*extra, GITHUB_ACTIONS="true")[0])
+        self.assertIn("##[error]owned", json.loads(self.soft("--json").stdout)["gaps"][0]["detail"])  # escaped, not changed
+
+    def test_a_file_name_cannot_add_a_command(self):
+        self.g("checkout", "-q", "main")
+        Path(self.dir, "real").mkdir()
+        Path(self.dir, "tests").symlink_to("real")
         self.g("add", "-A")
-        self.g("commit", "-qm", "feat: x\n\nJig-Spec: 001-01%0D%0A::error::owned")
+        self.g("commit", "-qm", "a symlink")
+        self.g("checkout", "-q", "-B", "fix", "main")
+        Path(self.dir, "tests").unlink()
+        self.write("tests/a\n::error::owned.py", "x = 1\n")  # the base leg cannot place it, and names it
+        self.good_fix(review=None)
         r, _ = self.ci(GITHUB_ACTIONS="true")
-        self.assertEqual([ln for ln in r.stderr.splitlines() + r.stdout.splitlines() if ln.startswith("::") and not ln.startswith("::warning ")], [])
-        warning = next(ln for ln in r.stderr.splitlines() if ln.startswith("::warning "))
-        self.assertNotIn("owned", warning)
+        self.assertNoCommand(r)
+        self.write("a\n::error::owned.env", f"AWS_ACCESS_KEY_ID={AWS}\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: add file")
+        r, _ = self.ci(GITHUB_ACTIONS="true")
+        self.assertBlocked(r, "SECRET_COMMITTED")
+        self.assertNoCommand(r)
 
 
 class Words(unittest.TestCase):
@@ -189,10 +263,12 @@ class Words(unittest.TestCase):
         self.assertEqual(set(REASONS) - set(GAPS), {"SECRET_COMMITTED", "TEETH_VACUOUS", "TEETH_ALREADY_FIXED",
                                                    "TEETH_HEAD_NOT_GREEN", "REVIEW_VERDICT"})
 
-    def test_docs_name_strict(self):  # AC 10
+    def test_docs_say_gaps_warn_and_how_to_refuse_them(self):  # AC 10
         for p in ("ci/jig-check.yml", "ci/README.md", "README.md", "plugin/skills/adopt/SKILL.md"):
             with self.subTest(p=p):
-                self.assertIn("--strict", (V3 / p).read_text())
+                text = (V3 / p).read_text()
+                self.assertIn("--strict", text)
+                self.assertRegex(text, r"missing\s+(#\s+)?review[^.]*warn|warn[^.]*\.?[^.]*--strict|a\s+warning\s+in\s+the\s+job\s+summary")
 
 
 if __name__ == "__main__":

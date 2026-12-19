@@ -11,6 +11,7 @@ Run `<jig> check --turn`. If it is not ok, ask the user one question that covers
 It names every gap it finds, one `BLOCK` line each. For example:
 "Tests pass. Nobody has reviewed this yet. Do you want a review now, or to try it first?"
 
+- If the turn ends on another question or a choice for the user, ask only that. Hold missing tests and reviews back until that work is otherwise finished.
 - Do not ask what the user has already told you. Do as they answer, and ask again only if the gaps change.
 - If they go ahead with gaps, list those in the PR description. CI shows them as a warning, or fails if the repo uses `--strict`.
 - Fix these, do not ask: a committed secret, a test that does not prove the fix, a failed review, a mistake in a trailer.

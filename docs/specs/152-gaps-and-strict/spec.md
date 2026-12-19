@@ -18,7 +18,12 @@ Refused with or without `--strict`: a committed secret (`SECRET_COMMITTED`), and
 (`TEETH_VACUOUS`, `TEETH_ALREADY_FIXED`, `TEETH_HEAD_NOT_GREEN`, `REVIEW_VERDICT`). Every other code is a gap.
 
 One departure from the ADR's table, which lists an unclear base as a gap: when `--pr` finds no base at all, it
-still fails. The secret scan needs a base, so a pass would say that nothing was leaked when nothing was looked at.
+still fails. The secret scan needs a base, so a pass would say that nothing was leaked when nothing was looked at. The same holds when the only branch to compare with is this branch's own pushed copy.
+
+A claim is refused also when another finding about it would be a gap: a test that fails with the fix is refused even
+if it could not run on the base. But leaving a claim out, or writing it so that jig cannot read it, is a gap like
+any missing proof, so an author who wants to avoid a refusal can. That is what "ask, do not enforce" means; `--strict`
+closes it.
 
 ## Slices
 
@@ -26,6 +31,7 @@ still fails. The secret scan needs a base, so a pass would say that nothing was 
 |---|---|
 | 01 | `jig check` lists every gap; a PR with gaps passes with a warning unless `--strict` |
 | 02 | Small fixes left by the reviews of spec 151 and PR 317 |
+| 03 | The agent asks one thing at a time |
 
 ## Limits
 

@@ -18,6 +18,11 @@ from .scan import scan_text
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _json(data: dict) -> str:
+    """One line that quotes a PR: `##[` would be a GitHub Actions command, also inside a line."""
+    return json.dumps(data).replace("##[", "##\\u005b")
+
+
 def _result(line: str) -> None:
     """A reader that left (`2>&1 | head -1`, unbuffered) misses the line; the exit code still says it."""
     try:
@@ -127,7 +132,7 @@ def main(argv: list[str]) -> int:
                 _warn_ci(gaps)
             found = [g.as_json() for g in gaps]
             if a.json:
-                _result(json.dumps({"version": 1, "ok": False, **found[0], "gaps": found} if a.turn and gaps else {"version": 1, "ok": True, "gaps": found}))
+                _result(_json({"version": 1, "ok": False, **found[0], "gaps": found} if a.turn and gaps else {"version": 1, "ok": True, "gaps": found}))
             elif not gaps:
                 _result("jig check: ok")
             elif not a.turn:
@@ -141,5 +146,5 @@ def main(argv: list[str]) -> int:
             progress.note(hook.next_step(b.code))
         if getattr(a, "json", False):
             found = [g.as_json() for g in [*gaps, *[b] * (b.code in GAPS)]]
-            _result(json.dumps({"version": 1, "ok": False, **b.as_json(), "gaps": found}))
+            _result(_json({"version": 1, "ok": False, **b.as_json(), "gaps": found}))
         return 1

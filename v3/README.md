@@ -66,7 +66,8 @@ With you present, in a repo that adopted jig (ADR-0085):
 - The Stop hook blocks only on a committed secret, and does so every time. Its silence is not proof.
 - In CI, `jig check --pr` fails on a committed secret, on a test or review claim shown to be false, and when it
   finds no base to compare with. Any other gap is a warning in the job summary. To refuse gaps too, use
-  `jig check --pr --strict`. An unattended run is always strict.
+  `jig check --pr --strict`. A run with `PEGBOARD_UNATTENDED=1` is always strict, but a CI job does not inherit
+  that from the agent: a repo whose PRs come from unattended agents needs `--strict` in the workflow.
 - With no remote, a new session on the default branch starts its base at the current commit, so it does not see
   a secret committed before it. A `git clone --single-branch` has the same limit, and can read as not adopted.
 
@@ -140,8 +141,8 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
   when unset), else the `origin` URL, as lowercased `host/owner/name`; an entry names it when
   that ends with `/<entry>`. With no workspace set, nothing changes.
 - **A workspace that is set but is not a git checkout** blocks `WORKSPACE_MISSING` (overhead)
-  in `jig check --pr --strict`, and a warning without `--strict`. `jig check --turn` notes it and accepts the ids, since
-  CI decides. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
+  in `jig check --pr --strict` and is a warning without `--strict`. `jig check --turn` notes it and accepts the ids
+  unchecked. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
 - **Code first, flip last.** The code repos merge first; the workspace PR that flips the slice
   to `done` merges last. `python3 v3/tools/landed.py --base origin/main --clones <dir>`, run in
   the workspace (a tool, not part of the plugin), exits 1 unless each repo a flipped slice
@@ -169,7 +170,7 @@ most two reviews for the work. jig states that limit but does not count reviews.
 work, the agent hands off: it commits what it has, leaves it on the branch, says what is missing,
 leaves no slice marked done, and stops. The pre-tool-use deny for a destructive command or a protected
 file says to leave it for the owner. Only the value `1` turns this on. The hook stays fail-open, and the
-required `jig check --pr` CI job is still the gate.
+required CI job is still the gate: run it as `jig check --pr --strict`, or unreviewed work only gets a warning.
 
 ## Beside servo v1's Stop hook
 

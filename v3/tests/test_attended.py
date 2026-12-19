@@ -106,6 +106,12 @@ class QuietStop(Repo):
         self.assertIsNone(self.stop({"JIG_SECRET_SCAN_APPROVED": "1"}))
         self.assertIsNotNone(self.stop())
 
+    def test_a_turn_that_ends_on_a_question_is_not_interrupted(self):  # spec 152-03
+        self.good_fix(review=None)
+        for text in ("Which of the two layouts do you prefer?", "I need a decision before I go on."):
+            r = self.jig("hook", "stop", stdin=payload(cwd=self.dir, last_assistant_message=text))
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+
     def test_jig_check_is_as_strict_as_before(self):  # AC 6
         self.good_fix(review=None)
         self.assertIsNone(self.stop())
@@ -185,6 +191,10 @@ class AskOnce(unittest.TestCase):
 
     def test_the_answer_settles_it(self):  # AC 3, 4
         for words in ("already told you", "only if the gaps change", "PR description"):
+            self.assertIn(words, self.ask)
+
+    def test_one_question_at_a_time(self):  # spec 152-03
+        for words in ("ends on another question or a choice for the user, ask only that", "until that work is otherwise finished"):
             self.assertIn(words, self.ask)
 
     def test_what_is_fixed_and_not_asked(self):  # AC 5
