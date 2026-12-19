@@ -50,7 +50,8 @@ Jig-Trivial: one display value, asked for by the owner
 - For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
   - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
   - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
-- The Stop hook frames a block as a gate, not permission to spend a new review.
+- The Stop hook frames a block as a gate, not permission to spend a new review. With no user
+  present it says the opposite (see "Unattended runs").
 
 ## When the Stop hook blocks
 
@@ -143,10 +144,12 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
 
 When a dispatcher launches a session with no one watching (servo's `ready launch` sets
 `PEGBOARD_UNATTENDED=1`; the name is a proposal and lives in one constant in `jig/hook.py`),
-no Stop or pre-tool-use hook message tells the agent to ask the user. (The session-start
-context, `index.md`, is static and still says to ask the owner about a destructive command.) A Stop block says not to launch a new
-review and, if the agent cannot fix the problem without one, to commit what it has, leave it
-on the branch for review, and stop. The pre-tool-use deny for a destructive command says to
+no Stop or pre-tool-use hook message tells the agent to ask the user, and the session-start context
+gains a short section that says no user is present. A Stop block, `jig check` and `jig teeth` name the
+next step for their reason (ADR-0085): for a missing or stale review, to launch a fresh reviewer, at
+most two reviews for the work. jig states that limit but does not count reviews. If the step does not
+work, the agent hands off: it commits what it has, leaves it on the branch, says what is missing,
+leaves no slice marked done, and stops. The pre-tool-use deny for a destructive command says to
 leave it for the owner. Only the value `1` turns this on. The decisions do not change: the
 hook stays soft and fail-open, and the required `jig check --pr` CI job is still the gate.
 

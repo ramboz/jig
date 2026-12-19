@@ -106,6 +106,8 @@ def main(argv: list[str]) -> int:
         return 0
     except Block as b:
         progress.note(f"BLOCK {b.code} ({REASONS[b.code]}): {b.detail}")  # same writer: a gone reader cannot raise here
+        if b.code in hook.NEXT_STEP and hook._no_user():
+            progress.note(hook.next_step(b.code))
         if getattr(a, "json", False):
             _result(json.dumps({"version": 1, "ok": False, "code": b.code, "kind": REASONS[b.code], "detail": b.detail}))
         return 1

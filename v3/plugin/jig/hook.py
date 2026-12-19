@@ -22,8 +22,30 @@ DESTRUCTIVE = [re.compile(p) for p in (
 )]
 PROTECTED = ("docs/conventions.md",)
 UNATTENDED = "PEGBOARD_UNATTENDED"  # "1": no user is present (servo `ready launch`); the name is a proposal, kept here only
-LEAVE = ("no user is present, so do not launch a new review; if you cannot fix it without one, "
-         "commit what you have, leave it on this branch for review, and stop")
+_REVIEW = ("launch a fresh reviewer yourself with the `review` skill and record its verdict; at most two reviews for this work, "
+           "the second only if the first failed or no longer covers the work")
+_RERUN = "correct the test command or its setup and run `jig teeth` again"
+_REBASE = "the base branch already has this: rebase onto it and keep only what it lacks; if nothing is left, hand off"
+HAND_OFF = ("hand off: commit what you have, leave it on this branch, say what is missing and why, "
+            "do not mark a slice done (set it back if you did), and stop")
+NEXT_STEP = {  # ADR-0085: what clears each refusal with no user present. A secret's own message says how to rewrite it
+    "REVIEW_MISSING": _REVIEW, "REVIEW_COVERS": _REVIEW, "REVIEW_STALE": _REVIEW,
+    "REVIEW_VERDICT": f"fix what the reviewer found, then {_REVIEW}",
+    "TEETH_MISSING": "run `jig teeth -- <the one test command>` and record the line it prints",
+    "TEETH_VACUOUS": "never force a red: if the bug is already gone on the base, say so and hand off; otherwise make the test assert "
+                     "the reported symptom, in a test file this fix changes, and run `jig teeth` again",
+    "TEETH_COLLECTION_ERROR": "make the test fail by assertion on the base, not on an import or syntax error; if the fix is to code "
+                              "only this branch has, keep the test, write `Jig-Teeth: base:<sha12> cmd:<command>` on the fix commit "
+                              "yourself and run `jig check --pr`: the work is proven once it prints ok, even if the stop hook still blocks",
+    "TEETH_HEAD_NOT_GREEN": "finish the fix until the test passes, then run `jig teeth` again",
+    "TEETH_ENV": _RERUN, "TEETH_NO_TESTS": _RERUN,
+    "TEETH_ALREADY_FIXED": _REBASE, "SLICE_ALREADY_DONE": _REBASE,
+    "NO_SUBJECT": "name the slice or bug you were launched for in a `Jig-Spec` or `Jig-Bug` trailer, not a `Jig-Trivial` label",
+    "TRAILER_MALFORMED": "correct that trailer in the commit message",
+    "UNCOMMITTED": "commit your changes; leave files you did not change alone",
+    "NO_BASE": "run `jig base <sha>` with the commit this work started from, if you were given it",
+    "WORKSPACE_MISSING": "point JIG_WORKSPACE at the workspace checkout you were given",
+}
 WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
 SHELL_TOOLS = {"bash", "shell", "powershell"}
 
@@ -129,6 +151,11 @@ def _one(data: dict) -> str | None:
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
 
 
+def next_step(code: str) -> str:
+    """What an agent with no user present does about a block: a step it can take alone, else a hand-off (ADR-0085)."""
+    return f"no user is present, so act on it yourself: {NEXT_STEP[code]}. If that does not work, {HAND_OFF}"
+
+
 def _no_user() -> bool: return os.environ.get(UNATTENDED) == "1"  # read per call: the hook is one process per event
 
 
@@ -178,6 +205,11 @@ def session_start(data: dict, plugin_root: Path) -> dict:
             write_pin(cwd, sha, branch, note)
     index = (plugin_root / "index.md").read_text().replace(
         "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
+    if _no_user():
+        index += ("\n## No user is present in this run\n\nWhere these instructions say to ask the user or owner, act on your own "
+                  f"instead, but never change an acceptance criterion. When work needs a review, {_REVIEW}. "
+                  f"If you cannot finish, or a criterion is wrong or impossible, {HAND_OFF}. "
+                  "Leave destructive commands and protected files to the owner.\n")
     return {"additionalContext": index,
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": index}}
 
@@ -248,9 +280,11 @@ def stop(data: dict) -> dict | None:
         if inherited:  # the block is from before this session
             return None
         if b.code == last or released:
-            return {"systemMessage": f"jig: check still failing ({b.code}). Nothing to do now: jig is letting this stop, and CI will refuse the work "
-                                     "until it is fixed." + (f" Note: {LEAVE}." if _no_user() else "")}
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; " + (f"{LEAVE}." if _no_user() else (
+            return {"systemMessage": f"jig: check still failing ({b.code}). " + (
+                "jig is letting this stop as a hand-off, not as done"
+                + (", unless `jig check --pr` prints ok" if b.code == "TEETH_COLLECTION_ERROR" else "") + f". If you have not yet, {HAND_OFF}." if _no_user() else
+                "Nothing to do now: jig is letting this stop, and CI will refuse the work until it is fixed.")}
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; " + (f"{next_step(b.code)}." if _no_user() else (
             "ask the user before launching a new review. If you are waiting for the user, or not claiming it is done, just stop again: "
             "do not repeat your message or question."))}
     except Exception:
