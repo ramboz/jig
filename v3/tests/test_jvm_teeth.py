@@ -1,4 +1,4 @@
-"""Issue 296: JVM and Android tests are test files, and a build that does not compile is not a red test."""
+"""Issues 296 and 305: JVM and Android tests are test files, and a build that does not compile is not a red test."""
 import sys
 import unittest
 from pathlib import Path
@@ -22,6 +22,11 @@ if grep -q helper "$test" && ! grep -q helper app/src/main/java/p/Foo.kt; then
   echo "Execution failed for task ':app:compileDebugUnitTestKotlin'."
   echo "> Compilation error. See log for more details"; exit 1
 fi
+if [ -f app/src/androidTest/res/layout/row.xml ] && [ ! -f app/src/main/res/values/strings.xml ]; then
+  echo "Execution failed for task ':app:processDebugAndroidTestResources'."
+  echo "> Android resource linking failed"
+  echo "error: resource string/title (aka p:string/title) not found."; exit 1
+fi
 if ! grep -q fixed app/src/main/java/p/Foo.kt; then
   echo "p.$1 > label FAILED"
   echo "    java.lang.AssertionError: expected:<fixed> but was:<broken>"
@@ -32,7 +37,7 @@ echo "BUILD SUCCESSFUL in 1s"
 
 
 class JvmTeeth(Repo):
-    def prove(self, source_set: str, body: str):
+    def prove(self, source_set: str, body: str, **more: str):
         self.write("gradle.sh", GRADLE)
         self.write(MAIN, "broken\n")
         self.g("add", "-A")
@@ -40,6 +45,8 @@ class JvmTeeth(Repo):
         base = self.sha()
         self.write(MAIN, "fixed helper\n")
         self.write(f"app/src/{source_set}/java/p/FooTest.kt", body)
+        for rel, text in more.items():
+            self.write(rel, text)
         self.g("add", "-A")
         self.g("commit", "-qm", "fix")
         return self.jig("teeth", "--base", base, "--", "sh", "gradle.sh", "FooTest")
@@ -51,6 +58,14 @@ class JvmTeeth(Repo):
 
     def test_a_compile_error_on_the_base_is_not_a_red_test(self):
         r = self.prove("test", "label helper\n")
+        self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
+        self.assertNotIn("Jig-Teeth:", r.stdout)
+
+    def test_a_resource_link_error_on_the_base_is_not_a_red_test(self):
+        """The test's layout uses a string the fix adds: the base cannot link it, so the test never ran there."""
+        r = self.prove("androidTest", "label\n", **{
+            "app/src/androidTest/res/layout/row.xml": '<TextView android:text="@string/title"/>\n',
+            "app/src/main/res/values/strings.xml": '<string name="title">fixed</string>\n'})
         self.assertBlocked(r, "TEETH_COLLECTION_ERROR")
         self.assertNotIn("Jig-Teeth:", r.stdout)
 
@@ -87,6 +102,19 @@ class BuildOutput(unittest.TestCase):
                     "# x\n./foo_test.go:5:2: undefined: Bar\nFAIL\tx [build failed]\nFAIL"):
             self.assertEqual(self.leg(out), "collection-error", out)
 
+    def test_a_build_that_fails_before_the_test_runs(self):
+        for task in (":app:processDebugResources", ":app:processDebugAndroidTestResources", ":processTestResources",
+                     ":app:mergeDebugResources", ":app:mergeDebugAndroidTestResources", ":app:processDebugMainManifest",
+                     ":app:processDebugAndroidTestManifest", ":app:processDebugManifestForPackage",
+                     ":app:hiltJavaCompileDebug", ":app:hiltJavaCompileDebugAndroidTest", ":app:hiltAggregateDepsDebug"):
+            self.assertEqual(self.leg(f"* What went wrong:\nExecution failed for task '{task}'."), "collection-error", task)
+        for out in ("* What went wrong:\nCould not determine the dependencies of task ':app:testDebugUnitTest'.",
+                    "* What went wrong:\nA problem occurred evaluating project ':app'.",
+                    "* What went wrong:\nA problem occurred evaluating root project 'app'.",
+                    "* What went wrong:\nA problem occurred evaluating settings 'app'.",
+                    "* What went wrong:\nA problem occurred configuring project ':app'."):
+            self.assertEqual(self.leg(out), "collection-error", out)
+
     def test_a_filter_that_matches_no_test(self):
         for out in ("Execution failed for task ':app:testDebugUnitTest'.\n> No tests found for given includes: [p.FooTest](--tests filter)",
                     "[ERROR] No tests matching pattern \"FooTest\" were executed!", "[ERROR] No tests were executed!"):
@@ -96,6 +124,12 @@ class BuildOutput(unittest.TestCase):
         for out in ("p.FooTest > a FAILED\n    java.lang.AssertionError\nExecution failed for task ':app:testDebugUnitTest'.",
                     "p.FooTest > a FAILED\nExecution failed for task ':app:connectedDebugAndroidTest'.",
                     "p.CompilerTest > compileFails FAILED\nexpected: <Compilation error> but was: <ok>\nExecution failed for task ':test'.",
+                    "p.FooTest > a FAILED\nExecution failed for task ':app:processorTest'.",
+                    "p.FooTest > a FAILED\nExecution failed for task ':hilt:testDebugUnitTest'.",
+                    "p.FooTest > a FAILED\nExecution failed for task ':compiler:test'.",
+                    "p.FooTest > a FAILED\nExecution failed for task ':ksp:test'.",
+                    "p.FooTest > a FAILED\nExecution failed for task ':merge:resources:test'.",
+                    "p.FooTest > a FAILED\nAssertionError: expected:<A problem occurred evaluating project> but was:<>",
                     "e: 2.718\nAssertionError", "[ERROR] FooTest.a:12 expected:<1> but was:<2>\n[ERROR] There are test failures.",
                     "--- FAIL: TestFoo (0.00s)\n    foo_test.go:5: got 1, want 2\nFAIL\nFAIL\tx\t0.2s"):
             self.assertEqual(self.leg(out), "assertion", out)

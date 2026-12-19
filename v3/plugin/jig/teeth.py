@@ -21,7 +21,10 @@ COLLECT_RE = re.compile(
     r"_FailedTest|SyntaxError|Cannot find module|ERR_MODULE_NOT_FOUND|"
     r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError|"
     # a build that does not compile exits 1 like a failing test: Kotlin, Gradle, Maven, Go
-    r"(?m:^e: .*\.kts?:)|Execution failed for task '[^']*:(?:compile|kapt|ksp)|"
+    r"(?m:^e: .*\.kts?:)|"
+    # by the task's own name, the last part: `:compiler:test` is a test task
+    r"Execution failed for task '[^']*:(?:compile|kapt|ksp|hilt|process\w*(?:Resources|Manifest)|merge\w*Resources)\w*'|"
+    r"(?m:^(?:Could not determine the dependencies of task|A problem occurred (?:evaluating|configuring)) )|"
     r"(?m:^\[ERROR\] COMPILATION ERROR)|(?m:^FAIL\s+\S+ \[(?:build|setup) failed\])"
 )
 # `python -m X` with X absent: no traceback, so COLLECT_RE misses it (a test-module import error has one)
