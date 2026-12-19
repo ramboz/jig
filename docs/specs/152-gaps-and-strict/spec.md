@@ -25,8 +25,11 @@ A claim is refused also when another finding about it would be a gap. The check 
 (the base or the fix's parent, HEAD, the base branch's tip), and one that could not run does not stop the others: a
 test that fails with the fix is refused even if it could not run on the base. When the code cannot be imported at
 HEAD and the base gave no verdict either, jig cannot tell a broken fix from a missing dependency, so that is a gap.
+When the test ran on the base and ends on HEAD with any failing exit status of its own, it fails with the fix; a
+timeout or a killed process is a gap.
 
-Leaving a claim out, or writing it so that jig cannot read it, is a gap like any missing proof, so an author who wants
+Leaving a claim out, or writing it so that jig cannot read it, is a gap like any missing proof. A `Jig-Teeth`
+line without a `Jig-Bug` in the same commit is one such case: its test is never run. So an author who wants
 to avoid a refusal can. That is what "ask, do not enforce" means; `--strict` closes it.
 
 ## Slices

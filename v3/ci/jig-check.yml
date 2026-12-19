@@ -65,8 +65,8 @@ jobs:
       # could rewrite .jig-base; nothing from the base checkout runs after that.
       - name: jig lint
         run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
-      # Fails on a committed secret or a false test or review claim. Other gaps, such as a missing review,
-      # are a warning in the job summary. To refuse those too, add --strict (ADR-0085).
+      # Fails on a committed secret, a false test or review claim, or a missing base. Other gaps, such as a
+      # missing review, are a warning in the job summary. To refuse those too, add --strict (ADR-0085).
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}

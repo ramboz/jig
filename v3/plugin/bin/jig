@@ -5,6 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from jig.cli import main  # noqa: E402
+from jig.progress import crash  # noqa: E402
+
+sys.excepthook = crash
 
 code = main(sys.argv[1:])
 for stream in (sys.stdout, sys.stderr):

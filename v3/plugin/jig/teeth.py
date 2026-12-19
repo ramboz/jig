@@ -39,7 +39,7 @@ LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plu
 
 
 def run_leg(cwd: Path, argv: list[str]) -> str:
-    """pass | assertion | collection-error | no-tests | env"""
+    """pass | assertion | collection-error | no-tests | env | exit (it ended by itself with another status)"""
     try:
         r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=LEG_TIMEOUT,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})  # keep the tree clean for --turn
@@ -54,7 +54,9 @@ def run_leg(cwd: Path, argv: list[str]) -> str:
         return "collection-error"
     if RUNNER_MISSING_RE.search(text):
         return "env"
-    return "assertion" if r.returncode == 1 else "env"
+    if r.returncode == 1:
+        return "assertion"
+    return "exit" if 1 < r.returncode < 126 else "env"  # below 0 or from 126: a signal, or a command the shell could not run
 
 
 def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> str:
@@ -67,8 +69,11 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
             for rel in overlay:  # a symlink in the worktree (the fix parent is the author's) could redirect the copy
                 if any((wt / Path(*Path(rel).parts[:i])).is_symlink() for i in range(1, len(Path(rel).parts) + 1)):
                     raise Block("TEETH_ENV", f"{rel} would be copied through a symlink at {base[:12]}")
-                (wt / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(Path(repo) / rel, wt / rel)
+                try:
+                    (wt / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(Path(repo) / rel, wt / rel)
+                except OSError as e:  # a file at the base where the branch has a folder
+                    raise Block("TEETH_ENV", f"{rel} cannot be copied to {base[:12]}: {e.strerror}") from e
             return run_leg(wt, argv)
         finally:
             git(repo, "worktree", "remove", "--force", str(wt))
@@ -97,7 +102,8 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
     def leg(label: str, at: str, files: list[str]) -> str:
         with progress.step(f"test on {label} {at[:12]}"):
             try:
-                return leg_at_base(repo, at, files, argv)
+                kind = leg_at_base(repo, at, files, argv)
+                return "env" if kind == "exit" else kind  # red must be an assertion
             except Block as b:
                 if not soft:
                     raise
@@ -110,6 +116,8 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
         base_k = leg("fix parent", parent, _overlay(repo, parent))
     with progress.step("test on HEAD"):
         head_k = run_leg(Path(repo), argv)
+    if head_k == "exit" and not (soft and base_k == "assertion"):  # it ran on the base, so here it fails
+        head_k = "env"
     found = []  # in the order they are reported
     if "no-tests" in (base_k, head_k):
         found.append(Block("TEETH_NO_TESTS", "the test command matched 0 tests"))

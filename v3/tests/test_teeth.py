@@ -16,6 +16,7 @@ from jig.reasons import GAPS, Block  # noqa: E402
 class EveryCombination(unittest.TestCase):
     """What each mix of leg results means, with and without `soft` (spec 152-01 AC 2, 4). The legs are stubbed."""
     KINDS = ("pass", "assertion", "collection-error", "no-tests", "env", "raise")  # raise: the test files could not be placed
+    HEAD = (*KINDS[:-1], "exit")  # exit: it ran, and exited with a status other than 0 or 1
 
     def prove(self, soft, legs):
         def at(repo, ref, overlay, argv):
@@ -31,12 +32,17 @@ class EveryCombination(unittest.TestCase):
                 return b.code
         return "ok"
 
+    def test_a_base_that_exits_with_another_status_gave_no_verdict(self):
+        for soft in (False, True):
+            self.assertEqual(self.prove(soft, {"base": "exit", "head": "pass"}), "TEETH_ENV")
+
     def test_all(self):
-        for base, parent, head, tip in itertools.product(self.KINDS, (None, *self.KINDS), self.KINDS[:-1], (None, *self.KINDS)):
+        for base, parent, head, tip in itertools.product(self.KINDS, (None, *self.KINDS), self.HEAD, (None, *self.KINDS)):
             legs = {k: v for k, v in (("base", base), ("parent", parent), ("head", head), ("tip", tip)) if v}
             moved = parent and base == "collection-error"  # the proof is at the fix's parent, and the tip is not asked
             red, tip = (parent, None) if moved else (base, tip)
-            false_claim = red == "pass" or head == "assertion" or tip == "pass" or (red, head) == ("assertion", "collection-error")
+            false_claim = red == "pass" or head == "assertion" or tip == "pass" or \
+                red == "assertion" and head in ("collection-error", "exit")  # it ran there, so here it fails
             proven = (red, head) == ("assertion", "pass") and tip not in ("pass", "raise")
             with self.subTest(**legs):
                 strict, soft = self.prove(False, legs), self.prove(True, legs)

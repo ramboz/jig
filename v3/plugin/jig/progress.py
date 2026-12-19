@@ -2,7 +2,9 @@
 passes a stream: hook output is the host's channel to the agent, so hooks stay quiet."""
 from __future__ import annotations
 
+import sys
 import time
+import traceback
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TextIO
@@ -11,6 +13,13 @@ from typing import TextIO
 def one_line(text: str) -> str:
     """`text` may quote a PR: a line break or `##[` in it could start a GitHub Actions command."""
     return text.replace("\r", "\\r").replace("\n", "\\n").replace("##[", "## [")
+
+
+def crash(kind: type, err: BaseException, tb: object) -> None:
+    """sys.excepthook: the usual traceback, whose message may name a PR's file."""
+    for part in traceback.format_exception(kind, err, tb):  # type: ignore[arg-type]
+        part = part.strip("\n")
+        print(part.replace("##[", "## [") if part.startswith("  File ") else one_line(part), file=sys.stderr)
 
 
 class Progress:

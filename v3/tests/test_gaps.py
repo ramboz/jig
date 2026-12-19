@@ -111,6 +111,8 @@ class Gaps(GapRepo):
         self.g("push", "-q", "-u", "origin", "fix")
         self.g("branch", "-D", "main")
         self.assertBlocked(self.soft(args=("check", "--pr")), "NO_BASE")
+        out = json.loads(self.soft("--json", args=("check", "--pr")).stdout)
+        self.assertEqual((out["code"], out["gaps"]), ("NO_BASE", []))  # nobody may accept it here
 
     def legs(self, base, head):
         """Teeth whose test exits as told on the base, where mod.py subtracts, and on HEAD."""
@@ -125,14 +127,17 @@ class Gaps(GapRepo):
 
     def test_a_leg_that_could_not_run_does_not_hide_a_false_claim(self):  # AC 4
         ok, red, env, imp, none = (0, ""), (1, "AssertionError"), (3, ""), (1, "ImportError"), (5, "no tests ran")
+        killed = (137, "")  # out of memory, as a shell reports it
         for base, head, code in ((imp, red, "TEETH_HEAD_NOT_GREEN"), (env, red, "TEETH_HEAD_NOT_GREEN"),
-                                 (none, red, "TEETH_HEAD_NOT_GREEN"), (ok, env, "TEETH_VACUOUS"), (ok, none, "TEETH_VACUOUS")):
+                                 (none, red, "TEETH_HEAD_NOT_GREEN"),
+                                 (red, env, "TEETH_HEAD_NOT_GREEN"),  # it ran on the base; mocha exits with the count of failures
+                                 (ok, env, "TEETH_VACUOUS"), (ok, none, "TEETH_VACUOUS")):
             with self.subTest(base=base, head=head):
                 self.legs(base, head)
                 self.assertBlocked(self.soft(), code)
                 self.assertEqual(self.soft("--strict").returncode, 1)
-        for base, head, code in ((imp, ok, "TEETH_COLLECTION_ERROR"), (env, ok, "TEETH_ENV"), (red, env, "TEETH_ENV"),
-                                 (none, ok, "TEETH_NO_TESTS")):
+        for base, head, code in ((imp, ok, "TEETH_COLLECTION_ERROR"), (env, ok, "TEETH_ENV"), (red, killed, "TEETH_ENV"),
+                                 (env, env, "TEETH_ENV"), (none, ok, "TEETH_NO_TESTS")):
             with self.subTest(base=base, head=head):
                 self.legs(base, head)
                 self.assertGaps(self.soft(), code)
@@ -240,6 +245,28 @@ class GitHubActions(GapRepo):  # AC 8
         self.assertIn("No test proves the fix", text)
         self.assertNotIn("not fail", text + r.stderr)
         self.assertEqual(r.stderr.count("::warning"), 1)
+
+    def test_a_crash_cannot_add_a_command_either(self):
+        p = Path(self.dir, "docs/specs/001-x/slice-01-##[error]owned.md")
+        p.parent.mkdir(parents=True)
+        p.symlink_to("gone")
+        r = self.jig("lint", "docs/specs")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("Traceback", r.stderr)
+        self.assertNoCommand(r)
+
+    def test_a_test_file_that_cannot_be_placed_is_a_gap_not_a_crash(self):
+        self.g("checkout", "-q", "main")
+        self.write("tests", "a file here\n")
+        self.g("add", "-A")
+        self.g("commit", "-qm", "a file named tests")
+        self.g("checkout", "-q", "-B", "fix", "main")
+        Path(self.dir, "tests").unlink()
+        self.write("tests/##[error]owned/test_a.py", "x = 1\n")
+        self.good_fix()
+        r, _ = self.ci(GITHUB_ACTIONS="true")
+        self.assertGaps(r, "TEETH_ENV")
+        self.assertNoCommand(r)
 
     def test_lint_cannot_add_a_command_either(self):
         self.write("docs/specs/001-x/slice-01-a.md", "---\nstatus: '##[error]owned'\n---\n\n## Slice 001-01\n")

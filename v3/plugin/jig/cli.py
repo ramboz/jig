@@ -151,6 +151,6 @@ def main(argv: list[str]) -> int:
         if b.code in hook.NEXT_STEP and hook._no_user():
             progress.note(hook.next_step(b.code))
         if getattr(a, "json", False):
-            found = [g.as_json() for g in [*gaps, *[b] * (b.code in GAPS)]]
+            found = [g.as_json() for g in [*gaps, *[b] * (b.code in GAPS and not (b.code == "NO_BASE" and a.pr))]]
             _result(_json({"version": 1, "ok": False, **b.as_json(), "gaps": found}))
         return 1

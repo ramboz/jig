@@ -63,7 +63,7 @@ jobs:
       # check, which runs the PR's Jig-Teeth command and so could rewrite .jig-base:
       # - name: jig lint
       #   run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
-      # Fails on a committed secret or a false test or review claim; other gaps only warn (spec 152).
+      # Fails on a committed secret, a false test or review claim, or a missing base; other gaps only warn (spec 152).
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
