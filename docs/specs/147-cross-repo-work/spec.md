@@ -143,3 +143,11 @@ rebases and resolves the textual conflict in `check._check`.
   listing runs through `git -C .` like the tool's other git calls. A test no longer runs the
   check twice. A second merge of `v3-poc` (`Jig-Trivial`, #292) kept `v3-poc`'s own ADR-0081:
   both branches had raised the cap to 3,000 under that number.
+
+## Amendments
+
+> Per [ADR-0010](../../decisions/adr-0010-amendment-scope-records-vs-live-prose.md): this spec
+> is DONE, so later corrections are recorded here; the sections above are kept as built.
+
+- 2026-12-19, approved by the owner ("delete the three merged branches, and fix the numbers"):
+  the number is final. It is on `v3-poc`, and no other branch uses spec 147.
