@@ -82,6 +82,8 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   `jig-check` proved the head does not hold for those. The tool checks merge order, not trust,
   and the flip PR is still reviewed; closing this would need the host's API (option C,
   rejected). Left for the owner.
+- **ADR-0080 amended** on 2026-12-19 with the owner's approval ("Amend ADR-0080"), closing
+  Clarification 1's open point.
 - **Fails closed on a stale squash:** a PR squashed while behind the default branch, where the
   default branch had also changed one of its files, reads as not landed. "Require branches to
   be up to date before merging" (v3/ci/README.md item 3) avoids it.

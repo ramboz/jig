@@ -10,8 +10,8 @@ last_verified: 2026-12-18
 
 Accepted (2026-12-18) by the owner: "Approve and build 150", in answer to "Approve spec 150
 and ADR-0084 so I can build it?". The number is provisional: ADR-0082 and ADR-0083 are used on
-another branch. Not frame-critiqued. The ADR-0080 amendment named under Consequences is not
-made yet: it waits for the owner's explicit approval.
+another branch. Not frame-critiqued. The ADR-0080 amendment named under Consequences was
+made on 2026-12-19 with the owner's approval ("Amend ADR-0080").
 
 ## Context
 

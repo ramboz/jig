@@ -81,3 +81,9 @@ Option A.
 - The squash-merge message setting `jig-check.yml` already requires keeps trailers in the code
   repos (slice 132-07 probe), so the helper can find `Jig-Spec` there.
 - A code repo serves one workspace.
+
+## Amendments
+
+- 2026-12-19, approved by the owner ("Amend ADR-0080"): "landed" is now judged by content, not
+  by a merged commit's trailers, and the squash-message assumption above no longer holds; see
+  [ADR-0084](adr-0084-landing-judged-by-content.md) (spec 150).
