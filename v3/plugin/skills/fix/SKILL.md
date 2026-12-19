@@ -5,8 +5,9 @@ description: Fix a reported bug with proof. Use when the user says "fix this bug
 
 # Fix a reported bug
 
-A fix is proven only when `jig check --turn` prints `jig check: ok`. The CI job runs the same check, so do not
-try to talk past it. With a user present, they may take it without a review: see "Before you call work done"
+A fix is proven only when `jig check --turn` prints `jig check: ok`. The CI job runs the same check: it
+fails on a secret, a false claim or a missing base, and shows any other gap as a warning, or fails on those too
+with `--strict`. With a user present, they may take it without a review: see "Before you call work done"
 in the context. A silent stop hook is not proof.
 
 `<jig>` below is the jig command given in the session context ("`<jig>` is ..."). It is

@@ -87,7 +87,7 @@ class CheckJson(FeatureRepo):  # 139-02
         for mode in ("--turn", "--pr"):
             with self.subTest(mode=mode):
                 r, d = self.check(mode)
-                self.assertEqual((r.returncode, d), (0, {"version": 1, "ok": True}))
+                self.assertEqual((r.returncode, d), (0, {"version": 1, "ok": True, "gaps": []}))
                 self.assertIn("jig check: base ", r.stderr)  # AC 2: progress still on stderr
 
     def test_blocked(self):  # AC 1, 2

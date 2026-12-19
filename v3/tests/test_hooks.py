@@ -576,7 +576,7 @@ class BlockAfterABranchSwitch(Repo):
         """The block as `jig check` prints it. The Stop hook must give the same detail."""
         r = self.jig("check", *(args or ("--turn",)), env=env)
         self.assertBlocked(r, code)
-        detail = r.stderr.split(f"BLOCK {code} ", 1)[1].split(": ", 1)[1].strip()
+        detail = r.stderr.split(f"BLOCK {code} ", 1)[1].split(": ", 1)[1].split("\njig check: ")[0].strip()
         if not args:
             Path(self.dir, ".git", "jig-stop-state.json").unlink(missing_ok=True)  # as if this turn changed something
             out = json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir), env=env).stdout)
@@ -1013,6 +1013,8 @@ class Shipped(unittest.TestCase):
     def test_stop_hook_shows_a_status_message(self):  # spec 135-01 AC 8 (Claude Code and Codex read hooks.json)
         stop = json.loads((V3 / "plugin" / "hooks" / "hooks.json").read_text())["hooks"]["Stop"][0]["hooks"][0]
         self.assertIn("jig: checking", stop.get("statusMessage", ""))
+        for claim in ("proof", "test"):  # spec 152-02: with a user present it checks neither
+            self.assertNotIn(claim, stop["statusMessage"])
 
     def test_reason_map_covers_every_emitted_code(self):
         import re

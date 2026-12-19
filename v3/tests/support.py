@@ -13,7 +13,8 @@ from pathlib import Path
 V3 = Path(__file__).resolve().parent.parent
 JIG = V3 / "plugin" / "bin" / "jig"
 ENV_KEYS = ("JIG_BASE", "GITHUB_BASE_REF", "JIG_SECRET_SCAN_APPROVED", "JIG_PROTECTED_APPROVED", "JIG_SECRET_ALLOW_FILE",
-            "PEGBOARD_UNATTENDED", "JIG_WORKSPACE", "GITHUB_REPOSITORY", "GITHUB_SERVER_URL")
+            "PEGBOARD_UNATTENDED", "JIG_WORKSPACE", "GITHUB_REPOSITORY", "GITHUB_SERVER_URL",
+            "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY")
 
 BUG_SRC = "def add(a, b):\n    return a - b\n"
 FIXED_SRC = "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"
@@ -40,7 +41,10 @@ def run(args, cwd, env=None, stdin=None):
     return subprocess.run(args, cwd=cwd, env=clean_env(env), input=stdin, capture_output=True, text=True)
 
 
-def jig(cwd, *args, env=None, stdin=None):
+def jig(cwd, *args, env=None, stdin=None, strict=True):
+    """Every `check --pr` gets --strict, the hard gate most tests are about; `strict=False` leaves it out (test_gaps)."""
+    if strict and args[:1] == ("check",) and "--pr" in args and "--strict" not in args:
+        args = (*args, "--strict")
     return run([sys.executable, str(JIG), *args], cwd, env, stdin)
 
 

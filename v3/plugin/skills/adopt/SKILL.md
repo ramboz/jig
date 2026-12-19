@@ -25,6 +25,13 @@ from jig's repo. Paths below are relative to it.
    GitHub handle (or team) and replace every `@OWNER`. Change the plugin path line to
    `JIG_PLUGIN` if it differs.
 
+Ask the owner whether CI should refuse gaps, such as a missing review, or only warn about them. It warns
+by default; to refuse them, add `--strict` after `check --pr` in the workflow. A committed secret, or a
+test or review claim shown to be false, fails either way.
+
+If the old specs cannot be mapped yet (section 3), leave the `jig lint` step out, with a comment saying
+what it waits for, and open an issue for it.
+
 Do not change the other lines: they protect the files a PR could edit to weaken its
 own gate.
 
@@ -83,5 +90,5 @@ and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trail
 
 Run `<jig> lint`; it exits 0 with no findings. Until the adoption is on the base branch, `<jig> check --turn`
 skips its files (workflow, CODEOWNERS, plugin); other code and slices newly set to `done`
-still need trailers. `<jig> check --pr` and CI still fail: CI has no base copy of the plugin. Open the adoption PR
+still need trailers. CI still fails: it has no base copy of the plugin. Open the adoption PR
 and ask the owner to merge it with the override. Later PRs use the normal trailers.
