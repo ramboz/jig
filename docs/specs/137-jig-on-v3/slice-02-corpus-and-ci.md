@@ -14,6 +14,10 @@ numbered ACs. v2's index checks (`scripts/test_board_integrity.py`) fail wheneve
 slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.md`,
 `docs/bugs/README.md` or `docs/decisions/README.md`.
 
+> **Part built early (2026-12-19, at the owner's request).** AC 1's `jig-check` job and CODEOWNERS are on
+> `v3-poc`, so that new branches here count as having adopted jig (spec 151). The job has no `jig lint` step:
+> that waits for AC 2. The rest of this slice is still to do, so it stays `DRAFT`.
+
 **Acceptance Criteria:**
 
 1. The repo has `.github/workflows/jig-check.yml` (from `v3/ci/`, with `JIG_PLUGIN` set
