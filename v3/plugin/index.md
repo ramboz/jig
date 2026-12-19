@@ -8,7 +8,7 @@ jig asks for proof before work is called done. Two rules for any code change tha
 ## Before you call work done, or open a PR
 
 Run `<jig> check --turn`. If it is not ok, ask the user one question that covers every gap, in plain words: no reason codes or trailer names.
-It names every gap it finds, one `BLOCK` line each. For example:
+It names every gap it finds, one `BLOCK` line each, but with several bugs it runs only the latest one's test; CI runs them all. For example:
 "Tests pass. Nobody has reviewed this yet. Do you want a review now, or to try it first?"
 
 - If the turn ends on another question or a choice for the user, ask only that. Hold missing tests and reviews back until that work is otherwise finished.

@@ -75,7 +75,7 @@ the first trigger.
     one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
     and no code the PR base has changes after that commit's parent (a later merge of the base
     branch counts), the check proves the test on that parent instead. Keep both in the fix commit.
-  - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
+  - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete, or the test could not run on your fix. The message says which.
   - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test; rebase onto it and take the "already fixed" path from step 1.
   - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run. An Android
     instrumented test needs a device: set `ANDROID_SERIAL` when you run it.
