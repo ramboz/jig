@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 release: jig-v3
 ---
 
@@ -75,6 +75,13 @@ Answered when the owner approved the build (2026-12-18), taking the draft's prop
   listing reads as not landed; only refs naming a slice the PR flips are diffed, so the cost
   does not grow with every merged PR head; the CI clone stops on failure before any fetch; the
   blobless test points the clone's origin at a missing path, so a lazy fetch fails even as root.
+- **Refs from people who cannot merge** (third review): rule 2 reads every PR head, including
+  fork PRs and PRs closed unmerged. Such a ref lands a slice if all the files it changed already
+  have its versions on the default branch, for example a PR that copies main's latest version
+  of one file and says `Jig-Spec: S` while S's real PR is still open. ADR-0084's assumption that
+  `jig-check` proved the head does not hold for those. The tool checks merge order, not trust,
+  and the flip PR is still reviewed; closing this would need the host's API (option C,
+  rejected). Left for the owner.
 - **Fails closed on a stale squash:** a PR squashed while behind the default branch, where the
   default branch had also changed one of its files, reads as not landed. "Require branches to
   be up to date before merging" (v3/ci/README.md item 3) avoids it.

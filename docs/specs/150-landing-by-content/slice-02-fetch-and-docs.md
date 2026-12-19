@@ -1,5 +1,5 @@
 ---
-status: READY
+status: DONE
 dependencies: ["150-01"]
 ---
 
