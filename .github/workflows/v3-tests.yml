@@ -1,0 +1,27 @@
+# The v3 plugin's own tests (spec 153). ci.yml covers v2.
+name: v3 tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  v3-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: "3.9"  # the supported floor; setup-python has no 3.9 for ubuntu-latest (see ci.yml)
+            os: ubuntu-24.04
+          - python-version: "3.12"
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run every v3 test file, four at a time
+        run: cd v3/tests && printf '%s\n' test_*.py | xargs -n1 -P4 python3 -m unittest -q

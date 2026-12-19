@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from support import REAL, Repo
+from support import REAL, Repo, not_on_macos
 
 NEW_BUG = "def scale(x):\n    return x * 3\n"
 NEW_FIXED = "def scale(x):\n    return x * 2\n"
@@ -257,6 +257,7 @@ class NewCode(Repo):
 class NonUtf8Names(Repo):
     """B-review-4: reading paths with -z must not crash on a name that is not UTF-8 (git used to quote it)."""
 
+    @not_on_macos
     def test_turn_check_still_names_loose_files(self):
         with open(os.fsencode(self.dir) + b"/b\xe9.py", "wb") as f:
             f.write(b"x = 1\n")

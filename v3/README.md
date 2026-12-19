@@ -285,7 +285,7 @@ python3 -m unittest discover -s v3/tests -q
 
 A version bump changes the three `v3/plugin/*/plugin.json` files and the `ref` of the Claude
 Code entry in the root `.claude-plugin/marketplace.json` together, to the tag about to be cut.
-`v3/tests/test_release.py` fails if they disagree. CI does not run the v3 tests yet.
+`v3/tests/test_release.py` fails if they disagree. CI runs the v3 tests on every PR (`.github/workflows/v3-tests.yml`).
 
 ## What the work costs
 
