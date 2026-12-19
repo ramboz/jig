@@ -75,7 +75,8 @@ the first trigger.
     branch counts), the check proves the test on that parent instead. Keep both in the fix commit.
   - `TEETH_HEAD_NOT_GREEN`: the fix is incomplete.
   - `TEETH_ALREADY_FIXED` (CI only): the base branch tip already passes this test; rebase onto it and take the "already fixed" path from step 1.
-  - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run.
+  - `TEETH_NO_TESTS` or `TEETH_ENV`: your command selected nothing or cannot run. An Android
+    instrumented test needs a device: set `ANDROID_SERIAL` when you run it.
 - Keep the `Jig-Teeth:` line it prints.
 
 ## 5. Independent review

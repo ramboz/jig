@@ -14,16 +14,24 @@ from .gitx import changed_files, git
 from .progress import QUIET, Progress
 from .reasons import Block
 
-ZERO_RE = re.compile(r"Ran 0 tests|collected 0 items|no tests ran|# tests 0|unresolved selector", re.I)
+ZERO_RE = re.compile(r"Ran 0 tests|collected 0 items|no tests ran|# tests 0|unresolved selector|"
+                     r"No tests (?:found for given includes|matching pattern|were executed)", re.I)  # Gradle, Maven
 COLLECT_RE = re.compile(
     r"ERROR collecting|errors? during collection|Failed to import test module|"
     r"_FailedTest|SyntaxError|Cannot find module|ERR_MODULE_NOT_FOUND|"
-    r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError"
+    r"Test suite failed to run|Failed to resolve import|ModuleNotFoundError|ImportError|"
+    # a build that does not compile exits 1 like a failing test: Kotlin, Gradle, Maven, Go
+    r"(?m:^e: .*\.kts?:)|Execution failed for task '[^']*:(?:compile|kapt|ksp)|"
+    r"(?m:^\[ERROR\] COMPILATION ERROR)|(?m:^FAIL\s+\S+ \[(?:build|setup) failed\])"
 )
 # `python -m X` with X absent: no traceback, so COLLECT_RE misses it (a test-module import error has one)
 RUNNER_MISSING_RE = re.compile(r"^\S*python[\d.]*: No module named [\w.]+$", re.M)
 TEST_FILE_RE = re.compile(
-    r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.(test|spec)\.[^/]*|tests?\.py)$", re.I)
+    r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.(test|spec)\.[^/]*|tests?\.py)$|"
+    # a Gradle test source set (androidTest, testFixtures), by the folder that must follow it: src/latest/ is product code
+    r"(^|/)src/(?-i:test[A-Z]\w*|[a-z]\w*Test(?:[A-Z]\w*)?)/(?:(?:java|kotlin|groovy|scala|resources|res|assets)/|AndroidManifest\.xml$)|"
+    # FooTest.kt, but not Latest.kt, nor ABTest.kt in a main source set
+    r"^(?!(?:.*/)?src/(?-i:main|\w+Main)/)(?:.*/)?[^/]*(?-i:Tests?\.(?:kt|java|groovy|scala))$", re.I)
 LEG_TIMEOUT = 300  # seconds per leg; Stop hook timeouts must cover two legs plus git overhead
 
 
