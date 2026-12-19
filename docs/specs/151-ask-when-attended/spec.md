@@ -1,5 +1,5 @@
 ---
-status: DONE
+status: IN_PROGRESS
 release: jig-v3
 ---
 
@@ -22,6 +22,7 @@ The Stop hook does not need it, and it is the part that hurts.
 | 01 | With a user present, the Stop hook blocks only on a committed secret |
 | 02 | The session context and the skills tell the agent to check, then ask once |
 | 03 | The unattended gaps that the review of ADR-0085's first step left open |
+| 04 | A repo that has not adopted jig hears nothing from it |
 
 ## Not in scope
 

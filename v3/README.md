@@ -2,9 +2,11 @@
 
 > **Beta (`3.0.0-beta.10`).** Expect rough edges; report them.
 >
-> With you present, the Stop hook blocks only on a committed secret. In an unattended run it enforces the
-> whole check, in jig-adopted repos: `.github/workflows/jig-check.yml`, `git config jig.enforce true`, or work
-> that already carries a `Jig-Bug`/`Jig-Spec` trailer.
+> jig applies only in repos that adopted it: ones with `.github/workflows/jig-check.yml`, `git config
+> jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer. Elsewhere the agent is told to
+> leave jig out of it unless you ask, and the hooks refuse only secrets, destructive commands and edits to
+> `docs/conventions.md`. Where it applies, the Stop hook blocks only on a committed secret while you are present,
+> and enforces the whole check in an unattended run.
 
 The v3 plugin lives in `v3/plugin/` on the `v3-poc` branch. It is named **`jig-v3`**, so it
 installs next to the v2 plugin (`jig`) in the same profile. Skills are namespaced by plugin
@@ -55,7 +57,7 @@ Jig-Trivial: one display value, asked for by the owner
 
 ## When you are asked, and when the Stop hook blocks
 
-With you present (ADR-0085):
+With you present, in a repo that adopted jig (ADR-0085):
 
 - Before it calls work done or opens a PR, the agent runs `jig check --turn` and asks you one question about
   what is missing, such as a review. Your answer settles it. If you go ahead, it lists the gaps in the PR.

@@ -215,8 +215,9 @@ def session_start(data: dict, plugin_root: Path) -> dict:
             sha, note = git(cwd, "rev-parse", "HEAD"), ""
         if sha:
             write_pin(cwd, sha, branch, note)
-    index = (plugin_root / "index.md").read_text().replace(
-        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
+    full = plugin_root / "index.md"  # spec 151-04: jig's rules stay out of a user's projects that have not adopted it
+    index = (full if _no_user() or _adopted(cwd) else plugin_root / "index-not-adopted.md").read_text().replace(
+        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}").replace("{{INDEX}}", str(full))
     if _no_user():
         index += ("\n## No user is present in this run\n\nWhere these instructions say to ask the user or owner, act on your own "
                   f"instead, but never change an acceptance criterion. When work needs a review, {_REVIEW}. "

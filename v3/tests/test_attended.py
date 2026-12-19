@@ -113,6 +113,56 @@ class QuietStop(Repo):
             self.assertBlocked(self.jig("check", *args), "REVIEW_MISSING")
 
 
+class NotAdopted(Repo):
+    """Spec 151-04: the plugin is installed for every project, its rules are not."""
+
+    def context(self, env=None):
+        r = self.jig("hook", "session-start", stdin=payload(cwd=self.dir), env=env)
+        out = json.loads(r.stdout)
+        self.assertEqual(out["additionalContext"], out["hookSpecificOutput"]["additionalContext"])
+        self.assertNotIn("{{", out["additionalContext"])
+        return re.sub(r"\s+", " ", out["additionalContext"])
+
+    def test_no_rules_and_no_question(self):  # AC 1, 2, 7
+        text = self.context()
+        self.assertIn("has not adopted jig", text)
+        for words in ("Before you call work done", "Two rules", "check --turn", "Jig-Review:", "review now"):
+            self.assertNotIn(words, text)
+        self.assertIn("do not bring jig up", text)
+        self.assertIn("do not use its skills", text)
+        self.assertEqual(self.pinned(), self.root)
+
+    def test_the_way_in_when_the_user_asks(self):  # AC 3
+        text = self.context()
+        index = re.search(r"read `([^`]+index\.md)`", text)[1]
+        self.assertIn("Before you call work done", Path(index).read_text())
+        self.assertIn(f"python3 {V3 / 'plugin' / 'bin' / 'jig'}", text)
+        self.assertIn("`adopt` skill", text)
+
+    def test_the_guardrails_are_still_named(self):  # AC 4
+        text = self.context()
+        for words in ("secrets", "orce-push", "docs/conventions.md"):
+            self.assertIn(words, text)
+
+    def test_each_sign_of_adoption_brings_the_rules(self):  # AC 5
+        def workflow():
+            self.write(".github/workflows/jig-check.yml", "name: jig\n")
+
+        def trailer():
+            self.write("mod.py", "x = 1\n")
+            self.g("commit", "-qam", "fix: add\n\nJig-Bug: B1")
+        for sign in (workflow, lambda: self.g("config", "jig.enforce", "true"), trailer):
+            with self.subTest(sign=sign):
+                self.assertNotIn("Before you call work done", self.context())
+                sign()
+                self.assertIn("Before you call work done", self.context())
+                self.g("config", "jig.enforce", "false")
+                Path(self.dir, ".github/workflows/jig-check.yml").unlink(missing_ok=True)
+
+    def test_an_unattended_run_gets_the_rules(self):  # AC 6
+        self.assertIn("Two rules", self.context(UNATTENDED))
+
+
 class AskOnce(unittest.TestCase):
     """What the agent is told (spec 151-02)."""
 
