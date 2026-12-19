@@ -2,7 +2,7 @@
 import json
 import os
 
-from support import Repo
+from support import UNATTENDED, Repo
 
 AWS_FREE = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
 
@@ -19,6 +19,8 @@ def dump(obj):
 
 
 class Routine(Repo):
+    hook_env = UNATTENDED
+
     def setUp(self):
         super().setUp()
         self.g("config", "jig.enforce", "true")

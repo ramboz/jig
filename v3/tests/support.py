@@ -25,6 +25,7 @@ TESTS = (
 )
 REAL = ["python3", "-m", "unittest", "test_mod.TestAdd"]
 VACUOUS = ["python3", "-m", "unittest", "test_mod.TestVac"]
+UNATTENDED = {"PEGBOARD_UNATTENDED": "1"}  # the Stop hook is strict only in such a run (ADR-0085)
 IMPORT_ERR = ["python3", "-m", "unittest", "test_mod.TestImp"]
 
 
@@ -45,6 +46,7 @@ def jig(cwd, *args, env=None, stdin=None):
 
 class Repo(unittest.TestCase):
     """main has the bug; branch `fix` is checked out."""
+    hook_env: dict = {}  # what every `jig hook` of the class runs with; UNATTENDED for the strict Stop hook
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -119,8 +121,10 @@ class Repo(unittest.TestCase):
         self.g("-C", ci, "remote", "set-head", "origin", "main")  # it follows the branch checked out here, `fix`
         return ci
 
-    def jig(self, *args, **kw):
-        return jig(self.dir, *args, **kw)
+    def jig(self, *args, env=None, **kw):
+        if args[0] == "hook":
+            env = {**self.hook_env, **(env or {})}
+        return jig(self.dir, *args, env=env, **kw)
 
     def pinned(self):
         """This worktree's base pin as `jig base` shows it, or None."""

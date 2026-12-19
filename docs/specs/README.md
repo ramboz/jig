@@ -414,6 +414,10 @@
 | [147-cross-repo-work](147-cross-repo-work/spec.md) | 147-04 — The workspace flip lands last | **DONE** | Owner approved build 2026-12-18 (recommended options of R-003; ADR-0080 Accepted). Cap 3,000 by ADR-0081. Number final. |
 | [150-landing-by-content](150-landing-by-content/spec.md) | 150-01 — `landed.py` judges landing by content through PR head refs | **DONE** | Built 2026-12-18 ("Approve and build 150"): landing judged by content via PR heads. ADR-0084 Accepted; ADR-0080 amended 2026-12-19. Number final. |
 | [150-landing-by-content](150-landing-by-content/spec.md) | 150-02 — The example job fetches PR heads; docs say any squash setting works | **DONE** | Built 2026-12-18 ("Approve and build 150"): landing judged by content via PR heads. ADR-0084 Accepted; ADR-0080 amended 2026-12-19. Number final. |
+| [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-01 — With a user present, the Stop hook blocks only on a committed secret | **DONE** |  |
+| [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-02 — The agent checks, then asks once | **DONE** |  |
+| [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-03 — Unattended refusals close the gaps the last review found | **DONE** |  |
+| [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-04 — A repo that has not adopted jig hears nothing from it | **DONE** |  |
 
 ## Deferred slices
 

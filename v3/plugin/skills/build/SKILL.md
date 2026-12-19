@@ -5,7 +5,8 @@ description: Implement a feature slice from its spec with tests first, then reco
 
 # Build a slice
 
-You are done with a slice only when `<jig> check --turn` prints `jig check: ok`.
+A slice is proven only when `<jig> check --turn` prints `jig check: ok`. With a user present, they may take it
+without that proof: see "Before you call work done" in the context.
 `<jig>` is the jig command from the session context.
 First run `<jig> tag task=implement item=<slice id>` (see "Tagging work" in the context).
 
@@ -37,7 +38,9 @@ write one for a feature.
 1. Commit code and tests. Put `Jig-Spec: <slice id>` in the commit message's trailer
    paragraph (last paragraph). Several slices: one commit each, or list ids separated by
    commas.
-2. Run the `review` skill on the whole diff. Fix what it finds, commit, and review again
+2. If the user has not said whether they want a review now, ask as in "Before you call work done". If they go
+   ahead without one, stop here: leave the slice `ready`, unless they say to mark it done.
+   Otherwise run the `review` skill on the whole diff. Fix what it finds, commit, and review again
    until it says `pass`. Any code change after a `pass` makes that review stale.
 3. When the review passes, change the slice's frontmatter to `status: done` and commit it on
    top, with its `Jig-Spec` trailer. Do not amend the reviewed commit: the review names its
@@ -72,4 +75,4 @@ slice's state and evidence without changing anything (`--all` adds the done ones
 
 - If an AC turns out wrong or impossible, stop and tell the owner; do not quietly edit it.
 - Do not mark a slice `done` to get past the hook.
-- Do not skip the review because the slice is small, and never label slice work `Jig-Trivial`.
+- Do not skip the review on your own because the slice is small, and never label slice work `Jig-Trivial`.

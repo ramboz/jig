@@ -1,12 +1,14 @@
 """Spec 143-01: `.md` under a plugin root is product, not docs."""
 import json
 
-from support import Repo
+from support import UNATTENDED, Repo
 
 MANIFEST = json.dumps({"name": "p", "version": "0.1.0"}) + "\n"
 
 
 class PluginMarkdown(Repo):
+    hook_env = UNATTENDED
+
     def setUp(self):
         super().setUp()
         self.g("config", "jig.enforce", "true")

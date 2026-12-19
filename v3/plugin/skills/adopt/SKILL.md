@@ -82,6 +82,6 @@ and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trail
 ## 4. Verify
 
 Run `<jig> lint`; it exits 0 with no findings. Until the adoption is on the base branch, `<jig> check --turn`
-and the stop hook skip its files (workflow, CODEOWNERS, plugin); other code and slices newly set to `done`
+skips its files (workflow, CODEOWNERS, plugin); other code and slices newly set to `done`
 still need trailers. `<jig> check --pr` and CI still fail: CI has no base copy of the plugin. Open the adoption PR
 and ask the owner to merge it with the override. Later PRs use the normal trailers.

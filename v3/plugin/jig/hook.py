@@ -25,18 +25,20 @@ UNATTENDED = "PEGBOARD_UNATTENDED"  # "1": no user is present (servo `ready laun
 _REVIEW = ("launch a fresh reviewer yourself with the `review` skill and record its verdict; at most two reviews for this work, "
            "the second only if the first failed or no longer covers the work")
 _RERUN = "correct the test command or its setup and run `jig teeth` again"
-_REBASE = "the base branch already has this: rebase onto it and keep only what it lacks; if nothing is left, hand off"
+_REBASE = ("the base branch already has this: rebase onto it and keep only what it lacks, then run `jig base <the base branch>`; "
+           "if nothing is left, hand off")
 HAND_OFF = ("hand off: commit what you have, leave it on this branch, say what is missing and why, "
             "do not mark a slice done (set it back if you did), and stop")
 NEXT_STEP = {  # ADR-0085: what clears each refusal with no user present. A secret's own message says how to rewrite it
     "REVIEW_MISSING": _REVIEW, "REVIEW_COVERS": _REVIEW, "REVIEW_STALE": _REVIEW,
     "REVIEW_VERDICT": f"fix what the reviewer found, then {_REVIEW}",
     "TEETH_MISSING": "run `jig teeth -- <the one test command>` and record the line it prints",
-    "TEETH_VACUOUS": "never force a red: if the bug is already gone on the base, say so and hand off; otherwise make the test assert "
-                     "the reported symptom, in a test file this fix changes, and run `jig teeth` again",
+    "TEETH_VACUOUS": "never force a red: if the bug is already gone on the base, say so and hand off; if the fix "
+                     "and its test are in separate commits, put them in one; otherwise make the test assert the reported symptom, in a "
+                     "test file this fix changes, and run `jig teeth` again",
     "TEETH_COLLECTION_ERROR": "make the test fail by assertion on the base, not on an import or syntax error; if the fix is to code "
-                              "only this branch has, keep the test, write `Jig-Teeth: base:<sha12> cmd:<command>` on the fix commit "
-                              "yourself and run `jig check --pr`: the work is proven once it prints ok, even if the stop hook still blocks",
+                              "only this branch has, put the fix and its test in one commit, write `Jig-Teeth: base:<sha12> "
+                              "cmd:<command>` on it yourself and run `jig check --pr`: the work is proven once it prints ok, even if the stop hook still blocks",
     "TEETH_HEAD_NOT_GREEN": "finish the fix until the test passes, then run `jig teeth` again",
     "TEETH_ENV": _RERUN, "TEETH_NO_TESTS": _RERUN,
     "TEETH_ALREADY_FIXED": _REBASE, "SLICE_ALREADY_DONE": _REBASE,
@@ -77,6 +79,15 @@ def _rel(path: str, cwd: str) -> str:
         return path
 
 
+def _protected(path: str) -> str:
+    return f"Blocked edit to protected rules file {path}. " + (
+        _LEAVE if _no_user() else "Only the owner changes it (JIG_PROTECTED_APPROVED=1).")
+
+
+def _owner_allow(path: str) -> str:
+    return _OWNER_BLOCK.format(path=path) + (f" {_LEAVE}" if _no_user() else "")
+
+
 def pre_tool_use(data: dict) -> str | None:
     """Return a deny reason or None."""
     calls = data.get("toolCalls")
@@ -85,6 +96,7 @@ def pre_tool_use(data: dict) -> str | None:
     return next(filter(None, (_one({**data, **c, "toolCalls": None}) for c in calls if isinstance(c, dict))), None)
 
 
+_LEAVE = "No user is present: leave it for the owner, and say so in your hand-off."
 _OWNER_BLOCK = "Blocked edit to the owner's secret approval file {path}. Only the owner approves a secret false positive."
 
 
@@ -129,9 +141,9 @@ def _one(data: dict) -> str | None:
         paths = re.findall(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", patch, re.M)
         for path in (a or b for a, b in paths):
             if _is_owner_allow(path.strip(), cwd):
-                return _OWNER_BLOCK.format(path=path)
+                return _owner_allow(path)
             if _rel(path.strip(), cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
-                return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
+                return _protected(path)
         rule = None
         for chunk in re.split(r"^\*\*\* (?=Add File:|Update File:|Move to:)", patch, flags=re.M)[1:]:
             head, _, body = chunk.partition("\n")
@@ -143,9 +155,9 @@ def _one(data: dict) -> str | None:
     if name in WRITE_TOOLS:
         path = str(args.get("file_path") or args.get("path") or "")
         if path and _rel(path, cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
-            return f"Blocked edit to protected rules file {path}. Only the owner changes it (JIG_PROTECTED_APPROVED=1)."
+            return _protected(path)
         if path and _is_owner_allow(path, cwd):
-            return _OWNER_BLOCK.format(path=path)
+            return _owner_allow(path)
         rule = scan_text(_written_text(args), _rel(path, cwd) if path else "", _allow(cwd))
         if rule and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             return f"Blocked write to {path or 'file'}: contains a secret ({rule}). Use an env var or a *.example file."
@@ -203,13 +215,14 @@ def session_start(data: dict, plugin_root: Path) -> dict:
             sha, note = git(cwd, "rev-parse", "HEAD"), ""
         if sha:
             write_pin(cwd, sha, branch, note)
-    index = (plugin_root / "index.md").read_text().replace(
-        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}")
+    full = plugin_root / "index.md"  # spec 151-04: jig's rules stay out of a user's projects that have not adopted it
+    index = (full if _no_user() or _adopted(cwd) else plugin_root / "index-not-adopted.md").read_text().replace(
+        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}").replace("{{INDEX}}", str(full))
     if _no_user():
         index += ("\n## No user is present in this run\n\nWhere these instructions say to ask the user or owner, act on your own "
                   f"instead, but never change an acceptance criterion. When work needs a review, {_REVIEW}. "
                   f"If you cannot finish, or a criterion is wrong or impossible, {HAND_OFF}. "
-                  "Leave destructive commands and protected files to the owner.\n")
+                  "Never label this work `Jig-Trivial`. Leave destructive commands and protected files to the owner.\n")
     return {"additionalContext": index,
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": index}}
 
@@ -227,11 +240,11 @@ def _work(cwd: str) -> str:
     top = git(cwd, "rev-parse", "--show-toplevel") or cwd
     roots = plugin_roots(top, "HEAD")  # a skill edit is work too (spec 143)
     loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") if is_code(p, roots)]
-    return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED"))])
+    return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED", UNATTENDED))])
 
 
 def _state(cwd: str) -> tuple[int, str, str]:
-    """From the last stop, or session start: blocks so far in its loop, the code that blocked it and its `_work`."""
+    """From the last stop: blocks so far in its loop, the code that blocked it and its `_work`."""
     try:
         raw = json.loads(_counter(cwd).read_text())
         return int(raw.get("count") or 0), str(raw.get("reason") or ""), str(raw.get("work") or "")
@@ -261,32 +274,28 @@ def stop(data: dict) -> dict | None:
     if data.get("agentId") or data.get("parentAgentId"):
         return None
     cwd = data.get("cwd") or os.getcwd()
+    strict = _no_user()  # ADR-0085: with a user present only a secret blocks; the skills have the agent ask about the rest
     n, last, seen = _state(cwd)
     try:
         work = _work(cwd)
-        if work == seen and last != "SECRET_COMMITTED" and not last.startswith("UNCHECKED"):  # a discussion, or the answer to a block
+        if work == seen and last != "SECRET_COMMITTED":  # a discussion, or the answer to a block
             return None
-        inherited = work == seen and last == f"UNCHECKED {data.get('session_id') or data.get('sessionId')}"  # not another session's start
         if not data.get("stop_hook_active"):
             n, last = 0, ""
-        check(cwd, "turn")
+        check(cwd, "turn" if strict else "secrets")
     except Block as b:
-        if b.code != "SECRET_COMMITTED" and not _adopted(cwd):
+        if b.code != "SECRET_COMMITTED" and not (strict and _adopted(cwd)):
             return None
         released = n >= MAX_STOP_BLOCKS and b.code not in ("SECRET_COMMITTED", last)
         _record_state(cwd, 0 if released else n + 1, "" if released else b.code, work)
         if b.code == "SECRET_COMMITTED":  # never released
-            return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)."}
-        if inherited:  # the block is from before this session
-            return None
+            return {"decision": "block", "reason": f"jig: not done. {b}. Fix this, then finish (see the fix, build and review skills)." + (
+                " No user is present: say in your hand-off that the credential needs replacing." if strict else "")}
         if b.code == last or released:
-            return {"systemMessage": f"jig: check still failing ({b.code}). " + (
-                "jig is letting this stop as a hand-off, not as done"
-                + (", unless `jig check --pr` prints ok" if b.code == "TEETH_COLLECTION_ERROR" else "") + f". If you have not yet, {HAND_OFF}." if _no_user() else
-                "Nothing to do now: jig is letting this stop, and CI will refuse the work until it is fixed.")}
-        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; " + (f"{next_step(b.code)}." if _no_user() else (
-            "ask the user before launching a new review. If you are waiting for the user, or not claiming it is done, just stop again: "
-            "do not repeat your message or question."))}
+            return {"systemMessage": f"jig: check still failing ({b.code}). jig is letting this stop as a hand-off, not as done"
+                                     + (", unless `jig check --pr` prints ok" if b.code == "TEETH_COLLECTION_ERROR" else "")
+                                     + f". If you have not yet, {HAND_OFF}."}
+        return {"decision": "block", "reason": f"jig: not done. {b}. Fix this before you call the work done; {next_step(b.code)}."}
     except Exception:
         return None
     _record_state(cwd, 0, "", work)
@@ -309,8 +318,7 @@ def main(event: str, plugin_root: Path) -> int:
         elif event == "session-start":
             print(json.dumps(session_start(data, plugin_root)), flush=True)
             if data.get("source") != "compact":  # that one comes in the middle of a turn
-                cwd = data.get("cwd") or os.getcwd()
-                _record_state(cwd, 0, f"UNCHECKED {data.get('session_id') or data.get('sessionId')}", _work(cwd))
+                _record_state(data.get("cwd") or os.getcwd(), 0, "", "")  # its first stop is checked, also on an earlier session's work
         elif event == "stop":
             out = stop(data)
             if out:

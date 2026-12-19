@@ -12,6 +12,8 @@ the prompt below (a native reviewer may add its own format; you still record the
 `<jig>` is the jig command from the session context.
 First run `<jig> tag task=review item=<slice or bug id>` (see "Tagging work" in the context).
 
+With a user present who has not asked for a review, ask first, as in "Before you call work done" in the context.
+
 ## 1. Commit first
 
 Commit all code. The review binds to the commit's tree, so uncommitted work cannot be
