@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 152-02 — Small fixes left by the reviews of spec 151 and PR 317

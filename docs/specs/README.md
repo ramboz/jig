@@ -418,9 +418,9 @@
 | [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-02 — The agent checks, then asks once | **DONE** |  |
 | [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-03 — Unattended refusals close the gaps the last review found | **DONE** |  |
 | [151-ask-when-attended](151-ask-when-attended/spec.md) | 151-04 — A repo that has not adopted jig hears nothing from it | **DONE** |  |
-| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-01 — `jig check` lists every gap; a PR with gaps passes with a warning unless `--strict` | ready |  |
-| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-02 — Small fixes left by the reviews of spec 151 and PR 317 | ready |  |
-| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-03 — The agent asks one thing at a time | ready |  |
+| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-01 — `jig check` lists every gap; a PR with gaps passes with a warning unless `--strict` | done |  |
+| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-02 — Small fixes left by the reviews of spec 151 and PR 317 | done |  |
+| [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-03 — The agent asks one thing at a time | done |  |
 
 ## Deferred slices
 

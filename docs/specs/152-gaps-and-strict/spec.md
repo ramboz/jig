@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 ---
 
 # Spec 152: `jig check` reports gaps, and `--strict` refuses them

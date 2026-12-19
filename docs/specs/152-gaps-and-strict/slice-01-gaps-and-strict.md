@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 152-01 — `jig check` lists every gap; a PR with gaps passes with a warning unless `--strict`
