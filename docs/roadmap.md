@@ -56,6 +56,17 @@ packaging and install paths.
 | 059 — codex-port-polish _(on `main`)_ | Parity polish after the core port: host-aware migrate, hook-trust onboarding, install smoke, override deferral, role-capability dogfood | **DONE** (all slices) |
 | 061 — dual-host-plugin-artifacts _(on `main`)_ | Symmetric Claude + Codex plugin packages, drift guard, host-explicit release zips (ADR-0018) | **DONE** |
 
+### 3.0 — jig v3 _(in progress · on `main` beside v2)_
+
+v3 replaces v2's lifecycle with a small kernel that asks for proof (a failing-first test and an
+independent review, both recorded as commit trailers). It was built on the `v3-poc` branch
+(specs 132 to 136) and landed on `main` by fast-forward in slice 137-01; `v3-poc` takes no new
+commits after that. v2 stays installable on `main` until 3.0.
+
+- **Branch:** `main` (`v3/`), beside v2.
+- **Plan:** [docs/releases/jig-v3.md](releases/jig-v3.md); the rest is [spec 137](specs/137-jig-on-v3/spec.md).
+- **Status:** `python3 v3/plugin/bin/jig status` (v2's board is frozen, slice 137-02).
+
 ### Future — Federation & beyond _(exploring)_
 
 Longer-horizon work that builds on the multi-host foundation but is not gated
@@ -70,5 +81,7 @@ into 2.0.
 - **`main` is the sole active trunk.** All capability work — 1.x single-host and
   the 2.0 multi-host line — lands here directly and ships from `main` (latest
   tag `v2.10.0`).
+- **The `v3-poc` branch has landed on `main` and is closed** (slice 137-01): don't route new
+  work to it. v3 work lands on `main` under `v3/`.
 - **The `v2` integration branch has merged and is closed.** Its specs' DONE rows
   flow through `main`'s board; don't route new work to `v2`.

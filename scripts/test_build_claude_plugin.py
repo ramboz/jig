@@ -198,29 +198,36 @@ class ClaudePackageOptionalFileWarningTests(unittest.TestCase):
 
 
 class RootMarketplaceRepointTests(unittest.TestCase):
-    """AC #3 — the committed root pointer resolves to the package it serves while
-    keeping the git-subdir / owner / description shape. On the v3-poc branch the
-    root marketplace serves the v3 beta (`jig-v3` from `v3/plugin`)."""
+    """AC #3 — the committed root pointer resolves to ./hosts/claude while
+    keeping the git-subdir / owner / description shape."""
 
     def setUp(self):
         self.data = json.loads(
             (REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text()
         )
 
-    def test_root_marketplace_points_at_v3_plugin(self):
+    def test_root_marketplace_points_at_hosts_claude(self):
         plugin = self.data["plugins"][0]
         source = plugin["source"]
         self.assertEqual(source["source"], "git-subdir")
-        self.assertEqual(source["path"], "v3/plugin")
+        self.assertEqual(source["path"], "hosts/claude")
         self.assertNotEqual(source["path"], ".")
 
     def test_root_marketplace_keeps_owner_and_description_shape(self):
         self.assertEqual(self.data["owner"]["name"], "ramboz")
-        self.assertEqual(self.data["plugins"][0]["name"], "jig-v3")
+        self.assertEqual(self.data["plugins"][0]["name"], "jig")
         self.assertIn("description", self.data["plugins"][0])
         self.assertIn(
             "github.com/ramboz/jig", self.data["plugins"][0]["source"]["url"]
         )
+
+    def test_root_marketplace_lists_one_v3_entry_beside_v2(self):
+        # Slice 137-01 AC 3: v2 stays first and unpinned; exactly one `jig-v3`
+        # entry serves v3 from its own tag (v3/tests/test_release.py reads it).
+        names = [p["name"] for p in self.data["plugins"]]
+        self.assertEqual(names, ["jig", "jig-v3"])
+        self.assertNotIn("ref", self.data["plugins"][0]["source"])
+        self.assertEqual(self.data["plugins"][1]["source"]["path"], "v3/plugin")
 
     def test_root_marketplace_still_validates(self):
         self.assertEqual(
