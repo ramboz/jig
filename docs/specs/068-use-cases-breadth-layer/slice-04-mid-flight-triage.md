@@ -1,5 +1,5 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [adr-0025, 068-02, 068-03]
 last_verified:
 ---

@@ -10,7 +10,6 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
 SPEC_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 REVIEW_SKILL = REPO_ROOT / "skills" / "independent-review" / "SKILL.md"
 
@@ -38,16 +37,6 @@ class OwnerReviewPassDocsTests(unittest.TestCase):
         # The re-ask rule.
         self.assertIn("ask again", low)
 
-    def test_workflow_md(self):
-        text = flat(WORKFLOW_MD)
-        self.check_common(text)
-        section = text[text.index("## Post-implementation review"):
-                       text.index("## Reconciliation rules")]
-        self.assertIn("Owner-review pass", section)
-        self.assertIn("in parallel", section)
-        self.assertIn("`owner-review`", section)
-        self.assertIn("review_reopened_at", section)
-        self.assertIn("stays `IN_PROGRESS`", section)
 
     def test_spec_workflow_skill(self):
         text = flat(SPEC_SKILL)

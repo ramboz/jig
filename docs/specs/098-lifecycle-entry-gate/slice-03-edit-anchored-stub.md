@@ -1,5 +1,5 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [adr-0044]
 last_verified: 2026-07-27
 ---
@@ -36,3 +36,7 @@ revertable and unblocked.
   cleared when the edit is routed or recorded.
 - Additive and fail-open: a stub-write failure never affects the 098-01 nudge or
   the session.
+
+## Acceptance Criteria
+
+1. To be written when un-deferred (the sketch above is not binding).

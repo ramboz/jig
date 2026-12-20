@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-01 — v3 on `main` beside v2

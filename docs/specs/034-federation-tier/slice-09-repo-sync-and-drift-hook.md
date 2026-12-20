@@ -1,5 +1,5 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: ["034-02", "034-07"]
 last_verified:
 arch_review: true

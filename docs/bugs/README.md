@@ -1,3 +1,5 @@
+> **Frozen on 2026-12-20 (slice 137-02): no longer generated or checked.** New bug fixes are recorded by their `Jig-Bug` commit trailers (`git log --grep '^Jig-Bug:'`); the rows below stay as history.
+
 # Bug Status Board
 
 > Related: [Spec Status Board](../specs/README.md). Check both boards before

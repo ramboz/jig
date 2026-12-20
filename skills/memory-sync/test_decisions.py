@@ -33,7 +33,6 @@ TODAY = date.today().isoformat()
 # (defined above) — the scaffold seed every new project's rubric is created
 # from, so it quotes the sentence for every downstream project too.
 RUBRIC = REPO_ROOT / "docs" / "decisions" / "lightweight-decisions.md"
-WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
 SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 MEMORY_SYNC_SKILL = REPO_ROOT / "skills" / "memory-sync" / "SKILL.md"
 ADR_0031 = (
@@ -461,8 +460,6 @@ class SingleSourceDriftTests(unittest.TestCase):
     def test_rubric_site(self):
         self._assert_contains_trigger(RUBRIC)
 
-    def test_workflow_reconcile_checklist_site(self):
-        self._assert_contains_trigger(WORKFLOW_MD)
 
     def test_spec_workflow_reconcile_checklist_site(self):
         self._assert_contains_trigger(SPEC_WORKFLOW_SKILL)

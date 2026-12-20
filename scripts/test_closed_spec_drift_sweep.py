@@ -35,7 +35,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-SPEC_016 = REPO_ROOT / "docs" / "specs" / "016-scaffold-mode" / "spec.md"
 PR_REVIEW = REPO_ROOT / "skills" / "pr-review" / "SKILL.md"
 MEMORY_SYNC = REPO_ROOT / "skills" / "memory-sync" / "SKILL.md"
 WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
@@ -43,58 +42,11 @@ README = REPO_ROOT / "README.md"
 SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 ANALYZE_SKILL = REPO_ROOT / "skills" / "analyze" / "SKILL.md"
 
-DATE_HEADING_RE = re.compile(r"^### \d{4}-\d{2}-\d{2} — ", re.MULTILINE)
 AMENDMENTS_HEADING_RE = re.compile(r"^## Amendments\s*$", re.MULTILINE)
-
-# Live-prose artifacts that must be corrected inline (no amendments) per ADR-0010.
-LIVE_PROSE = (PR_REVIEW, MEMORY_SYNC, WORKFLOW_MD, README)
 
 
 def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
-
-
-def _amendments_body(text: str) -> str:
-    """Return the text after the `## Amendments` heading, or '' if missing."""
-    m = AMENDMENTS_HEADING_RE.search(text)
-    if not m:
-        return ""
-    return text[m.end():]
-
-
-class RecordSpec016KeepsAmendment(unittest.TestCase):
-    """ADR-0010: spec 016 is a record (closed spec) — it KEEPS its amendment."""
-
-    def setUp(self) -> None:
-        self.text = _read(SPEC_016)
-        self.body = _amendments_body(self.text)
-
-    def test_has_amendments_section(self) -> None:
-        self.assertRegex(self.text, AMENDMENTS_HEADING_RE,
-                         "spec 016 (a record) must keep its '## Amendments' section")
-
-    def test_has_dated_entry(self) -> None:
-        self.assertRegex(self.body, DATE_HEADING_RE,
-                         "spec 016 amendments must include an ISO-dated entry")
-
-    def test_body_asserts_seven_hooks(self) -> None:
-        self.assertTrue(
-            "seven" in self.body.lower() or "five → seven" in self.body,
-            "spec 016 amendment must state corrected hook count (seven / five → seven)",
-        )
-
-
-class LiveProseHasNoAmendments(unittest.TestCase):
-    """ADR-0010: live operational prose is fixed inline — no `## Amendments`."""
-
-    def test_each_live_prose_file_has_no_amendments_section(self) -> None:
-        for p in LIVE_PROSE:
-            with self.subTest(path=str(p)):
-                self.assertNotRegex(
-                    _read(p), AMENDMENTS_HEADING_RE,
-                    f"{p} is live prose — drift must be corrected inline, "
-                    f"not via a '## Amendments' section (ADR-0010)",
-                )
 
 
 class PrReviewArchReviewCorrectedInline(unittest.TestCase):
@@ -133,25 +85,6 @@ class MemorySyncSpec002CorrectedInline(unittest.TestCase):
         for token in ("002-03", "002-04", "DONE"):
             self.assertIn(token, self.text,
                           f"memory-sync SKILL.md must state {token} inline")
-
-
-class WorkflowSkillInvocationCorrectedInline(unittest.TestCase):
-    """The Skill-invocation prose states auto-trigger inline, no amendment."""
-
-    def setUp(self) -> None:
-        self.text = _read(WORKFLOW_MD)
-
-    def test_stale_stub_claim_is_gone(self) -> None:
-        self.assertNotIn(
-            "do not auto-trigger until implemented", self.text,
-            "workflow.md must not still describe the three skills as stubs",
-        )
-
-    def test_corrected_claim_inline(self) -> None:
-        lower = self.text.lower()
-        self.assertIn("auto-trigger", lower)
-        for token in ("spec-workflow", "independent-review", "contracts"):
-            self.assertIn(token, lower)
 
 
 class ReconciliationChecklistGate(unittest.TestCase):

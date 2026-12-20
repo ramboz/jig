@@ -1,3 +1,7 @@
+---
+status: draft
+---
+
 ## Slice 017-04 — seed-ADR-pass
 
 **STATUS: DEFERRED** _(deferred — optional optimization, gated on real usage signal)_
@@ -10,3 +14,6 @@ elicitation, the skill scaffolds a draft ADR via
 
 ---
 
+## Acceptance Criteria
+
+1. To be written when un-deferred.

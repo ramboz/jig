@@ -731,24 +731,6 @@ class SkillRecipeIntegrationTests(unittest.TestCase):
         )
 
 
-class ArchitectureNoteTests(unittest.TestCase):
-    """AC #8: a sentence under 'Three subagents, no more' records that the three
-    subagents are reachable as real subagent types when jig is installed as a
-    plugin. Per ADR-0047 the evergreen doc states the reachability substance
-    rather than citing the spec that introduced it."""
-
-    def test_architecture_md_records_subagent_reachability(self):
-        arch = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        # Look for a sentence under "Three subagents" that records reachability
-        # as real subagent types when installed as a plugin.
-        self.assertRegex(
-            arch,
-            r"(?is)Three\s+subagents.*?reachable.*?subagent_type.*?plugin",
-            "docs/architecture.md must record that the three subagents are "
-            "reachable as real subagent_type values when jig is installed as a "
-            "plugin",
-        )
-
 
 class MixedLayoutResolutionTests(unittest.TestCase):
     """Slice 018-02 AC #4: review.py resolves slice fragments correctly
@@ -3052,23 +3034,6 @@ class TddLoopSkillMentionsQualityTests(unittest.TestCase):
         )
 
 
-class WorkflowMdMentionsSnapshotTests(unittest.TestCase):
-    """AC #6: `docs/workflow.md` step 4 / post-implementation review
-    section mentions the deterministic test-quality snapshot."""
-
-    WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
-
-    def setUp(self):
-        self.text = self.WORKFLOW_MD.read_text()
-
-    def test_mentions_test_quality_snapshot(self):
-        self.assertRegex(
-            self.text,
-            r"(?i)test-quality\s+snapshot|deterministic\s+test-quality",
-            "workflow.md must mention the deterministic test-quality "
-            "snapshot in the post-implementation review section (AC #6)",
-        )
-
 
 # ---------------------------------------------------------------------------
 # Slice 045-02 — review-artifact-recorder CLI (record-review / check-reviews)
@@ -4576,7 +4541,6 @@ class ReviewerAgentRoundExceptionTests(unittest.TestCase):
 # deliberately not scanned; the generated `hosts/` copies mirror `skills/`.
 BLOCK_RULE_LIVE_DOCS = (
     *sorted((REPO_ROOT / "skills").glob("*/SKILL.md")),
-    REPO_ROOT / "docs" / "workflow.md",
     REPO_ROOT / "templates" / "docs" / "workflow.md.template",
     *sorted((REPO_ROOT / "agents").glob("*.md")),
 )

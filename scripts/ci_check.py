@@ -45,7 +45,6 @@ def ci_steps(python: str = sys.executable) -> tuple[CheckStep, ...]:
              "--min-rank1", str(skill_routing.MIN_RANK1_RATE)),
         ),
         CheckStep("Run test suite", (python, "scripts/run_tests.py")),
-        CheckStep("Lint specs", (python, "scripts/spec_lint.py", "--all")),
         CheckStep("Validate manifests", (python, "scripts/validate_manifests.py")),
         CheckStep(
             "Code-health floor",

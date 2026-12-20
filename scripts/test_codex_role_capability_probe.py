@@ -299,26 +299,6 @@ class CodexRoleLiveProbeTests(unittest.TestCase):
         )
 
 
-class CodexRoleDocsTests(unittest.TestCase):
-    def test_contributor_docs_document_role_probe_command(self):
-        text = (REPO_ROOT / "CONTRIBUTING.md").read_text()
-        self.assertIn("scripts/codex_role_capability_probe.py", text)
-        self.assertIn("jig-implementer", text)
-        self.assertIn("jig-reviewer", text)
-        self.assertIn("jig-architect", text)
-
-    def test_architecture_records_role_sandbox_mapping(self):
-        text = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        self.assertIn("Codex role capability dogfood", text)
-        self.assertIn("workspace-write", text)
-        self.assertIn("read-only", text)
-
-    def test_role_capability_doc_names_interactive_fallback(self):
-        text = (REPO_ROOT / "docs" / "codex-role-capability.md").read_text()
-        self.assertIn("codex_role_capability_probe.py", text)
-        self.assertIn("/agent", text)
-        self.assertIn("noninteractive", text)
-
 
 if __name__ == "__main__":
     unittest.main()

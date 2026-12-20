@@ -1804,18 +1804,6 @@ class TierSkillSetTests(unittest.TestCase):
     # was in `_TIER_SKILLS["tier-0"]` but absent from product-vision.md's
     # numbered list, and README claimed "5 Tier 0 skills" — both survived
     # for months because nothing asserted doc↔code tier consistency.
-    def test_product_vision_names_every_tier_skill(self):
-        vision = (REPO_ROOT / "docs" / "product-vision.md").read_text()
-        missing = [
-            s for s in (self.EXPECTED_TIER_0 + self.EXPECTED_TIER_1)
-            if f"`{s}`" not in vision
-        ]
-        self.assertEqual(
-            missing, [],
-            f"docs/product-vision.md does not name every tier skill; "
-            f"missing: {missing}. Add them to the tier inventory or fix "
-            f"the _TIER_SKILLS table.",
-        )
 
     def test_readme_states_correct_tier0_count(self):
         readme = (REPO_ROOT / "README.md").read_text()

@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 release: jig-v3
 ---
 
@@ -8,9 +8,10 @@ release: jig-v3
 > Scope 5 of the [jig-v3 release plan](../../releases/jig-v3.md). Drafted on a branch off
 > `v3-poc` (98e48259). Approved by the owner on 2026-12-14 (see Decisions).
 >
-> Status stays `DRAFT` until slice 02. While v2's board runs, its rollup rewrites a spec
-> with `ready` slices as `IN_PROGRESS`, which v3's lint rejects, so `draft` and `done` are
-> the only statuses both accept. Slice 02 sets this spec's unbuilt slices to `ready`.
+> Status was `DRAFT` until slice 02. While v2's board ran, its rollup rewrote a spec
+> with `ready` slices as `IN_PROGRESS`, which v3's lint rejects, so `draft` and `done` were
+> the only statuses both accepted. Slice 02 froze that board and set this spec and its
+> unbuilt slices to `ready`.
 
 ## Why
 
