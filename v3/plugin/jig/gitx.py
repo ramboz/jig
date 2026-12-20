@@ -198,6 +198,20 @@ def own_base(cwd: str, base: str, tip: str | None) -> str:
     return " ".join(dict.fromkeys([base, *filter(None, refs)]))
 
 
+def own_paths_since(cwd: str, since: str, base: str, tip: str | None) -> set[str] | None:
+    """Paths this branch's own commits changed after commit `since` (spec 154): not what a merge of the base branch brought in,
+    but what was edited in that merge. None when git cannot tell. A ref that holds HEAD is no base: work done on `main` itself."""
+    def shas(*refs):
+        found = filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
+        return [s for s in found if git(cwd, "merge-base", "--is-ancestor", "HEAD", s) is None]
+    remote = ("origin/HEAD", "origin/main", "origin/master")
+    local = () if any(git(cwd, "rev-parse", "--verify", "-q", r) for r in remote) else ("main", "master")
+    out = " ".join([since, *shas(*([base, tip] if tip else [base, *remote, *local]))])
+    count = git(cwd, "rev-list", "--count", "HEAD", "--not", *out.split(), "--")
+    rows = _changes(cwd, "HEAD", out) if count else []
+    return {p for r in rows for p in r[3]} if count and int(count) == len({r[0] for r in rows}) else None
+
+
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
     """Of the commits in HEAD but not in `base` with a path that `counts`, bar a version bump: the `Jig-Trivial` reasons, and the ids that give none."""
     whys, bare = [], []

@@ -46,15 +46,17 @@ Jig-Trivial: one display value, asked for by the owner
 - A secret still blocks, and uncommitted code is still reported.
 - CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
 
-## Review-staleness tuning
+## When a review goes stale
 
-- `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
+- When this branch's own commits change code, or more of a spec than its status, after the review (spec 154). What a
+  merge of the base branch brings in does not count; what you edit in that merge, such as a conflict, does.
+- The base branch is the PR's base in CI. In a session it is the default branch on `origin` (or the local `main` or
+  `master` without a remote). If the work starts from another branch, run `jig base <ref>` again after merging it.
+- A branch that has not landed counts as your own work when you merge it.
+- Git before 2.35 cannot show what was edited in a merge, so there every merge that brings in code counts.
 - Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
   changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
   commit, `jig check` says so in the author's clone too, before the push (spec 145).
-- For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
-  - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
-  - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
 
 ## When you are asked, and when the Stop hook blocks
 
@@ -80,7 +82,7 @@ In an unattended run the Stop hook blocks on every finding:
   at most three times.
 - Sessions in one checkout share this memory: a change reported to one is not reported to the other.
 
-On the branch that adopts jig, the files the `adopt` skill installs need no trailer. CI
+Commit what the `adopt` skill installs with `Jig-Trivial: sets jig up, asked for by the owner`. CI
 still fails on that PR when the checker comes from the PR's base, so it needs the owner's override.
 
 ## Machine-readable output

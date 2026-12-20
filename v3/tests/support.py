@@ -39,6 +39,9 @@ def clean_env(env=None):
 
 
 # No global hook, ignore file or identity of the developer reaches a test repo, however a test starts git (spec 153).
+# GIT_*: an inherited GIT_DIR would point a test's git at a real repo (spec 154).
+for _k in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_k]
 # XDG_CONFIG_HOME: git reads ~/.config/git/ignore and attributes whatever the other two say.
 os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", XDG_CONFIG_HOME=os.devnull)
 

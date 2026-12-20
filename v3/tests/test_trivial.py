@@ -1,5 +1,6 @@
 """Trivial changes need no spec, bug record, teeth or review: a `Jig-Trivial: <why>` trailer says so (ADR-0079)."""
 import os
+import re
 import shutil
 import unittest
 from pathlib import Path
@@ -225,6 +226,25 @@ class WithOrigin(TrivialBase):
 
     def turn(self):
         return self.jig("check", "--turn")
+
+
+class Adoption(Repo):  # spec 154-02 AC 1
+    def test_the_adoption_commit_needs_the_label_like_any_other(self):
+        job = (V3 / "ci" / "jig-check.yml").read_text().replace("JIG_PLUGIN: v3/plugin", "JIG_PLUGIN: tools/jig-v3")
+        for p, text in ((".github/workflows/jig-check.yml", job), (".github/CODEOWNERS", "/.github/ @owner\n"), ("tools/jig-v3/bin/jig", "x = 1\n")):
+            self.write(p, text)
+        self.g("add", "-A")
+        self.g("commit", "-qm", "chore: adopt jig")
+        self.assertBlocked(self.jig("check", "--turn"), "NO_SUBJECT")
+        self.amend_trailers(["Jig-Trivial: sets jig up, asked for by the owner"])
+        r = self.jig("check", "--turn")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_texts_agree(self):  # AC 2
+        for p in ("plugin/skills/adopt/SKILL.md", "README.md"):
+            text = re.sub(r"\s+", " ", (V3 / p).read_text())
+            self.assertIn("`Jig-Trivial: sets jig up, asked for by the owner`", text)
+            self.assertRegex(text, r"override")
 
 
 class TrivialAfterASessionStart(WithOrigin):

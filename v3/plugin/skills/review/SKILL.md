@@ -64,7 +64,8 @@ git -c trailer.ifexists=replace commit --amend --no-edit --trailer "Jig-Review: 
 
 Then run `<jig> check --turn`. Flipping a slice's `status:` line in a new commit is allowed,
 and so are status-cell changes in a generated `docs/specs/README.md` board; any other
-change to the tree makes the review stale and you must review again. So does a rebase or
+change you commit to code or a spec makes the review stale and you must review again. Merging
+the base branch does not, unless you edit code in the merge. So does a rebase or
 squash, which drops the reviewed commit.
 
 **A slice with `repos:`** (its code is in other repos, spec 147): one fresh reviewer gets the

@@ -448,17 +448,6 @@ class Acceptances(CheckBase):
         self.g("commit", "-qm", "docs: status")
         self.ok()
 
-    def test_merge_only_ignored_code_does_not_stale_review(self):
-        self.good_fix()
-        self.g("checkout", "-q", "main")
-        self.write("tools/jig-v3/helper.py", "x = 1\n")
-        self.g("add", "-A")
-        self.g("commit", "-qm", "chore: update bundled jig")
-        self.g("checkout", "-q", "fix")
-        self.g("merge", "-q", "--no-ff", "main")
-        env = {"JIG_BASE": self.root, "JIG_REVIEW_IGNORE_PATHS": "tools/jig-v3/**"}
-        self.assertEqual(self.jig("check", "--turn", env=env).returncode, 0)
-
     def test_body_status_line_edit_after_review_is_stale(self):
         self.write("docs/specs/x.md", "---\nstatus: DRAFT\n---\nstatus: AC 1\n")
         self.g("add", "-A")
