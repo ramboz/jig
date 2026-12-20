@@ -211,7 +211,7 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 
 ## Install from a GitHub tag (all hosts)
 
-Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
+Each beta tag has a v3 marketplace pointer at its repo root, so a pinned tag install works
 without cloning. Example tag: `v3.0.0-beta.13`.
 
 ### Copilot CLI

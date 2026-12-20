@@ -32,7 +32,8 @@ not serve v3 under v2's name, though, because no-ref v2 installs read the same f
 > **The owner's steps.** Merge this slice's PR into `v3-poc` as a squash with a `chore` title, so
 > its one commit sits right after `d26fd28e` and no v2 release lists it (if `v3-poc` gets another
 > commit first, `last-release-sha` must move to it). Then fast-forward `main` to `v3-poc`
-> (`git push origin origin/v3-poc:main`) and commit nothing more to `v3-poc`. AC 5 is shown on
+> (`git push origin origin/v3-poc:main`) and commit nothing more to `v3-poc`. The squash body must carry no
+> line starting `feat:`, `fix:` or `BREAKING CHANGE`, which release-please would read as entries. AC 5 is shown on
 > release-please's first release PR after that: no dry run could run here (it needs a GitHub
 > token this session cannot hand it). The slice stays `ready` until the push and AC 5.
 
@@ -42,6 +43,10 @@ not serve v3 under v2's name, though, because no-ref v2 installs read the same f
   v3 could not install on them from `main` or from a later tag cut from it (AC 4).
 - Install from `main` is `jig-v3@jig` (marketplace `jig`); the beta tags keep their `jig-v3`
   marketplace. `v3/README.md` gives both.
+- `exclude-paths` skips a commit only when every file it changes is under `v3/`. A v3 `feat` or
+  `fix` that also changes `docs/` (a slice flip, say) is listed in v2's next release notes and
+  bumps v2. AC 5 is met as written; during the cycle, title such commits `docs` or `chore`, or
+  correct the release PR with `BEGIN_COMMIT_OVERRIDE`.
 
 **Acceptance Criteria:**
 

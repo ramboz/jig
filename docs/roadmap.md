@@ -45,7 +45,7 @@ code**). Adds Codex as a first-class host alongside Claude Code, with symmetric
 packaging and install paths.
 
 - **Branch:** landed on `main` — no separate branch remains.
-- **Released:** 2.0.0; the line continues on `main` (latest tag `v2.10.0`).
+- **Released:** 2.0.0; the line continues on `main` (latest v2 tag `v2.18.1`).
 - **Board:** these specs' DONE rows now live on `main`'s [status board](specs/README.md).
 
 | Spec | Theme | Status |
@@ -80,7 +80,7 @@ into 2.0.
 
 - **`main` is the sole active trunk.** All capability work — 1.x single-host and
   the 2.0 multi-host line — lands here directly and ships from `main` (latest
-  tag `v2.10.0`).
+  v2 tag `v2.18.1`).
 - **The `v3-poc` branch has landed on `main` and is closed** (slice 137-01): don't route new
   work to it. v3 work lands on `main` under `v3/`.
 - **The `v2` integration branch has merged and is closed.** Its specs' DONE rows
