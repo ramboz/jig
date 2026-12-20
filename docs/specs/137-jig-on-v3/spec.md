@@ -13,7 +13,7 @@ release: jig-v3
 > the only statuses both accepted. Slice 02 froze that board and set this spec and its
 > unbuilt slices to `ready`.
 >
-> **Re-planned on 2026-12-20 ([ADR-0086](../../decisions/adr-0086-v3-replaces-v2-on-main-at-3-0.md), Proposed).**
+> **Re-planned on 2026-12-20 ([ADR-0086](../../decisions/adr-0086-v3-replaces-v2-on-main-at-3-0.md), Accepted).**
 > v3 no longer lands on `main` beside v2. The rest of 3.0 is built on `v3-poc`, the
 > protected integration branch: the cycle runs there, a `jig upgrade` command (slice 08)
 > moves v2 projects to v3, v2 is removed there, and the branch replaces v2 on `main` as 3.0.

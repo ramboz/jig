@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0086: v3 replaces v2 on `main` at 3.0; until then it lives on `v3-poc`
 
 ## Status
 
-Proposed (2026-12-20). Changes spec 137's plan, approved on 2026-12-14: its decision 1
+Accepted by the owner (2026-12-20). Changes spec 137's plan, approved on 2026-12-14: its decision 1
 (where the release cycle runs) and the "v3 on `main` beside v2" landing of slice 137-01.
 Decisions 2 to 8 stand.
 
