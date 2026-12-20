@@ -20,4 +20,5 @@ runs), and comes before step 7, which deletes code that only these tests cover. 
 ## Limits
 
 - CI runs Linux only. The hosts' own installs are still tried by hand for each beta.
+- On Python 3.9, a test file that holds no test passes. On 3.12 it fails.
 - The job can fail a PR only when the owner makes it a required check.

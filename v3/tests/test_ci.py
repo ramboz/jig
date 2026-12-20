@@ -50,7 +50,7 @@ class V3TestsJob(unittest.TestCase):
             for name, ok in files.items():
                 Path(tmp, "v3/tests", f"{name}.py").write_text(
                     f"import unittest\nclass T(unittest.TestCase):\n    def test(self):\n        self.assertTrue({ok})\n")
-            return run(["bash", "-e", "-o", "pipefail", "-c", line], tmp).returncode
+            return run(["bash", "-e", "-c", line], tmp).returncode
 
     def test_it_fails_when_any_file_fails_or_none_is_found(self):  # AC 1, 2
         self.assertEqual(self.run_job(test_a=True, test_b=True), 0)
@@ -63,6 +63,13 @@ class OwnGitConfig(Repo):
     def test_the_developers_git_config_is_not_read(self):  # AC 3
         r = run(["git", "config", "--list", "--show-scope"], self.dir)
         self.assertEqual({ln.split()[0] for ln in r.stdout.splitlines()}, {"local"}, r.stderr)
+
+    def test_the_developers_default_ignore_file_is_not_read(self):  # AC 3: git finds it with no configuration at all
+        with tempfile.TemporaryDirectory() as home:
+            Path(home, ".config/git").mkdir(parents=True)
+            Path(home, ".config/git/ignore").write_text("*.py\n")
+            r = run(["git", "check-ignore", "-v", "new.py"], self.dir, env={"HOME": home})
+        self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
 
 
 class BaseCheckerJudgesTamperedHead(Repo):

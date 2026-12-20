@@ -38,7 +38,7 @@ of its own, yet landing v3 is more than a fast-forward:
 - On `v3-poc`, commit ca3feeab switched all three root marketplaces (Claude Code, Codex,
   Copilot) to serve the `jig-v3` beta, and v2's install tests were changed to expect it.
 - release-please would release v3's commits as v2 2.19.0.
-- CI does not run v3's tests; they have only run by hand.
+- CI did not run v3's tests when this was written. It does since spec 153.
 - This repo's own `.claude/` config runs 19 hook commands from 16 v2 hook scripts and
   exposes all 20 v2 skills in every session, whichever plugin is installed.
 
