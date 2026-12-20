@@ -211,12 +211,34 @@ def first_ticket(text: str) -> str | None:
     return next(iter(tickets(text)), None)
 
 
+def blanked(text: str) -> str:
+    """`text` with here-documents and quoted words turned to spaces, so offsets still match: what the shell runs."""
+    for pattern in (HEREDOC, QUOTED):
+        text = pattern.sub(lambda m: " " * len(m.group()), text)
+    return text
+
+
+SEPARATOR = re.compile(r"&&|\|\||[;|&\n]")
+JIG_VAR = re.compile(r"(?:^|[\s;&|])(\w+)=([\"']?)((?:python3?[ \t]+)?(?:[\w.~${}/-]*/)?jig)\2(?=[\s;&|]|$)")
+
+
+def via_vars(text: str) -> str:
+    """`J=/p/jig; $J tag …` with each use of a variable set to a jig command written as `jig`."""
+    shell = blanked(text)
+    for name in {m.group(1) for m in JIG_VAR.finditer(text) if shell.startswith(m.group(1), m.start(1))}:  # not quoted
+        text = re.sub(rf'"\${{?{name}}}?"|\${{{name}}}|\${name}\b(?=[ \t]+tag\b)', "jig", text)
+    return text
+
+
 def committed(command: str) -> str | None:
-    """The ticket a `git commit` command names, if it names exactly one; trailers come first."""
-    m = COMMIT.search(command)
+    """The ticket a `git commit` command names, if it names exactly one; trailers come first. Only a commit the
+    shell runs counts, and only its own words: not one quoted in a test or a here-document, nor a later command."""
+    shell = blanked(command).replace("\\\n", "  ")  # a line continued with `\` is one command
+    m = next((m for m in COMMIT.finditer(command) if shell.startswith("git", m.start())), None)  # `-C "/p"` is quoted
     if not m:
         return None
-    message = command[m.end() :]
+    end = SEPARATOR.search(shell, m.end())
+    message = command[m.end() : end.start() if end else len(command)]
     ids = {t.strip() for found in TRAILER.findall(message) for t in found.split(",")}
     ids = ids or set(tickets(ITEM_PATH.sub("", message)))
     return ids.pop() if len(ids) == 1 else None
@@ -485,7 +507,7 @@ class Session:
         ticket = committed(text)
         if ticket:
             call.span.commits.append((call.n, ticket))
-        for m in TAG.finditer(QUOTED.sub("", HEREDOC.sub("", text))):
+        for m in TAG.finditer(QUOTED.sub("", HEREDOC.sub("", via_vars(text)))):
             found = dict(pair.split("=", 1) for pair in m.group(1).split())
             self.tags.setdefault(call.lane, {}).update(found)
             call.tags.update(found)
