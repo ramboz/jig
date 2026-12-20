@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import V3, run
+from support import V3, not_on_macos, run
 
 LANDED = V3 / "tools" / "landed.py"
 SLICE = "---\nstatus: {status}\n{line}---\n\n## Slice {sid}\n"
@@ -278,6 +278,7 @@ class Landed(unittest.TestCase):
         missing = self.g(clone, "rev-list", "--objects", "--missing=print", "--all")
         self.assertIn("?", missing)  # still blobless: nothing was fetched
 
+    @not_on_macos
     def test_a_deleted_file_with_a_non_utf8_name(self):  # 150-01 AC 3: never counted as gone when it is not
         self.commit(self.lib, "feat: b\n\nJig-Spec: 147-01")
         name = os.fsencode(self.app) + b"/caf\xe9.txt"

@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from support import FIXED_SRC, UNATTENDED, V3, VACUOUS, Repo, jig
+from support import FIXED_SRC, UNATTENDED, V3, VACUOUS, Repo, clean_env, jig
 
 AWS = "AKI" + "A" + "QWERTYUIOP5678ABCD"  # assembled so this file holds no secret literal
 PR = ("check", "--pr", "--base-ref", "main")
@@ -287,7 +286,7 @@ class GitHubActions(GapRepo):  # AC 8
     def test_a_reader_that_left_does_not_change_the_result(self):
         self.good_fix(review=None)
         r = subprocess.run(["bash", "-c", f"'{sys.executable}' -u '{V3}/plugin/bin/jig' check --pr --base-ref main 2>&1 | head -1; exit ${{PIPESTATUS[0]}}"],
-                           cwd=self.dir, env={**os.environ, "GITHUB_ACTIONS": "true"}, capture_output=True, text=True)
+                           cwd=self.dir, env=clean_env({"GITHUB_ACTIONS": "true"}), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_nothing_is_written_without_gaps_or_outside_actions(self):

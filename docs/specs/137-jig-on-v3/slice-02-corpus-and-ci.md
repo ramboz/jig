@@ -16,7 +16,7 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 
 > **Part built early (2026-12-19, at the owner's request).** AC 1's `jig-check` job and CODEOWNERS are on
 > `v3-poc`, so that new branches here count as having adopted jig (spec 151). The job has no `jig lint` step:
-> that waits for AC 2. The v3 tests do not run in CI yet either (ADR-0085, step 6). The rest of this slice is
+> that waits for AC 2. The v3 tests run in CI since spec 153. The rest of this slice is
 > still to do, so it stays `DRAFT`.
 
 **Acceptance Criteria:**
