@@ -10,11 +10,11 @@ routing. One fixture per acceptance criterion:
   - AC #2: bug-fix is registered in the tier table (scaffold._TIER_SKILLS)
     and the restated install contract (install_contract.EXPECTED_SKILLS),
     and verify_install treats it as a contract skill requiring a SKILL.md.
-  - AC #3: docs/workflow.md carries the bug-shaped vs spec-shaped routing
-    rule pointing at jig:bug-fix and spec-workflow.
   - AC #4: cross-references name the real skill — spec-workflow's bookend
-    no longer points at the non-existent debug-workflow, and the project
-    CLAUDE.md helper roster lists bug-fix (bug.py).
+    no longer points at the non-existent debug-workflow.
+
+Slice 137-02 retired AC #3 (docs/workflow.md routing) and the CLAUDE.md
+helper-roster half of AC #4 with v2's other checks on jig's own docs.
 
 Slice 104-01 (design-fidelity triage disambiguation, ADR-0049) adds
 `DesignFidelityTriageTests` — the gnarly "design-gap" tier is disambiguated

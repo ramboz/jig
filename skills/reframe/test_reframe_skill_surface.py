@@ -17,9 +17,8 @@ pre-implementation `frame_review` pass pressure-tests that framing instead.
   AC #1 — registered + discoverable: SKILL.md exists with active frontmatter
           (name: reframe, user-invocable: true, NO disable-model-invocation);
           the description names the operation + both invocation styles; the
-          skill is in jig's per-tier inventory + the two restated mirror tables;
-          and /jig:reframe stays discoverable in the root CLAUDE.md primer
-          (post-spec-076: a named mention, not a per-skill table row).
+          skill is in jig's per-tier inventory + the two restated mirror tables.
+          (The root CLAUDE.md discoverability check retired in slice 137-02.)
   AC #2 — corpus read documented: reads the accepted corpus; explicitly NOT a
           `## Assumptions` sweep and NOT a built corpus-walker (parked).
   AC #3 — keystone reframe-ADR via the real ADR lifecycle (`adr.py new`), so it

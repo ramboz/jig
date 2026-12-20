@@ -58,7 +58,8 @@ jobs:
       # - run: echo .jig-workspace >> .git/info/exclude
       # Install the project's test dependencies (including the test runner, e.g. pytest)
       # here, before `jig check`: it runs the test command named in the Jig-Teeth trailer
-      # (same trust as running the PR's tests). Without them nothing is proven, and TEETH_ENV is only a warning.
+      # (same trust as running the PR's tests). Without them nothing is proven. This repo runs --strict, so a
+      # TEETH_ENV gap fails the job; jig's own Jig-Teeth commands need only the standard library today.
       # lint runs before check: `jig check` executes the PR's Jig-Teeth command, which
       # could rewrite .jig-base; nothing from the base checkout runs after that.
       - name: jig lint

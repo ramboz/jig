@@ -10,12 +10,11 @@ never enters the orchestrator's re-read loop. The discipline lives as
 standing guidance in `docs/workflow.md`, pointed to from the CLAUDE.md
 Hot Cache.
 
-This test fails if that section goes missing or loses a load-bearing
-phrase — the principle, the delegate-reads trigger, the named built-in
-target, the inline reuse decision, or the worked "$540 session"
-anti-pattern — and if the CLAUDE.md template's Hot-Cache pointer
-dangles. Mirrors the existing doc-presence tests (e.g. spec 048's
-test_adoption_readiness.py).
+Slice 137-02 retired the checks on that `docs/workflow.md` section with
+v2's other checks on jig's own docs. What remains guards the product: the
+CLAUDE.md template's Hot-Cache pointer, no bespoke explorer/analyst agent,
+the implementer's "surface results, not logs" rule, and the tdd-loop
+contract.
 
 Run:
     python3 scripts/test_context_cost_discipline.py

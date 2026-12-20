@@ -24,7 +24,8 @@ judgment-only jig skill, recorded in the spec coverage summary):
           frontmatter (name: explain, user-invocable: true, NO
           disable-model-invocation); the description declares both invocation
           styles (auto + explicit) and the two modes; AND the skill is listed
-          in jig's per-tier inventory + the root CLAUDE.md skills table.
+          in jig's per-tier inventory. (The root CLAUDE.md check retired in
+          slice 137-02.)
   AC #2 — term mode is documented (merged-lexicon def + example + see-also;
           absent term flagged, not invented).
   AC #3 — artifact mode is documented with the fixed six-block shape and the

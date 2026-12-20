@@ -2,9 +2,9 @@
 Link-reachability + reading-path coherence lint for jig's entry-doc set
 (spec 054-04).
 
-The "front door" is a small set of docs a newcomer reads in sequence:
+The "front door" was a small set of docs a newcomer reads in sequence:
 README -> philosophy -> adoption-readiness -> prompt cookbook -> workflow.
-This lint pins two things:
+This lint pinned two things:
 
 1. **Every relative link in those docs resolves — file AND #anchor.** Slice
    054-03 broke an *inbound* anchor by renaming a README section
