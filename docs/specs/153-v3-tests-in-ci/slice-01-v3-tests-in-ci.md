@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 153-01 — Every v3 test runs on each PR, and gives the same result on any machine

@@ -421,7 +421,7 @@
 | [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-01 — `jig check` lists every gap; a PR with gaps passes with a warning unless `--strict` | done |  |
 | [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-02 — Small fixes left by the reviews of spec 151 and PR 317 | done |  |
 | [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-03 — The agent asks one thing at a time | done |  |
-| [153-v3-tests-in-ci](153-v3-tests-in-ci/spec.md) | 153-01 — Every v3 test runs on each PR, and gives the same result on any machine | ready |  |
+| [153-v3-tests-in-ci](153-v3-tests-in-ci/spec.md) | 153-01 — Every v3 test runs on each PR, and gives the same result on any machine | done |  |
 
 ## Deferred slices
 
