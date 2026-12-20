@@ -185,7 +185,7 @@ def names(cwd: str, *args: str) -> list[str] | None:
 def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
     """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
     unlike git's own merge of its parents; where git cannot redo one (before 2.35, or three parents or more) it changes all that differs from any parent."""
-    args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
+    args = ("--name-only", "--no-renames", "--ignore-submodules=none", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
     f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
     f[3::4] = [(git(cwd, "show", "-m", "--name-only", "--no-renames", "--format=", sha, "--") or "") if len(p.split()) > 2 else names
                for sha, p, names in zip(f[::4], f[1::4], f[3::4])]
@@ -198,18 +198,24 @@ def own_base(cwd: str, base: str, tip: str | None) -> str:
     return " ".join(dict.fromkeys([base, *filter(None, refs)]))
 
 
-def own_paths_since(cwd: str, since: str, base: str, tip: str | None) -> set[str] | None:
-    """Paths this branch's own commits changed after commit `since` (spec 154): not what a merge of the base branch brought in,
-    but what was edited in that merge. None when git cannot tell. A ref that holds HEAD is no base: work done on `main` itself."""
+def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[str]] | None:
+    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), or None when git cannot
+    list them. The base branch is `tip`, the PR's; else origin's default, or the local one. A ref that holds HEAD is no base: work on `main` itself."""
     def shas(*refs):
         found = filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
         return [s for s in found if git(cwd, "merge-base", "--is-ancestor", "HEAD", s) is None]
     remote = ("origin/HEAD", "origin/main", "origin/master")
     local = () if any(git(cwd, "rev-parse", "--verify", "-q", r) for r in remote) else ("main", "master")
-    out = " ".join([since, *shas(*([base, tip] if tip else [base, *remote, *local]))])
-    count = git(cwd, "rev-list", "--count", "HEAD", "--not", *out.split(), "--")
-    rows = _changes(cwd, "HEAD", out) if count else []
-    return {p for r in rows for p in r[3]} if count and int(count) == len({r[0] for r in rows}) else None
+    out = git(cwd, "rev-list", "--parents", "HEAD", "--not", since, *shas(*([base, tip] if tip else [base, *remote, *local])), "--")
+    return None if out is None else [ln.split() for ln in out.splitlines()]
+
+
+def remerge(cwd: str, a: str, b: str) -> tuple[str, list[str]] | None:
+    """The tree git makes of merging `b` into `a`, and the paths in conflict; None when git cannot redo it (before 2.38)."""
+    r = subprocess.run([*GIT_CMD, "-C", cwd, "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--name-only",
+                        "--no-messages", "-z", a, b], capture_output=True)
+    tree, *conflicts = os.fsdecode(r.stdout).split("\0")
+    return (tree, [p for p in conflicts if p]) if r.returncode in (0, 1) and tree else None
 
 
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:

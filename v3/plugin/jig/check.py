@@ -66,21 +66,37 @@ def _substantive_path_change(repo: str, a: str, b: str, path: str, roots: frozen
 
 
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
-    out = git(repo, "log", "--first-parent", "--format=%H %T", f"{base}..HEAD") or ""
-    for row in out.splitlines():
-        sha, _, tr = row.partition(" ")
-        if tr.startswith(tree):
+    """The newest commit with the reviewed tree, no newer than the one that records the review: a later one may have dropped the base's work."""
+    recorded = False
+    for row in (git(repo, "log", "--first-parent", "--format=%H %T%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+        ids, _, msg = row.strip("\n").partition("\x01")
+        recorded = recorded or any(ln.startswith("Jig-Review:") for ln in gitx._closing_trailers(msg))
+        sha, _, tr = ids.partition(" ")
+        if recorded and tr.startswith(tree):
             return sha
     return None
 
 
-def _review_stale(repo: str, base: str, tip: str | None, reviewed: str, roots: frozenset) -> bool:
-    """Whether this branch's own commits changed code, or the substance of a spec, since the `reviewed` commit (spec 154)."""
-    own = gitx.own_paths_since(repo, reviewed, base, tip)
-    changed = names(repo, "diff", "--name-only", "--no-renames", reviewed, "HEAD")
-    if own is None or changed is None:
-        return True
-    return any(p in own and _substantive_path_change(repo, reviewed, "HEAD", p, roots) for p in changed)
+def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, roots: frozenset) -> str | None:
+    """What this branch's own commits did since the `reviewed` one that needs a new review, or None (spec 154). Each commit is
+    compared with its parent, and a merge with what git makes of the same merge: no list of names to match, so none to slip past."""
+    own = gitx.own_commits(repo, reviewed, base, tip)
+    if own is None:
+        return "git cannot list the commits since the review"
+    if all(len(row) == 2 for row in own) and git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
+        return None  # the reviewed tree again, with no merge since: after one, the same tree undoes what the base brought in
+    for sha, *parents in own:
+        redone = gitx.remerge(repo, *parents) if len(parents) == 2 else (parents[0], []) if len(parents) == 1 else None
+        if redone is None:
+            return f"git cannot show what commit {sha[:12]} changed"
+        before, conflicts = redone
+        changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", before, sha)
+        if changed is None:
+            return f"git cannot show what commit {sha[:12]} changed"
+        path = next((p for p in conflicts if is_code(p, roots)), None) or next((p for p in changed if _substantive_path_change(repo, before, sha, p, roots)), None)
+        if path:
+            return f"commit {sha[:12]} changed {path}"
+    return None
 
 
 def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], required: set[str], roots: frozenset) -> None:
@@ -94,12 +110,13 @@ def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], req
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    reviewed = None if head_tree.startswith(tree) else _review_commit_for_tree(repo, base, tree)
-    if not reviewed and not head_tree.startswith(tree):  # what a fresh clone can check (spec 145)
+    reviewed = _review_commit_for_tree(repo, base, tree)
+    if not reviewed:  # what a fresh clone can check (spec 145)
         raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
                     "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
-    if reviewed and _review_stale(repo, base, tip, reviewed, roots):
-        raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
+    why = _changed_since_review(repo, base, tip, reviewed, roots)
+    if why:
+        raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}: {why}")
     missing = required - set(covers.split(","))
     if missing:
         need = ", ".join(sorted(required))
@@ -347,7 +364,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         return gap(own_copy)
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
-    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
+    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", base, "HEAD") or ()
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         gap(Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}"))

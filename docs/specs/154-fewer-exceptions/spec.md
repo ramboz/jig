@@ -23,9 +23,13 @@ on 2026-12-19.
 | The base pin, and the counter of an unattended run's blocks | Stay, as the ADR says |
 | Work that a squash landed, version bumps, code new to the branch | Stay: they are about landing and test proof, and CI uses them |
 
-**The rule:** a review is stale when this branch's own commits changed something after it. What a merge of the base
-branch brought in is not the branch's own; what was edited in that merge is. This is the ADR's "compared on the
-branch's own files". It reuses what `Jig-Trivial` already goes by.
+**The rule:** a review is stale when one of this branch's own commits after it changed code, or more of a spec than its
+status. Each commit is compared with its parent. A merge is compared with what git makes of the same merge: it is free only
+when git had no conflict and nothing was edited. Commits of the base branch are not the branch's own. This is the ADR's
+"compared on the branch's own files".
+
+The first version matched the paths the branch touched with the paths that differ from the reviewed tree. A review found
+four ways to get code past that, each a name missing from one of the two lists, so the rule no longer matches lists.
 
 ## Slices
 
@@ -42,5 +46,7 @@ branch's own files". It reuses what `Jig-Trivial` already goes by.
   that passed.
 - In a session, work that starts from a branch other than the default one needs `jig base <ref>` again after merging
   that branch, or the merge makes the review stale. CI knows the PR's base.
-- Git before 2.35 cannot show what was edited in a merge, so there a merge that brings in code makes the review stale.
-- A conflict resolved by keeping the reviewed version of a file whole does not show as a change, as before.
+- Git before 2.38 cannot redo a merge to compare it, so there every merge after the review makes it stale.
+- A change undone in a later commit makes the review stale, unless the branch ends up exactly as reviewed with no
+  merge in between. So does a conflict in a spec or in the status board, and a merge of three or more branches.
+- Code pushed straight to the base branch counts as landed, so it does not make the review of later work stale.

@@ -1,12 +1,13 @@
 """Spec 154-01: a review is stale when this branch's own commits changed something after it."""
 import sys
 import unittest
+from pathlib import Path
 
 from support import V3, run
 from test_feature import SLICE, FeatureRepo
 
 sys.path.insert(0, str(V3 / "plugin"))
-from jig.gitx import own_paths_since  # noqa: E402
+from jig.gitx import own_commits, remerge  # noqa: E402
 
 PR = ("check", "--pr", "--base-ref", "main")
 LIB = "def a():\n    return 1\n" + "\n" * 20 + "def z():\n    return 1\n"
@@ -25,7 +26,8 @@ class Stale(FeatureRepo):
 
     def commit(self, msg, **files):
         for name, text in files.items():
-            self.write(name.replace("__", "."), text)
+            head, _, ext = name.rpartition("__")
+            self.write(head.replace("__", "/") + "." + ext, text)
         self.g("add", "-A")
         self.g("commit", "-qm", msg)
 
@@ -33,6 +35,9 @@ class Stale(FeatureRepo):
         self.g("checkout", "-q", branch)
         self.commit(msg, **files)
         self.g("checkout", "-q", "fix")
+
+    def merge(self):
+        return run(["git", "merge", "-q", "--no-edit", "main"], self.dir).returncode
 
     def flip(self):
         self.set_slice(1, "done")
@@ -94,9 +99,97 @@ class Stale(FeatureRepo):
         self.assertEqual(self.results()[1], "REVIEW_STALE")
 
     def test_a_file_name_git_quotes(self):  # AC 2
-        self.write("caf\u00e9 \"x\".py", "x = 1\n")
-        self.commit("feat: more\n\nJig-Spec: 001-01")
+        for name in ("caf\u00e9 \"x\".py", "evil.py "):
+            with self.subTest(name=name):
+                self.write(name, "x = 1\n")
+                self.commit("feat: more\n\nJig-Spec: 001-01")
+                self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+                self.g("reset", "-q", "--keep", "HEAD^")
+
+    def test_a_file_the_merge_moves(self):  # AC 2: the base renamed its folder
+        self.g("config", "merge.directoryRenames", "true")
+        self.on("main", "folder", x__a__py="a = 1\n")
+        self.assertEqual(self.merge(), 0)
+        self.review("001-01")
+        self.commit("feat: more\n\nJig-Spec: 001-01", x__new__py="x = 1\n")
+        self.g("checkout", "-q", "main")
+        self.g("mv", "x", "y")
+        self.commit("move")
+        self.g("checkout", "-q", "fix")
+        self.assertEqual(self.merge(), 0)
+        self.assertTrue(Path(self.dir, "y/new.py").exists())
         self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_deleting_what_the_base_added(self):  # AC 2
+        self.on("main", "theirs", t__py="x = 1\n")
+        self.merge()
+        self.g("rm", "-q", "t.py")
+        self.commit("chore: drop\n\nJig-Spec: 001-01")
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+        self.assertIn(f"commit {self.sha()[:12]} changed t.py", self.jig(*PR).stderr)
+
+    def test_any_conflict_in_code(self):  # AC 2, whichever side is kept, also one with no conflict markers
+        start = self.sha()
+        for keep in ("ours", "theirs"):
+            with self.subTest(keep=keep):
+                self.g("reset", "-q", "--keep", start)
+                self.g("checkout", "-q", "-B", "main", self.root)
+                self.commit("theirs", lib__py=LIB.replace("def a():\n    return 1", "def a():\n    return 5"))
+                self.g("checkout", "-q", "fix")
+                self.assertNotEqual(self.merge(), 0)
+                self.g("checkout", "-q", f"--{keep}", "lib.py")
+                self.commit("merge")
+                self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+        self.g("reset", "-q", "--keep", start)
+        self.g("rm", "-q", "lib.py")
+        self.commit("feat: drop\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.assertNotEqual(self.merge(), 0)  # main edited what the branch deleted
+        self.commit("merge")
+        self.assertTrue(Path(self.dir, "lib.py").exists())
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_a_merge_that_drops_the_bases_work(self):  # AC 2
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.g("merge", "-q", "--no-edit", "-s", "ours", "main")
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_the_base_changed_the_slice_and_the_board(self):  # AC 1, 6
+        row = "| [00{0}](00{0}-x/spec.md) | x | {1} | |\n"
+        self.on("main", "board", docs__specs__README__md=row.format(1, "ready"))
+        self.merge()
+        self.review("001-01")
+        self.on("main", "more", docs__specs__README__md=row.format(1, "ready") + row.format(2, "ready"),
+                **{self.slice_path(1).replace("/", "__").replace(".", "__"): SLICE.format(status="ready", sid="001-01", name="a") + "\nA note.\n"})
+        self.assertEqual(self.merge(), 0)
+        p = Path(self.dir, self.slice_path(1))
+        p.write_text(p.read_text().replace("status: ready", "status: done"))
+        self.commit("docs: done\n\nJig-Spec: 001-01", docs__specs__README__md=row.format(1, "DONE") + row.format(2, "ready"))
+        self.assertEqual(self.results(), ["ok", "ok"])
+
+    def test_a_submodule_git_is_told_to_ignore(self):  # AC 2
+        self.write(".gitmodules", '[submodule "s"]\n\tpath = s\n\turl = ./s\n\tignore = all\n')
+        self.g("add", "-A")
+        self.g("update-index", "--add", "--cacheinfo", f"160000,{self.root},s")
+        self.g("commit", "-qm", "feat: sub\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        self.assertEqual(self.jig(*PR).returncode, 0)
+        self.g("update-index", "--cacheinfo", f"160000,{self.sha()},s")
+        self.g("commit", "-qm", "feat: bump\n\nJig-Spec: 001-01")
+        self.assertBlocked(self.jig(*PR), "REVIEW_STALE")
+
+    def test_the_base_in_force(self):  # AC 3
+        self.g("branch", "rel", "main")
+        self.on("rel", "theirs", other__py="x = 1\n")
+        self.g("merge", "-q", "--no-edit", "rel")
+        self.assertEqual(self.results()[1], "REVIEW_STALE")
+        self.jig("base", "rel")
+        self.assertEqual(self.jig("check", "--turn").returncode, 0)
+
+    def test_code_put_back_as_reviewed(self):  # AC 2: the tree is the reviewed one again
+        self.commit("feat: more\n\nJig-Spec: 001-01", more__py="x = 1\n")
+        self.g("revert", "--no-edit", "HEAD")
+        self.assertEqual(self.results(), ["ok", "ok"])
 
     def test_nothing_can_be_left_out_by_a_setting_or_a_heading(self):  # AC 4
         self.g("config", "jig.reviewIgnorePath", "*")
@@ -114,8 +207,9 @@ class Stale(FeatureRepo):
                 self.assertNotIn(word, p.read_text(), p)
 
     def test_when_git_cannot_tell(self):  # AC 5
-        self.assertIsNone(own_paths_since(self.dir, "0" * 40, self.root, None))
-        self.assertEqual(own_paths_since(self.dir, "HEAD", self.root, None), set())
+        self.assertIsNone(own_commits(self.dir, "0" * 40, self.root, None))
+        self.assertEqual(own_commits(self.dir, "HEAD", self.root, None), [])
+        self.assertIsNone(remerge(self.dir, "HEAD", "0" * 40))
 
 
 if __name__ == "__main__":
