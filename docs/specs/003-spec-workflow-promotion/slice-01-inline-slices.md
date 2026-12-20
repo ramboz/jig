@@ -8,7 +8,8 @@ Spec 003: spec-workflow promotion predates slice files (spec 018). Its slices, t
 acceptance criteria are inline in [spec.md](spec.md), which stays as it is. This
 file was added when jig's corpus moved to v3 (slice 137-02) so that `jig lint`
 finds a slice file; it adds no work and changes no record. The v2 slice ids below
-name sections of `spec.md`, not files.
+name sections of `spec.md`, not files. Inline slices that v2 marked
+DEFERRED keep their resolution triggers in `spec.md`; `jig status` does not list them.
 
 ## Acceptance Criteria
 

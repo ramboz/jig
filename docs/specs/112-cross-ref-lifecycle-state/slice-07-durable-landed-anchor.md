@@ -4,6 +4,8 @@ dependencies: [112-03, adr-0058]
 last_verified:
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 ## Slice 112-07 — durable-landed-anchor
 
 **Goal:** ADR-0058 wiring item 5 (Option C) — at the `DONE`/land transition, record

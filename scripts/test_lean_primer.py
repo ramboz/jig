@@ -1,16 +1,12 @@
-"""Budget + relocation guard for the lean always-loaded primer (spec 076-01).
+"""Budget + index-shape guard for the scaffolded primer templates (spec 076).
 
-Spec 076 leans jig's own `CLAUDE.md`: the Hot Cache is re-partitioned into an
-*index* of one-line claims + links, while the dense decision-summary prose is
-relocated to `docs/memory/glossary.md` (reachable on demand via `/jig:explain`
-through the merged lexicon). This test pins the slice's acceptance criteria so
-the primer cannot silently regrow back into the heavy shape:
+Spec 076 leaned the always-loaded primer: the Hot Cache is an *index* of
+one-line claims + links, with dense prose relocated to the glossary. This file
+pins that shape on what jig ships: `templates/CLAUDE.md.template`,
+`templates/AGENTS.md.template` and a freshly scaffolded primer.
 
-  AC #2 — every relocated term resolves via the merged lexicon loader.
-  AC #3 — the Hot Cache is the index shape (no dense multi-sentence ADR
-          paragraphs left in the always-loaded file).
-  AC #4 — a budget guard fails when `CLAUDE.md` regrows past the cap.
-  AC #5 — the every-turn "keep-inline" facts stay present in `CLAUDE.md`.
+Slice 137-02 retired the checks on jig's own `CLAUDE.md` and glossary (spec
+076-01 ACs #2-#5) with v2's other checks on jig's own docs.
 
 Run:
     python3 scripts/test_lean_primer.py
@@ -37,7 +33,6 @@ SCAFFOLD = REPO_ROOT / "skills" / "scaffold-init" / "scaffold.py"
 MAX_LINES = 70
 MAX_BYTES = 14336  # 14 KiB
 
-sys.path.insert(0, str(REPO_ROOT / "skills" / "_common"))
 
 
 # AC #3 — dense phrasing that lived in the heavy Hot Cache and now belongs only

@@ -63,6 +63,27 @@ class CladeMdTemplatePointsToSection(unittest.TestCase):
         )
 
 
+class NoBespokeExplorerAgent(unittest.TestCase):
+    """Spec 055-01 AC #3: jig adds no agents/*.md explorer or analyst (it
+    reuses the built-ins). Kept when slice 137-02 retired the workflow.md half."""
+
+    def test_no_new_explorer_agent_added(self) -> None:
+        # AC #3's real constraint: jig adds NO bespoke explorer/analyst agent
+        # (it reuses the built-in Explore / general-purpose). Assert that
+        # intent — no explorer/analyst-named agent file — rather than pinning
+        # the exact agent set, which would false-positive on any unrelated
+        # future agent (review finding, slice 055-01 reconciliation).
+        agents_dir = REPO_ROOT / "agents"
+        names = {p.name.lower() for p in agents_dir.glob("*.md")}
+        offenders = {n for n in names if "explor" in n or "analyst" in n}
+        self.assertEqual(
+            offenders,
+            set(),
+            "spec 055-01 AC #3 forbids a bespoke explorer/analyst agent — jig "
+            f"reuses the built-in Explore / general-purpose agents; found {offenders}",
+        )
+
+
 class ImplementerSurfacesResultsNotLogs(unittest.TestCase):
     """Slice 055-04 AC #1: agents/implementer.md is updated to make explicit
     that the implementer runs its own test/build commands and surfaces only

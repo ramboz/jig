@@ -6,8 +6,8 @@ Usage:
 
 This is intentionally broader than scripts/run_tests.py. The test wrapper is
 the fast unit-test gate; this script is the before-push gate that also runs the
-spec linter, manifest validator, code-health floor, and host package drift
-guard.
+manifest validator, code-health floor, and host package drift guard. (The spec
+linter left CI in slice 137-02: jig's own specs are checked by `jig lint`.)
 """
 
 from __future__ import annotations

@@ -4,6 +4,8 @@ dependencies: ["034-02"]
 last_verified:
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 ## Slice 034-08 — repo-registry-remove-update-audit
 
 **Resolution trigger:** A real distributed-peer / multi-member consumer starts *building* (see spec.md § Peer tier) — jig state scaffolded into many member repos coordinated by a central. Re-open via DEFERRED → DRAFT.

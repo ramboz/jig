@@ -4,6 +4,8 @@ dependencies: []
 last_verified:
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 ## Slice 051-03 — land-time collision guardrail
 
 **STATUS: DEFERRED** _(the worktree-aware reserve mechanism — 051-01/02 — landed without it; this independent backstop was not built on `rescue/reservation-from-worktree`)_

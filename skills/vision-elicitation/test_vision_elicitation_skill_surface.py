@@ -38,8 +38,6 @@ WORKED_JIG = SKILL_DIR / "worked-example-jig.md"
 WORKED_YARN = SKILL_DIR / "worked-example-yarnfinder.md"
 
 REPO_ROOT = SKILL_DIR.parent.parent
-SPEC_MD = REPO_ROOT / "docs" / "specs" / "017-vision-elicitation" / "spec.md"
-VISION_MD = REPO_ROOT / "docs" / "product-vision.md"
 VISION_TEMPLATE = REPO_ROOT / "templates" / "docs" / "product-vision.md.template"
 
 # Template H2s — the source-of-truth for elicitation output shape.
@@ -508,7 +506,6 @@ class DeferralLanguageTests(unittest.TestCase):
 
 
 WORKED_RERUN = SKILL_DIR / "worked-example-rerun.md"
-CONVENTIONS_MD = REPO_ROOT / "docs" / "conventions.md"
 
 
 class RerunProtocolBodyTests(unittest.TestCase):
@@ -577,7 +574,8 @@ class SkillMdStalenessRegressionTests(unittest.TestCase):
     Scope extended (reconciliation reviewer §7): test sweeps both
     SKILL.md AND docs/conventions.md, because the first reconciliation
     pass found a stale "017-03's re-run mechanics will detect" in
-    conventions.md that the SKILL.md-only test missed."""
+    conventions.md that the SKILL.md-only test missed. Slice 137-02 retired
+    the conventions.md half with v2's other checks on jig's own docs."""
 
     STALE_PHRASES = [
         "once that ships",
@@ -590,11 +588,22 @@ class SkillMdStalenessRegressionTests(unittest.TestCase):
         "added in 017-03",
     ]
 
+    # Slice 137-02 dropped docs/conventions.md (jig's own docs) from the sweep.
     SURFACES = {
         "SKILL.md": SKILL_MD,
-        "docs/conventions.md": CONVENTIONS_MD,
     }
 
+    def test_no_017_03_future_tense_phrasing(self):
+        for label, path in self.SURFACES.items():
+            text = path.read_text() if path.is_file() else ""
+            for phrase in self.STALE_PHRASES:
+                self.assertNotIn(
+                    phrase, text,
+                    f"{label} must not contain pre-017-03 future-tense "
+                    f"phrasing '{phrase}' — pattern documented in "
+                    f"docs/memory/learnings.md 'Mid-implementation reshape "
+                    f"leaves stale future-tense prose'",
+                )
 
     def test_describes_rerun_as_shipped(self):
         # Positive bound: SKILL.md must describe the re-run protocol as

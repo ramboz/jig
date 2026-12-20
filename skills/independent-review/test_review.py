@@ -4603,11 +4603,15 @@ class OneBlockingRuleTests(unittest.TestCase):
                          "says only `pass` clears")
 
     def test_the_check_flags_the_old_wording(self):
-        # The closed ADR-0014 Context section still carries the pre-122
-        # wording; it is a record, so it is not scanned (ADR-0010). The check
-        # must flag it — otherwise the live-doc scan proves nothing.
-        adr = (REPO_ROOT / "docs" / "decisions" /
-               "adr-0014-review-evidence-model.md").read_text()
+        # The closed ADR-0014 Context section carries the pre-122 wording; it
+        # is a record, so it is not scanned (ADR-0010). The check must flag it
+        # — otherwise the live-doc scan proves nothing. Quoted here since
+        # slice 137-02, which retired the tests that read jig's own docs.
+        adr = ("- The verdict envelope is already VERDICT / REASONING / SPECIFIC ISSUES /\n"
+               "  RECONCILIATION NOTES, with craft/arch issues tagged `[blocker]` /\n"
+               "  `[nit]` / `[strength]`. Compliance blocks on `fail`/`needs-changes`;\n"
+               "  craft/arch block only on a `[blocker]` finding (nits become\n"
+               "  reconciliation-log items).\n")
         self.assertTrue(_needs_changes_offenders(adr))
         for variant in ("doesn't block", "do not block", "is non-blocking"):
             with self.subTest(variant=variant):

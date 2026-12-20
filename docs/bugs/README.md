@@ -1,4 +1,4 @@
-> **Frozen on 2026-12-20 (slice 137-02): no longer generated or checked.** New bug fixes are recorded by their `Jig-Bug` commit trailers (`git log --grep '^Jig-Bug:'`); the rows below stay as history.
+> **Frozen on 2026-12-20 (slice 137-02): do not regenerate it; nothing checks it any more.** New bug fixes are recorded by their `Jig-Bug` commit trailers (`git log --grep '^Jig-Bug:'`); the rows below stay as history.
 
 # Bug Status Board
 

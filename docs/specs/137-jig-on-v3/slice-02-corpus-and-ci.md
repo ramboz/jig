@@ -18,7 +18,8 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 > `v3-poc`, so that new branches here count as having adopted jig (spec 151).
 >
 > **ACs 1 to 3 built (2026-12-20).** `jig lint` is clean and runs in `jig-check`; v2's docs checks are
-> retired and the three indexes frozen. The PR lists what changed and what was retired. ACs 4 and 5 are
+> retired and the three indexes frozen. The PR lists what changed and what was retired. Two `adopt` steps
+> that did not fit (multi-slice single-file specs; a done spike with no ACs) are issue #326. ACs 4 and 5 are
 > live checks that need this slice on the base branch first, so it stays `ready` until they are shown.
 
 **Acceptance Criteria:**

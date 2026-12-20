@@ -14,14 +14,14 @@ narrows the amendment mechanism:
 
 So this suite asserts:
 
-- spec 016 (a closed spec — a *record*) still carries its `## Amendments`
-  section with the corrected hook count.
-- pr-review / memory-sync SKILL.md and workflow.md (*live prose*) carry
-  NO `## Amendments` section, the stale claim is gone, and the corrected
-  claim is present inline.
+- pr-review / memory-sync SKILL.md (*live prose*) carry NO `## Amendments`
+  section, the stale claim is gone, and the corrected claim is present inline.
 - README.md carries no `## Amendments` section (unchanged).
 - `skills/spec-workflow/SKILL.md`'s reconciliation-checklist gate names
   "closed-spec drift", links **ADR-0010**, and sits before `**Commit**`.
+
+Slice 137-02 retired the checks on jig's own docs (spec 016's record and
+`docs/workflow.md`) with v2's other docs checks.
 
 Run:
     python3 scripts/test_closed_spec_drift_sweep.py
@@ -37,16 +37,32 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 PR_REVIEW = REPO_ROOT / "skills" / "pr-review" / "SKILL.md"
 MEMORY_SYNC = REPO_ROOT / "skills" / "memory-sync" / "SKILL.md"
-WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
 README = REPO_ROOT / "README.md"
 SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 ANALYZE_SKILL = REPO_ROOT / "skills" / "analyze" / "SKILL.md"
 
 AMENDMENTS_HEADING_RE = re.compile(r"^## Amendments\s*$", re.MULTILINE)
 
+# Live-prose artifacts that must be corrected inline (no amendments) per ADR-0010.
+# Slice 137-02 dropped docs/workflow.md and spec 016 (jig's own docs) from this suite.
+LIVE_PROSE = (PR_REVIEW, MEMORY_SYNC, README)
+
 
 def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
+
+
+class LiveProseHasNoAmendments(unittest.TestCase):
+    """ADR-0010: live operational prose is fixed inline — no `## Amendments`."""
+
+    def test_each_live_prose_file_has_no_amendments_section(self) -> None:
+        for p in LIVE_PROSE:
+            with self.subTest(path=str(p)):
+                self.assertNotRegex(
+                    _read(p), AMENDMENTS_HEADING_RE,
+                    f"{p} is live prose — drift must be corrected inline, "
+                    f"not via a '## Amendments' section (ADR-0010)",
+                )
 
 
 class PrReviewArchReviewCorrectedInline(unittest.TestCase):

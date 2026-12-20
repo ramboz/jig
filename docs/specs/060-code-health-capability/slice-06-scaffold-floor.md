@@ -5,6 +5,8 @@ last_verified:
 arch_review: true
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 ## Slice 060-06 — Tier-2 scaffold-the-floor (opt-in)
 
 **Resolution trigger:** Tier-1 (slices 01–05) has shipped and proven out on jig, **and** a user/project explicitly wants jig to *provision* a default code-health config rather than only drive an existing one.

@@ -4,6 +4,8 @@ dependencies: [079-01]
 last_verified:
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
      first use and link the term to docs/memory/glossary.md (or jig's lexicon). -->
 <!-- jig grounding (spec 064-02 / ADR-0020): ground factual claims about

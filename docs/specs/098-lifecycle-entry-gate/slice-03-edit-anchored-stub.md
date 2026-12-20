@@ -4,6 +4,8 @@ dependencies: [adr-0044]
 last_verified: 2026-07-27
 ---
 
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
+
 <!-- jig grounding (spec 064-02 / ADR-0020): ground factual claims about runnable
      surfaces by probe first (run it / read source) or a citation, else mark them
      as assumptions — never assert an unverified claim as fact. -->

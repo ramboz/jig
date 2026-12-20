@@ -5,8 +5,9 @@ statement turns these red; none asserts behaviour.
 - 110-01: the Working-posture boundary on the scaffold primer templates + the
   review-heavy SKILL bodies (adversarial review is a named, bounded operation;
   default collaborative).
-- 110-02: the corpus-reconcile disposition guidance in docs/workflow.md, and the
-  spec-102 amendment brake left provably unchanged.
+- 110-02: the spec-102 amendment brake left provably unchanged. (Its
+  docs/workflow.md guidance check retired in slice 137-02 with v2's other
+  checks on jig's own docs.)
 - 110-03: refusals in the review-heavy SKILL bodies stay tool-attributed (no
   agent-owned refusal narration) and the invoke-the-gate imperative survives."""
 
@@ -67,10 +68,8 @@ class WorkingPostureSkillPointerTests(unittest.TestCase):
 
 
 class CorpusReconcileGuidanceTests(unittest.TestCase):
-    """Spec 110-02 — the corpus-reconcile disposition guidance is present in
-    docs/workflow.md, and the spec 102 amendment brake is provably NOT softened."""
+    """Spec 110-02 — the spec 102 amendment brake is provably NOT softened."""
 
-    WORKFLOW = REPO_ROOT / "docs" / "workflow.md"
     SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 
 
