@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.0](https://github.com/ramboz/jig/compare/v2.18.1...v2.19.0) (2026-12-20)
+
+
+### Features
+
+* demo release entry (slice 137-02 AC 5)
+
 ## [2.18.1](https://github.com/ramboz/jig/compare/v2.18.0...v2.18.1) (2026-12-09)
 
 
