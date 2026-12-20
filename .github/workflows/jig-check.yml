@@ -63,9 +63,10 @@ jobs:
       # could rewrite .jig-base; nothing from the base checkout runs after that.
       - name: jig lint
         run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
-      # Fails on a committed secret, a false test or review claim, or a missing base; other gaps only warn (spec 152).
+      # --strict: any gap fails too, not only a secret, a false claim or a missing base (spec 152). jig's own
+      # repo refuses gaps, so a missing trailer or review blocks a PR (slice 137-02 AC 4, owner 2026-12-20).
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # JIG_WORKSPACE: .jig-workspace
-        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr
+        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr --strict
