@@ -16,6 +16,33 @@ plugin from the default branch: today that fails, and after this slice it gets
 `main`'s `v3/plugin`, not the tag's. A tag cut from `main` after this slice must
 not serve v3 under v2's name, though, because no-ref v2 installs read the same files.
 
+> **Landing branch built (2026-12-20); the push is the owner's.** The root marketplaces are v2's
+> again (`jig`, packages under `hosts/`), and each lists one `jig-v3` entry for `v3/plugin`; the
+> Claude Code entry keeps its tag `ref`. The root `.plugin/marketplace.json` that `v3-poc` added is
+> gone: Copilot reads it before `.github/plugin/`, so it hid v2's. v2's install tests expect v2
+> again. release-please counts only commits after `d26fd28e` (the `v3-poc` tip this branch started
+> from) and skips commits that change only `v3/`; the version stays the manifest's 2.18.1, since
+> release-please only takes a tag whose version matches it. v3's tests also run on pushes to `main`.
+>
+> Live checks (AC 3, AC 4), each in a throwaway home with `marketplace add ramboz/jig#claude/137-01`
+> (the tree `main` gets): Claude Code, Codex and Copilot each install `jig@jig` 2.18.1 and
+> `jig-v3@jig` 3.0.0-beta.13 side by side, and each toggles one off and on. Claude Code recorded
+> `2178b1e6` (`v3.0.0-beta.13^{commit}`) as `gitCommitSha` for `jig-v3@jig`, not the branch tip.
+>
+> **The owner's steps.** Merge this slice's PR into `v3-poc` as a squash with a `chore` title, so
+> its one commit sits right after `d26fd28e` and no v2 release lists it (if `v3-poc` gets another
+> commit first, `last-release-sha` must move to it). Then fast-forward `main` to `v3-poc`
+> (`git push origin origin/v3-poc:main`) and commit nothing more to `v3-poc`. AC 5 is shown on
+> release-please's first release PR after that: no dry run could run here (it needs a GitHub
+> token this session cannot hand it). The slice stays `ready` until the push and AC 5.
+
+### Deviation log
+
+- The Codex and Copilot root marketplaces also list `jig-v3`, not only Claude Code's: without it,
+  v3 could not install on them from `main` or from a later tag cut from it (AC 4).
+- Install from `main` is `jig-v3@jig` (marketplace `jig`); the beta tags keep their `jig-v3`
+  marketplace. `v3/README.md` gives both.
+
 **Acceptance Criteria:**
 
 1. `main`'s history contains every `v3-poc` commit as of the landing, so the beta tags
