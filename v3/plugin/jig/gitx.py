@@ -255,11 +255,22 @@ MARK, START, END = "x-release-please-version", "x-release-please-start-version",
 
 
 @functools.lru_cache(maxsize=None)
-def _marked_paths(cwd: str, head: str) -> frozenset:
-    """Text files at `head` that hold a release-please marker, from the repo root: one `git grep` for them all."""
-    r = subprocess.run(["git", "-C", cwd, "grep", "-lzIF", "--full-name", "-e", "x-release-please", head, "--", ":(top)"],
+def _marked_paths(cwd: str, base: str, head: str) -> frozenset:
+    """Of the paths `head` changes from `base`, the text files there that hold a release-please marker: one `git grep`
+    over just those, so the cost follows the change, not the repo."""
+    changed = names(cwd, "diff", "--name-only", "--no-renames", base, head) or []  # from the repo root
+    if not changed:
+        return frozenset()
+    spec = [f":(top,literal){p}" for p in changed] if len(changed) <= 500 else [":(top)"]  # a command line has a limit
+    r = subprocess.run(["git", "-C", cwd, "grep", "-lzIF", "--full-name", "-e", "x-release-please", head, "--", *spec],
                        capture_output=True)  # exit 1: none
     return frozenset(p.split(":", 1)[1] for p in os.fsdecode(r.stdout).split("\0") if p)
+
+
+def _blob(cwd: str, rev: str, path: str) -> str | None:
+    """A file's whole text at `rev`, unlike `git()`, which strips the ends."""
+    r = subprocess.run(["git", "-C", cwd, "show", f"{rev}:{path}"], capture_output=True)
+    return os.fsdecode(r.stdout) if r.returncode == 0 else None
 
 
 def _marked_bump(old: str, new: str) -> bool:
@@ -272,9 +283,12 @@ def _marked_bump(old: str, new: str) -> bool:
         block = next((ln for ln in reversed(lines[:i]) if START in ln or END in ln), "")
         return MARK in lines[i] or (block.rfind(START) > block.rfind(END) and START not in lines[i] and END not in lines[i])
     pairs = [(i, x, y) for i, (x, y) in enumerate(zip(a, b)) if x != y]
-    split = re.compile(r"(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?(?:\+[0-9A-Za-z.]+)?)")  # what release-please writes: no `-` to hide a marker in
-    return bool(pairs) and all(marked(a, i) and marked(b, i) and split.split(x)[::2] == split.split(y)[::2]
-                               and len(split.split(x)) == len(split.split(y)) for i, x, y in pairs)
+    split = re.compile(r"(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)")  # semver, as release-please writes
+
+    def same(x, y):
+        u, v = split.split(x), split.split(y)
+        return len(u) == len(v) and u[::2] == v[::2] and not any("release-please" in t for t in u[1::2] + v[1::2])
+    return bool(pairs) and all(marked(a, i) and marked(b, i) and same(x, y) for i, x, y in pairs)
 
 
 def routine(cwd: str, base: str, path: str, head: str = "HEAD") -> bool:
@@ -289,7 +303,7 @@ def _routine(cwd: str, base: str, path: str, head: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     log = re.fullmatch(r"CHANGELOG(?:\.txt|\.rst)?", name) is not None  # a document: no CHANGELOG.yml workflow or .py
     known = name in TOML_VERSION or name in JSON_VERSION_FILES or "/".join(path.split("/")[-2:]) in JSON_VERSION_FILES
-    if not log and ("node_modules/" in path or not (known or path in _marked_paths(cwd, head))):
+    if not log and ("node_modules/" in path or not (known or path in _marked_paths(cwd, base, head))):
         return False  # no git call per file: a big PR's product code is most of what reaches here
     tree = (git(cwd, "ls-tree", "-l", "--full-tree", head, "--", path) or "").split()
     if tree[:1] != ["100644"] and tree[:1] != ["100755"]:  # a regular file: no link, submodule
@@ -302,7 +316,8 @@ def _routine(cwd: str, base: str, path: str, head: str) -> bool:
     if old is None or new is None:  # added
         return False
     if not known or (name in TOML_VERSION and not _toml_bump(old, new, TOML_VERSION[name])):
-        return _marked_bump(old, new)
+        old, new = _blob(cwd, base, path), _blob(cwd, head, path)
+        return old is not None and new is not None and _marked_bump(old, new)
     if name in TOML_VERSION:
         return True
     a, b = (json.loads(t, object_pairs_hook=list) for t in (old, new))  # pairs keep key order and duplicates
