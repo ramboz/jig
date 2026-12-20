@@ -86,3 +86,7 @@ checks on GitHub.
   deviations the log left out: deferred inline slices of specs 001-020 are listed only in their
   `slice-01-inline-slices.md` index and `spec.md`, so `jig status` does not show them; and jig's
   `jig-check.yml` drops the `v3/ci/` template's first-adoption comment and its "owner override" hint.
+- **2026-12-20 (owner-approved, after ADR-0086).** The deviation log's "needs v3 on `main` (slice 01)" and
+  "ahead of slice 01, so `main` has no `jig-check` yet" date from the old plan. ADR-0086 re-planned spec
+  137: v3 stays on `v3-poc`, the protected integration branch (new slice 01), until slice 07 lands it on
+  `main` as 3.0. So a real release-please PR for v3 needs slice 07, and `main` gets `jig-check` only then.
