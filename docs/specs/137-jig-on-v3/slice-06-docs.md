@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-06 — Docs describe v3

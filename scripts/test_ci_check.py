@@ -20,7 +20,6 @@ class CiCheckTests(unittest.TestCase):
             [
                 "Skill-routing eval",
                 "Run test suite",
-                "Lint specs",
                 "Validate manifests",
                 "Code-health floor",
                 "Host-package drift guard",
@@ -35,11 +34,11 @@ class CiCheckTests(unittest.TestCase):
         )
         self.assertEqual(steps[1].argv, ("python3", "scripts/run_tests.py"))
         self.assertEqual(
-            steps[4].argv,
+            steps[3].argv,
             ("python3", "skills/code-health/health.py", "check", "."),
         )
         self.assertEqual(
-            steps[5].argv,
+            steps[4].argv,
             ("python3", "scripts/build_host_packages.py", "--check"),
         )
 

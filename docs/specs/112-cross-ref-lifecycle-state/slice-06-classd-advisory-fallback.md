@@ -1,8 +1,10 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [112-01, adr-0048, adr-0058]
 last_verified:
 ---
+
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
 
 ## Slice 112-06 — classd-advisory-fallback
 

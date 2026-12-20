@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-04 — Cycle review and the removal decision

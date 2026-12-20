@@ -567,7 +567,6 @@ class SkillPromotionTests(unittest.TestCase):
                 self.skill,
                 (REPO_ROOT / "templates" / "docs" / "specs" / "slice-template.md").read_text(),
                 (REPO_ROOT / "skills" / "spec-workflow" / "workflow.py").read_text(),
-                (REPO_ROOT / "docs" / "workflow.md").read_text(),
             ]
         )
         self.assertNotIn("CLAUDE.md hygiene", live_surfaces,
@@ -3701,58 +3700,6 @@ class SpikeSliceTemplateTests(unittest.TestCase):
         )
 
 
-class SpidrPrimerSpikeTests(unittest.TestCase):
-    """Slice 029-01 AC #5 + AC #8: the SPIDR primer at
-    `docs/spec-workflow/spidr-primer.md` documents the
-    "when S fires → kind: spike" rule with a worked example.
-    """
-
-    def setUp(self):
-        primer = REPO_ROOT / "docs" / "spec-workflow" / "spidr-primer.md"
-        self.primer_path = primer
-        self.assertTrue(primer.is_file(),
-                        f"SPIDR primer must exist at {primer}")
-        self.text = primer.read_text()
-
-    def test_primer_documents_when_s_fires_rule(self):
-        # AC #5: explicit "when the S axis fires, mark `kind: spike`" rule.
-        # Match the load-bearing phrasing: a mention of `kind: spike` near
-        # the discussion of when the Spike axis applies.
-        self.assertIn("kind: spike", self.text,
-                      "SPIDR primer must reference `kind: spike` explicitly")
-        # The rule should appear in the context of S/Spike axis.
-        self.assertRegex(
-            self.text,
-            r"(?is)(spike|S axis|S\s*—)[^\n]*?kind:\s*spike|"
-            r"kind:\s*spike[^\n]*?(spike|S axis|S\s*—)",
-            "the `kind: spike` rule must appear in the context of the S axis",
-        )
-
-    def test_primer_worked_example_has_four_labels(self):
-        # AC #8: a worked spike example with all four labels.
-        for label in ("**Question:**", "**Time-box:**",
-                      "**Findings:**", "**Outcome:**"):
-            self.assertIn(label, self.text,
-                          f"SPIDR primer worked example missing {label!r}")
-
-    def test_primer_worked_example_has_concrete_outcome(self):
-        # AC #8: the worked example should show one of the three outcome
-        # forms (ADR-NNNN / spec NNN-NN / abandoned) concretely.
-        outcome_section = self.text
-        self.assertRegex(
-            outcome_section,
-            r"(?im)\*\*Outcome:\*\*[^\n]*?"
-            r"(ADR-\d{4}\s+created|spec\s+\d{3}-\d{2}\s+unblocked"
-            r"|abandoned\s*\([^)]+\))",
-            "worked example must show a concrete Outcome value",
-        )
-
-    def test_primer_documents_three_outcome_forms(self):
-        # AC #7: outcome forms documented in the primer too.
-        self.assertIn("ADR-NNNN created", self.text)
-        self.assertIn("spec NNN-NN unblocked", self.text)
-        self.assertIn("abandoned (reason)", self.text)
-
 
 class SpecWorkflowSkillMdSpikeTests(unittest.TestCase):
     """Slice 029-01 AC #6 + AC #7: `skills/spec-workflow/SKILL.md` gains a
@@ -3992,29 +3939,6 @@ class StatusBoardSpikeMarkerTests(unittest.TestCase):
 
     # ----- AC #4: marker is documented (status-board preamble).
 
-    def test_status_board_preamble_documents_the_marker(self):
-        """A reader who sees `🔬` should be able to find out what it
-        means without grepping for `kind: spike`. The status-board
-        preamble (or a small header sentence) names the marker."""
-        # Existing repo's board carries the documentation; scaffolded
-        # projects get the same documentation via the template (pinned
-        # by `test_scaffold_template_documents_spike_marker` below).
-        # Here we pin the in-repo board itself, which is what real
-        # readers see.
-        board_path = REPO_ROOT / "docs" / "specs" / "README.md"
-        text = board_path.read_text()
-        # The preamble lives above the first `| Spec` table header.
-        m = re.search(r"(?m)^\|\s*Spec\b", text)
-        self.assertIsNotNone(m, "no `| Spec` table header in board")
-        preamble = text[: m.start()]
-        # Marker + an explanatory mention of "spike" in the preamble.
-        self.assertIn(self.MARKER, preamble,
-                       f"preamble must show the marker glyph; got:\n{preamble}")
-        self.assertRegex(
-            preamble,
-            r"(?i)spike",
-            "preamble must mention 'spike' so the marker meaning is recoverable",
-        )
 
     # ----- AC #5: tests cover presence, absence, and mixed.
 
@@ -8922,60 +8846,6 @@ class SessionPlanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn("no slices to plan", result.stdout.lower())
 
-
-class SessionPlanDocTests(unittest.TestCase):
-    """Slice 057-01 AC #3: `docs/workflow.md` gains a delegation-first /
-    'run thin' dispatch-and-integrate section, reachable from the
-    Context-cost-discipline guidance (parity with 055-01's doc pattern)."""
-
-    def setUp(self):
-        self.text = (REPO_ROOT / "docs" / "workflow.md").read_text()
-
-    def test_run_thin_section_present(self):
-        self.assertRegex(
-            self.text,
-            r"(?im)^###\s+Run thin",
-            "docs/workflow.md must gain a 'Run thin' delegation-first section",
-        )
-
-    def test_section_names_dispatch_and_turn_count_rationale(self):
-        # The section should explain dispatch-and-integrate + the
-        # turn-count cost rationale, and point at session-plan.
-        low = self.text.lower()
-        self.assertIn("dispatch", low)
-        self.assertIn("session-plan", low)
-        self.assertIn("turn count", low)
-
-
-class OutputDisciplineDocTests(unittest.TestCase):
-    """Slice 057-03 AC #1: `docs/workflow.md` gains an output-discipline
-    section — bound the size of the delegation prompts the orchestrator
-    writes and the summaries subagents return (output is 5x-priced, the
-    sibling lever to 055-04's verbose-Bash containment)."""
-
-    def setUp(self):
-        self.text = (REPO_ROOT / "docs" / "workflow.md").read_text()
-
-    def test_output_discipline_section_present(self):
-        # Match the new 057-03 heading specifically — not the pre-existing
-        # 055-04 "Keep verbose command output out of the orchestrator"
-        # heading, which a bare `.*output` regex would also satisfy (so the
-        # test would stay green even if the 057-03 section were removed).
-        self.assertRegex(
-            self.text,
-            r"(?im)^###\s+.*(emitted output|output lean|lean.*output)",
-            "docs/workflow.md must gain an output-discipline section",
-        )
-
-    def test_section_covers_scoped_prompts_and_return_envelope(self):
-        # The section should say delegation prompts point at files/paths to
-        # READ rather than pasting contents, state the deliverable + return
-        # envelope, and prefer a prompt FILE over inlining a large prompt.
-        low = self.text.lower()
-        self.assertIn("return envelope", low)
-        self.assertIn("prompt file", low)
-        # Mentions pointing at paths to read rather than pasting contents.
-        self.assertRegex(self.text, r"(?i)point .*(read|path|file)")
 
 
 class AgentReturnEnvelopeDocTests(unittest.TestCase):

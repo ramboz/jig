@@ -107,24 +107,6 @@ class FindSliceSectionTests(unittest.TestCase):
         self.assertEqual(end, len(spec))
 
 
-class CrossCallerCompatibilityTests(unittest.TestCase):
-    """Smoke-test against the three callers' historical fixture shapes."""
-
-    def test_jig_real_spec_resolves(self):
-        """Against jig's own spec 005, fragment '005-01' returns the right
-        header and label."""
-        repo_root = Path(__file__).resolve().parents[2]
-        spec_path = repo_root / "docs/specs/005-adr-workflow/spec.md"
-        if not spec_path.is_file():
-            self.skipTest("Spec 005 not present at expected path")
-        text = spec_path.read_text()
-        start, end, label = find_slice_section(text, "005-01")
-        self.assertTrue(text[start:].startswith("## Slice 005-01"))
-        self.assertIn("adr-helper", label)
-        # Section must contain its own deviation log
-        section = text[start:end]
-        self.assertIn("Deviation log", section)
-
 
 class ParseFrontmatterTests(unittest.TestCase):
     """Slice 014-01: leading `---\\n...\\n---` extraction."""

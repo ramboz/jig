@@ -38,8 +38,6 @@ WORKED_JIG = SKILL_DIR / "worked-example-jig.md"
 WORKED_YARN = SKILL_DIR / "worked-example-yarnfinder.md"
 
 REPO_ROOT = SKILL_DIR.parent.parent
-SPEC_MD = REPO_ROOT / "docs" / "specs" / "017-vision-elicitation" / "spec.md"
-VISION_MD = REPO_ROOT / "docs" / "product-vision.md"
 VISION_TEMPLATE = REPO_ROOT / "templates" / "docs" / "product-vision.md.template"
 
 # Template H2s — the source-of-truth for elicitation output shape.
@@ -508,7 +506,6 @@ class DeferralLanguageTests(unittest.TestCase):
 
 
 WORKED_RERUN = SKILL_DIR / "worked-example-rerun.md"
-CONVENTIONS_MD = REPO_ROOT / "docs" / "conventions.md"
 
 
 class RerunProtocolBodyTests(unittest.TestCase):
@@ -567,65 +564,6 @@ class RerunProtocolBodyTests(unittest.TestCase):
         )
 
 
-class ConventionsHashFieldTests(unittest.TestCase):
-    """AC #2 (017-03) — docs/conventions.md marker convention specifies
-    the hash field format for filled sections."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.body = CONVENTIONS_MD.read_text() if CONVENTIONS_MD.is_file() else ""
-
-    def test_hash_field_documented(self):
-        # The "Elicitation slots" rule must now document the hash field.
-        rule_match = re.search(
-            r"\*\*Rule:\*\* Elicitation slots.*?(?=\*\*Rule:\*\*|\Z)",
-            self.body, flags=re.DOTALL,
-        )
-        self.assertIsNotNone(
-            rule_match,
-            "docs/conventions.md must contain the 'Elicitation slots' rule",
-        )
-        rule_body = rule_match.group(0)
-        # Hash field name + format.
-        self.assertIn(
-            "hash:", rule_body,
-            "The 'Elicitation slots' rule must document the `hash:` field "
-            "for filled sections (017-03 AC #2)",
-        )
-
-    def test_hash_format_specified(self):
-        # AC #2 (017-03): hash format is sha256:<first-12-hex>.
-        rule_match = re.search(
-            r"\*\*Rule:\*\* Elicitation slots.*?(?=\*\*Rule:\*\*|\Z)",
-            self.body, flags=re.DOTALL,
-        )
-        rule_body = rule_match.group(0) if rule_match else ""
-        self.assertRegex(
-            rule_body, r"sha256",
-            "The 'Elicitation slots' rule must specify 'sha256' as the "
-            "hash algorithm (017-03 AC #2)",
-        )
-        self.assertRegex(
-            rule_body, r"12.{0,10}hex",
-            "The 'Elicitation slots' rule must specify the hash prefix "
-            "length ('12 hex' chars) (017-03 AC #2)",
-        )
-
-    def test_017_03_hash_field_no_longer_says_added_in_017_03(self):
-        # Pre-017-03 convention rule said "hash field added in 017-03".
-        # After 017-03 lands, that future-tense phrasing should be gone.
-        rule_match = re.search(
-            r"\*\*Rule:\*\* Elicitation slots.*?(?=\*\*Rule:\*\*|\Z)",
-            self.body, flags=re.DOTALL,
-        )
-        rule_body = rule_match.group(0) if rule_match else ""
-        self.assertNotIn(
-            "added in 017-03", rule_body,
-            "The 'Elicitation slots' rule must no longer say "
-            "'added in 017-03' — that's the pre-017-03 deferral note. "
-            "After 017-03 lands, the hash field is documented directly.",
-        )
-
 
 class SkillMdStalenessRegressionTests(unittest.TestCase):
     """Slice 017-03 reviewer-driven regression pin (per learnings.md
@@ -636,7 +574,8 @@ class SkillMdStalenessRegressionTests(unittest.TestCase):
     Scope extended (reconciliation reviewer §7): test sweeps both
     SKILL.md AND docs/conventions.md, because the first reconciliation
     pass found a stale "017-03's re-run mechanics will detect" in
-    conventions.md that the SKILL.md-only test missed."""
+    conventions.md that the SKILL.md-only test missed. Slice 137-02 retired
+    the conventions.md half with v2's other checks on jig's own docs."""
 
     STALE_PHRASES = [
         "once that ships",
@@ -649,9 +588,9 @@ class SkillMdStalenessRegressionTests(unittest.TestCase):
         "added in 017-03",
     ]
 
+    # Slice 137-02 dropped docs/conventions.md (jig's own docs) from the sweep.
     SURFACES = {
         "SKILL.md": SKILL_MD,
-        "docs/conventions.md": CONVENTIONS_MD,
     }
 
     def test_no_017_03_future_tense_phrasing(self):

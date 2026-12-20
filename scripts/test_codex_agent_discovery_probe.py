@@ -253,38 +253,6 @@ class CodexAgentDiscoveryLiveProbeTests(unittest.TestCase):
         self.assertEqual(result.status, discovery_probe.UNAVAILABLE)
 
 
-class CodexAgentDiscoveryDocsTests(unittest.TestCase):
-    def test_contributor_docs_document_agent_discovery_probe_and_current_contract(self):
-        text = (REPO_ROOT / "docs" / "refinement-todo.md").read_text()
-        self.assertIn("scripts/codex_agent_discovery_probe.py", text)
-        self.assertIn("plugin-native custom-agent discovery observed", text)
-
-    def test_architecture_records_no_plugin_native_agent_discovery(self):
-        text = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        self.assertIn("Codex plugin agent-discovery spike", text)
-        self.assertIn("codex_agent_discovery_probe.py", text)
-        self.assertIn("did not expose those", text)
-        self.assertIn("--install-codex-agents", text)
-
-    def test_refinement_todo_names_future_trigger(self):
-        text = (REPO_ROOT / "docs" / "refinement-todo.md").read_text()
-        self.assertIn("rechecked by [slice 059-06]", text)
-        self.assertIn("codex_agent_discovery_probe.py", text)
-        self.assertIn("plugin-native custom-agent discovery observed", text)
-
-    def test_slice_records_docs_cli_and_adapter_decision(self):
-        text = (
-            REPO_ROOT
-            / "docs"
-            / "specs"
-            / "059-codex-port-polish"
-            / "slice-06-codex-plugin-agent-discovery-spike.md"
-        ).read_text()
-        self.assertIn("codex-plugin-agent-discovery-spike", text)
-        self.assertIn("Official Codex documentation was rechecked", text)
-        self.assertIn("codex-cli 0.133.0", text)
-        self.assertIn("--install-codex-agents", text)
-
 
 if __name__ == "__main__":
     unittest.main()

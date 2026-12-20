@@ -58,6 +58,12 @@ reservation-branch fallback retained for restrictive hosts).
 - [x] Outcome recorded; 112-05 DoR updated to reflect the chosen claim surface.
 - [x] Findings captured under this slice heading.
 
+**Acceptance Criteria** (the DoD above, numbered for v3's lint in slice 137-02):
+
+1. Question answered with evidence (commands run + observed host behavior).
+2. Outcome recorded; 112-05 DoR updated to reflect the chosen claim surface.
+3. Findings captured under this slice heading.
+
 **Anti-horizontal-phasing check:** Spike — delivers a decision (which claim
 surface Class-B uses), not shippable behavior; nested in this spec per the
 always-nested rule.

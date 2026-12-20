@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-07 — 3.0 released

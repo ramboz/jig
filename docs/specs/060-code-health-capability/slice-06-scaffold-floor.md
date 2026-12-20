@@ -1,9 +1,11 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [060-01]
 last_verified:
 arch_review: true
 ---
+
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
 
 ## Slice 060-06 — Tier-2 scaffold-the-floor (opt-in)
 

@@ -12,10 +12,11 @@ This lint pins two things:
    caught it, so this guards that whole class. Links shown as examples inside
    fenced code blocks are ignored (the cookbook is full of them), and heading
    slugs are computed GitHub-style (link text only, punctuation dropped).
-2. **The reading path is wired both ways.** The README routes to
-   philosophy + cookbook + adoption-readiness, and adoption-readiness (which
-   predates the philosophy doc and the cookbook) links onward to both, so it
-   is not a one-directional dead-end.
+2. **The README routes onto the reading path** (philosophy, cookbook,
+   adoption-readiness).
+
+Since slice 137-02 only the README is linted: checks that read jig's own
+docs/ retired with v2's docs checks.
 
 Run:
     python3 scripts/test_docs_reading_path.py
@@ -29,14 +30,12 @@ from functools import lru_cache
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DOCS = REPO_ROOT / "docs"
 
+# Slice 137-02 narrowed this to the product README: the checks on jig's own
+# docs/ (philosophy, adoption-readiness, prompts, workflow) retired with v2's
+# docs checks. A README link into docs/ must still resolve, file and anchor.
 ENTRY_DOCS = [
     REPO_ROOT / "README.md",
-    DOCS / "philosophy.md",
-    DOCS / "adoption-readiness.md",
-    DOCS / "prompts.md",
-    DOCS / "workflow.md",
 ]
 
 REL_LINK_RE = re.compile(r"\[[^\]]+\]\((?!https?://|mailto:)([^)]+)\)")
@@ -101,12 +100,10 @@ class EntryDocLinksResolve(unittest.TestCase):
 
 
 class ReadingPathIsWired(unittest.TestCase):
-    """AC#1-3: the path routes forward, and adoption-readiness is not a
-    dead-end now that the philosophy doc and cookbook exist."""
+    """AC#1: the README routes onto the reading path."""
 
     def setUp(self) -> None:
         self.readme = _read(REPO_ROOT / "README.md")
-        self.adopt = _read(DOCS / "adoption-readiness.md")
 
     def test_readme_routes_to_path(self) -> None:
         for token in ("docs/philosophy.md", "docs/prompts.md",
@@ -117,16 +114,6 @@ class ReadingPathIsWired(unittest.TestCase):
                     f"README must route to {token} (reading path AC#1)",
                 )
 
-    def test_adoption_readiness_links_onward(self) -> None:
-        # adoption-readiness predates philosophy.md + the cookbook; it must now
-        # point onward to both so the path isn't one-directional (AC#3).
-        for token in ("philosophy.md", "prompts.md"):
-            with self.subTest(token=token):
-                self.assertIn(
-                    token, self.adopt,
-                    f"adoption-readiness.md must link {token} so the reading "
-                    f"path continues onward (AC#3)",
-                )
 
 
 if __name__ == "__main__":

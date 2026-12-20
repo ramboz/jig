@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-05 — v2 removed

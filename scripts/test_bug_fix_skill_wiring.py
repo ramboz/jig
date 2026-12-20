@@ -125,25 +125,6 @@ class BugFixWiringTests(unittest.TestCase):
         self.assertTrue(ok, msg)
 
 
-class WorkflowRoutingTests(unittest.TestCase):
-    """AC #3 — docs/workflow.md routing rule."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = (REPO_ROOT / "docs" / "workflow.md").read_text()
-
-    def test_routing_section_present(self):
-        self.assertIn("Routing", self.text)
-
-    def test_routes_bug_shaped_to_bug_fix(self):
-        self.assertIn("jig:bug-fix", self.text)
-
-    def test_routes_spec_shaped_to_spec_workflow(self):
-        self.assertIn("spec-workflow", self.text)
-
-    def test_trivial_skips_to_tdd_loop(self):
-        self.assertIn("tdd-loop", self.text)
-
 
 class CrossReferenceTests(unittest.TestCase):
     """AC #4 — cross-references name the real skill."""
@@ -152,10 +133,6 @@ class CrossReferenceTests(unittest.TestCase):
         text = (REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md").read_text()
         self.assertNotIn("debug-workflow", text)
         self.assertIn("jig:bug-fix", text)
-
-    def test_claude_md_helper_roster(self):
-        text = (REPO_ROOT / "CLAUDE.md").read_text()
-        self.assertIn("`bug-fix` (`bug.py`)", text)
 
 
 class DesignFidelityTriageTests(unittest.TestCase):

@@ -6,8 +6,8 @@ Usage:
 
 This is intentionally broader than scripts/run_tests.py. The test wrapper is
 the fast unit-test gate; this script is the before-push gate that also runs the
-spec linter, manifest validator, code-health floor, and host package drift
-guard.
+manifest validator, code-health floor, and host package drift guard. (The spec
+linter left CI in slice 137-02: jig's own specs are checked by `jig lint`.)
 """
 
 from __future__ import annotations
@@ -45,7 +45,6 @@ def ci_steps(python: str = sys.executable) -> tuple[CheckStep, ...]:
              "--min-rank1", str(skill_routing.MIN_RANK1_RATE)),
         ),
         CheckStep("Run test suite", (python, "scripts/run_tests.py")),
-        CheckStep("Lint specs", (python, "scripts/spec_lint.py", "--all")),
         CheckStep("Validate manifests", (python, "scripts/validate_manifests.py")),
         CheckStep(
             "Code-health floor",

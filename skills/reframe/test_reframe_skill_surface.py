@@ -42,7 +42,6 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent
 SKILL_MD = SKILL_DIR / "SKILL.md"
 REPO_ROOT = SKILL_DIR.parent.parent
-ROOT_CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
 
 
 def _frontmatter(text: str) -> str:
@@ -335,36 +334,6 @@ class TierRegistrationTests(unittest.TestCase):
             s for skills in scaffold_contract._TIER_SKILLS.values() for s in skills
         }
         self.assertIn("reframe", all_skills)
-
-
-class ClaudeMdDiscoverabilityTests(unittest.TestCase):
-    """AC #1 / DoD — /jig:reframe stays discoverable from the root CLAUDE.md
-    primer. Spec 076-01 (lean primer) replaced the heavy per-skill 'Skills in
-    this repo' table with a short pointer + hot-cache index, so discoverability
-    is a NAMED MENTION, not a table row (see slice 067-01 AC1)."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = ROOT_CLAUDE_MD.read_text() if ROOT_CLAUDE_MD.is_file() else ""
-
-    def test_claude_md_exists(self):
-        self.assertTrue(ROOT_CLAUDE_MD.is_file(), f"missing {ROOT_CLAUDE_MD}")
-
-    def test_reframe_discoverable(self):
-        self.assertIn(
-            "eframe", self.text,  # matches "Reframe" / "reframe" / "/jig:reframe"
-            "root CLAUDE.md must keep reframe discoverable (spec 076-01 named "
-            "mention, not a table row)",
-        )
-
-    def test_claude_md_under_line_budget(self):
-        # The named mention must not blow the spec 076 lean-primer line budget.
-        n = self.text.count("\n") + (0 if self.text.endswith("\n") else 1)
-        self.assertLessEqual(
-            n, 70,
-            f"CLAUDE.md has {n} lines; spec 076 budget is 70 — add reframe by "
-            f"extending an existing line, not a new one",
-        )
 
 
 class RetrofitSpecDraftTests(unittest.TestCase):

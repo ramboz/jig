@@ -1,3 +1,5 @@
+> **Frozen on 2026-12-20 (slice 137-02): do not regenerate it; nothing checks it any more.** The ADR files in this folder are the source; list them with `ls docs/decisions/adr-*.md`. The index below stays as history.
+
 # Decisions
 
 > Architectural Decision Records. Nygard convention: immutable after acceptance.

@@ -28,18 +28,14 @@ TEMPLATE = (
 )
 TODAY = date.today().isoformat()
 
-# The four consumer sites that must quote the canonical ADR-trigger sentence
-# verbatim, plus ADR-0031 (the human-readable canonical source) and TEMPLATE
-# (defined above) — the scaffold seed every new project's rubric is created
-# from, so it quotes the sentence for every downstream project too.
-RUBRIC = REPO_ROOT / "docs" / "decisions" / "lightweight-decisions.md"
-WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
+# The consumer sites that must quote the canonical ADR-trigger sentence
+# verbatim, plus TEMPLATE (defined above) — the scaffold seed every new
+# project's rubric is created from. Slice 137-02 retired the checks on jig's
+# own docs/decisions/ (its rubric and ADR-0031) and moved the illustrative-entry
+# fixture onto the shipped seed, RUBRIC below.
+RUBRIC = TEMPLATE
 SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 MEMORY_SYNC_SKILL = REPO_ROOT / "skills" / "memory-sync" / "SKILL.md"
-ADR_0031 = (
-    REPO_ROOT / "docs" / "decisions"
-    / "adr-0031-load-bearing-decision-adr-trigger.md"
-)
 
 _SEED = """# Lightweight Decisions
 
@@ -449,8 +445,9 @@ class CliOrderingTests(unittest.TestCase):
 
 class SingleSourceDriftTests(unittest.TestCase):
     """083-05 AC4 / 083-06 AC3 — the canonical ADR_TRIGGER sentence must appear
-    verbatim in all four consumer sites (and in ADR-0031's prose, and in the
-    scaffold template every downstream project's rubric is seeded from)."""
+    verbatim in the shipped consumer sites and in the scaffold template every
+    downstream project's rubric is seeded from (jig's own rubric and ADR-0031
+    left this check in slice 137-02)."""
 
     def _assert_contains_trigger(self, path: Path):
         self.assertTrue(path.exists(), "missing consumer site: %s" % path)
@@ -458,20 +455,11 @@ class SingleSourceDriftTests(unittest.TestCase):
             decisions.ADR_TRIGGER, path.read_text(encoding="utf-8"),
             "canonical ADR_TRIGGER sentence not found verbatim in %s" % path.name)
 
-    def test_rubric_site(self):
-        self._assert_contains_trigger(RUBRIC)
-
-    def test_workflow_reconcile_checklist_site(self):
-        self._assert_contains_trigger(WORKFLOW_MD)
-
     def test_spec_workflow_reconcile_checklist_site(self):
         self._assert_contains_trigger(SPEC_WORKFLOW_SKILL)
 
     def test_memory_sync_prompt_site(self):
         self._assert_contains_trigger(MEMORY_SYNC_SKILL)
-
-    def test_adr0031_canonical_source(self):
-        self._assert_contains_trigger(ADR_0031)
 
     def test_template_site(self):
         """The scaffold seed — the rubric every new jig project starts from.
@@ -1181,7 +1169,7 @@ class UpdateNotAddressableTests(unittest.TestCase):
                 self.project, "Example entry", decision="x")
         self.assertEqual(self.target.read_text(encoding="utf-8"), _SEED)
 
-    # Grounded against the real corpus, not a hand-transcribed copy, so an
+    # Grounded against the shipped seed, not a hand-transcribed copy, so an
     # edit to the illustrative entry can't leave this silently stale.
     def test_real_illustrative_worked_example_is_not_addressable(self):
         rubric_text = RUBRIC.read_text(encoding="utf-8")
@@ -2328,11 +2316,6 @@ class LintTests(unittest.TestCase):
 
     # AC3 — jig's REAL shipped file, not a fixture: the illustrative worked
     # example and the `## Template` fence heading produce zero findings.
-    def test_ac3_real_shipped_file_has_zero_findings(self):
-        report = decisions.lint_lightweight(REPO_ROOT)
-        self.assertIsNotNone(report)
-        self.assertEqual(report.findings, [])
-
     # AC4 — exit code carries the verdict.
     def test_ac4_clean_exits_zero(self):
         self._seed(_LINT_CLEAN_SEED)
@@ -2441,8 +2424,8 @@ class LintTests(unittest.TestCase):
         # jig's OWN live docs/decisions/lightweight-decisions.md is a real
         # decision log and MAY accumulate entries — it is deliberately NOT
         # constrained to zero here. (The routing discipline that its entries
-        # stay genuinely lightweight, never ADR-worthy, is covered separately
-        # by test_ac3_real_shipped_file_has_zero_findings.)
+        # stay genuinely lightweight, never ADR-worthy, was checked on jig's own
+        # rubric until slice 137-02 retired that docs check.)
         self._seed(decisions._template_path().read_text(encoding="utf-8"))
         report = decisions.lint_lightweight(self.project)
         self.assertEqual(report.scanned, 0)

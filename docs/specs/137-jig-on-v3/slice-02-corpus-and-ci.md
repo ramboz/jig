@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 ---
 
 ## Slice 137-02 — jig's corpus and CI on v3
@@ -15,9 +15,12 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 `docs/bugs/README.md` or `docs/decisions/README.md`.
 
 > **Part built early (2026-12-19, at the owner's request).** AC 1's `jig-check` job and CODEOWNERS are on
-> `v3-poc`, so that new branches here count as having adopted jig (spec 151). The job has no `jig lint` step:
-> that waits for AC 2. The v3 tests run in CI since spec 153. The rest of this slice is
-> still to do, so it stays `DRAFT`.
+> `v3-poc`, so that new branches here count as having adopted jig (spec 151).
+>
+> **ACs 1 to 3 built (2026-12-20).** `jig lint` is clean and runs in `jig-check`; v2's docs checks are
+> retired and the three indexes frozen. The PR lists what changed and what was retired. Two `adopt` steps
+> that did not fit (multi-slice single-file specs; a done spike with no ACs) are issue #326. ACs 4 and 5 are
+> live checks that need this slice on the base branch first, so it stays `ready` until they are shown.
 
 **Acceptance Criteria:**
 

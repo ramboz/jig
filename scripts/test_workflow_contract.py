@@ -31,7 +31,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-WORKFLOW_MD = REPO_ROOT / "docs" / "workflow.md"
 IMPLEMENTER = REPO_ROOT / "agents" / "implementer.md"
 SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 ADR_WORKFLOW_SKILL = REPO_ROOT / "skills" / "adr-workflow" / "SKILL.md"
@@ -49,68 +48,6 @@ STOP_HOOK_GATE_RE = re.compile(
 
 def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
-
-
-class WorkflowMdHonestHookClaim(unittest.TestCase):
-    """AC3: workflow.md no longer claims a Stop hook blocks completion."""
-
-    def setUp(self) -> None:
-        self.text = _read(WORKFLOW_MD)
-
-    def test_no_stop_hook_gate_claim(self) -> None:
-        self.assertNotRegex(
-            self.text, STOP_HOOK_GATE_RE,
-            "docs/workflow.md must not claim a Stop hook blocks completion "
-            "(the only Stop hook, jig-task-capture.sh, blocks nothing — "
-            "ADR-0014 §6). Name the workflow.py transition gate instead.",
-        )
-
-    def test_names_the_transition_gate(self) -> None:
-        lower = self.text.lower()
-        self.assertIn(
-            "transition", lower,
-            "workflow.md must name workflow.py transition as the enforcement "
-            "mechanism for the review/reconciliation evidence gate",
-        )
-        self.assertIn(
-            "gate", lower,
-            "workflow.md must describe the review-evidence gate",
-        )
-
-
-class WorkflowMdDescribesEnforcedPath(unittest.TestCase):
-    """AC1: workflow.md describes the evidence artifacts + recording step."""
-
-    def setUp(self) -> None:
-        self.text = _read(WORKFLOW_MD)
-
-    def test_mentions_record_review(self) -> None:
-        self.assertIn(
-            "record-review", self.text,
-            "workflow.md must describe recording verdict evidence via "
-            "review.py record-review (ADR-0014 §1)",
-        )
-
-    def test_mentions_evidence_artifacts(self) -> None:
-        self.assertIn(
-            "reviews/", self.text,
-            "workflow.md must point at the docs/specs/NNN-slug/reviews/ "
-            "evidence artifacts the gate checks",
-        )
-
-    def test_mentions_failed_review_recovery(self) -> None:
-        # The recovery path (re-review → re-record → retry the gate) must be
-        # described so a contributor knows how to clear a blocked transition.
-        lower = self.text.lower()
-        self.assertTrue(
-            "re-record" in lower
-            or "record again" in lower
-            or "overwrite" in lower
-            or "re-review" in lower,
-            "workflow.md must describe failed-review recovery (address "
-            "findings → re-review → record-review again → retry the gated "
-            "transition)",
-        )
 
 
 class ImplementerStopsOverClaiming(unittest.TestCase):

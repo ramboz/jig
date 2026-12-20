@@ -403,21 +403,6 @@ class CliTests(unittest.TestCase):
         result = _run_lint(path)
         self.assertIn("AC #1 × AC #3", result.stdout)
 
-    def test_cli_against_real_012_spec(self):
-        """Smoke test: run spec_lint against the real 012 spec.
-        The 012-01 deviation log says AC #1/#3 collision was RESOLVED during
-        reconciliation (the spec's AC #1 was updated to remove 'multi-persona').
-        So the real spec must now be clean.
-        """
-        real_spec = REPO_ROOT / "docs" / "specs" / "012-pr-review" / "spec.md"
-        if not real_spec.is_file():
-            self.skipTest("012 spec not found")
-        result = _run_lint(str(real_spec), "--slice", "012-01")
-        # After reconciliation the spec should be clean (no contradiction).
-        # If this fails it means the spec still has the original un-resolved AC.
-        self.assertEqual(result.returncode, 0,
-                         f"Real 012-01 spec has a contradiction: {result.stdout}")
-
 
 class MixedLayoutLintTests(unittest.TestCase):
     """Slice 018-02 AC #5: spec_lint sees slices in both layouts."""

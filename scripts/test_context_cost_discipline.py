@@ -27,7 +27,6 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-WORKFLOW = REPO_ROOT / "docs" / "workflow.md"
 TEMPLATE = REPO_ROOT / "templates" / "CLAUDE.md.template"
 IMPLEMENTER = REPO_ROOT / "agents" / "implementer.md"
 TDD_PY = REPO_ROOT / "skills" / "tdd-loop" / "tdd.py"
@@ -37,139 +36,6 @@ HEADING = "Context-cost discipline"
 
 def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
-
-
-class DisciplineSectionExists(unittest.TestCase):
-    """AC #1: the workflow doc gains a 'Context-cost discipline' section
-    stating the design principle and the delegate-reads rule."""
-
-    def test_section_heading_present(self) -> None:
-        self.assertRegex(
-            _read(WORKFLOW),
-            rf"(?m)^#+\s+{HEADING}\b",
-            "docs/workflow.md must have a 'Context-cost discipline' "
-            "heading (spec 055-01 AC #1)",
-        )
-
-    def test_states_orchestrator_principle(self) -> None:
-        body = _read(WORKFLOW).lower()
-        self.assertIn(
-            "most expensive real estate", body,
-            "the section must state the design principle — the "
-            "orchestrator's context is the most expensive real estate, "
-            "re-read every turn, so keep it lean (spec 055-01 AC #1)",
-        )
-
-    def test_states_delegate_reads_trigger(self) -> None:
-        body = _read(WORKFLOW).lower()
-        # The concrete trigger: a step that reads more than a couple of
-        # files / scans a large or unknown area gets delegated.
-        self.assertIn(
-            "more than a couple of files", body,
-            "the section must give a concrete delegate-reads trigger — "
-            "'when a step will read more than a couple of files, or scan "
-            "a large/unknown area' (spec 055-01 AC #1)",
-        )
-
-
-class DisciplineNamesBuiltInTarget(unittest.TestCase):
-    """AC #2: the section names the built-in `Explore` / `general-purpose`
-    agents and specifies the return shape (compact summary, never raw
-    file contents)."""
-
-    def test_names_builtin_agents(self) -> None:
-        body = _read(WORKFLOW)
-        self.assertIn(
-            "Explore", body,
-            "the section must name the built-in `Explore` delegation "
-            "target (spec 055-01 AC #2)",
-        )
-        self.assertIn(
-            "general-purpose", body,
-            "the section must name the built-in `general-purpose` "
-            "delegation target (spec 055-01 AC #2)",
-        )
-
-    def test_specifies_return_shape(self) -> None:
-        body = _read(WORKFLOW).lower()
-        self.assertIn(
-            "summary", body,
-            "the section must specify the expected return shape — a "
-            "compact structured summary (spec 055-01 AC #2)",
-        )
-        self.assertIn(
-            "never raw file contents", body,
-            "the section must say the subagent returns a summary, never "
-            "raw file contents (spec 055-01 AC #2)",
-        )
-
-
-class DisciplineRecordsReuseDecision(unittest.TestCase):
-    """AC #3: the reuse decision is recorded inline — jig reuses the
-    built-ins rather than shipping its own explorer/analyst — and no new
-    agents/*.md file is added."""
-
-    def test_records_reuse_decision_inline(self) -> None:
-        body = _read(WORKFLOW).lower()
-        self.assertIn(
-            "reuse", body,
-            "the section must record the reuse decision inline — jig "
-            "deliberately reuses the built-in agents (spec 055-01 AC #3)",
-        )
-        # The one-line rationale: avoid duplicating a capable built-in;
-        # revisit only if the return contract proves insufficient.
-        self.assertIn(
-            "return contract", body,
-            "the reuse decision must carry its rationale — revisit only "
-            "if the return contract proves insufficient (spec 055-01 AC #3)",
-        )
-
-    def test_no_new_explorer_agent_added(self) -> None:
-        # AC #3's real constraint: jig adds NO bespoke explorer/analyst agent
-        # (it reuses the built-in Explore / general-purpose). Assert that
-        # intent — no explorer/analyst-named agent file — rather than pinning
-        # the exact agent set, which would false-positive on any unrelated
-        # future agent (review finding, slice 055-01 reconciliation).
-        agents_dir = REPO_ROOT / "agents"
-        names = {p.name.lower() for p in agents_dir.glob("*.md")}
-        offenders = {n for n in names if "explor" in n or "analyst" in n}
-        self.assertEqual(
-            offenders,
-            set(),
-            "spec 055-01 AC #3 forbids a bespoke explorer/analyst agent — jig "
-            f"reuses the built-in Explore / general-purpose agents; found {offenders}",
-        )
-
-
-class DisciplineCaptures540AntiPattern(unittest.TestCase):
-    """AC #5: the $540 anti-pattern is captured as a worked do/don't
-    example (gap-review in the orchestrator vs. delegated reading)."""
-
-    def test_540_example_present(self) -> None:
-        body = _read(WORKFLOW)
-        self.assertIn(
-            "$540", body,
-            "the section must include the worked '$540 session' "
-            "anti-pattern (spec 055-01 AC #5)",
-        )
-
-    def test_540_example_is_do_dont(self) -> None:
-        body = _read(WORKFLOW).lower()
-        # Worked do/don't framing.
-        self.assertIn(
-            "don't", body,
-            "the $540 example must be framed as a do/don't (spec 055-01 AC #5)",
-        )
-        self.assertIn(
-            "do:", body,
-            "the $540 example must be framed as a do/don't (spec 055-01 AC #5)",
-        )
-        # The case: a gap review run entirely in the orchestrator.
-        self.assertIn(
-            "985 turns", body,
-            "the $540 example must cite the real case — 985 turns, "
-            "context climbing to ~840K (spec 055-01 AC #5)",
-        )
 
 
 class CladeMdTemplatePointsToSection(unittest.TestCase):
@@ -194,6 +60,27 @@ class CladeMdTemplatePointsToSection(unittest.TestCase):
             HEADING, hot_cache_block,
             "the Context-cost discipline pointer must live inside the "
             "Hot Cache block (spec 055-01 AC #4)",
+        )
+
+
+class NoBespokeExplorerAgent(unittest.TestCase):
+    """Spec 055-01 AC #3: jig adds no agents/*.md explorer or analyst (it
+    reuses the built-ins). Kept when slice 137-02 retired the workflow.md half."""
+
+    def test_no_new_explorer_agent_added(self) -> None:
+        # AC #3's real constraint: jig adds NO bespoke explorer/analyst agent
+        # (it reuses the built-in Explore / general-purpose). Assert that
+        # intent — no explorer/analyst-named agent file — rather than pinning
+        # the exact agent set, which would false-positive on any unrelated
+        # future agent (review finding, slice 055-01 reconciliation).
+        agents_dir = REPO_ROOT / "agents"
+        names = {p.name.lower() for p in agents_dir.glob("*.md")}
+        offenders = {n for n in names if "explor" in n or "analyst" in n}
+        self.assertEqual(
+            offenders,
+            set(),
+            "spec 055-01 AC #3 forbids a bespoke explorer/analyst agent — jig "
+            f"reuses the built-in Explore / general-purpose agents; found {offenders}",
         )
 
 
@@ -229,67 +116,6 @@ class ImplementerSurfacesResultsNotLogs(unittest.TestCase):
             "not full logs", body,
             "agents/implementer.md must explicitly exclude full logs from "
             "what the orchestrator receives (spec 055-04 AC #1)",
-        )
-
-
-class DisciplineKeepsVerboseBashOut(unittest.TestCase):
-    """Slice 055-04 AC #2/#3: the Context-cost discipline section gains a rule
-    that verbose commands belong in a subagent (or a summary), citing the
-    ≈19% Bash-output share, and gives concrete idioms."""
-
-    def test_verbose_bash_rule_present(self) -> None:
-        body = _read(WORKFLOW).lower()
-        # The rule's named cost driver — verbose command output.
-        self.assertIn(
-            "verbose command output", body,
-            "the section must add the verbose-command rule — verbose command "
-            "output belongs in a subagent or a summary (spec 055-04 AC #2)",
-        )
-        # The named verbose offenders.
-        self.assertIn(
-            "full test runs", body,
-            "the rule must name the verbose offenders — full test runs, "
-            "builds, long git log/diff (spec 055-04 AC #2)",
-        )
-        self.assertIn(
-            "git log", body,
-            "the rule must name long git log/diff among the verbose "
-            "offenders (spec 055-04 AC #2)",
-        )
-
-    def test_verbose_bash_rule_cites_19pct(self) -> None:
-        body = _read(WORKFLOW)
-        self.assertIn(
-            "19%", body,
-            "the verbose-command rule must cite Bash output ≈ 19% of "
-            "orchestrator context (spec 055-04 AC #2)",
-        )
-
-    def test_verbose_bash_rule_routes_to_subagent(self) -> None:
-        body = _read(WORKFLOW).lower()
-        # Idiom #1: run the suite via the implementer subagent. Match the
-        # phrase, not the bare word "implementer" (which already appears
-        # elsewhere in the doc), so this is a real red test for the new rule.
-        self.assertIn(
-            "run the suite via the implementer", body,
-            "the rule must give the concrete idiom — run the suite via the "
-            "implementer subagent (spec 055-04 AC #3)",
-        )
-
-    def test_verbose_bash_rule_gives_summarize_idiom(self) -> None:
-        body = _read(WORKFLOW).lower()
-        # Idiom #2: for one-off orchestrator commands, summarize before the
-        # output lands — summarizing flags or pipe to a count.
-        self.assertIn(
-            "summariz", body,
-            "the rule must give the summarize idiom for one-off orchestrator "
-            "commands (spec 055-04 AC #3)",
-        )
-        self.assertIn(
-            "wc -l", body,
-            "the rule must give a concrete reduce-the-output idiom — pipe to "
-            "a count (e.g. `… | wc -l`) rather than dumping full output "
-            "(spec 055-04 AC #3)",
         )
 
 

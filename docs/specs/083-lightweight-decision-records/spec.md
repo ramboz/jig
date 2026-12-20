@@ -1,13 +1,15 @@
 ---
-status: IN_PROGRESS  # 083-08 (Codex host-validation handoff) remains DRAFT —
-#                    # deferred to the maintainer on Codex (spec stops at 083-07
-#                    # for the Claude-side build).
+status: ready
 dependencies: []
 last_verified: 2026-06-25
 use_cases: [UC-9]
 frame_review: true  # Phase 2 widens the load-bearing premise (recall vs scan) —
 #                   # frame-critique the new premise before READY_FOR_REVIEW (ADR-0020).
 ---
+
+> v2 status `IN_PROGRESS`, mapped to `ready` in slice 137-02. 083-08 (Codex host-validation
+> handoff) remains open, deferred to the maintainer on Codex (the spec stops at 083-07 for the
+> Claude-side build).
 
 # Spec 083 — Capturing decisions settled mid-session
 
