@@ -19,6 +19,7 @@ from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^(status:[ \t]*)[A-Za-z_]+([ \t\r]*)$")
+WORD = "\u2026"  # stands for a status word: `ordinary_file` gives one character below 256 per byte, so no file holds it
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
@@ -26,17 +27,17 @@ SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  
 
 
 def _without_status(text: str) -> str:
-    """`text` with the one word of each frontmatter `status:` line blanked, and nothing else touched."""
+    """`text` with the one word of each frontmatter `status:` line swapped for `WORD`."""
     lines = text.split("\n")
     marks = [i for i, ln in enumerate(lines) if ln.strip(" \t\r") == "---"]
     if len(marks) > 1 and marks[0] == 0:
-        lines[:marks[1]] = [STATUS_LINE.sub(r"\1\2", ln) for ln in lines[:marks[1]]]
+        lines[:marks[1]] = [STATUS_LINE.sub(rf"\1{WORD}\2", ln) for ln in lines[:marks[1]]]
     return "\n".join(lines)
 
 
 def _without_cells(text: str) -> str:
-    """The board with the status word of each row blanked."""
-    return "\n".join(BOARD_ROW.sub(r"\1\2", ln) for ln in text.split("\n"))
+    """The same for the status word of each board row."""
+    return "\n".join(BOARD_ROW.sub(rf"\1{WORD}\2", ln) for ln in text.split("\n"))
 
 
 def _status_only(repo: str, a: str, b: str, path: str) -> bool:
@@ -47,8 +48,8 @@ def _status_only(repo: str, a: str, b: str, path: str) -> bool:
     old, new = gitx.ordinary_file(repo, a, path), gitx.ordinary_file(repo, b, path)
     if old is None or new is None or old[0] != new[0]:
         return False
-    blank = _without_cells if path == BOARD else _without_status
-    return blank(old[1]) == blank(new[1])
+    a, b = _without_status(old[1]), _without_status(new[1])
+    return a == b or (path == BOARD and _without_cells(a) == _without_cells(b))
 
 
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:

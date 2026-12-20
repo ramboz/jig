@@ -244,6 +244,8 @@ class Stale(FeatureRepo):
             "no last line end on the board": lambda: board.write_text(row[:-1]),
             "words after the status": lambda: note.write_text(text.replace("ready", "ready. AC 1 no longer applies")),
             "a second status": lambda: note.write_text(text.replace("kind", "status: done\nkind")),
+            "an empty status": lambda: note.write_text(text.replace("status: ready", "status: ")),
+            "an empty status and a blank line": lambda: note.write_text(text.replace("status: ready", "status: \n")),
             "no status": lambda: note.write_text(text.replace("status: ready\n", "")),
             "another key": lambda: note.write_text(text.replace("kind: a", "kind: b")),
             "a note on the board": lambda: board.write_text(row.replace("a note", "another")),
@@ -252,9 +254,20 @@ class Stale(FeatureRepo):
             with self.subTest(name):
                 edit()
                 self.commit("docs: edit")
-                got = self.results()
+                got = self.jig(*PR)
                 self.g("reset", "-q", "--keep", "HEAD^")  # first, so one failure does not reach the next case
-                self.assertEqual(got, ["REVIEW_STALE"] * 2)
+                self.assertBlocked(got, "REVIEW_STALE")
+
+    def test_a_link_changed_after_the_review(self):  # AC 6: what it points to reads like a status
+        link = Path(self.dir, "docs/specs/link.md")
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to("---\nstatus: ready\n---")
+        self.commit("docs: link\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        link.unlink()
+        link.symlink_to("---\nstatus: done\n---")
+        self.commit("docs: edit")
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
 
     def test_deleting_what_the_base_added(self):  # AC 2
         self.on("main", "theirs", t__py="x = 1\n")
