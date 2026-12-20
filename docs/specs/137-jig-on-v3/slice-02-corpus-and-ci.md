@@ -25,6 +25,24 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 > **`--strict` (2026-12-20, the owner's choice).** Without it, `jig-check` only warned on a missing
 > trailer or review (spec 152), so AC 4's first two cases and AC 5's second could not fail. jig's own
 > `jig-check.yml` now runs `jig check --pr --strict`; the `v3/ci/` template keeps warn-by-default.
+>
+> **ACs 4 and 5 shown (2026-12-20)**, each by a live PR closed unmerged with its result commented:
+> AC 4: #331 (slice flipped to done with no trailers) and #332 (code with no trailer) fail with
+> `NO_SUBJECT`; #328 (spec number 137 reused) fails at `jig lint` with `LINT_DUP_NUMBER`. AC 5: #329
+> (versions, the manifest and `CHANGELOG.md` only) passes; #333 (the same plus a dropped hook
+> registration) fails with `NO_SUBJECT`; #334 (docs only) passes. #329 and #333 stand in for a
+> release-please PR, which runs only on pushes to `main`. Built in #327 and #330.
+
+### Deviation log
+
+- Specs 001-020 got a `slice-01-inline-slices.md` that indexes their inline slices instead of copying every
+  inline AC; slice 112-04's DoD was numbered as its ACs (issue #326).
+- jig's own `jig-check.yml` runs `--strict` and so differs from the `v3/ci/` template (owner, 2026-12-20).
+  Every gap code is a refusal here, including `TEETH_ENV`, and the job installs no test dependencies.
+- Retired with v2's docs checks: `docs/bugs/`'s duplicate-number check (v3 records bugs as trailers, not
+  numbered files). Kept on purpose: `test_adr.py`'s real-ADR index fixture.
+- Left for slices 03 and 06: `CLAUDE.md` still calls the frozen spec board the live source, and v2's
+  helpers and this repo's v2 hooks can still regenerate the frozen indexes.
 
 **Acceptance Criteria:**
 
