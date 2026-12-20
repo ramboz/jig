@@ -71,8 +71,8 @@ pre-release (slice 05 AC 4). Slice 07 then moves that tree onto `main` and relea
 3.0, so `main` goes from v2 to v3 in one step and never holds both.
 
 Owner and live checks: slice 01 AC 2, slice 02 ACs 4 and 5, slice 03 AC 4,
-slice 04 AC 6, slice 05 ACs 1, 3 and 5, slice 08 AC 5, and all of slice 07. Slices 04 and 07 stay
-`ready` until the owner has done them.
+slice 04 AC 6, slice 05 ACs 1, 3 and 5, slice 08 AC 5, and all of slice 07. Slices 01,
+03, 04, 07 and 08 stay `ready` until the owner has done them.
 
 ## Not in scope
 
@@ -106,8 +106,8 @@ its answer and reasoning; the slices cite them as decision 1 to 8.
 
 1. **What counts as one release cycle?** *Changed on 2026-12-20 by ADR-0086: the cycle
    runs on `v3-poc`, the protected integration branch, from its tip when the owner arms its
-   protection (slice 01 AC 2, with slice 03 merged) to the next v3 pre-release tag cut from
-   `v3-poc`; the rest of this answer holds with `v3-poc` for `main`, except that v2 is then
+   protection (slice 01 AC 2) to the tag `v3.0.0-rc.1`, cut by hand from `v3-poc` once
+   slice 08 has merged (betas cut in between do not end the cycle); the rest of this answer holds with `v3-poc` for `main`, except that v2 is then
    alongside only in the tree, not installed beside v3.* Originally
    decided: from slice 03's merge to the next
    v3 pre-release tag cut from `main` (for example `v3.0.0-rc.1`), with at least three

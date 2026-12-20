@@ -73,12 +73,14 @@ on `v3-poc`, apart from dropping the root `.plugin/marketplace.json`.
   `v3-poc` base.
 - v2-era baseline items for slice 04 are taken from `main` (6ec0d264, v2 2.18.1, and
   older), which this change leaves untouched.
-- The landing is a fast-forward while `main` gets no commit of its own. After a v2 bug
-  fix on `main`, the owner merges `main` into `v3-poc` with a true merge commit (an
-  exception to its squash-only rule) before the landing, so it stays a fast-forward.
+- The landing is a fast-forward while `main` gets no commit of its own. Once `main` has
+  its own commits (v2's last release at least), the owner first merges `main` into
+  `v3-poc` with a true merge commit, pushed as a recorded exception to its protection, that
+  keeps `v3-poc`'s v3-only tree; the checks then run again on it (slice 07 AC 1).
 - release-please only runs on `main`, so no v3 pre-release is cut by it before the
-  landing. The cycle ends at a release candidate tagged on `v3-poc` by hand, as the
-  betas are (decision 6's tag rule still applies).
+  landing. The cycle ends at `v3.0.0-rc.1`, tagged on `v3-poc` by hand once
+  slice 08 has merged, as the betas are (decision 6's tag rule still applies); betas cut
+  before it do not end the cycle.
 - Harder: the v2 → v3 upgrade path is now on 3.0's critical path. It has to fit the v3
   plugin's line cap (3000 lines, ADR-0081).
 

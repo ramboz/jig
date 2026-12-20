@@ -50,7 +50,7 @@ absence.
    test-breadth item) and the rule that picks the v2-era baseline. Neither changes after
    the cycle starts.
 4. The release plan records the date and the `v3-poc` commit that start the cycle: its tip
-   when the owner has armed slice 01 AC 2's protection, with this slice merged.
+   when the owner has armed slice 01 AC 2's protection.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`; AC 4 is an owner check on
 GitHub.

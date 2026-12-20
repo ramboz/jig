@@ -11,15 +11,20 @@ tells a v2 user what changed and how to upgrade (ADR-0086).
 **Acceptance Criteria:**
 
 1. Before the landing, each open PR to `main` that predates this spec (today 99, 230 and
-   256) is merged, closed or reworked by the owner, and every v2 bug fix merged to `main`
-   during this spec is also on `v3-poc`. If `main` has no commit that `v3-poc` lacks, the
-   landing is a fast-forward of `main` to `v3-poc`. Otherwise the owner first merges `main`
-   into `v3-poc` with a true merge commit (an owner exception to its squash-only rule, since
-   a squash leaves `main` off `v3-poc`'s history), and the landing is then a fast-forward.
-   `v3-poc` takes no new commits after it.
+   256) is merged, closed or reworked by the owner, and `main` has no v2 change left to
+   carry to `v3-poc`. If `main` has no commit that `v3-poc` lacks, the landing is a
+   fast-forward of `main` to `v3-poc`. Otherwise (slice 05 AC 1's last v2 release makes
+   this the usual case) the owner first merges `main` into `v3-poc` with a true merge
+   commit, pushed by the owner as a recorded exception to its protection, since a squash
+   leaves `main` off `v3-poc`'s history and `main`'s commits carry no jig trailers. The
+   merge keeps `v3-poc`'s tree: `git diff <v3-poc before the merge> <merge> --stat` shows
+   nothing, or only `CHANGELOG.md`. On the merge commit, slice 05 AC 2's removal check,
+   `jig lint` and v3's suite pass again. The landing is then a fast-forward, and `v3-poc`
+   takes no new commits after it.
 2. The owner sets on `main` the settings slice 01 set on `v3-poc` (`jig-check` required,
    code-owner review, up-to-date branches, the squash message), and `main` is the branch
-   new work goes to again.
+   new work goes to again. CI's push triggers name `main` again, so v3's suite runs on
+   each push to it.
 3. The release PR that follows the landing makes v3's plugin manifests say `3.0.0`, set by
    release-please with a `Release-As` footer (spec decision 6), and tag `v3.0.0` points at
    a commit on `main`. Its notes are written for a v2 user, not the raw list of

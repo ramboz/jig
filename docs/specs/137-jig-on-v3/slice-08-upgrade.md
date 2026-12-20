@@ -29,7 +29,7 @@ eight deny-floor strings, the Codex `managed_by_jig` header, and known paths.
 3. Edited, keeping the user's part: `.claude/settings.json` loses every hook entry
    marked `managed_by_jig` (an event left empty is dropped) and the eight deny-floor strings.
    `.gitignore` loses jig's two marked blocks, and `docs/workflow.md` loses jig's two marked
-   blocks. A file left empty by an edit is deleted only if jig created it that way.
+   blocks. A file that held nothing but jig's marked blocks is deleted.
 4. Kept and reported, not changed: the primer (`CLAUDE.md` or `AGENTS.md`), `CODEOWNERS`,
    `docs/governance.md`, the rendered docs (`product-vision.md`, `architecture.md`,
    `conventions.md` and the rest), and v2's generated boards. The report says which of
@@ -54,4 +54,4 @@ eight deny-floor strings, the Codex `managed_by_jig` header, and known paths.
    upgrade PR passes and an upgrade PR with any other change is refused.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q` and `jig lint`; AC 5 is an owner
-check.
+check, and the slice stays `ready` until it is recorded.

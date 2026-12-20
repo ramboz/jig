@@ -24,7 +24,7 @@ never pushed to `main`, and it is reverted here.
    `jig-check` required, code-owner review, branches up to date before merging, no
    direct pushes, and squash merges whose default message is `COMMIT_MESSAGES`.
 3. CI runs v3's suite on every PR to `v3-poc` and on each push to it, on each Python
-   version in CI's matrix, beside v2's checks.
+   version in CI's matrix. v2's checks still run on its PRs.
 4. `CLAUDE.md`, `AGENTS.md` and `docs/roadmap.md` name `v3-poc` as the branch new work
    goes to until 3.0, and `main` as v2's line, which takes only v2 bug fixes.
 5. No spec or ADR number is used twice on `v3-poc`.
@@ -38,4 +38,4 @@ never pushed to `main`, and it is reverted here.
   tests on pushes (now to `v3-poc`).
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`, v2's CI checks and `jig lint`;
-AC 2 is an owner check on GitHub.
+AC 2 is an owner check on GitHub, and the slice stays `ready` until it is recorded.
