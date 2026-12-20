@@ -217,6 +217,15 @@ def remerge(cwd: str, a: str, b: str) -> tuple[str, list[str]] | None:
     return (tree, [p for p in conflicts if p]) if r.returncode in (0, 1) and tree else None
 
 
+def ordinary_file(cwd: str, rev: str, path: str) -> tuple[str, str] | None:
+    """The mode and the exact bytes, one character each, of a file at `rev`; None for a link, a submodule, a folder or nothing."""
+    mode, _, sha = ((git(cwd, "ls-tree", "--full-tree", rev, "--", path) or "").split("\t")[0].split() + ["", "", ""])[:3]
+    if mode not in ("100644", "100755"):
+        return None
+    r = subprocess.run([*GIT_CMD, "-C", cwd, "cat-file", "blob", sha], capture_output=True)  # `git show` may run a filter
+    return (mode, r.stdout.decode("latin-1")) if r.returncode == 0 else None
+
+
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
     """Of the commits in HEAD but not in `base` with a path that `counts`, bar a version bump: the `Jig-Trivial` reasons, and the ids that give none."""
     whys, bare = [], []

@@ -23,8 +23,8 @@ on 2026-12-19.
 | The base pin, and the counter of an unattended run's blocks | Stay, as the ADR says |
 | Work that a squash landed, version bumps, code new to the branch | Stay: they are about landing and test proof, and CI uses them |
 
-**The rule:** after a review, two things are free: a change to only a spec's `status:` line or the board's status cells,
-and a merge of the base branch that git, asked to redo it, makes the same way with no conflict. Anything else the branch's
+**The rule:** after a review, two things are free: a change to only the status word on a spec's `status:` line or in the board's status
+cells, the file being otherwise the same byte for byte, and a merge of the base branch that git, asked to redo it, makes the same way with no conflict. Anything else the branch's
 own commits change makes the review stale, code or document. Commits of the base branch are not the branch's own. This is
 the ADR's "compared on the branch's own files".
 

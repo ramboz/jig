@@ -181,16 +181,80 @@ class Stale(FeatureRepo):
         self.commit("feat: more\n\nJig-Spec: 001-01", more__py="x = 1\n")
         self.assertEqual(self.results()[1], "REVIEW_STALE")
 
+    def without(self, word):
+        """--pr with a git that fails when `word` is among its arguments."""
+        old = Path(self.dir, ".git", "old-git")
+        old.mkdir(exist_ok=True)
+        (old / "git").write_text(f'#!/bin/sh\ncase " $* " in *" {word} "*) exit 129;; esac\nexec {shutil.which("git")} "$@"\n')
+        (old / "git").chmod(0o755)
+        return self.jig(*PR, env={"PATH": f"{old}:{os.environ['PATH']}"})
+
     def test_a_git_that_cannot_redo_a_merge(self):  # AC 5
         self.on("main", "theirs", other__py="x = 1\n")
         self.merge()
-        old = Path(self.dir, ".git", "old-git")
-        old.mkdir()
-        (old / "git").write_text(f'#!/bin/sh\ncase " $* " in *" merge-tree "*) exit 129;; esac\nexec {shutil.which("git")} "$@"\n')
-        (old / "git").chmod(0o755)
-        r = self.jig(*PR, env={"PATH": f"{old}:{os.environ['PATH']}"})
+        r = self.without("merge-tree")
         self.assertBlocked(r, "REVIEW_STALE")
         self.assertIn("git cannot show", r.stderr)
+
+    def test_a_git_that_cannot_list_the_commits(self):  # AC 5
+        self.assertEqual(self.without("no-such-word").returncode, 0)
+        r = self.without("--topo-order")
+        self.assertBlocked(r, "REVIEW_STALE")
+        self.assertIn("git cannot list", r.stderr)
+
+    def reviewed_documents(self):
+        row = "| [001](001-x/spec.md) | x | ready | a note |\n"
+        self.commit("docs: more\n\nJig-Spec: 001-01", docs__specs__README__md=row, docs__specs__n__md="---\nstatus: ready\nkind: a\n---\nAC 1\n",
+                    docs__specs__crlf__md="")
+        Path(self.dir, "docs/specs/crlf.md").write_bytes(b"---\r\nstatus: ready\r\n---\r\nAC 1\r\n")
+        self.commit("docs: line ends\n\nJig-Spec: 001-01")
+        self.review("001-01")
+        return row
+
+    def test_a_status_and_nothing_else(self):  # AC 6
+        row = self.reviewed_documents()
+        self.commit("docs: done", docs__specs__README__md=row.replace("ready", "**DONE**"),
+                    docs__specs__n__md="---\nstatus: IN_PROGRESS\nkind: a\n---\nAC 1\n")
+        Path(self.dir, "docs/specs/crlf.md").write_bytes(b"---\r\nstatus: done\r\n---\r\nAC 1\r\n")
+        self.commit("docs: done too")
+        self.assertEqual(self.results(), ["ok", "ok"])
+
+    def test_more_than_a_status(self):  # AC 2, 6
+        row = self.reviewed_documents()
+        note, board = Path(self.dir, "docs/specs/n.md"), Path(self.dir, "docs/specs/README.md")
+        text = note.read_text()
+
+        def link(p):
+            p.unlink()
+            p.symlink_to("crlf.md")
+
+        def link_to_the_same_text(p):
+            p.unlink()
+            os.symlink(text.replace("ready", "done"), p)
+        edits = {
+            "executable": lambda: note.chmod(0o755),
+            "executable board": lambda: board.chmod(0o755),
+            "a link": lambda: link(note),
+            "a link for a board": lambda: link(board),
+            "a link whose target is the text": lambda: link_to_the_same_text(note),
+            "line ends": lambda: note.write_bytes(text.replace("\n", "\r\n").encode()),
+            "line ends of the board": lambda: board.write_bytes(row.replace("\n", "\r\n").encode()),
+            "no last line end": lambda: note.write_text(text[:-1]),
+            "a blank last line": lambda: note.write_text(text + "\n"),
+            "no last line end on the board": lambda: board.write_text(row[:-1]),
+            "words after the status": lambda: note.write_text(text.replace("ready", "ready. AC 1 no longer applies")),
+            "a second status": lambda: note.write_text(text.replace("kind", "status: done\nkind")),
+            "no status": lambda: note.write_text(text.replace("status: ready\n", "")),
+            "another key": lambda: note.write_text(text.replace("kind: a", "kind: b")),
+            "a note on the board": lambda: board.write_text(row.replace("a note", "another")),
+        }
+        for name, edit in edits.items():
+            with self.subTest(name):
+                edit()
+                self.commit("docs: edit")
+                got = self.results()
+                self.g("reset", "-q", "--keep", "HEAD^")  # first, so one failure does not reach the next case
+                self.assertEqual(got, ["REVIEW_STALE"] * 2)
 
     def test_deleting_what_the_base_added(self):  # AC 2
         self.on("main", "theirs", t__py="x = 1\n")

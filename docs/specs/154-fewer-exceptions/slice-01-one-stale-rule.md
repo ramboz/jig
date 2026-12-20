@@ -18,4 +18,5 @@ status: ready
    `master` when there is no remote, together with the base in force (`jig base`).
 4. `JIG_REVIEW_IGNORE_PATHS`, `jig.reviewIgnorePath` and a "deviation" section have no effect, and no text names them.
 5. When git cannot list the commits after the review or redo a merge, the review is stale.
-6. A change to only a `status:` line or a board's status cell still leaves the review valid.
+6. A change of only the status word on a spec's `status:` line, or in a board's status cell, still leaves the review valid.
+   Anything more makes it stale: other words on that line, line ends, the file's mode, or a link in its place.

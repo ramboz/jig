@@ -18,7 +18,7 @@ from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
-STATUS_LINE = re.compile(r"^status:")
+STATUS_LINE = re.compile(r"^(status:[ \t]*)[A-Za-z_]+([ \t\r]*)$")
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
@@ -26,35 +26,29 @@ SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  
 
 
 def _without_status(text: str) -> str:
-    """Drop `status:` lines from the frontmatter block only."""
+    """`text` with the one word of each frontmatter `status:` line blanked, and nothing else touched."""
     lines = text.split("\n")
-    if lines and lines[0] == "---" and "---" in lines[1:]:
-        end = lines.index("---", 1)
-        lines = [ln for i, ln in enumerate(lines) if not (0 < i < end and STATUS_LINE.match(ln))]
+    marks = [i for i, ln in enumerate(lines) if ln.strip(" \t\r") == "---"]
+    if len(marks) > 1 and marks[0] == 0:
+        lines[:marks[1]] = [STATUS_LINE.sub(r"\1\2", ln) for ln in lines[:marks[1]]]
     return "\n".join(lines)
 
 
-def _board_status_only(old: str, new: str) -> bool:
-    """True when only a status word changed inside board rows."""
-    a, b = old.split("\n"), new.split("\n")
-    if len(a) != len(b):
-        return False
-    for x, y in zip(a, b):
-        mx, my = BOARD_ROW.match(x), BOARD_ROW.match(y)
-        if x != y and not (mx and my and mx.groups() == my.groups()):
-            return False
-    return True
+def _without_cells(text: str) -> str:
+    """The board with the status word of each row blanked."""
+    return "\n".join(BOARD_ROW.sub(r"\1\2", ln) for ln in text.split("\n"))
 
 
 def _status_only(repo: str, a: str, b: str, path: str) -> bool:
-    """True when only a spec's `status:` line, or status cells of the board, differ in `path` between `a` and `b`."""
+    """True when `path` is the same ordinary file in `a` and `b`, byte for byte, but for the word after a spec's `status:` or in
+    the board's status cells."""
     if not (path.startswith("docs/specs/") and path.endswith(".md")):
         return False
-    old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
-    if old is None or new is None:
+    old, new = gitx.ordinary_file(repo, a, path), gitx.ordinary_file(repo, b, path)
+    if old is None or new is None or old[0] != new[0]:
         return False
-    old, new = _without_status(old), _without_status(new)
-    return old == new or (path == BOARD and _board_status_only(old, new))
+    blank = _without_cells if path == BOARD else _without_status
+    return blank(old[1]) == blank(new[1])
 
 
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
