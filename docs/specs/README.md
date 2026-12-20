@@ -424,8 +424,6 @@
 | [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-02 — Small fixes left by the reviews of spec 151 and PR 317 | done |  |
 | [152-gaps-and-strict](152-gaps-and-strict/spec.md) | 152-03 — The agent asks one thing at a time | done |  |
 | [153-v3-tests-in-ci](153-v3-tests-in-ci/spec.md) | 153-01 — Every v3 test runs on each PR, and gives the same result on any machine | done |  |
-| [154-fewer-exceptions](154-fewer-exceptions/spec.md) | 154-01 — One rule for a stale review | ready |  |
-| [154-fewer-exceptions](154-fewer-exceptions/spec.md) | 154-02 — The adoption exemption goes, and two notes from the review of spec 153 | ready |  |
 
 ## Deferred slices
 

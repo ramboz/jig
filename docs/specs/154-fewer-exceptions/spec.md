@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: ready
 ---
 
 # Spec 154: fewer exceptions
