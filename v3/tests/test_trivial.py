@@ -244,7 +244,7 @@ class Adoption(Repo):  # spec 154-02 AC 1
         for p in ("plugin/skills/adopt/SKILL.md", "README.md"):
             text = re.sub(r"\s+", " ", (V3 / p).read_text())
             self.assertIn("`Jig-Trivial: sets jig up, asked for by the owner`", text)
-            self.assertRegex(text, r"override")
+            self.assertRegex(text, r"\bCI [^.]*\bfails\b[^.]*override|override\.\W* CI\b[^.]*\bfails\b")  # CI fails, so an override
 
 
 class TrivialAfterASessionStart(WithOrigin):

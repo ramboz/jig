@@ -181,6 +181,61 @@ class Stale(FeatureRepo):
         self.commit("feat: more\n\nJig-Spec: 001-01", more__py="x = 1\n")
         self.assertEqual(self.results()[1], "REVIEW_STALE")
 
+    def test_dropping_what_the_base_brought_in_before_the_landing(self):  # AC 2
+        origin = self.dir + "/.git/origin.git"
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.merge()
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--no-ff", "--no-edit", "fix")
+        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "fix")
+        self.g("rm", "-q", "other.py")
+        self.commit("chore: drop")
+        self.assertEqual(self.g("rev-parse", "HEAD^{tree}"), self.g("rev-parse", "HEAD~2^{tree}"))  # the reviewed tree again
+        self.assertEqual(self.results()[1], "REVIEW_STALE")
+
+    def test_a_conflict_git_names_no_file_for(self):  # AC 2: the base splits a folder the branch adds to
+        self.on("main", "folder", **{f"x__{n}__py": "x = 1\n" for n in "abcd"})
+        self.merge()
+        self.commit("feat: more\n\nJig-Spec: 001-01", x__new__py="x = 1\n")
+        self.review("001-01")
+        self.g("checkout", "-q", "main")
+        for n, to in zip("abcd", "yyzz"):
+            Path(self.dir, to).mkdir(exist_ok=True)
+            self.g("mv", f"x/{n}.py", f"{to}/{n}.py")
+        self.commit("split")
+        self.g("checkout", "-q", "fix")
+        self.assertNotEqual(self.merge(), 0)
+        self.commit("merge")
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_a_status_set_in_the_merge(self):  # AC 1, 6
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.g("merge", "-q", "--no-commit", "--no-ff", "main")
+        self.flip()
+        self.assertEqual(len(self.g("log", "-1", "--format=%P").split()), 2)
+        self.assertEqual(self.results(), ["ok", "ok"])
+
+    def test_the_pr_base_is_the_one_given(self):  # AC 3
+        self.g("branch", "rel", "main")
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.merge()
+        self.assertEqual(self.jig(*PR).returncode, 0)
+        self.assertBlocked(self.jig("check", "--pr", "--base-ref", "rel"), "REVIEW_STALE")
+
+    def test_only_the_default_branch_on_origin(self):  # AC 3
+        origin = self.dir + "/.git/origin.git"
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.g("branch", "develop", "main")
+        self.on("main", "not on develop", other__py="x = 1\n")
+        self.g("push", "-q", "origin", "main", "develop")
+        self.g("remote", "set-head", "origin", "develop")
+        self.g("merge", "-q", "--no-edit", "origin/main")
+        self.assertEqual(self.results()[1], "REVIEW_STALE")
+
     def without(self, word):
         """--pr with a git that fails when `word` is among its arguments."""
         old = Path(self.dir, ".git", "old-git")

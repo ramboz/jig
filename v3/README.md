@@ -49,7 +49,8 @@ Jig-Trivial: one display value, asked for by the owner
 ## When a review goes stale
 
 - After a review, any change this branch commits needs a new one, documents too (spec 154). Two things are free: a change to
-  only the status word on a `status:` line or in the board's status cells, and a merge of the base branch that had no conflict and no edit.
+  only the status word on a `status:` line or in the board's status cells, and a merge of the base branch that had no conflict and no
+  edit but a status.
   So finish the documents before you ask for the review.
 - The base branch is the PR's base in CI. In a session it is the default branch on `origin` (or the local `main` or
   `master` without a remote). If the work starts from another branch, run `jig base <ref>` again after merging it.

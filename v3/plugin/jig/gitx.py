@@ -203,18 +203,25 @@ def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[s
     git cannot list them. The base branch is `tip`, the PR's; else origin's default, or the local one unless it is checked out: work on `main` itself."""
     def shas(*refs):
         return filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
-    remote = ("origin/HEAD", "origin/main", "origin/master")
-    local = () if any(git(cwd, "rev-parse", "--verify", "-q", r) for r in remote) else {"main", "master"} - {git(cwd, "branch", "--show-current")}
-    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, *shas(*([base, tip] if tip else [base, *remote, *local])), "--")
+    if tip:
+        branch = [tip]
+    elif git(cwd, "remote", "get-url", "origin") is not None:
+        branch = [*shas("origin/HEAD", "origin/main", "origin/master")][:1]  # the first: another branch there has not landed
+    else:
+        branch = [*shas(*sorted({"main", "master"} - {git(cwd, "branch", "--show-current")}))][:1]
+    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, *shas(base, *branch), "--")
     return None if out is None else [ln.split() for ln in out.splitlines()]
 
 
 def remerge(cwd: str, a: str, b: str) -> tuple[str, list[str]] | None:
-    """The tree git makes of merging `b` into `a`, and the paths in conflict; None when git cannot redo it (before 2.38)."""
+    """The tree git makes of merging `b` into `a`, and the paths in conflict, with "" for a conflict git names no file for (a folder
+    the other side split): an empty list is not a clean merge, git says; None when git cannot redo it (before 2.38)."""
     r = subprocess.run([*GIT_CMD, "-C", cwd, "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--name-only",
                         "--no-messages", "-z", a, b], capture_output=True)
     tree, *conflicts = os.fsdecode(r.stdout).split("\0")
-    return (tree, [p for p in conflicts if p]) if r.returncode in (0, 1) and tree else None
+    if r.returncode not in (0, 1) or not tree:
+        return None
+    return tree, [p for p in conflicts if p] or ([""] if r.returncode else [])
 
 
 def ordinary_file(cwd: str, rev: str, path: str) -> tuple[str, str] | None:

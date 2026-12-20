@@ -70,8 +70,9 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str) 
     own = gitx.own_commits(repo, reviewed, base, tip)
     if own is None:
         return "git cannot list the commits since the review"
-    if all(len(row) == 2 for row in own) and git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
-        return None  # the reviewed tree again, with no merge since: after one, the same tree undoes what the base brought in
+    if git(repo, "rev-list", "--merges", "--count", f"{reviewed}..HEAD") == "0" and \
+            git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
+        return None  # the reviewed tree again, with no merge since, landed or not: after one, it undoes what the base brought in
     for sha, *parents in own:
         redone = gitx.remerge(repo, *parents) if len(parents) == 2 else (parents[0], []) if len(parents) == 1 else None
         if redone is None:
@@ -80,7 +81,9 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str) 
         changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", before, sha)
         if changed is None:
             return f"git cannot show what commit {sha[:12]} changed"
-        path = next(iter(conflicts), None) or next((p for p in changed if not _status_only(repo, before, sha, p)), None)
+        if conflicts:
+            return f"commit {sha[:12]} merged with a conflict in {conflicts[0] or 'a folder'}"
+        path = next((p for p in changed if not _status_only(repo, before, sha, p)), None)
         if path:
             return f"commit {sha[:12]} changed {path}"
     return None
