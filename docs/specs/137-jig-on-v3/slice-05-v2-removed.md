@@ -2,15 +2,16 @@
 status: ready
 ---
 
-## Slice 137-05 — v2 removed
+## Slice 137-05 — v2 removed on `v3-poc`
 
-**Goal:** `main` holds v3 only. v2's plugin, its build and release machinery and the
-repo's v2 config are gone, the ADR status changes scheduled for this change are made,
-and CI runs v3's checks. Lands with slice 06 in one PR, tested live before it merges.
+**Goal:** `v3-poc` holds v3 only, ready to replace v2 on `main` (ADR-0086): no unused v2
+code and no v2 tests. v2's plugin, its build and release machinery and the repo's v2 config
+are gone, the ADR status changes scheduled for this change are made, and CI runs v3's
+checks. Lands on `v3-poc` with slice 06 in one PR, tested live before it merges.
 
 **Acceptance Criteria:**
 
-1. A last v2 release is out before this lands. Its Claude Code marketplace entry pins its
+1. A last v2 release, cut from `main`, is out before this lands. Its Claude Code marketplace entry pins its
    own tag as `ref` (spec decision 7), and its notes announce 3.0 and say how to
    stay on v2.
 2. Removed at HEAD: `skills/`, `hooks/`, `agents/`, `hosts/`, `templates/`, `evals/`,
@@ -19,8 +20,8 @@ and CI runs v3's checks. Lands with slice 06 in one PR, tested live before it me
    v2 config under `.claude/`, and the `scripts/` and tests that only serve v2.
    `pyrightconfig.json` and `ruff.toml` stay only if pointed at v3 (v3's ruff config
    extends the root one). Anything else kept is listed with its reason in the PR.
-3. Before this lands, the ai-pegboard hub catalog no longer reads v2's `hosts/` paths from
-   `main`: it is pinned to v2's last tag or moved to v3, and the link is recorded here.
+3. Before slice 07 lands this on `main`, the ai-pegboard hub catalog no longer reads v2's
+   `hosts/` paths from `main`: it is pinned to v2's last tag or moved to v3, and the link is recorded here.
 4. The plugin is in its own directory, never the repo root (spec decision 4), and is
    named `jig` (decision 5). The root marketplaces for Claude Code, Codex and Copilot
    serve it, and a v3 test checks each marketplace's name and path. The Claude Code

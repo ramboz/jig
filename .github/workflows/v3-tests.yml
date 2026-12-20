@@ -3,7 +3,7 @@ name: v3 tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [v3-poc]
 permissions:
   contents: read
 jobs:
