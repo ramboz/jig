@@ -21,6 +21,10 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 > retired and the three indexes frozen. The PR lists what changed and what was retired. Two `adopt` steps
 > that did not fit (multi-slice single-file specs; a done spike with no ACs) are issue #326. ACs 4 and 5 are
 > live checks that need this slice on the base branch first, so it stays `ready` until they are shown.
+>
+> **`--strict` (2026-12-20, the owner's choice).** Without it, `jig-check` only warned on a missing
+> trailer or review (spec 152), so AC 4's first two cases and AC 5's second could not fail. jig's own
+> `jig-check.yml` now runs `jig check --pr --strict`; the `v3/ci/` template keeps warn-by-default.
 
 **Acceptance Criteria:**
 
