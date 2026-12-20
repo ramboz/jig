@@ -57,10 +57,14 @@ def _substantive_spec_doc_change(repo: str, a: str, b: str, path: str) -> bool:
     return ws_old != ws_new
 
 
+def _spec_doc(path: str) -> bool:
+    return path.startswith("docs/specs/") and path.endswith(".md")
+
+
 def _substantive_path_change(repo: str, a: str, b: str, path: str, roots: frozenset) -> bool:
     if is_code(path, roots):
         return True
-    if path.startswith("docs/specs/") and path.endswith(".md"):
+    if _spec_doc(path):
         return _substantive_spec_doc_change(repo, a, b, path)
     return False
 
@@ -85,6 +89,9 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, 
         return "git cannot list the commits since the review"
     if all(len(row) == 2 for row in own) and git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
         return None  # the reviewed tree again, with no merge since: after one, the same tree undoes what the base brought in
+    def there(rev: str, p: str) -> bool:
+        return git(repo, "rev-parse", "--verify", "-q", f"{rev}:{p}") is not None
+    merges: list[str] = []  # newer than the commit at hand
     for sha, *parents in own:
         redone = gitx.remerge(repo, *parents) if len(parents) == 2 else (parents[0], []) if len(parents) == 1 else None
         if redone is None:
@@ -96,6 +103,10 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, 
         path = next((p for p in conflicts if is_code(p, roots)), None) or next((p for p in changed if _substantive_path_change(repo, before, sha, p, roots)), None)
         if path:
             return f"commit {sha[:12]} changed {path}"
+        moved = next((p for p in changed if not _spec_doc(p) for m in merges if there(f"{m}^1", p) and not there(m, p)), None)
+        if moved:  # perhaps to where it is code: an edit nobody reviewed as code
+            return f"commit {sha[:12]} changed {moved}, which a later merge moved or deleted"
+        merges += [sha] if len(parents) == 2 else []
     return None
 
 

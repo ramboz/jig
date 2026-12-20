@@ -25,7 +25,7 @@ on 2026-12-19.
 
 **The rule:** a review is stale when one of this branch's own commits after it changed code, or more of a spec than its
 status. Each commit is compared with its parent. A merge is compared with what git makes of the same merge: it is free only
-when git had no conflict and nothing was edited. Commits of the base branch are not the branch's own. This is the ADR's
+when git had no conflict and no code or spec was edited. Commits of the base branch are not the branch's own. This is the ADR's
 "compared on the branch's own files".
 
 The first version matched the paths the branch touched with the paths that differ from the reviewed tree. A review found
@@ -49,4 +49,9 @@ four ways to get code past that, each a name missing from one of the two lists, 
 - Git before 2.38 cannot redo a merge to compare it, so there every merge after the review makes it stale.
 - A change undone in a later commit makes the review stale, unless the branch ends up exactly as reviewed with no
   merge in between. So does a conflict in a spec or in the status board, and a merge of three or more branches.
-- Code pushed straight to the base branch counts as landed, so it does not make the review of later work stale.
+- Code that is on the base branch counts as landed, also when it was pushed there unreviewed. It does not make a review stale.
+- Git redoes a merge with the merge settings at hand. A custom merge driver set up in one clone can put code in a merge,
+  and only a check in another clone, such as CI, sees it; if it resolved a conflict, CI calls the review stale. What
+  `merge=union` in `.gitattributes` joins counts as no conflict.
+- An edit to a document counts once a merge moves or deletes that document, also when it is still a document.
+- Whoever copies a `Jig-Review` line to a later commit claims a review of it. Nothing here can tell.

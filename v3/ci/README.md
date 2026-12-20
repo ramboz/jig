@@ -12,8 +12,8 @@ probed on a real repo in spec 132-07.
    PR that is behind main can change the tree the review is bound to, and the duplicate-number
    lint sees both numbers only if the PR head contains the base. After the review, update the
    branch with a merge, not a rebase: a rebase drops the reviewed commit, so the check always
-   reports `REVIEW_STALE`. A merge needs a new review only when it has a
-   conflict, when you edit something in it, or when it brings in a branch that has not landed.
+   reports `REVIEW_STALE`. A plain merge of the base needs no new review;
+   `v3/README.md`, "When a review goes stale", lists when a merge does.
 4. **Squash merge: any "Default commit message" works** (ADR-0084). `jig check` reads the
    `Jig-*` trailers from the PR's own commits before it merges, never from the squashed commit,
    and `v3/tools/landed.py` judges a squash-merged slice by content. `COMMIT_MESSAGES` (the

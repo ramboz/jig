@@ -66,7 +66,7 @@ Then run `<jig> check --turn`. Flipping a slice's `status:` line in a new commit
 and so are status-cell changes in a generated `docs/specs/README.md` board; any other
 change you commit to code or a spec makes the review stale and you must review again. So does a
 rebase or squash, which drops the reviewed commit. Merging the base branch does not, if
-it has no conflict and you edit nothing in it.
+it has no conflict and you edit nothing in it (and git is 2.38 or newer).
 
 **A slice with `repos:`** (its code is in other repos, spec 147): one fresh reviewer gets the
 diff of every target repo and of the workspace, with the slice. Record its verdict in each

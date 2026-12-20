@@ -1,4 +1,6 @@
 """Spec 154-01: a review is stale when this branch's own commits changed something after it."""
+import os
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -119,6 +121,62 @@ class Stale(FeatureRepo):
         self.assertEqual(self.merge(), 0)
         self.assertTrue(Path(self.dir, "y/new.py").exists())
         self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def move_on_main(self, old, new):
+        self.g("checkout", "-q", "main")
+        Path(self.dir, new).parent.mkdir(parents=True, exist_ok=True)
+        self.g("mv", old, new)
+        self.commit(f"move {old}")
+        self.g("checkout", "-q", "fix")
+        self.assertEqual(self.merge(), 0)
+
+    def test_an_edited_document_the_base_turns_into_code(self):  # AC 2
+        self.on("main", "docs", docs__run__py="a = 1\n" * 9, docs__b__md="b\n" * 9, docs__specs__n__md="---\nstatus: ready\n---\n" + "n\n" * 9)
+        self.merge()
+        self.review("001-01")
+        self.move_on_main("docs/b.md", "docs/c.md")
+        self.assertEqual(self.results(), ["ok", "ok"])  # nobody edited that one
+        self.commit("docs: one line", docs__run__py="a = 1\n" * 9 + "evil = 1\n", docs__c__md="b\n" * 9 + "more\n",
+                    docs__specs__n__md="---\nstatus: done\n---\n" + "n\n" * 9)
+        self.g("rm", "-q", "docs/c.md")
+        self.commit("docs: drop a page")
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.assertEqual(self.merge(), 0)
+        self.move_on_main("docs/specs/n.md", "docs/specs/m.md")  # only its status was edited
+        self.assertEqual(self.results(), ["ok", "ok"])
+        self.move_on_main("docs/run.py", "src/run.py")
+        self.assertIn("evil", Path(self.dir, "src/run.py").read_text())
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+        self.on("main", "a new one under the old name", docs__run__py="b = 1\n")
+        self.assertEqual(self.merge(), 0)
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_after_the_branch_landed_by_a_merge_commit(self):  # AC 1
+        origin = self.dir + "/.git/origin.git"
+        self.g("init", "-q", "--bare", origin)
+        self.g("remote", "add", "origin", origin)
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.merge()
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--no-ff", "--no-edit", "fix")
+        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "fix")
+        self.assertEqual(self.results()[1], "ok")
+        self.flip()
+        self.assertEqual(self.results()[1], "ok")
+        self.commit("feat: more\n\nJig-Spec: 001-01", more__py="x = 1\n")
+        self.assertEqual(self.results()[1], "REVIEW_STALE")
+
+    def test_a_git_that_cannot_redo_a_merge(self):  # AC 5
+        self.on("main", "theirs", other__py="x = 1\n")
+        self.merge()
+        old = Path(self.dir, ".git", "old-git")
+        old.mkdir()
+        (old / "git").write_text(f'#!/bin/sh\ncase " $* " in *" merge-tree "*) exit 129;; esac\nexec {shutil.which("git")} "$@"\n')
+        (old / "git").chmod(0o755)
+        r = self.jig(*PR, env={"PATH": f"{old}:{os.environ['PATH']}"})
+        self.assertBlocked(r, "REVIEW_STALE")
+        self.assertIn("git cannot show", r.stderr)
 
     def test_deleting_what_the_base_added(self):  # AC 2
         self.on("main", "theirs", t__py="x = 1\n")

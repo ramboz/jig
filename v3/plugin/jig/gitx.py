@@ -199,14 +199,13 @@ def own_base(cwd: str, base: str, tip: str | None) -> str:
 
 
 def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[str]] | None:
-    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), or None when git cannot
-    list them. The base branch is `tip`, the PR's; else origin's default, or the local one. A ref that holds HEAD is no base: work on `main` itself."""
+    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), newest first, or None when
+    git cannot list them. The base branch is `tip`, the PR's; else origin's default, or the local one unless it is checked out: work on `main` itself."""
     def shas(*refs):
-        found = filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
-        return [s for s in found if git(cwd, "merge-base", "--is-ancestor", "HEAD", s) is None]
+        return filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
     remote = ("origin/HEAD", "origin/main", "origin/master")
-    local = () if any(git(cwd, "rev-parse", "--verify", "-q", r) for r in remote) else ("main", "master")
-    out = git(cwd, "rev-list", "--parents", "HEAD", "--not", since, *shas(*([base, tip] if tip else [base, *remote, *local])), "--")
+    local = () if any(git(cwd, "rev-parse", "--verify", "-q", r) for r in remote) else {"main", "master"} - {git(cwd, "branch", "--show-current")}
+    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, *shas(*([base, tip] if tip else [base, *remote, *local])), "--")
     return None if out is None else [ln.split() for ln in out.splitlines()]
 
 

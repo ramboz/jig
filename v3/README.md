@@ -49,11 +49,12 @@ Jig-Trivial: one display value, asked for by the owner
 ## When a review goes stale
 
 - When this branch's own commits change code, or more of a spec than its status, after the review (spec 154). What a
-  merge of the base branch brings in does not count, if git made that merge with no conflict and you edited nothing in it.
+  merge of the base branch brings in does not count, if git made that merge with no conflict and you edited nothing in it. Merges of three or more branches always count.
 - The base branch is the PR's base in CI. In a session it is the default branch on `origin` (or the local `main` or
   `master` without a remote). If the work starts from another branch, run `jig base <ref>` again after merging it.
 - A branch that has not landed counts as your own work when you merge it.
 - A change you undo in a later commit counts too, unless the branch ends up exactly as reviewed with no merge in between.
+- An edit to a document counts once a merge of the base moves or deletes that document: it may be code now.
 - Git before 2.38 cannot redo a merge to compare it, so there every merge after the review needs a new one.
 - Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
   changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
