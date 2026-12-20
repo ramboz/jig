@@ -36,7 +36,39 @@ something if work actually ran in parallel during it.
 
 ## Rubric and baseline
 
-Written in slice 03 (its AC 3), before the cycle starts.
+Written in slice 03 (its AC 3) and fixed before the cycle starts: neither changes after it.
+
+**Rubric.** The reviewer scores each item 0 or 1 on every line below, from the merged diff,
+its PR, the report or ACs it answered, and what happened after it merged.
+
+| # | Line | 1 means |
+|---|---|---|
+| R1 | Correct | The change does what its bug report or ACs ask, and the reviewer finds no defect against them. |
+| R2 | Proof | A bug fix has a test that fails on its base and passes with the fix. A slice has a test, or the check its slice names, for each AC that can be checked. |
+| R3 | Test breadth (ADR-0076 §5) | The tests cover the edge cases named in the report or the ACs, not only the reproduction or the main path. If they name none, the reviewer writes down the edge cases the change plainly needs before scoring, and scores against those. |
+| R4 | Independent review | Someone other than the builder recorded a verdict before the merge, on the tree that merged (or on one that differs only in status lines). |
+| R5 | Scope | No unrelated change and no feature nobody asked for. |
+| R6 | Records | A decision or deviation the work made is written where the next agent looks (the slice file, an ADR or a `decide` entry). |
+| R7 | Held up | CI was green on the merge, and no later fix repairs it within its window. A cycle item's window runs from its merge to the cycle's end; its baseline item gets a window of the same length from its own merge. |
+
+An item with a 0 on R1, R2 or R3 is a **quality miss**. The report gives, for the cycle and for
+the baseline and separately for bug fixes and slices: the count, the mean score, each line's
+total, and the quality-miss rate. It sets no pass mark: the owner decides (AC 6). One reviewer
+scores both sides in one pass, not blinded: trailers and v2's records show each item's era anyway.
+
+**Baseline.** One v2-era item for each cycle item, picked by this rule:
+
+1. Candidates are the commits on `main`'s first-parent history before slice 01's landing
+   (its tip today is 6ec0d264, v2 2.18.1), newest first, that closed a v2 bug record
+   (`docs/bugs/`, to `DONE`) or a v2 spec slice (to `DONE`). The `v3-poc` commits that the
+   landing brings in are not candidates.
+2. Skip a release PR (release-please's), a merge that changed no file outside `docs/`, and any
+   merge that changed `v3/`.
+3. For each cycle bug fix take the newest unpicked candidate bug fix; for each cycle slice, the
+   newest unpicked candidate slice. A merge that closed several slices counts once, as a slice;
+   one that closed a bug record counts as a bug fix, whatever else it closed. Cycle items are
+   classed the same way (`Jig-Bug` makes a bug fix).
+4. If a kind runs out, the report says how many it is short; nothing is substituted.
 
 **Check:** owner check. The slice stays `ready` until AC 6 is recorded; `build` then
 marks it done.

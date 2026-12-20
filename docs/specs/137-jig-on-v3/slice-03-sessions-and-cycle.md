@@ -15,6 +15,25 @@ they would compete with v3's `fix` on natural prompts, and the git-freshness nud
 of the protections v3 dropped, would keep firing, so the cycle could not see its
 absence.
 
+> **ACs 1 to 3 built on `v3-poc` (2026-12-20), ahead of slice 01, the owner's choice.**
+> `.claude/` now registers v3's three hooks against `v3/plugin/bin/jig` and links v3's six skills;
+> v2's hooks, skill links and agents are gone, and the installed `jig` and `jig-v3` plugins are
+> off for this project so no hook runs twice. `CLAUDE.md` and `AGENTS.md` route new work to v3's
+> skills. Slice 04's file has the rubric and baseline rule, for the owner to approve before merge.
+> ACs 4 to 6 wait for `main`: spec decision 1 counts only work merged to `main`, so the cycle
+> starts at `main`'s tip right after the push that first puts this slice on it (slice 01's
+> fast-forward landing), not at its merge into `v3-poc`. AC 5 records that commit. The slice stays `ready` until ACs 4 to 6 are done.
+
+### Deviation log
+
+- Built before slice 01, so the cycle's start is read as above, not as this slice's own merge.
+- `.claude/` turns off the installed `jig-v3` plugin as well as v2's `jig`, as v2's adapter did:
+  sessions run the branch's own v3 code. A developer can turn it back on in
+  `.claude/settings.local.json`.
+- The primers' v2-era Key-terms index stays (it names v2 features, not this repo's process);
+  slice 06 rewrites the docs. Its pointers to `/jig:explain` are gone, since no v2 skill loads here;
+  the glossary still holds the definitions.
+
 **Acceptance Criteria:**
 
 1. A session in this repo loads no v2 hook, skill or agent from the repo's own config:
