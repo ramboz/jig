@@ -41,6 +41,11 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
   Every gap code is a refusal here, including `TEETH_ENV`, and the job installs no test dependencies.
 - Retired with v2's docs checks: `docs/bugs/`'s duplicate-number check (v3 records bugs as trailers, not
   numbered files). Kept on purpose: `test_adr.py`'s real-ADR index fixture.
+- AC 5's first clause is shown only by a stand-in (#329), opened by hand, which ran before `--strict` (it
+  passes with `--strict` locally). A real release-please PR needs v3 on `main` (slice 01). release-please
+  opens its PR with `GITHUB_TOKEN`, which starts no `pull_request` workflow: PR #262's CI ran only when the
+  owner triggered it, so a real release PR needs that too, or a different token, before `jig-check` reports.
+- Built and shown on `v3-poc` ahead of slice 01, so `main` has no `jig-check` yet.
 - Left for slices 03 and 06: `CLAUDE.md` still calls the frozen spec board the live source, and v2's
   helpers and this repo's v2 hooks can still regenerate the frozen indexes.
 
