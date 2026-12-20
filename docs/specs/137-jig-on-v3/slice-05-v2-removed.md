@@ -19,7 +19,9 @@ checks. Lands on `v3-poc` with slice 06 in one PR, tested live before it merges.
    `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, the rest of the repo's
    v2 config under `.claude/`, and the `scripts/` and tests that only serve v2.
    `pyrightconfig.json` and `ruff.toml` stay only if pointed at v3 (v3's ruff config
-   extends the root one). Anything else kept is listed with its reason in the PR.
+   extends the root one). Anything else kept is listed with its reason in the PR, and so is any
+   v2-compatibility code left inside the plugin (for example `check.py`'s handling of v2's
+   frozen board).
 3. Before slice 07 lands this on `main`, the ai-pegboard hub catalog no longer reads v2's
    `hosts/` paths from `main`: it is pinned to v2's last tag or moved to v3, and the link is recorded here.
 4. The plugin is in its own directory, never the repo root (spec decision 4), and is

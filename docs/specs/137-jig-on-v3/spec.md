@@ -105,9 +105,10 @@ The owner accepted all eight recommendations on 2026-12-14. Each question is kep
 its answer and reasoning; the slices cite them as decision 1 to 8.
 
 1. **What counts as one release cycle?** *Changed on 2026-12-20 by ADR-0086: the cycle
-   runs on `v3-poc`, the protected integration branch, from the commit that arms its
-   protection (slice 01 AC 2, after slice 03) to the next v3 pre-release tag cut from
-   `v3-poc`; the rest of this answer holds with `v3-poc` for `main`.* Originally
+   runs on `v3-poc`, the protected integration branch, from its tip when the owner arms its
+   protection (slice 01 AC 2, with slice 03 merged) to the next v3 pre-release tag cut from
+   `v3-poc`; the rest of this answer holds with `v3-poc` for `main`, except that v2 is then
+   alongside only in the tree, not installed beside v3.* Originally
    decided: from slice 03's merge to the next
    v3 pre-release tag cut from `main` (for example `v3.0.0-rc.1`), with at least three
    spec slices or bug fixes merged in between whose `jig-check` run checked evidence
@@ -135,7 +136,7 @@ its answer and reasoning; the slices cite them as decision 1 to 8.
 5. **What are the plugin and its marketplaces called at 3.0?** `jig` means existing v2
    installs update into a breaking release; `jig-v3` keeps 3.0 opt-in and leaves v2
    installs with nothing to update from. Decided: `jig`, with a last v2 release whose
-   notes announce 3.0 and say how to stay on v2, published before slice 05 lands. This
+   notes announce 3.0 and say how to stay on v2, published before slice 07 lands v3 on `main`. This
    also decides the skill names (`jig:fix` or `jig-v3:fix`).
 6. **How are 3.x versions cut and shipped?** Decided: release-please, as v2's are,
    with 3.0.0 forced by a `Release-As` footer, and no per-host zips. A tag is an install
@@ -152,8 +153,9 @@ its answer and reasoning; the slices cite them as decision 1 to 8.
    throwaway homes; Claude Code recorded the tag's commit (`gitCommitSha` in
    `plugins/installed_plugins.json`) and its files matched the tag's. The release-please
    route is still unproven: its `json` updater writes the bare version, while the tags
-   start with `v`, and spec 090, the prior work, is parked. This shapes slice 01 ACs 3
-   to 6, slice 05 ACs 4, 5 and 7, and slice 07 AC 3.
+   start with `v`, and spec 090, the prior work, is parked. This shapes slice 05 ACs 4,
+   5 and 7, and slice 07 AC 3 (it shaped the old slice 01's ACs 3 to 6, re-planned by
+   ADR-0086).
 7. **What happens to v2 after 3.0?** Decided: frozen at its last tag, with no
    maintenance branch. At 2.18.1 the Claude Code entry names `hosts/claude` with no
    `ref`, so it would follow `main` and break once `hosts/` is gone. The last v2 release

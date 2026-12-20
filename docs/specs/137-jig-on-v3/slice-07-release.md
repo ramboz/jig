@@ -12,8 +12,11 @@ tells a v2 user what changed and how to upgrade (ADR-0086).
 
 1. Before the landing, each open PR to `main` that predates this spec (today 99, 230 and
    256) is merged, closed or reworked by the owner, and every v2 bug fix merged to `main`
-   during this spec is also on `v3-poc`. The landing is then a fast-forward of `main` to
-   `v3-poc`, which takes no new commits after it.
+   during this spec is also on `v3-poc`. If `main` has no commit that `v3-poc` lacks, the
+   landing is a fast-forward of `main` to `v3-poc`. Otherwise the owner first merges `main`
+   into `v3-poc` with a true merge commit (an owner exception to its squash-only rule, since
+   a squash leaves `main` off `v3-poc`'s history), and the landing is then a fast-forward.
+   `v3-poc` takes no new commits after it.
 2. The owner sets on `main` the settings slice 01 set on `v3-poc` (`jig-check` required,
    code-owner review, up-to-date branches, the squash message), and `main` is the branch
    new work goes to again.

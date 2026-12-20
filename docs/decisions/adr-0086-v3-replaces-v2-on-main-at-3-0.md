@@ -32,14 +32,17 @@ own work runs on v3 for one release cycle before v2's machinery is deleted.
 
 `v3-poc` becomes the protected integration branch: `jig-check` is required on PRs to it,
 with code-owner review, and nothing is pushed to it directly. The release cycle runs
-there, with slice 04's rubric and baseline unchanged. An upgrade command for v2 projects
+there, with slice 04's rubric unchanged and its baseline rule reworded for `v3-poc` with
+the same meaning. An upgrade command for v2 projects
 is built there. v2 is removed there, so the branch holds only v3. Then the branch
 replaces v2 on `main` in one landing, released as 3.0. `main` takes only v2 bug fixes
 until then.
 
 It meets all three of the owner's points. `main` never carries both, and v2 users see
 nothing change until 3.0. The cycle still tests the required check and CODEOWNERS on
-real merges, which is what decision 1 wanted from `main`.
+real merges, which is what decision 1 wanted from `main`. It gives up one thing decision 1
+had: v2 and v3 installed side by side during the cycle; v2 stays only in the tree until
+slice 05.
 
 ### Option B: land beside v2 first (spec 137 as approved)
 
@@ -70,9 +73,9 @@ on `v3-poc`, apart from dropping the root `.plugin/marketplace.json`.
   `v3-poc` base.
 - v2-era baseline items for slice 04 are taken from `main` (6ec0d264, v2 2.18.1, and
   older), which this change leaves untouched.
-- The landing is a fast-forward while `main` gets no commit of its own. A v2 bug fix
-  on `main` before 3.0 must be merged into `v3-poc` first, or the landing becomes a
-  merge.
+- The landing is a fast-forward while `main` gets no commit of its own. After a v2 bug
+  fix on `main`, the owner merges `main` into `v3-poc` with a true merge commit (an
+  exception to its squash-only rule) before the landing, so it stays a fast-forward.
 - release-please only runs on `main`, so no v3 pre-release is cut by it before the
   landing. The cycle ends at a release candidate tagged on `v3-poc` by hand, as the
   betas are (decision 6's tag rule still applies).
