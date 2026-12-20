@@ -78,3 +78,11 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 checks (`scripts/run_tests.py`, `scripts/validate_manifests.py`,
 `scripts/build_host_packages.py --check`, `uvx ruff check .`). ACs 4 and 5 are live
 checks on GitHub.
+
+## Amendments
+
+- **2026-12-20 (owner-approved follow-up to #335).** The note above that the slice "stays `ready` until
+  they are shown" is superseded: ACs 4 and 5 were shown and the slice closed `done` in #335. Two
+  deviations the log left out: deferred inline slices of specs 001-020 are listed only in their
+  `slice-01-inline-slices.md` index and `spec.md`, so `jig status` does not show them; and jig's
+  `jig-check.yml` drops the `v3/ci/` template's first-adoption comment and its "owner override" hint.

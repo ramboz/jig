@@ -595,7 +595,8 @@ class SkillMdStalenessRegressionTests(unittest.TestCase):
 
     def test_no_017_03_future_tense_phrasing(self):
         for label, path in self.SURFACES.items():
-            text = path.read_text() if path.is_file() else ""
+            self.assertTrue(path.is_file(), f"{label} is missing")
+            text = path.read_text()
             for phrase in self.STALE_PHRASES:
                 self.assertNotIn(
                     phrase, text,

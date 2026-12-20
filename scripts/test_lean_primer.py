@@ -34,11 +34,10 @@ MAX_LINES = 70
 MAX_BYTES = 14336  # 14 KiB
 
 
-
-# AC #3 — dense phrasing that lived in the heavy Hot Cache and now belongs only
-# in the glossary. Its absence from CLAUDE.md is the "index shape" signal. This
-# is a representative sample, not an exhaustive set — enough to prove the dense
-# bodies moved.
+# AC #3 — dense phrasing that lived in jig's heavy Hot Cache and now belongs only
+# in the glossary. Since slice 137-02 this only guards the primer templates: a
+# copy of that dense prose into a template's Hot Cache fails here. A
+# representative sample, not an exhaustive set.
 RELOCATED_PROSE_FRAGMENTS = [
     "pushing from the temp worktree breaks relative-`origin` repos",
     "cache-TTL and model-downgrade were falsified",

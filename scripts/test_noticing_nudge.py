@@ -4,7 +4,8 @@ Slice 067-03 ships a soft, best-effort standing practice — "reframe before
 building on a new load-bearing reference" — that is explicitly **not a detector**
 and **not a gate** (ADR-0024 §4/§7 / ADR-0011 defense-in-depth). It lands as:
 
-  AC1 — a subsection in jig's own `docs/workflow.md`;
+  AC1 — a subsection in jig's own `docs/workflow.md` (its check retired in
+        slice 137-02 with v2's other checks on jig's own docs);
   AC2 — a marker-delimited managed block written by BOTH `scaffold()` and
         `copy_machinery()` so scaffolded / copy-machinery'd projects inherit it,
         sharing the ADR-0002 rule-of-three `_upsert_marked_block` helper;
