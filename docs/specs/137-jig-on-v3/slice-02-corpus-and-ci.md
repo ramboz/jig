@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: done
 ---
 
 ## Slice 137-02 — jig's corpus and CI on v3
@@ -15,9 +15,40 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 `docs/bugs/README.md` or `docs/decisions/README.md`.
 
 > **Part built early (2026-12-19, at the owner's request).** AC 1's `jig-check` job and CODEOWNERS are on
-> `v3-poc`, so that new branches here count as having adopted jig (spec 151). The job has no `jig lint` step:
-> that waits for AC 2. The v3 tests run in CI since spec 153. The rest of this slice is
-> still to do, so it stays `DRAFT`.
+> `v3-poc`, so that new branches here count as having adopted jig (spec 151).
+>
+> **ACs 1 to 3 built (2026-12-20).** `jig lint` is clean and runs in `jig-check`; v2's docs checks are
+> retired and the three indexes frozen. The PR lists what changed and what was retired. Two `adopt` steps
+> that did not fit (multi-slice single-file specs; a done spike with no ACs) are issue #326. ACs 4 and 5 are
+> live checks that need this slice on the base branch first, so it stays `ready` until they are shown.
+>
+> **`--strict` (2026-12-20, the owner's choice).** Without it, `jig-check` only warned on a missing
+> trailer or review (spec 152), so AC 4's first two cases and AC 5's second could not fail. jig's own
+> `jig-check.yml` now runs `jig check --pr --strict`; the `v3/ci/` template keeps warn-by-default.
+>
+> **ACs 4 and 5 shown (2026-12-20)**, each by a live PR closed unmerged with its result commented:
+> AC 4: #331 (slice flipped to done with no trailers) and #332 (code with no trailer) fail with
+> `NO_SUBJECT`; #328 (spec number 137 reused) fails at `jig lint` with `LINT_DUP_NUMBER`. AC 5: #329
+> (versions, the manifest and `CHANGELOG.md` only) passes; #333 (the same plus a dropped hook
+> registration) fails with `NO_SUBJECT`; #334 (docs only) passes. #329 and #333 stand in for a
+> release-please PR, which runs only on pushes to `main`. Built in #327 and #330.
+
+### Deviation log
+
+- Specs 001-020 got a `slice-01-inline-slices.md` that indexes their inline slices instead of copying every
+  inline AC; slice 112-04's DoD was numbered as its ACs (issue #326).
+- jig's own `jig-check.yml` runs `--strict` and so differs from the `v3/ci/` template (owner, 2026-12-20).
+  Every gap code is a refusal here, including `TEETH_ENV`, and the job installs no test dependencies.
+- Retired with v2's docs checks: `docs/bugs/`'s duplicate-number check (v3 records bugs as trailers, not
+  numbered files). Kept on purpose: `test_adr.py`'s real-ADR index fixture.
+- AC 5's first clause is shown only by a stand-in (#329), opened by hand, which ran before `--strict` (it
+  passes with `--strict` locally). A real release-please PR needs v3 on `main` (slice 01). release-please
+  opens its PR with `GITHUB_TOKEN`, which starts no `pull_request` workflow: PR #262's CI ran only when the
+  owner triggered it, so a real release PR needs that too, or a different token, before `jig-check` reports.
+  The owner accepted the stand-in for AC 5 on 2026-12-20 and had the slice closed on it.
+- Built and shown on `v3-poc` ahead of slice 01, so `main` has no `jig-check` yet.
+- Left for slices 03 and 06: `CLAUDE.md` still calls the frozen spec board the live source, and v2's
+  helpers and this repo's v2 hooks can still regenerate the frozen indexes.
 
 **Acceptance Criteria:**
 
@@ -47,3 +78,11 @@ slice, bug or ADR changes without its v2 helper regenerating `docs/specs/README.
 checks (`scripts/run_tests.py`, `scripts/validate_manifests.py`,
 `scripts/build_host_packages.py --check`, `uvx ruff check .`). ACs 4 and 5 are live
 checks on GitHub.
+
+## Amendments
+
+- **2026-12-20 (owner-approved follow-up to #335).** The note above that the slice "stays `ready` until
+  they are shown" is superseded: ACs 4 and 5 were shown and the slice closed `done` in #335. Two
+  deviations the log left out: deferred inline slices of specs 001-020 are listed only in their
+  `slice-01-inline-slices.md` index and `spec.md`, so `jig status` does not show them; and jig's
+  `jig-check.yml` drops the `v3/ci/` template's first-adoption comment and its "owner override" hint.

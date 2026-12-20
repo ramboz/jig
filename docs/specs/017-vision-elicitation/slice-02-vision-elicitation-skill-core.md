@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 ## Slice 017-02 — vision-elicitation-skill-core
 
 **STATUS: DONE**

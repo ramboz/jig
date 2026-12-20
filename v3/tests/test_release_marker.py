@@ -52,6 +52,26 @@ class Marked(Repo):
         self.files({"deploy.py": self.bump(BLOCK)})
         self.passes()
 
+    def test_a_hyphenated_prerelease_passes(self):  # semver allows `rc-1`
+        self.files({"gauge/__init__.py": self.bump(INIT, new="1.0.0-rc-1+build-7")})
+        self.passes()
+
+    def test_the_ends_of_a_marked_file_count(self):  # `git()` strips them; a bump must not hide an edit there
+        for text in (" " + self.bump(INIT), self.bump(INIT) + "\n\n", "\n" + self.bump(INIT)):
+            with self.subTest(text=text[:3]):
+                self.g("reset", "-q", "--hard", self.pinned())
+                self.files({"gauge/__init__.py": text})
+                self.blocked()
+
+    def test_odd_names_and_a_large_change(self):  # the marker search takes names literally, and any number of them
+        self.files({"g[a]uge/__init__.py": INIT, "docs/gone.md": "x\n"})
+        self.jig("base", self.sha())
+        self.g("rm", "-q", "docs/gone.md")
+        self.files({"g[a]uge/__init__.py": self.bump(INIT), "gauge/__init__.py": self.bump(INIT)})
+        self.passes()
+        self.files({f"docs/n{i}.md": "x\n" for i in range(501)} | {"deploy.py": BLOCK.replace("0.0.0", "2.0.0")})
+        self.passes()
+
     def test_crlf_marked_line_passes(self):
         self.files({"gauge/__init__.py": INIT.replace("\n", "\r\n")}, "chore: crlf")
         self.jig("base", self.sha())
@@ -77,6 +97,7 @@ class Marked(Repo):
             {"new/__init__.py": self.bump(INIT)},  # a new file with a marker
             {"gauge/__init__.py": INIT.replace('"0.0.0"', '0.0-os.sep')},  # not x.y.z
             {"gauge/__init__.py": INIT.replace('0.0.0"', '1.0.0-x-release-please-start-version"')},  # a marker in a version
+            {"gauge/__init__.py": INIT.replace('0.0.0"', '1.0.0+x-release-please-end"')},
             {"deploy.py": BLOCK.replace('"1.5"', '"1.5.0"')},  # past the block's end
         ]
         for files in cases:

@@ -1,3 +1,5 @@
+> **Frozen on 2026-12-20 (slice 137-02): do not regenerate it; nothing checks it any more.** For specs' current state run `jig status` (`--all` adds the done ones); the Notes below stay as history.
+
 # Spec Status Board
 
 > Current state of all specs. Maintained by `workflow.py status-board` — re-run

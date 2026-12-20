@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 ## Slice 017-03 — re-runnable-with-edit-detection
 
 **STATUS: DONE**

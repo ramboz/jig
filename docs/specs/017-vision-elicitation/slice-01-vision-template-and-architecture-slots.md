@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 ## Slice 017-01 — vision-template-and-architecture-slots
 
 **STATUS: DONE**

@@ -1,8 +1,10 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: ["034-02"]
 last_verified:
 ---
+
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
 
 ## Slice 034-06 — context-pull-skill
 

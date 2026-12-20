@@ -341,30 +341,6 @@ class CodexPluginDocsTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
-    def test_architecture_marks_codex_plugin_supported(self):
-        text = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        self.assertIn("| Codex | Plugin | v2 supported |", text)
-
-    def test_architecture_records_codex_plugin_hook_trust_runtime(self):
-        text = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        section = _section_between(
-            text,
-            "### Codex plugin packaging",
-            "### Context economy",
-        )
-        self.assertIn("plugin-bundled command hooks", section)
-        self.assertIn("review and trust them through `/hooks`", section)
-        self.assertIn("changed hook definitions require renewed trust", section)
-
-    def test_readme_places_hook_trust_step_after_codex_plugin_add(self):
-        architecture = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        section = _section_between(
-            architecture,
-            "### Codex plugin packaging",
-            "### Context economy",
-        )
-        self.assertIn("review and trust them through `/hooks`", section)
-        self.assertIn("changed hook definitions require renewed trust", section)
 
     def test_claude_plugin_install_docs_do_not_carry_codex_hook_trust(self):
         text = (REPO_ROOT / "README.md").read_text()
@@ -390,21 +366,6 @@ class CodexPluginDocsTests(unittest.TestCase):
             self.assertNotIn("skips the hook gates", section)
         finally:
             shutil.rmtree(plugin_dir.parent, ignore_errors=True)
-
-    def test_docs_record_plugin_agent_discovery_deviation(self):
-        architecture = (REPO_ROOT / "docs" / "architecture.md").read_text()
-        refinement = (REPO_ROOT / "docs" / "refinement-todo.md").read_text()
-        slice_doc = (
-            REPO_ROOT
-            / "docs"
-            / "specs"
-            / "033-host-adapter-portability"
-            / "slice-06-codex-plugin-packaging.md"
-        ).read_text()
-        self.assertIn("unsupported `agents` field", architecture)
-        self.assertIn("TOML custom-agent templates", architecture)
-        self.assertIn("plugin-level custom-agent discovery", refinement)
-        self.assertIn("AC #3 deviation: custom-agent discovery", slice_doc)
 
 
 class CodexRuntimeScriptsShippedTests(unittest.TestCase):

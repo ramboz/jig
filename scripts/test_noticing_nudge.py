@@ -4,7 +4,8 @@ Slice 067-03 ships a soft, best-effort standing practice — "reframe before
 building on a new load-bearing reference" — that is explicitly **not a detector**
 and **not a gate** (ADR-0024 §4/§7 / ADR-0011 defense-in-depth). It lands as:
 
-  AC1 — a subsection in jig's own `docs/workflow.md`;
+  AC1 — a subsection in jig's own `docs/workflow.md` (its check retired in
+        slice 137-02 with v2's other checks on jig's own docs);
   AC2 — a marker-delimited managed block written by BOTH `scaffold()` and
         `copy_machinery()` so scaffolded / copy-machinery'd projects inherit it,
         sharing the ADR-0002 rule-of-three `_upsert_marked_block` helper;
@@ -24,51 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "skills" / "scaffold-init"))
 import scaffold  # noqa: E402
 
-WORKFLOW = REPO_ROOT / "docs" / "workflow.md"
 SCAFFOLD_PY = (REPO_ROOT / "skills" / "scaffold-init" / "scaffold.py").read_text()
 HOOKS_JSON = REPO_ROOT / "hooks" / "hooks.json"
-
-# Reference categories the practice must name (ADR-0024's load-bearing-reference
-# examples).
-REF_CATEGORIES = [
-    "design system", "vendor", "test", "compliance", "platform",
-    "product-positioning",
-]
-
-
-class WorkflowSectionTests(unittest.TestCase):
-    """AC1 — the standing practice is present in jig's own docs/workflow.md."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = WORKFLOW.read_text()
-        cls.low = cls.text.lower()
-
-    def test_section_present(self):
-        self.assertIn("## Bringing in a new load-bearing reference", self.text)
-
-    def test_points_at_reframe(self):
-        self.assertIn("/jig:reframe", self.text)
-
-    def test_names_reference_categories(self):
-        for c in REF_CATEGORIES:
-            self.assertIn(
-                c, self.low, f"reframe practice must name reference category: {c!r}"
-            )
-
-    def test_labelled_soft_not_detector_not_gate(self):
-        # AC4 surfaced at the practice text: explicitly best-effort, not a detector.
-        self.assertIn("not a detector", self.low)
-        self.assertIn("not a gate", self.low)
-
-    def test_is_a_managed_block(self):
-        self.assertIn(scaffold._REFRAME_BLOCK_BEGIN, self.text)
-        self.assertIn(scaffold._REFRAME_BLOCK_END, self.text)
-
-    def test_dogfood_byte_identity_with_render(self):
-        # jig's own block is exactly what the writer emits (dogfood).
-        block = scaffold._render_reframe_practice_block().strip()
-        self.assertIn(block, self.text)
 
 
 class ScaffoldWriterTests(unittest.TestCase):

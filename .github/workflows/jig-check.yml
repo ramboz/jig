@@ -9,7 +9,8 @@
 # repo settings, not code: (1) a required status check named `jig-check`, (2) CODEOWNERS
 # on .github/workflows/ and the plugin path (see .github/CODEOWNERS), (3) where the
 # org allows it, a "required workflows" ruleset, which runs the YAML from the base, and
-# (4) "Require branches to be up to date before merging" (ADR-0076 section 6), once the lint step is here.
+# (4) "Require branches to be up to date before merging" (ADR-0076 section 6): the duplicate-number
+# lint sees both numbers only if the PR head contains the base, since CI checks out the head.
 # We do not use `pull_request_target`: it would run this YAML from the base, but this job
 # executes PR code (`jig check` runs the Jig-Teeth test command), which is the textbook
 # unsafe use of that trigger (write token + secrets exposed to PR-controlled code).
@@ -57,15 +58,16 @@ jobs:
       # - run: echo .jig-workspace >> .git/info/exclude
       # Install the project's test dependencies (including the test runner, e.g. pytest)
       # here, before `jig check`: it runs the test command named in the Jig-Teeth trailer
-      # (same trust as running the PR's tests). Without them nothing is proven, and TEETH_ENV is only a warning.
-      # No `jig lint` step yet: v2's CI checks still read the old spec statuses, so mapping this
-      # repo's specs waits for slice 137-02 (ADR-0085, step 6). Add the step back here, before the
-      # check, which runs the PR's Jig-Teeth command and so could rewrite .jig-base:
-      # - name: jig lint
-      #   run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
-      # Fails on a committed secret, a false test or review claim, or a missing base; other gaps only warn (spec 152).
+      # (same trust as running the PR's tests). Without them nothing is proven. This repo runs --strict, so a
+      # TEETH_ENV gap fails the job; jig's own Jig-Teeth commands need only the standard library today.
+      # lint runs before check: `jig check` executes the PR's Jig-Teeth command, which
+      # could rewrite .jig-base; nothing from the base checkout runs after that.
+      - name: jig lint
+        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" lint
+      # --strict: any gap fails too, not only a secret, a false claim or a missing base (spec 152). jig's own
+      # repo refuses gaps, so a missing trailer or review blocks a PR (slice 137-02 AC 4, owner 2026-12-20).
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # JIG_WORKSPACE: .jig-workspace
-        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr
+        run: python3 ".jig-base/$JIG_PLUGIN/bin/jig" check --pr --strict

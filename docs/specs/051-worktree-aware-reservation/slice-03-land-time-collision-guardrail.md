@@ -1,8 +1,10 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: []
 last_verified:
 ---
+
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
 
 ## Slice 051-03 — land-time collision guardrail
 

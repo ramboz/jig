@@ -1,9 +1,11 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: ["034-01"]
 last_verified:
 arch_review: true
 ---
+
+> v2 status `DEFERRED`, mapped to `draft` in slice 137-02; its resolution trigger below still applies.
 
 ## Slice 034-07 — tier0-1-federation-aware-tweaks
 

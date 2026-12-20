@@ -24,7 +24,8 @@ judgment-only jig skill, recorded in the spec coverage summary):
           frontmatter (name: explain, user-invocable: true, NO
           disable-model-invocation); the description declares both invocation
           styles (auto + explicit) and the two modes; AND the skill is listed
-          in jig's per-tier inventory + the root CLAUDE.md skills table.
+          in jig's per-tier inventory. (The root CLAUDE.md check retired in
+          slice 137-02.)
   AC #2 — term mode is documented (merged-lexicon def + example + see-also;
           absent term flagged, not invented).
   AC #3 — artifact mode is documented with the fixed six-block shape and the
@@ -46,7 +47,6 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent
 SKILL_MD = SKILL_DIR / "SKILL.md"
 REPO_ROOT = SKILL_DIR.parent.parent
-ROOT_CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
 
 
 def _frontmatter(text: str) -> str:
@@ -317,32 +317,6 @@ class TierRegistrationTests(unittest.TestCase):
             s for skills in scaffold_contract._TIER_SKILLS.values() for s in skills
         }
         self.assertIn("explain", all_skills)
-
-
-class ClaudeMdRowTests(unittest.TestCase):
-    """AC #1 / DoD — the root CLAUDE.md keeps /jig:explain discoverable.
-
-    Spec 076-01 (lean primer) replaced the heavy per-skill 'Skills in this
-    repo' table with a short pointer (the host already surfaces every skill
-    with its description each session). The original DoD asserted a table row;
-    post-076 the surviving, still-true invariant is that the primer still names
-    /jig:explain in its skills pointer, so the on-demand explainer stays
-    discoverable from the always-loaded file."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = ROOT_CLAUDE_MD.read_text() if ROOT_CLAUDE_MD.is_file() else ""
-
-    def test_claude_md_exists(self):
-        self.assertTrue(ROOT_CLAUDE_MD.is_file(), f"missing {ROOT_CLAUDE_MD}")
-
-    def test_explain_discoverable(self):
-        # Post-076 the table is gone; /jig:explain must still be named in the
-        # primer's 'Skills in this repo' pointer.
-        self.assertIn(
-            "/jig:explain", self.text,
-            "root CLAUDE.md must keep /jig:explain discoverable (spec 076-01)",
-        )
 
 
 class PassageModeTests(unittest.TestCase):

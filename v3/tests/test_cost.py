@@ -519,6 +519,22 @@ class Cost(Base):
         t.call(2, bash("git -C /w/shop commit -qm 'fix DS-42'"))
         self.assertEqual(self.by("ticket"), {"SITES-1234": 1, "DS-42": 2})
 
+    def test_a_commit_inside_test_text_or_after_the_commit_names_nothing(self):  # gauge build logs
+        s = self.log()
+        s.ask("SITES-9999")
+        for cmd in ("cat > tests/test_t.py <<'E'\nrun(\"git commit -qm 'x\\n\\nJig-Spec: 999-01'\")\nE",
+                    "python3 -c \"run('git commit -qm feat-999-01')\"",
+                    "git commit -qm 'feat: tidy' && cat > gen.sh <<'E'\njig tag item=007-02\nJig-Spec: 007-02\nE"):
+            s.call(1, bash(cmd))
+        self.assertEqual(self.by("ticket"), {"SITES-9999": 3})
+
+    def test_a_commit_message_from_a_here_document_counts(self):
+        s = self.log()
+        s.call(1, bash("git commit -qm \"$(cat <<'E'\nfeat\n\nJig-Spec: 007-01\nE\n)\" && git push"))
+        s.call(2, bash('git -C "/w/shop" commit -qm "feat\n\nJig-Spec: 007-02"'))
+        s.call(4, bash('git commit -q \\\n  -m "feat\n\nJig-Spec: 007-03"'))
+        self.assertEqual(self.by("ticket"), {"007-01 @ acme/shop": 1, "007-02 @ acme/shop": 2, "007-03 @ acme/shop": 4})
+
     def test_files_touched_after_the_last_commit_start_the_next_item(self):
         s = self.log()
         s.call(1, bash("git commit -qm 'feat: 007-01'"))
@@ -704,6 +720,19 @@ class Tagging(Base):
         s.ask("next")
         s.call(8, bash("python3 - <<'E'\nprint(1)\nE\npython3 /p/bin/jig tag task=ship"))
         self.assertEqual(self.report()["copilot"]["task_source"], {"guess": 10, "tag": 14})
+
+    def test_a_tag_through_a_shell_variable_counts(self):  # gauge build logs: `J=/path/jig; $J tag ...`
+        s = self.log()
+        for cmd in ("J=/p/jig/bin/jig; $J tag task=ship item=018-02", 'J="/p/bin/jig"\n"$J" tag task=ship',
+                    "JIG=/p/jig && ${JIG} tag task=ship"):
+            s.ask("next")
+            s.call(1, bash(cmd))
+        for cmd in ("X=/bin/echo; $X tag task=ship", "$J tag task=ship", "J=/p/jig; echo \"$J tag task=ship\"",
+                    "J=/p/jig; $J tagx task=ship", 'echo " J=/p/jig ok"; $J tag task=ship'):
+            s.ask("next")
+            s.call(2, bash(cmd))
+        self.assertEqual(self.report()["copilot"]["task_source"], {"guess": 10, "tag": 3})
+        self.assertEqual(self.by("ticket")["018-02 @ acme/shop"], 1)
 
     def test_a_subagent_keeps_the_item_but_its_type_names_the_task(self):
         s = self.log()

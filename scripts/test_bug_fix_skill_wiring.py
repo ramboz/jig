@@ -10,11 +10,11 @@ routing. One fixture per acceptance criterion:
   - AC #2: bug-fix is registered in the tier table (scaffold._TIER_SKILLS)
     and the restated install contract (install_contract.EXPECTED_SKILLS),
     and verify_install treats it as a contract skill requiring a SKILL.md.
-  - AC #3: docs/workflow.md carries the bug-shaped vs spec-shaped routing
-    rule pointing at jig:bug-fix and spec-workflow.
   - AC #4: cross-references name the real skill — spec-workflow's bookend
-    no longer points at the non-existent debug-workflow, and the project
-    CLAUDE.md helper roster lists bug-fix (bug.py).
+    no longer points at the non-existent debug-workflow.
+
+Slice 137-02 retired AC #3 (docs/workflow.md routing) and the CLAUDE.md
+helper-roster half of AC #4 with v2's other checks on jig's own docs.
 
 Slice 104-01 (design-fidelity triage disambiguation, ADR-0049) adds
 `DesignFidelityTriageTests` — the gnarly "design-gap" tier is disambiguated
@@ -125,25 +125,6 @@ class BugFixWiringTests(unittest.TestCase):
         self.assertTrue(ok, msg)
 
 
-class WorkflowRoutingTests(unittest.TestCase):
-    """AC #3 — docs/workflow.md routing rule."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = (REPO_ROOT / "docs" / "workflow.md").read_text()
-
-    def test_routing_section_present(self):
-        self.assertIn("Routing", self.text)
-
-    def test_routes_bug_shaped_to_bug_fix(self):
-        self.assertIn("jig:bug-fix", self.text)
-
-    def test_routes_spec_shaped_to_spec_workflow(self):
-        self.assertIn("spec-workflow", self.text)
-
-    def test_trivial_skips_to_tdd_loop(self):
-        self.assertIn("tdd-loop", self.text)
-
 
 class CrossReferenceTests(unittest.TestCase):
     """AC #4 — cross-references name the real skill."""
@@ -152,10 +133,6 @@ class CrossReferenceTests(unittest.TestCase):
         text = (REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md").read_text()
         self.assertNotIn("debug-workflow", text)
         self.assertIn("jig:bug-fix", text)
-
-    def test_claude_md_helper_roster(self):
-        text = (REPO_ROOT / "CLAUDE.md").read_text()
-        self.assertIn("`bug-fix` (`bug.py`)", text)
 
 
 class DesignFidelityTriageTests(unittest.TestCase):

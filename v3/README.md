@@ -215,7 +215,7 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 
 ## Install from a GitHub tag (all hosts)
 
-Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
+Each beta tag has a v3 marketplace pointer at its repo root, so a pinned tag install works
 without cloning. Example tag: `v3.0.0-beta.13`.
 
 ### Copilot CLI
@@ -233,7 +233,9 @@ copilot plugin install jig-v3@jig-v3
 ```
 
 Claude Code fetches the plugin at the tag its marketplace entry names. Only `v3.0.0-beta.9`
-and later name one: earlier tags fail with "Subdirectory 'v3/plugin' not found" (issue 274).
+and later name one. Tags up to `v3.0.0-beta.8` name none, so Claude Code fetches `v3/plugin`
+from the default branch: before v3 reached `main` that failed with "Subdirectory 'v3/plugin'
+not found" (issue 274); since slice 137-01 it installs `main`'s `v3/plugin`, not the tag's.
 
 To move an existing install to another tag, remove the marketplace, add it at that tag, install
 the plugin again, and restart Claude Code:
@@ -257,6 +259,23 @@ codex plugin add jig-v3@jig-v3
 ```
 
 After install, run `jig where` once to print the exact command path jig expects.
+
+### From `main`, beside v2
+
+Since slice 137-01 the root marketplaces on `main` are v2's, named `jig`, and each also lists
+`jig-v3`. A tag cut from `main` after that has the same marketplaces. If you already have v2's
+`jig` marketplace, update it and install v3 from it; otherwise add it first:
+
+```text
+/plugin marketplace add ramboz/jig          # Claude Code; Claude Code still fetches v3 at the entry's tag
+/plugin install jig-v3@jig
+copilot plugin marketplace add ramboz/jig
+copilot plugin install jig-v3@jig
+codex plugin marketplace add ramboz/jig
+codex plugin add jig-v3@jig
+```
+
+The tags up to `v3.0.0-beta.13` keep their own marketplace named `jig-v3`, as above.
 
 ## Toggle v2 and v3
 

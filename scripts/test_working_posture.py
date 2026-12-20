@@ -5,8 +5,9 @@ statement turns these red; none asserts behaviour.
 - 110-01: the Working-posture boundary on the scaffold primer templates + the
   review-heavy SKILL bodies (adversarial review is a named, bounded operation;
   default collaborative).
-- 110-02: the corpus-reconcile disposition guidance in docs/workflow.md, and the
-  spec-102 amendment brake left provably unchanged.
+- 110-02: the spec-102 amendment brake left provably unchanged. (Its
+  docs/workflow.md guidance check retired in slice 137-02 with v2's other
+  checks on jig's own docs.)
 - 110-03: refusals in the review-heavy SKILL bodies stay tool-attributed (no
   agent-owned refusal narration) and the invoke-the-gate imperative survives."""
 
@@ -67,21 +68,10 @@ class WorkingPostureSkillPointerTests(unittest.TestCase):
 
 
 class CorpusReconcileGuidanceTests(unittest.TestCase):
-    """Spec 110-02 — the corpus-reconcile disposition guidance is present in
-    docs/workflow.md, and the spec 102 amendment brake is provably NOT softened."""
+    """Spec 110-02 — the spec 102 amendment brake is provably NOT softened."""
 
-    WORKFLOW = REPO_ROOT / "docs" / "workflow.md"
     SPEC_WORKFLOW_SKILL = REPO_ROOT / "skills" / "spec-workflow" / "SKILL.md"
 
-    def test_workflow_carries_reconcile_not_refuse_guidance(self):
-        norm = _norm(self.WORKFLOW.read_text(encoding="utf-8"))
-        # disposition, not tone: context-to-reconcile-against, not ammunition
-        self.assertIn("reconcile against", norm.lower())
-        self.assertRegex(norm, r"(?i)not ammunition to")
-        # the named failure mode: reconcile-then-block
-        self.assertRegex(norm, r"(?i)reconcile-then-block")
-        # the hard exception is explicit
-        self.assertRegex(norm, r"(?i)spec 102 amendment guardrail stays hard")
 
     def test_spec_102_amend_brake_lead_unchanged(self):
         """AC2/AC4: the prose-only spec-102 brake keeps its hard 'stop' lead —
@@ -132,32 +122,6 @@ class ToolOwnedRefusalTests(unittest.TestCase):
             with self.subTest(skill=skill.parent.name):
                 self.assertRegex(text, invocation)
 
-
-class DelegateAsQuarantineTests(unittest.TestCase):
-    """Spec 110-04 — thin-orchestrator / context-cost guidance names the second
-    (register-quarantine) reason to delegate, with the relay caveat, the
-    grounding tension, and the token-reason-vs-register-reason contingency."""
-
-    WORKFLOW = REPO_ROOT / "docs" / "workflow.md"
-
-    def test_delegate_as_quarantine_guidance_present(self):
-        norm = _norm(self.WORKFLOW.read_text(encoding="utf-8"))
-        # AC1: the second reason is named
-        self.assertRegex(norm, r"(?i)second reason")
-        self.assertRegex(norm, r"(?i)quarantine the adversarial register")
-        # AC1: the relay caveat — neutral decision-focused summary
-        self.assertRegex(norm, r"(?i)relay caveat")
-        self.assertRegex(norm, r"(?i)neutral, decision-focused")
-        # AC2: the highest-register files are called out
-        self.assertIn("*-frame-critique.md", norm)
-        # AC3: the grounding tension — don't over-rotate
-        self.assertRegex(norm, r"(?i)delegate the bulk")
-        self.assertRegex(norm, r"(?i)minimum first-hand reading")
-        # contingency: register reason contingent, token reason not
-        self.assertRegex(
-            norm,
-            r"(?i)token[- ]cost case .*holds unconditionally|token-reason is not",
-        )
 
 
 if __name__ == "__main__":
