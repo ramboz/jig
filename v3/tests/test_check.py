@@ -516,10 +516,11 @@ class NonAsciiPaths(CheckBase):
         r = self.jig("check", "--turn")
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_an_accented_doc_after_the_review_keeps_it_fresh(self):
+    def test_an_accented_doc_after_the_review_is_named_as_it_is(self):  # stale since spec 154
         self.good_fix()
         self.commit("notes/épice.md")
-        self.ok()
+        self.assertIn("changed notes/épice.md", self.jig("check", "--pr").stderr)
+        self.blocked("REVIEW_STALE")
 
     def test_code_with_an_odd_name_still_needs_a_subject(self):
         for path in ("src/épice.py", "x.md\u2028docs/evil.py"):  # U+2028 is no line end: this is one code file

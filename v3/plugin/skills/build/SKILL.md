@@ -35,13 +35,13 @@ write one for a feature.
 
 ## 3. Commit and review
 
-1. Commit code and tests. Put `Jig-Spec: <slice id>` in the commit message's trailer
+1. Commit code, tests and documents. Put `Jig-Spec: <slice id>` in the commit message's trailer
    paragraph (last paragraph). Several slices: one commit each, or list ids separated by
    commas.
 2. If the user has not said whether they want a review now, ask as in "Before you call work done". If they go
    ahead without one, stop here: leave the slice `ready`, unless they say to mark it done.
    Otherwise run the `review` skill on the whole diff. Fix what it finds, commit, and review again
-   until it says `pass`. Any code change after a `pass` makes that review stale.
+   until it says `pass`. Any change after a `pass`, to code or a document, makes that review stale.
 3. When the review passes, change the slice's frontmatter to `status: done` and commit it on
    top, with its `Jig-Spec` trailer. Do not amend the reviewed commit: the review names its
    tree, and an amend leaves that tree on no commit, so CI cannot check it. A status-only

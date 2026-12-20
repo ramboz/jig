@@ -46,27 +46,15 @@ def _board_status_only(old: str, new: str) -> bool:
     return True
 
 
-def _substantive_spec_doc_change(repo: str, a: str, b: str, path: str) -> bool:
+def _status_only(repo: str, a: str, b: str, path: str) -> bool:
+    """True when only a spec's `status:` line, or status cells of the board, differ in `path` between `a` and `b`."""
+    if not (path.startswith("docs/specs/") and path.endswith(".md")):
+        return False
     old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
     if old is None or new is None:
-        return True
-    ws_old = _without_status(old)
-    ws_new = _without_status(new)
-    if path == BOARD and _board_status_only(ws_old, ws_new):
         return False
-    return ws_old != ws_new
-
-
-def _spec_doc(path: str) -> bool:
-    return path.startswith("docs/specs/") and path.endswith(".md")
-
-
-def _substantive_path_change(repo: str, a: str, b: str, path: str, roots: frozenset) -> bool:
-    if is_code(path, roots):
-        return True
-    if _spec_doc(path):
-        return _substantive_spec_doc_change(repo, a, b, path)
-    return False
+    old, new = _without_status(old), _without_status(new)
+    return old == new or (path == BOARD and _board_status_only(old, new))
 
 
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
@@ -81,17 +69,14 @@ def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
     return None
 
 
-def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, roots: frozenset) -> str | None:
-    """What this branch's own commits did since the `reviewed` one that needs a new review, or None (spec 154). Each commit is
-    compared with its parent, and a merge with what git makes of the same merge: no list of names to match, so none to slip past."""
+def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str) -> str | None:
+    """What this branch's own commits did since the `reviewed` one that needs a new review: anything but a status change, or a
+    merge that git makes the same way with no conflict (spec 154). Code or document does not matter: a merge can turn one into the other."""
     own = gitx.own_commits(repo, reviewed, base, tip)
     if own is None:
         return "git cannot list the commits since the review"
     if all(len(row) == 2 for row in own) and git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
         return None  # the reviewed tree again, with no merge since: after one, the same tree undoes what the base brought in
-    def there(rev: str, p: str) -> bool:
-        return git(repo, "rev-parse", "--verify", "-q", f"{rev}:{p}") is not None
-    merges: list[str] = []  # newer than the commit at hand
     for sha, *parents in own:
         redone = gitx.remerge(repo, *parents) if len(parents) == 2 else (parents[0], []) if len(parents) == 1 else None
         if redone is None:
@@ -100,17 +85,13 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, 
         changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", before, sha)
         if changed is None:
             return f"git cannot show what commit {sha[:12]} changed"
-        path = next((p for p in conflicts if is_code(p, roots)), None) or next((p for p in changed if _substantive_path_change(repo, before, sha, p, roots)), None)
+        path = next(iter(conflicts), None) or next((p for p in changed if not _status_only(repo, before, sha, p)), None)
         if path:
             return f"commit {sha[:12]} changed {path}"
-        moved = next((p for p in changed if not _spec_doc(p) for m in merges if there(f"{m}^1", p) and not there(m, p)), None)
-        if moved:  # perhaps to where it is code: an edit nobody reviewed as code
-            return f"commit {sha[:12]} changed {moved}, which a later merge moved or deleted"
-        merges += [sha] if len(parents) == 2 else []
     return None
 
 
-def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], required: set[str], roots: frozenset) -> None:
+def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], required: set[str]) -> None:
     raw = tr.get("Jig-Review")
     if raw is None:
         raise Block("REVIEW_MISSING", "no Jig-Review trailer")
@@ -125,7 +106,7 @@ def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], req
     if not reviewed:  # what a fresh clone can check (spec 145)
         raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
                     "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
-    why = _changed_since_review(repo, base, tip, reviewed, roots)
+    why = _changed_since_review(repo, base, tip, reviewed)
     if why:
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}: {why}")
     missing = required - set(covers.split(","))
@@ -438,7 +419,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         except Block as b:
             gap(Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail))
     try:
-        _check_review(repo, base, base_tip(repo, base_ref), tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
+        _check_review(repo, base, base_tip(repo, base_ref), tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done)
     except Block as b:
         if soft and b.code == "TRAILER_MALFORMED" and re.match(r"\s*fail", tr["Jig-Review"], re.I):
             raise Block("REVIEW_VERDICT", f"the review did not pass: {tr['Jig-Review']!r}") from b

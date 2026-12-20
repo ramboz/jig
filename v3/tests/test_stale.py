@@ -130,26 +130,40 @@ class Stale(FeatureRepo):
         self.g("checkout", "-q", "fix")
         self.assertEqual(self.merge(), 0)
 
-    def test_an_edited_document_the_base_turns_into_code(self):  # AC 2
-        self.on("main", "docs", docs__run__py="a = 1\n" * 9, docs__b__md="b\n" * 9, docs__specs__n__md="---\nstatus: ready\n---\n" + "n\n" * 9)
-        self.merge()
+    def test_any_other_change_also_a_document(self):  # AC 2
+        for name in ("README__md", "docs__run__py", "docs__specs__note__md", "CHANGELOG__md"):
+            with self.subTest(name=name):
+                self.commit("docs: a line", **{name: "a\n"})
+                self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+                self.g("reset", "-q", "--keep", "HEAD^")
+
+    def test_a_conflict_in_a_document(self):  # AC 2
+        self.commit("docs: ours\n\nJig-Spec: 001-01", notes__md="ours\n")
         self.review("001-01")
-        self.move_on_main("docs/b.md", "docs/c.md")
-        self.assertEqual(self.results(), ["ok", "ok"])  # nobody edited that one
-        self.commit("docs: one line", docs__run__py="a = 1\n" * 9 + "evil = 1\n", docs__c__md="b\n" * 9 + "more\n",
-                    docs__specs__n__md="---\nstatus: done\n---\n" + "n\n" * 9)
-        self.g("rm", "-q", "docs/c.md")
-        self.commit("docs: drop a page")
-        self.on("main", "theirs", other__py="x = 1\n")
-        self.assertEqual(self.merge(), 0)
-        self.move_on_main("docs/specs/n.md", "docs/specs/m.md")  # only its status was edited
-        self.assertEqual(self.results(), ["ok", "ok"])
+        self.on("main", "theirs", notes__md="theirs\n")
+        self.assertNotEqual(self.merge(), 0)
+        self.g("checkout", "-q", "--ours", "notes.md")
+        self.commit("merge")
+        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_a_side_branch_edits_a_document_that_is_code_here(self):  # AC 2
+        self.on("main", "docs", docs__run__py="a = 1\n" * 9)
+        self.merge()
+        self.g("branch", "side")
         self.move_on_main("docs/run.py", "src/run.py")
+        self.review("001-01")
+        self.on("side", "docs: one line", docs__run__py="a = 1\n" * 9 + "evil = 1\n")
+        self.g("merge", "-q", "--no-edit", "side")
         self.assertIn("evil", Path(self.dir, "src/run.py").read_text())
         self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
-        self.on("main", "a new one under the old name", docs__run__py="b = 1\n")
-        self.assertEqual(self.merge(), 0)
-        self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
+
+    def test_the_base_moves_a_spec_after_its_status_changed(self):  # AC 1, 6
+        self.on("main", "docs", docs__specs__n__md="---\nstatus: ready\n---\n" + "n\n" * 9)
+        self.merge()
+        self.review("001-01")
+        self.commit("docs: done", docs__specs__n__md="---\nstatus: done\n---\n" + "n\n" * 9)
+        self.move_on_main("docs/specs/n.md", "docs/specs/m.md")
+        self.assertEqual(self.results(), ["ok", "ok"])
 
     def test_after_the_branch_landed_by_a_merge_commit(self):  # AC 1
         origin = self.dir + "/.git/origin.git"

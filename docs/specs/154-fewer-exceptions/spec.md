@@ -23,13 +23,14 @@ on 2026-12-19.
 | The base pin, and the counter of an unattended run's blocks | Stay, as the ADR says |
 | Work that a squash landed, version bumps, code new to the branch | Stay: they are about landing and test proof, and CI uses them |
 
-**The rule:** a review is stale when one of this branch's own commits after it changed code, or more of a spec than its
-status. Each commit is compared with its parent. A merge is compared with what git makes of the same merge: it is free only
-when git had no conflict and no code or spec was edited. Commits of the base branch are not the branch's own. This is the ADR's
-"compared on the branch's own files".
+**The rule:** after a review, two things are free: a change to only a spec's `status:` line or the board's status cells,
+and a merge of the base branch that git, asked to redo it, makes the same way with no conflict. Anything else the branch's
+own commits change makes the review stale, code or document. Commits of the base branch are not the branch's own. This is
+the ADR's "compared on the branch's own files".
 
-The first version matched the paths the branch touched with the paths that differ from the reviewed tree. A review found
-four ways to get code past that, each a name missing from one of the two lists, so the rule no longer matches lists.
+Two finer versions failed review. The first matched the paths the branch touched with the paths that differ from the
+reviewed tree, and a name missing from one list got through. The second left edits to documents free, and a merge can turn
+a document into code. The owner chose this rule on 2026-12-19. The `build` skill already said it.
 
 ## Slices
 
@@ -42,16 +43,17 @@ four ways to get code past that, each a name missing from one of the two lists, 
 
 - A clean merge can still change what the reviewed code does. Nobody is asked to look again: the ADR accepts that,
   and the tests run on the merged code.
+- Editing a document after the review, even a README, needs a new review. Finish the documents first.
+  A commit that records a review and adds a document the review did not see is stale too.
 - Merging another branch that has not landed makes the review stale, also when it touches no reviewed file. Before,
   that passed.
 - In a session, work that starts from a branch other than the default one needs `jig base <ref>` again after merging
   that branch, or the merge makes the review stale. CI knows the PR's base.
 - Git before 2.38 cannot redo a merge to compare it, so there every merge after the review makes it stale.
 - A change undone in a later commit makes the review stale, unless the branch ends up exactly as reviewed with no
-  merge in between. So does a conflict in a spec or in the status board, and a merge of three or more branches.
+  merge in between. So does a merge of three or more branches.
 - Code that is on the base branch counts as landed, also when it was pushed there unreviewed. It does not make a review stale.
-- Git redoes a merge with the merge settings at hand. A custom merge driver set up in one clone can put code in a merge,
+- Git redoes a merge with the merge settings at hand. A custom merge driver set up in one clone can put a change in a merge,
   and only a check in another clone, such as CI, sees it; if it resolved a conflict, CI calls the review stale. What
   `merge=union` in `.gitattributes` joins counts as no conflict.
-- An edit to a document counts once a merge moves or deletes that document, also when it is still a document.
 - Whoever copies a `Jig-Review` line to a later commit claims a review of it. Nothing here can tell.
