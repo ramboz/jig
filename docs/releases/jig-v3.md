@@ -99,7 +99,8 @@ review — not here.
 - jig's own work runs on v3 for at least one release cycle before v2 machinery is deleted.
   - Cycle started 2026-12-21 at `v3-poc` 79d0a57b (#341), its tip when the owner armed the
     `jig-v3` ruleset on `v3-poc` (15:26 UTC): `jig-check` required and up to date, code-owner
-    review, squash only, no force-push or deletion (spec 137 slice 03 AC 4). It ends at
+    review, squash only, no force-push or deletion; the owner may bypass on pull requests only
+    (spec 137 slice 03 AC 4). It ends at
     `v3.0.0-rc.1`, cut once slice 08 has merged (spec 137 decision 1).
 
 _Last shaped: 2026-12-13_
