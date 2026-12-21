@@ -54,7 +54,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 |---|---|---|
 | Scopes 1-3 (POC) | Stage 1/2 bug-fix runs | Prove or kill the hypothesis before any migration cost |
 | Scope 4 (decisions and adoption) | Built in spec 133: `decide` (133-09) and `adopt` (133-10) | The go was accepted ([ADR-0075](../decisions/adr-0075-v3-poc-go-no-go.md)) |
-| Scope 5 (jig on v3, v2 machinery removed, 3.0) | Go accepted (ADR-0075); 132-07 ran the A-4 and live-CI probes behind its two v2-removal gates | [Spec 137](../specs/137-jig-on-v3/spec.md) (approved 2026-12-14; slices 02 and 03 built; re-planned on 2026-12-20 by [ADR-0086](../decisions/adr-0086-v3-replaces-v2-on-main-at-3-0.md): built on `v3-poc`, with a `jig upgrade` command for v2 projects (slice 08), then lands on `main` as 3.0); the release check also requires jig's own work on v3 for a release cycle before v2 is deleted |
+| Scope 5 (jig on v3, v2 machinery removed, 3.0) | Go accepted (ADR-0075); 132-07 ran the A-4 and live-CI probes behind its two v2-removal gates | [Spec 137](../specs/137-jig-on-v3/spec.md) (approved 2026-12-14; slices 01, 02 and 03 built; re-planned on 2026-12-20 by [ADR-0086](../decisions/adr-0086-v3-replaces-v2-on-main-at-3-0.md): built on `v3-poc`, with a `jig upgrade` command for v2 projects (slice 08), then lands on `main` as 3.0); the release check also requires jig's own work on v3 for a release cycle before v2 is deleted |
 | Claude Code and Codex live parity | 132-05: Claude Code parity met; Codex works, with named gaps | Owner conditions 3 and 4 of the conditional go |
 | Beta reliability hardening (scope 6) | Field findings from live use: missing `jig` discoverability; trailer paragraph/format sensitivity; `REVIEW_COVERS` surprise on historical bug IDs; slow/opaque turn checks | Directly reduces friction and "false-brittle" failures while preserving proof gates |
 
@@ -97,5 +97,9 @@ review — not here.
 - v3 architecture ADR accepted by the owner, with the named risks accepted explicitly.
 - Test-breadth rubric item for the v2-removal comparison ([ADR-0076](../decisions/adr-0076-v3-architecture.md) §5): the change's tests cover the edge cases named in the report or the ACs, not only the reproduction.
 - jig's own work runs on v3 for at least one release cycle before v2 machinery is deleted.
+  - Cycle started 2026-12-21 at `v3-poc` 79d0a57b (#341), its tip when the owner armed the
+    `jig-v3` ruleset on `v3-poc` (15:26 UTC): `jig-check` required and up to date, code-owner
+    review, squash only, no force-push or deletion (spec 137 slice 03 AC 4). It ends at
+    `v3.0.0-rc.1`, cut once slice 08 has merged (spec 137 decision 1).
 
 _Last shaped: 2026-12-13_
