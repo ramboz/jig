@@ -2,10 +2,16 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from support import TESTS, UNATTENDED, VACUOUS, Repo, jig
+from support import TESTS, UNATTENDED, V3, VACUOUS, Repo, jig
+
+sys.path.insert(0, str(V3 / "plugin"))
+from jig.check import lost_tests  # noqa: E402
 
 PR = ("check", "--pr", "--base-ref", "main")
 TURN = ("check", "--turn")
@@ -79,6 +85,13 @@ class LostTests(Repo):
         self.write("tests/shot.bin", "a\0c\n")
         self.commit()
         self.assertNote("tests/shot.bin")
+
+    def test_a_binary_fixture_only_moved_or_made_executable_is_not_named(self):  # AC 2
+        self.on_main({"tests/shot.bin": "a\0b\n", "tests/run.bin": "c\0d\n"})
+        self.g("mv", "tests/shot.bin", "tests/shot2.bin")
+        Path(self.dir, "tests/run.bin").chmod(0o755)
+        self.commit()
+        self.assertNote(None)
 
     def test_a_moved_and_edited_test_is_named_with_both_paths(self):
         self.g("mv", "tests/test_old.py", "tests/test_moved.py")
@@ -188,6 +201,20 @@ class LostTests(Repo):
         self.assertEqual(self.note(self.run_check(*TURN, env=pin)),
                          "tests/test_mine.py, tests/test_mine_too.py (deleted), tests/test_shared.py")
 
+    def test_git_that_cannot_redo_a_merge_names_the_merged_changes_too(self):  # AC 6: before 2.38
+        self.write("mod.py", "x = 1\n")
+        self.commit()
+        pin = self.sha()
+        self.g("checkout", "-q", "main")
+        self.weaken()
+        self.commit()
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--no-edit", "main")
+        with mock.patch.dict(os.environ, {"JIG_BASE": pin}):
+            self.assertEqual(lost_tests(self.dir), [])
+            with mock.patch("jig.gitx.remerge", return_value=None):
+                self.assertEqual(lost_tests(self.dir), ["tests/test_old.py"])
+
     def test_work_on_the_default_branch_itself_is_compared_with_the_base(self):
         self.g("checkout", "-q", "main")
         self.weaken()
@@ -205,6 +232,7 @@ class LostTests(Repo):
             self.write(n, f"x = {n!r}\n")
         self.commit()
         self.assertNote(", ".join(names[:10]) + " and 2 more")
+        self.assertIn("names the first 10", self.ci(*PR)[1])
 
     def ci(self, *args):
         summary = Path(self.dir + "-summary")

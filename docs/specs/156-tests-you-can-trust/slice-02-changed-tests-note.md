@@ -9,7 +9,7 @@ status: ready
 A **test file** is what teeth already takes for one (`teeth.TEST_FILE_RE`), so fixtures in a test folder count. It is
 **existing** when the base has it, and it **lost lines** when it was deleted or the diff from the base to HEAD removes a line from
 it. Rewording a line removes one. A test file moved to a path that is not a test file has lost them all.
-Git counts no lines in a file it treats as binary, so there any change counts. A last line without a line end counts as removed
+Git counts no lines in a file it treats as binary, so there any change to its content counts. A last line without a line end counts as removed
 when a line is added after it.
 
 **Acceptance Criteria:**

@@ -125,7 +125,7 @@ def main(argv: list[str]) -> int:
             progress.note(f"existing tests that lost lines, for the reviewer to read: {', '.join(lost[:10])}{more}")
             if a.pr:
                 _summary(f"### jig: tests to look at\n\n{len(lost)} existing test file{'s' * (len(lost) > 1)} lost lines or "
-                         "went away. The job log names them.\n\n")
+                         f"went away. The job log names {'the first 10' if len(lost) > 10 else 'them'}.\n\n")
         for g in gaps:
             progress.note(f"{'BLOCK' if a.turn else 'GAP'} {g.code} ({REASONS[g.code]}): {g.detail}")
     try:

@@ -288,10 +288,12 @@ def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
         old, new = (path, path) if path else (next(rows), next(rows))  # a rename: its two paths follow
         if not teeth.TEST_FILE_RE.search(old):
             continue
+        if gone == "-":  # binary, no lines to count: compare the content, where None is a file the start does not have
+            was = git(repo, "rev-parse", "--verify", "-q", f"{start}:{old}")
+            gone = "0" if was in (None, git(repo, "rev-parse", "--verify", "-q", f"HEAD:{new}")) else "all"
         if new in deleted:
             found.append(f"{old} (deleted)")
-        elif not teeth.TEST_FILE_RE.search(new) or gone != "0" and (
-                gone != "-" or git(repo, "cat-file", "-e", f"{start}:{old}") is not None):  # "-": binary, no lines to count
+        elif gone != "0" or not teeth.TEST_FILE_RE.search(new):
             found.append(old if old == new else f"{old} (moved to {new})")
     return found
 
