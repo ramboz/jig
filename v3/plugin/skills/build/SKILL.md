@@ -30,6 +30,12 @@ For each AC, in order:
 
 Cover the edge cases the slice's ACs name, not only the happy path.
 
+Do not weaken, delete or skip an existing test to get the work through. When an AC changes the
+behaviour a test checks, change the test and say so in the commit message.
+
+A test that both passes and fails on the same code is a bug. Do not rerun it until it passes,
+and do not add a sleep or a retry. Find the cause, or tell the owner if it is not part of this work.
+
 Feature tests are attested by you and the reviewer, not by a `Jig-Teeth` proof. Do not
 write one for a feature.
 
