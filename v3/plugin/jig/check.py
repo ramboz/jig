@@ -268,6 +268,33 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
         raise noted(b) from b
 
 
+def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
+    """The base's test files that this branch deleted, took a line from, or moved to where no test is looked for (spec 156-02)."""
+    try:
+        base = resolve_base(repo, base_ref)
+    except NoBase:
+        return []
+    for tip in gitx.base_branch(repo, base_tip(repo, base_ref)):  # a merge of the base branch moves the fork point past the base
+        fork = git(repo, "merge-base", "HEAD", tip)
+        if fork and git(repo, "merge-base", "--is-ancestor", base, fork) is not None:
+            base = fork
+    diff = ("diff", "-M", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
+    deleted = set(names(repo, *diff, "--name-only", "--diff-filter=D", base, "HEAD") or ())
+    found, rows = [], iter(names(repo, *diff, "--numstat", base, "HEAD") or ())
+    for row in rows:
+        _, gone, path = row.split("\t", 2)
+        old, new = (path, path) if path else (next(rows), next(rows))  # a rename: its two paths follow
+        if not teeth.TEST_FILE_RE.search(old):
+            continue
+        if new in deleted:
+            found.append(f"{old} (deleted)")
+        elif not teeth.TEST_FILE_RE.search(new):
+            found.append(f"{old} (moved to {new})")
+        elif gone != "0" and (gone != "-" or git(repo, "cat-file", "-e", f"{base}:{old}") is not None):  # "-": binary, no lines to count
+            found.append(new)
+    return found
+
+
 def _this_repo(repo: str) -> str:
     """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)

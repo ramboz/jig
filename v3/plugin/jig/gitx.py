@@ -198,18 +198,21 @@ def own_base(cwd: str, base: str, tip: str | None) -> str:
     return " ".join(dict.fromkeys([base, *filter(None, refs)]))
 
 
-def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[str]] | None:
-    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), newest first, or None when
-    git cannot list them. The base branch is `tip`, the PR's; else origin's default, or the local one unless it is checked out: work on `main` itself."""
+def base_branch(cwd: str, tip: str | None) -> list[str]:
+    """The base branch's tip, or nothing: `tip`, the PR's; else origin's default, or the local one unless it is checked out: work on `main` itself."""
     def shas(*refs):
         return filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
     if tip:
-        branch = [tip]
-    elif git(cwd, "remote", "get-url", "origin") is not None:
-        branch = [*shas("origin/HEAD", "origin/main", "origin/master")][:1]  # the first: another branch there has not landed
-    else:
-        branch = [*shas(*sorted({"main", "master"} - {git(cwd, "branch", "--show-current")}))][:1]
-    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, *shas(base, *branch), "--")
+        return [*shas(tip)]
+    if git(cwd, "remote", "get-url", "origin") is not None:
+        return [*shas("origin/HEAD", "origin/main", "origin/master")][:1]  # the first: another branch there has not landed
+    return [*shas(*sorted({"main", "master"} - {git(cwd, "branch", "--show-current")}))][:1]
+
+
+def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[str]] | None:
+    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), newest first, or None when
+    git cannot list them."""
+    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, base, *base_branch(cwd, tip), "--")
     return None if out is None else [ln.split() for ln in out.splitlines()]
 
 
