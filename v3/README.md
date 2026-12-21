@@ -52,6 +52,8 @@ Jig-Trivial: one display value, asked for by the owner
   only the status word on a `status:` line or in the board's status cells, and a merge of the base branch that had no conflict and no
   edit but a status.
   So finish the documents before you ask for the review.
+- If the board's status cells conflict in that merge (another branch marked the next row), abort it, undo your row in a commit,
+  merge, and set the row again. The review stays valid; resolving the conflict makes it stale.
 - The base branch is the PR's base in CI. In a session it is the default branch on `origin` (or the local `main` or
   `master` without a remote). If the work starts from another branch, run `jig base <ref>` again after merging it.
 - A branch that has not landed counts as your own work when you merge it. Merges of three or more branches always count.

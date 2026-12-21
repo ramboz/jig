@@ -48,11 +48,16 @@ a document into code. The owner chose this rule on 2026-12-19. The `build` skill
 - Merging another branch that has not landed makes the review stale, also when it touches no reviewed file. Before,
   that passed.
 - In a session, work that starts from a branch other than the default one needs `jig base <ref>` again after merging
-  that branch, or the merge makes the review stale. CI knows the PR's base.
+  that branch, or the merge makes the review stale. So does a fork whose real repo is not `origin`
+  (`jig base upstream/main`). CI knows the PR's base.
+- In a repo that keeps v2's status board, two branches that mark neighbouring rows done conflict there, and any conflict
+  makes the review stale. Undo your row in a commit, merge, then set it again: the review stays valid. The owner accepted
+  this on 2026-12-20 rather than add an exception; v3 never writes that board.
 - Git before 2.38 cannot redo a merge to compare it, so there every merge after the review makes it stale.
 - A change undone in a later commit makes the review stale, unless the branch ends up exactly as reviewed with no
   merge in between. So does a merge of three or more branches.
 - Code that is on the base branch counts as landed, also when it was pushed there unreviewed. It does not make a review stale.
+  That holds for a commit the base later reverted too, until the branch merges the revert or lands.
 - Git redoes a merge with the merge settings at hand. A custom merge driver set up in one clone can put a change in a merge,
   and only a check in another clone, such as CI, sees it; if it resolved a conflict, CI calls the review stale. What
   `merge=union` in `.gitattributes` joins counts as no conflict.
