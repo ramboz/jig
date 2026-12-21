@@ -202,6 +202,19 @@ class EveryBug(Repo):
         self.assertBlocked(r, "REVIEW_COVERS")
         self.assertIn("missing B1", r.stderr)
 
+    def test_comma_separated_bug_ids_are_split(self):  # B-jig-bug-comma-ids: one line naming two bugs
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B-a, B-b", self.teeth(REAL), f"Jig-Review: pass tree:{self.tree()} opus covers:B-a,B-b"])
+        r = self.pr()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_comma_separated_bug_ids_each_need_cover(self):
+        self.commit_fix()
+        self.amend_trailers(["Jig-Bug: B-a, B-b", self.teeth(REAL), f"Jig-Review: pass tree:{self.tree()} opus covers:B-a"])
+        r = self.pr()
+        self.assertBlocked(r, "REVIEW_COVERS")
+        self.assertIn("missing B-b", r.stderr)
+
     def test_empty_bug_line_is_no_subject(self):
         self.commit_fix()
         self.amend_trailers(["Jig-Bug:", self.teeth(REAL), f"Jig-Review: pass tree:{self.tree()} opus covers:X,"])
