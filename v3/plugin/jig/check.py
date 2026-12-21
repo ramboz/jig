@@ -245,9 +245,12 @@ def _pin_note(repo: str, secret: bool = False) -> str:
             "To leave them out, run `jig base <ref this work started from>`. To take them in, prove and review them with yours")
 
 
-def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET, gaps: list | None = None) -> None:
+def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Progress = QUIET, gaps: list | None = None,
+          deferred: list | None = None) -> None:
     """Raise Block when the work is not proven. mode is 'turn', 'pr', or 'secrets': only what the Stop hook refuses with a user present.
-    With a `gaps` list, what a user may accept is added to it and the check goes on, so a gap never hides a refusal (spec 152)."""
+    With a `gaps` list, what a user may accept is added to it and the check goes on, so a gap never hides a refusal (spec 152).
+    With a `deferred` list (the unattended Stop hook), no Jig-Teeth command runs: each bug it would prove is added there,
+    and CI's --pr proves it. The command is the commit author's text, and a hook runs outside the host's permissions."""
     def noted(b: Block) -> Block:
         # these two do not depend on what is in the range
         if mode == "pr" or base_ref or b.code in ("NO_BASE", "UNCOMMITTED"):
@@ -260,7 +263,7 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
             raise b
         gaps.append(noted(b))
     try:
-        _check(repo, mode, base_ref, progress, gap, gaps is not None)
+        _check(repo, mode, base_ref, progress, gap, gaps is not None, deferred)
     except Block as b:
         raise noted(b) from b
 
@@ -328,7 +331,8 @@ def _routine_repeat(repo: str, bugs: list, i: int, roots: frozenset) -> bool:
     return paths is not None and all(not is_code(p, roots) or routine(repo, f"{sha}^1", p, sha) for p in paths)
 
 
-def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: Callable[[Block], None], soft: bool) -> None:
+def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: Callable[[Block], None], soft: bool,
+           deferred: list | None = None) -> None:
     try:  # raised, never a gap: without a base nothing was scanned for secrets
         base = resolve_base(repo, base_ref)
     except NoBase as e:
@@ -410,6 +414,13 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
             argv = []
         if not argv:
             gap(Block("TRAILER_MALFORMED", f"Jig-Teeth does not match 'base:<sha> cmd:<command>': {raw!r}"))
+            continue
+        if deferred is not None and mode != "pr":  # B-unattended-stop-runs-trailer-command: only what runs nothing
+            try:
+                teeth.names_a_test(repo, base, argv, own)
+                deferred.append(bug)
+            except Block as b:
+                gap(b)
             continue
         new = (lambda s=sha: _new_code_parent(repo, base, s)) if mode == "pr" else None
         try:

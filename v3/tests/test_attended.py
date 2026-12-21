@@ -37,8 +37,14 @@ class QuietStop(Repo):
         self.good_fix(teeth=None, review=None)
         self.assertQuiet("TEETH_MISSING")
 
-    def test_teeth_that_prove_nothing(self):
+    def test_teeth_that_prove_nothing(self):  # B-unattended-stop-runs-trailer-command: no hook runs the test; --turn does
         self.good_fix(teeth=VACUOUS)
+        self.assertIsNone(self.stop())
+        self.assertIn("was not run here", self.stop(UNATTENDED)["systemMessage"])
+        self.assertBlocked(self.jig("check", "--turn"), "TEETH_VACUOUS")
+
+    def test_teeth_that_name_no_changed_test(self):  # found without running anything, so the strict hook still blocks
+        self.good_fix(teeth=["python3", "-m", "unittest", "other_test"])
         self.assertQuiet("TEETH_VACUOUS")
 
     def test_no_review(self):
@@ -77,8 +83,10 @@ class QuietStop(Repo):
         self.good_fix(teeth=["sh", "-c", f"touch {mark}; python3 -m unittest test_mod.TestAdd"])
         self.assertIsNone(self.stop())
         self.assertFalse(mark.exists())
-        self.stop(UNATTENDED)
-        self.assertTrue(mark.exists())  # the strict hook does, so the mark works
+        self.assertIn("`jig check --pr` runs it", self.stop(UNATTENDED)["systemMessage"])  # nor does the strict one, which says so
+        self.assertFalse(mark.exists())  # B-unattended-stop-runs-trailer-command
+        self.assertEqual(self.jig("check", "--pr", "--base-ref", "main").returncode, 0)
+        self.assertTrue(mark.exists())  # CI does, so the mark works
 
     def test_a_committed_secret_blocks_every_stop(self):  # AC 3
         self.write("creds.txt", f"AWS_ACCESS_KEY_ID={AWS}\n")

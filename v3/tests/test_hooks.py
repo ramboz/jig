@@ -289,7 +289,7 @@ class SessionAndStop(Repo):
     def test_a_discussion_after_proven_work_runs_no_check(self):
         self.adopt()
         self.good_fix()
-        self.assertEqual(self.turn(), ("", ""))
+        self.assertEqual(self.turn()[0], "message")  # only the note that CI runs the test
         cache = Path(self.dir, ".git", "jig-secret-scan-cache.json")
         cache.unlink()  # every check writes it
         self.assertEqual(self.turn(), ("", ""))
@@ -494,7 +494,7 @@ class SessionAndStop(Repo):
         self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
         self.good_fix()
         r = self.jig("hook", "stop", stdin=payload(cwd=self.dir))
-        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertEqual((r.returncode, list(json.loads(r.stdout))), (0, ["systemMessage"]))  # CI runs the test
 
     def stop(self):
         return self.jig("hook", "stop", stdin=payload(cwd=self.dir))
@@ -503,7 +503,7 @@ class SessionAndStop(Repo):
         self.adopt()
         self.good_fix()
         r = self.stop()
-        self.assertEqual((r.stdout, r.stderr), ("", ""))
+        self.assertEqual((list(json.loads(r.stdout)), r.stderr), (["systemMessage"], ""))  # CI runs the test
         self.write("other.py", "x = 1\n")
         self.g("add", "-A")
         self.g("commit", "-qm", "feat: other")
@@ -544,7 +544,7 @@ class SessionAndStop(Repo):
         self.g("checkout", "-q", "main")
         self.jig("base", self.root)
         self.good_fix()
-        self.assertEqual(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout, "")
+        self.assertNotIn("decision", json.loads(self.jig("hook", "stop", stdin=payload(cwd=self.dir)).stdout))
 
     def test_stop_without_base_blocks_naming_jig_base(self):
         self.adopt()
@@ -914,7 +914,7 @@ class UndecodableContent(Repo):
         self.write("mod.py", FIXED_SRC)
         self.commit("test_mod.py", TESTS.encode() + b'import sys\nsys.stdout.buffer.write(b"\\xe9")\n', "fix: add")
         self.amend_trailers(self.trailer_args(teeth=VACUOUS))
-        self.assertStop("TEETH_VACUOUS")
+        self.assertBlocked(self.jig("check", "--turn"), "TEETH_VACUOUS")  # the stop hook runs no test command
 
     def test_stop_sees_one_latin1_letter_of_a_spec_change_after_the_review(self):
         spec = "docs/specs/001-x/spec.md"
