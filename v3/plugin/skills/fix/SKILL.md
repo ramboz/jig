@@ -43,6 +43,8 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
 
 - Make the smallest change that fixes the root cause. Do not refactor or reformat.
 - Run the whole test suite. Fix what you broke.
+- A test that both passes and fails on the same code is a bug. Do not rerun it until it passes, and do not add
+  a sleep or a retry. Find the cause, or tell the owner if it is not part of this work.
 
 ## 3a. Pattern sweep (optional, bounded)
 
@@ -69,7 +71,8 @@ the first trigger.
     changes nothing but test files (conftest, fixtures) and the defect is in them: teeth copies
     them onto the base, so the new test passes there. Record that fix under the slice whose tests
     it restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
-    the red by assertion you saw with the new test and the old test files.
+    the red by assertion you saw with the new test and the old test files. If the old test failed only
+    sometimes, run the old and the new one many times each, and give the reviewer both counts: failures out of runs.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
     one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
