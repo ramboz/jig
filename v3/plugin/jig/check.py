@@ -6,7 +6,6 @@ import json
 import os
 import re
 import shlex
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -132,7 +131,7 @@ def _added_by_path(patch: str) -> dict[str, str]:
 
 def _patch(repo: str, *args: str) -> str | None:
     """Return a diff as text, or None if git fails; force text mode and decode lossily."""
-    r = subprocess.run([*gitx.GIT_CMD, "-C", repo, *args, "--"], capture_output=True)
+    r = gitx.run(repo, *args, "--")
     if r.returncode != 0:
         return None
     return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
