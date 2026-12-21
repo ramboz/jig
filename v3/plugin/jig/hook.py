@@ -282,7 +282,8 @@ def stop(data: dict) -> dict | None:
             return None
         if not data.get("stop_hook_active"):
             n, last = 0, ""
-        check(cwd, "turn" if strict else "secrets")
+        deferred: list = []  # unattended: no trailer command runs here; CI proves it
+        check(cwd, "turn" if strict else "secrets", deferred=deferred if strict else None)
     except Block as b:
         if b.code != "SECRET_COMMITTED" and not (strict and _adopted(cwd)):
             return None
@@ -299,6 +300,10 @@ def stop(data: dict) -> dict | None:
     except Exception:
         return None
     _record_state(cwd, 0, "", work)
+    if deferred:
+        return {"systemMessage": f"jig: the test for {'; '.join(deferred)} was not run here: with no user present the stop hook runs no "
+                "command from a commit message. CI's `jig check --pr` runs it. Run that test yourself, if you may, to see it red on the base "
+                "and green now, and say in your hand-off that CI proves it."}
 
 
 def main(event: str, plugin_root: Path) -> int:

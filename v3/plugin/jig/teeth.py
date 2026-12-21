@@ -81,6 +81,14 @@ def _overlay(repo: str, base: str) -> list[str]:
     return [p for p in changed_files(repo, base) if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
 
 
+def names_a_test(repo: str, base: str, argv: list[str], own: list[str] | None = None) -> list[str]:
+    """The changed test files, once argv names one of them (own: this bug's stretch). Runs nothing."""
+    overlay = _overlay(repo, base)
+    if not any(Path(p).stem in " ".join(argv) and (own is None or p in own) for p in overlay):
+        raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
+    return overlay
+
+
 def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progress: Progress = QUIET,
           new_code: Callable[[], str | None] | None = None, own: list[str] | None = None,
           soft: bool = False) -> None:
@@ -91,10 +99,7 @@ def prove(repo: str, base: str, argv: list[str], tip: str | None = None, progres
     when the fix touches only code the branch added (spec 146-01), and the proof moves there, without a tip leg.
     soft: the caller lets some codes pass, so no leg that could not run stops the others: a claim any of them
     shows false is raised first."""
-    overlay = _overlay(repo, base)
-    named = [p for p in overlay if Path(p).stem in " ".join(argv) and (own is None or p in own)]  # own: this bug's stretch
-    if not named:
-        raise Block("TEETH_VACUOUS", "the test command names no test file changed by this fix")
+    overlay = names_a_test(repo, base, argv, own)
     unplaced: list[Block] = []
 
     def leg(label: str, at: str, files: list[str]) -> str:
