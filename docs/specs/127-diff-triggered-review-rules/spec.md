@@ -19,7 +19,7 @@ use_cases: [UC-7, UC-8]
 Every bug jig closes leaves a lesson in `docs/memory/learnings.md`: the bug
 `→ DONE` gate refuses without one (`skills/bug-fix/bug.py:1035-1040`). No
 reviewer ever reads those lessons. `review.py` mentions memory only to forbid
-writing to it (`skills/independent-review/review.py:149-150`). The lessons are
+writing to it (`skills/independent-review/review.py:151`). The lessons are
 also prose, with nothing that says which diff they apply to. The Claude Code
 team's answer (R-002 items 7, 8, 13 and 15) is a short checklist of rules. Each
 rule has a trigger that can be read from a diff, one check, and the incidents
@@ -30,13 +30,15 @@ This spec builds that loop on surfaces jig already has:
 
 - **127-01:** a structured `docs/memory/review-rules.md`. The craft (slice) and
   `bug-review` (bug) prompts carry the rules whose trigger matches the diff,
-  read from the base ref, at most 10, each with its provenance.
+  read from the base ref, at most 10, each with its provenance. jig's own file
+  starts with three seed rules from its bug history.
 - **127-02:** a bug record can carry a rule candidate in its `## Learning`
   section. `memory-sync` promotes a candidate to an active rule once it has two
   occurrences, and the change lands in a code-owner-reviewed PR.
 - **127-03:** each review record says which rules were shown, and
-  `memory-sync` reports which rules never fire or never find anything, so they
-  can be pruned.
+  `memory-sync` reports rules whose paths are gone (remove) or whose class
+  recurred while they were active (revise). A rule is never proposed for
+  removal for being quiet.
 
 **Decisions (ADR-0072 §1–§7, summarized):**
 
@@ -45,11 +47,11 @@ This spec builds that loop on surfaces jig already has:
   their evidence, and `bug.py` never writes to `docs/memory/`.
 - **D2 — inject into craft and `bug-review` only, not compliance.** Both
   compliance and craft run on every slice
-  (`skills/_common/review_evidence.py:293-295`). Compliance walks the ACs one
+  (`skills/_common/review_evidence.py:301-302`). Compliance walks the ACs one
   by one; craft looks at the change as a whole, which is where a diff-level
   check belongs. On the bug path, `bug-review` is the only pass `review.py`
   builds, because bug craft runs the `pr-review` skill directly
-  (`skills/bug-fix/SKILL.md:334-339`). One injection site per lifecycle means
+  (`skills/bug-fix/SKILL.md:343-348`). One injection site per lifecycle means
   a rule's finding is reported once.
 - **D3 — read from the base ref, through spec 148-03's seam.** A change cannot
   edit the rules that judge it (R-002 item 9). This spec depends on the
@@ -67,6 +69,17 @@ This spec builds that loop on surfaces jig already has:
   becomes a governance protected path.
 - **D5 — no new pass, no new gate.** Rules ride existing passes and do not
   change the verdict rule (ADR-0014 §3) or which passes run.
+- **D6 — paths first.** `Paths` is required and `Diff` only narrows it. Of
+  jig's 42 DONE bugs, 27 are path-only, 7 left a line a regex can match, and 8
+  are not visible in any diff (ADR-0072 Context). Injection orders
+  `Diff`-matched rules first.
+- **D7 — pruning reads events, not silence.** A rule is proposed for removal
+  only when its paths or provenance are gone, and for revision when its class
+  recurs while it is active. Citation counts are shown but never a reason: a
+  working rule and an ignored one both go uncited.
+- **D8 — conventions win.** A rule may not contradict `docs/conventions.md`.
+  Such a rule is not promoted, and the injected section tells the reviewer to
+  apply the convention and report the conflict (ADR-0072 §7).
 
 ### What this spec does not claim
 
@@ -87,31 +100,37 @@ This spec builds that loop on surfaces jig already has:
   review rules are incident-derived and diff-scoped. The two files and their id
   namespaces stay separate (ADR-0072 §7).
 - **Siblings.**
-  - [Spec 126](../126-reviewer-recall-eval/spec.md) (reviewer recall eval) is
-    the optional detectability check for a candidate and the measure of whether
-    rules help (126-02's optional rules arm). Nothing here depends on it.
+  - [Spec 126](../126-reviewer-recall-eval/spec.md) (reviewer recall eval).
+    Its harness can script ADR-0072 §6's applied-check probe, and its
+    `introduced_by:` field (126-01) lets 127-03 tell *shown and missed* from
+    *not shown*. Its rules arm (126-02 AC9) is a secondary `k/n` signal, not
+    ADR-0072's kill test. Nothing here depends on it. The probe is not 126-01's
+    detectability call: that is a person's judgment of whether a reader of a
+    recall case's diff could find the defect at all; the probe asks whether a
+    reviewer shown a rule's check raises it.
   - [Spec 149](../149-commit-bound-verification-evidence/spec.md)-02 captures
     the reviewed commit and a deliverables digest when the prompt is built.
     When that capture exists, 127-03 records the shown rule ids there, at
     prompt time, instead of recomputing them at record time.
-  - [Spec 125](../125-gate-modes-observe-enforce/spec.md)'s `observe` mode is a
-    possible rollout path for new rules (ADR-0072, open question).
+  - [Spec 125](../125-gate-modes-observe-enforce/spec.md)'s `observe` mode is
+    not used. A promoted rule is injected from the start (ADR-0072, owner
+    answer 2026-12-21).
   - Spec 129 (three-round cap) is unrelated.
 
 ## Assumptions
 
 - **A1 — the reviewer never sees learnings (grounded).** `grep -n -i
   "memory\|learnings" skills/independent-review/review.py` → only the
-  prohibition (`review.py:149-150`) and a refinement-todo pointer inside the
-  craft output format (`review.py:903`). `agents/reviewer.md:48` repeats the
+  prohibition (`review.py:151`) and a refinement-todo pointer inside the
+  craft output format (`review.py:940-945`). `agents/reviewer.md:48` repeats the
   prohibition.
 - **A2 — the bug record has a `## Learning` section, and DONE checks
   learnings (grounded).** `_record_text` emits `## Learning`
   (`bug.py:303`). `_learning_recorded` (`bug.py:726-736`) substring-matches
   `bug NNN` or the record's filename in `learnings.md`.
 - **A3 — a merge-base diff has precedent (grounded).** `_touched_files_block`
-  (`review.py:480-546`) runs `git merge-base main HEAD` and `git diff
-  --name-only`, with the base hard-coded as `main` (`review.py:447`).
+  (`review.py:482-550`) runs `git merge-base main HEAD` and `git diff
+  --name-only`, with the base hard-coded as `main` (`review.py:449`).
   127-01's selection takes the same approach, using the base that spec
   148-03's `resolve_base` returns instead of a literal `main`. On a branch that
   holds several slices, the diff includes earlier slices' changes too, as
@@ -121,7 +140,7 @@ This spec builds that loop on surfaces jig already has:
   (`skills/scaffold-init/scaffold.py:3978-3988`). `memory.py summary` counts
   only glossary and learnings headings (`skills/memory-sync/memory.py:533-553`).
 - **A5 — verdict records take optional fields (grounded).** `record-review`
-  already stamps an optional `substrate:` line (`review.py:2061-2072`, spec
+  already stamps an optional `substrate:` line (`review.py:2319-2336`, spec
   096-05).
 - **A6 — `memory.py` owns `docs/memory/` (grounded).** `decisions.py`'s
   docstring (`skills/memory-sync/decisions.py:9-11`) states it. The rules
@@ -144,13 +163,19 @@ This spec builds that loop on surfaces jig already has:
   follows.
 - **A9 — reviewers apply injected checks (not grounded).** This includes
   reviews where a richer craft skill "supersedes the baseline buckets"
-  (`review.py:960-968`). Spec 126 can measure it.
-- **A10 — enough repeats exist (not grounded).** We assume jig's bug history
-  holds patterns that clear two occurrences. No count was made.
+  (`review.py:1005`, `:1171`). ADR-0072 §6's applied-check probe tests it, and
+  its kill criterion 1 reads the result.
+- **A10 — enough repeats exist (grounded, probed 2026-12-21).** jig's 42 DONE
+  bugs hold three diff-visible recurrences: 039 → 042 (line-visible), 018 →
+  022 → 023 and 028 → 046 (path-only). ADR-0072 Context lists the sort and
+  its sources.
 - **A11 — closed bug records stay closed (grounded).** Editing a DONE record
   needs owner approval (ADR-0010, spec 102; spec 126 D1 makes the same call).
   Candidate blocks therefore come from bugs still in flight, and historic
   lessons become rules by hand-writing an active entry (127-01).
+- **A12 — a shown rule stops the next instance (not grounded).** History
+  cannot show it: each later defect already existed when the earlier one was
+  fixed. ADR-0072's kill criterion 2 watches it in live use.
 
 ## Decomposition
 
@@ -164,8 +189,9 @@ SPIDR, along the path a rule travels:
   active rule through `memory-sync`.
 - **Rules (127-03):** the fire record and the pruning rules that keep the file
   small.
-- **Spike:** none. Whether rules help is measured by spec 126, not by a spike
-  here.
+- **Spike:** none. Whether a reviewer acts on a shown rule is tested by
+  ADR-0072 §6's applied-check probe (127-01 AC9 runs it for the seed rules).
+  Whether rules stop recurrences is watched in live use by 127-03's report.
 
 **Anti-horizontal-phasing.** Each slice changes something a user sees:
 
@@ -175,6 +201,6 @@ SPIDR, along the path a rule travels:
 
 ## Slices
 
-- [127-01 — rules-reach-the-reviewer](slice-01-rules-reach-the-reviewer.md) — structured `review-rules.md` + lint + template, base-ref read, diff selection, capped injection into craft / `bug-review` with provenance.
+- [127-01 — rules-reach-the-reviewer](slice-01-rules-reach-the-reviewer.md) — structured `review-rules.md` + lint + template, base-ref read, diff selection (`Paths` required, `Diff` narrows), capped injection into craft / `bug-review` with provenance, jig's three seed rules with probe results.
 - [127-02 — bug-candidates-and-promotion](slice-02-bug-candidates-and-promotion.md) — optional candidate block on the bug →DONE edge, `memory.py` candidate listing and promotion at two occurrences.
-- [127-03 — fire-record-and-pruning](slice-03-fire-record-and-pruning.md) — `review_rules:` stamp on verdict records, per-rule shown/cited report, prune proposals in the `memory-sync` routine.
+- [127-03 — fire-record-and-pruning](slice-03-fire-record-and-pruning.md) — `review_rules:` stamp on verdict records, per-rule shown/cited report, remove (dead paths or provenance) and revise (recurrence while active) proposals in the `memory-sync` routine.

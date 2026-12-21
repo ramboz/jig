@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [128-01]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 ---
 
@@ -47,7 +47,8 @@ temporary project.
    outcome (`pass` / `fail` / `not-run` / `environment-error`), ends with a
    JSON summary carrying the code revision and a digest of uncommitted
    changes, and exits `0` (all pass), `1` (any fail) or `2` (environment
-   error, e.g. `git` missing).
+   error, e.g. `git` missing) — ADR-0073 point 3's contract, with `2` as the
+   deliberate could-not-run status (ADR-0068 point 2).
 2. **Boot and drive.** The journey scaffolds a temporary project (Claude host,
    plugin mode), initialises git in it, gives it a `.jig/test-command` running
    one stdlib `unittest` test, reserves a spec with `workflow.py new
@@ -72,8 +73,10 @@ temporary project.
    Inspect, Teardown and Known flaky sections (Known flaky names the git
    `safe.bareRepository` setting spec 118 hit, deviation 6). A link
    `.agents/skills/verify` → `../../.claude/skills/verify` lets Codex sessions
-   on jig find it. `.claude/README.md` gains a row for it. Nothing is added
-   under `skills/`, and `build_host_packages.py --check` passes unchanged.
+   on jig find it. `.claude/README.md` gains a row for it. jig's own
+   `CLAUDE.md` and `AGENTS.md` gain 128-01 AC8's primer line, if the 128-01
+   probe kept it. Nothing is added under `skills/`, and
+   `build_host_packages.py --check` passes unchanged.
 6. **Capable of failing.** Breaking a lifecycle helper — making `transition`
    skip the `REVIEWED` evidence check, or making `status-board` drop a row —
    turns the journey red; both mutations are witnessed and recorded in the
@@ -150,7 +153,7 @@ reviewer findings folded back in, doc updates, plan adherence._
 | `docs/specs/README.md` | `updated` | _TODO_ |
 | `docs/product-vision.md` | `no-op` | _TODO_ |
 | `docs/architecture.md` | `no-op` | _TODO_ |
-| Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO: `CONTRIBUTING.md` may name `/verify` beside `ci_check.py`._ |
+| Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO: `updated` if AC5 adds the primer line; `CONTRIBUTING.md` may name `/verify` beside `ci_check.py`._ |
 | `docs/inbox.md` | `no-op` | _TODO_ |
 | `docs/refinement-todo.md` | `no-op` | _TODO_ |
 | `docs/memory/**` | `no-op` | _TODO_ |

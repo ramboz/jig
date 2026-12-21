@@ -25,39 +25,94 @@ about turning past misses into checks a reviewer actually runs:
 - **Misses become rules (item 13).** Candidate patterns must occur in at least
   two PRs and be identifiable from a diff; three agents try to disprove each
   one; a human approves it in a PR. Replaying bug finders against an incident
-  PR separates detectable bugs from undetectable ones.
+  PR separates detectable bugs from undetectable ones. (ADR-0071 turns
+  detectability into a person's call per recall case; §6 says how this ADR's
+  probe differs from it.)
 - **Prune on a routine (item 15).** "Test suites, verification steps and .md
   files only grow if you let them."
 
 **What jig has today.** Every closed bug leaves a lesson: `bug.py transition
 <id> DONE` refuses unless `docs/memory/learnings.md` mentions the bug
 (`skills/bug-fix/bug.py:1035-1040`; the check is a substring match in
-`_learning_recorded`, `bug.py:726-736`). `learnings.md` is now 1,519 lines and
-77 `##` entries, 25 of them headed `Bug NNN:` (probed 2026-11-21). None of it
-reaches a reviewer. `review.py` mentions memory in two places only: the
-prohibition "Do not write to `docs/memory/`" (`skills/independent-review/review.py:149-150`)
+`_learning_recorded`, `bug.py:726-736`). `learnings.md` is now 1,590 lines and
+79 `##` entries, 27 of them headed `Bug NNN` or `Bugs NNN` (probed 2026-12-21).
+None of it reaches a reviewer. `review.py` mentions memory in two places only:
+the prohibition "Do not write to `docs/memory/`" (`skills/independent-review/review.py:151`)
 and a pointer to a refinement-todo entry inside the craft output format
-(`review.py:903`). The entries are prose for people: they carry no trigger,
+(`review.py:940-945`). The entries are prose for people: they carry no trigger,
 so there is no cheap way to pick the three that matter for a given diff, and
 loading the whole file into every review would break the context-cost model of
 [spec 055](../specs/055-context-cost-discipline/spec.md).
 
 Which review passes run is decided by author-set slice flags
-(`required_passes`, `skills/_common/review_evidence.py:261-305`, reading
+(`required_passes`, `skills/_common/review_evidence.py:265-314`, reading
 `arch_review:` / `code_health_review:` / `design_review:` through
-`_review_flag`, `review_evidence.py:589`). Nothing in the diff itself selects
+`_review_flag`, `review_evidence.py:608`). Nothing in the diff itself selects
 a check. Compliance and craft always run for a slice
-(`review_evidence.py:293-295`). Compliance walks the slice's acceptance
+(`review_evidence.py:301-302`). Compliance walks the slice's acceptance
 criteria one by one; craft looks at the change as a whole. On the bug path
-the always-run passes are `bug-review` and `craft` (`review_evidence.py:318-322`), and only `bug-review`
+the always-run passes are `bug-review` and `craft` (`review_evidence.py:335-339`), and only `bug-review`
 has a `review.py` builder — bug craft runs the `pr-review` skill directly
-(`skills/bug-fix/SKILL.md:334-339`).
+(`skills/bug-fix/SKILL.md:343-348`).
+
+**What jig's bug history holds (probed 2026-12-21).** Of 49 bug records, 42
+are `DONE`. Each was sorted by what a diff could show of its defect, from its
+`## Root cause` and `## Fix` sections and its lesson in `learnings.md`. Those
+sections name the file and often quote the line, so the sort did not need the
+introducing commit, which only about fifteen records name
+([ADR-0071](adr-0071-reviewer-recall-eval.md):62-70). That gap limits the eval
+and §6's shown-and-missed count, not trigger writing.
+
+- **Line-visible (7):** the change added a line a regex can pick out inside a
+  path. Bugs 005, 015, 017, 024, 027, 039, 042. Example: 039 and 042 both
+  added a gate on `new_status == "<state>"` alone.
+- **Path-only (27):** the defect sits in a known file or function, but it is
+  an omission or a value read from the wrong source, so no added line marks
+  it. Bugs 004, 006, 007, 010, 011, 012, 013, 018, 019, 020, 021, 022, 023,
+  025, 026, 028, 031, 032, 033, 034, 036, 037, 038, 040, 041, 045, 046.
+- **Not visible in a diff (8):** the cause is outside the repo or outside any
+  one change: a host or ecosystem contract, a stale worktree, a claim readers
+  inferred across several surfaces. Bugs 001, 002, 003, 009, 014, 030, 035,
+  047.
+
+The 27 `Bug NNN` lesson headings cover 28 of these bugs and split 3 / 19 / 6
+the same way. The sort is one reader's judgment; the ids are listed so it can
+be re-checked.
+
+Recurrences, where two or more bugs share one check (both records read):
+
+- **039 → 042, line-visible:** a transition gate keyed on the target state
+  guards one door. The two are in different directories, `skills/bug-fix/bug.py`
+  and `skills/spec-workflow/workflow.py`. 042's record names 039
+  (`docs/bugs/042-frame-critique-gate-skipped-past-ready-for-review.md:99`).
+- **018 → 022 → 023, path-only:** `migrate.copy_machinery` takes a
+  project-scoped value (mode spellings, docs root, host renderer) from the
+  invocation or a default instead of the project. 023 calls itself "the
+  second recurrence in the same function" and says the learning written for
+  018 "did not stop the next instance a few lines away"
+  (`docs/bugs/023-copy-machinery-advisory-host-from-invocation.md:535-541`).
+- **028 → 046, path-only:** jig's own `.gitignore` ignores per-checkout state
+  that `scaffold-init`'s `_GITIGNORE_RUNTIME_PATTERNS` does not emit
+  (`docs/bugs/046-review-record-leaks-skill-inventory.md:57-62`; lesson at
+  `learnings.md:1081`). 046 does not name 028; reading both shows it.
+- **014 with slices 045-04 and 078-02, not visible:** a shipped surface claims
+  more than it covers (`docs/bugs/014-slice-claim-covers-only-in-progress.md:166`).
+
+Same-file clusters are mostly different defects: 003 → 010 in `tdd.py`'s
+`_build_command`, 031 → 037 in orient's `--fetch` path, 045 and 046 in
+`review.py`'s `_substrate_lines`, 034 → 036 in `scaffold.py`'s Copilot paths, and
+014, 031, 037, 038 and 042 across `workflow.py`. A rule carries one check, so
+a file cluster is a recurrence only where the check repeats. In each
+recurrence above, the later defect already existed when the earlier one was
+fixed (042's gate landed in slice 064-03, months before 039 was reported,
+`042-…:152-156`). History shows that the classes recur and that a trigger
+selects them. It cannot show that a rule would have stopped the second one.
 
 **Constraints this decision must keep.**
 
 - **The reviewer is read-only.** `agents/reviewer.md:4-7` grants only Read,
   Glob and Grep; jig's `CLAUDE.md` says the reviewer "cannot write to memory";
-  `review.py`'s `_PROHIBITIONS` (`review.py:142-151`) forbid it. Independence of
+  `review.py`'s `_PROHIBITIONS` (`review.py:144-153`) forbid it. Independence of
   the review is the point of the pattern.
 - **The refinement-todo entry "Instrument the review→learnings→clarify loop
   before building it"** (`docs/refinement-todo.md:140-152`) gates a different
@@ -104,7 +159,7 @@ what the rules are and who may change them (see Recommended Decision §7).
 
 ### Option B: Hand the reviewer `learnings.md` (whole, or by keyword search)
 - **Pros:** No new artifact; every lesson is reachable.
-- **Cons:** 1,519 lines per review is the context cost spec 055 exists to
+- **Cons:** 1,590 lines per review is the context cost spec 055 exists to
   avoid. Keyword search over prose is noisy and is not "readable from a diff".
   Many entries are process gotchas that no diff check can catch. A lesson gives
   no single question to answer, so findings stay vague.
@@ -118,20 +173,24 @@ what the rules are and who may change them (see Recommended Decision §7).
   tool also reads with its own expectations. `scaffold-init` writes only under
   the docs root (`layout.docs_root`, ADR-0033), so it would have to start
   writing into source directories. Selection, base-ref reads, linting and
-  pruning all become directory walks.
+  pruning all become directory walks. A class that spans directories, like
+  039 → 042, needs a copy of the guidance in each.
 
 ### Option D: One structured rules file in the memory layer, diff-triggered, written only by `memory-sync` (recommended)
 - **Pros:** Per-area scoping comes from path-glob triggers, so one file gives
-  the post's per-area effect without scattering files. Each entry carries the
+  the post's per-area effect without scattering files. That fits jig's
+  history: 34 of 42 DONE bugs sit in a known path, and only 7 also leave a
+  line a regex can match (Context). Each entry carries the
   post's three parts (trigger, check, provenance), so a check always says why it
   is there. The file can be read from the base ref, linted, and pruned in one
   place. Candidates come from bug records, which `bug-fix` already requires; the
   reviewer only reads; promotion goes through `memory-sync` and a human-reviewed
   PR. It rides existing passes (craft, `bug-review`), so no new gate.
 - **Cons:** A new file and a format to keep honest. Rules are injected into a
-  prompt, so an ignored rule fails silently (measurable only through
-  [ADR-0071](adr-0071-reviewer-recall-eval.md)'s eval). A bar of two occurrences
-  means a one-off incident never becomes a rule.
+  prompt, so an ignored rule fails silently unless something tests it (§6's
+  applied-check probe, and recurrences while a rule is active). A bar of two
+  occurrences means a one-off incident never becomes a rule. 8 of 42 DONE bugs
+  are not visible in any diff; rules do not reach them.
 
 ### Option E: Fold incident rules into `docs/conventions.md` (PR #230's tagged rules)
 - **Pros:** One rule home with one id scheme. PR #230 would already render the
@@ -152,30 +211,58 @@ what the rules are and who may change them (see Recommended Decision §7).
 
 ## Recommended Decision
 
-**Option D.**
+**Option D.** The bug-history sort in Context shapes four parts of it:
+
+- **Paths carry most rules (§2).** `Paths` is required and `Diff` only
+  narrows, because 27 of the 42 bugs are path-only and the 7 line-visible
+  ones each sit in a known path too. The regex grammar and the
+  both-must-match rule shrink to "a regex narrows a path rule".
+- **Candidates are written on the later bug (§3).** In both named recurrences
+  the second bug's diagnosis recognised the first (042 → 039, 023 → 018). The
+  first bug's author cannot know a class will recur.
+- **Line-matched rules go first under the cap (§4).** A path rule on a large
+  file (`workflow.py` is 6,486 lines) is shown on most changes to it.
+- **Pruning reads recurrences, not citation rates (§6).** A working rule and an
+  ignored one both go uncited, so "shown but never cited" cannot be a reason
+  to remove one.
 
 1. **Home.** Active review rules live in one file, `<memory>/review-rules.md`,
    where `<memory>` is `project_layout.memory_dir` (`docs/memory/` by default).
    The file holds only **active** rules. `scaffold-init` emits it empty, with a
    format header, from `templates/docs/memory/review-rules.md.template`.
-2. **Entry contract.** One `## <id>` section per rule:
+2. **Entry contract.** One `## <id>` section per rule. Two of the seed rules
+   from Context's recurrences, one line-visible and one path-only:
 
    ```markdown
-   ## hook-heredoc-stdin
+   ## gate-keyed-on-target-state
 
-   - **Paths:** `hooks/scripts/**`
-   - **Diff:** `python3 -\s*<<`
-   - **Check:** Does a hook script pass a heredoc to `python3 -` while it still needs the hook's JSON on stdin?
-   - **Provenance:** bug NNN; PR #NNN; learning "`python3 - <<'EOF'` consumes stdin — fatal for hook scripts"
-   - **Added:** 2026-11-21
+   - **Paths:** `skills/bug-fix/bug.py`, `skills/spec-workflow/workflow.py`
+   - **Diff:** `new_status\s*==`
+   - **Check:** Does a new transition gate fire on the target state alone, so another edge can enter or skip that state ungated?
+   - **Provenance:** bug 039; bug 042; learning "Bug 042: a gate keyed on a target state guards one door, not the room"
+   - **Added:** 2026-12-21
+
+   ## scaffold-ignores-runtime-state
+
+   - **Paths:** `.gitignore`
+   - **Check:** Does a new ignore line cover per-checkout state that scaffolded projects also write, and if so is it in `scaffold.py`'s `_GITIGNORE_RUNTIME_PATTERNS`?
+   - **Provenance:** bug 028; bug 046; learning "Bug 028: a list the source repo maintains for itself won't reach generated projects unless the generator emits it"
+   - **Added:** 2026-12-21
    ```
+
+   The first matches the line that introduced each defect: `new_status == "FIXING"` in
+   `bug.py` (`docs/bugs/039-reviewed-fixing-back-edge-rejected.md:52-54`) and
+   `if new_status == "READY_FOR_REVIEW":` in `workflow.py` (`042-…:152-156`).
+   The second fires on the change that added the `.candidates/` ignore line
+   (`.gitignore:47-51`, spec 096-03), which is where bug 046's scaffold gap
+   came from.
 
    - `id`: a kebab-case slug, unique in the file. Slugs, not numbers, so two
      branches adding rules do not collide on a counter.
-   - **Trigger**: at least one of `Paths` (globs in the grammar of
-     `governance.path_matches_glob`, `skills/scaffold-init/governance.py:77`) and
-     `Diff` (a Python regex matched against added lines). With both, the regex
-     must match an added line in a file the globs match. The trigger is
+   - **Trigger**: `Paths` is required: globs in the grammar of
+     `governance.path_matches_glob` (`skills/scaffold-init/governance.py:77`).
+     A rule that applies anywhere uses `**`. `Diff` is optional: a Python regex
+     that must match an added line in a file the globs match. The trigger is
      readable from a diff by construction, because it can only test paths and
      added lines.
    - `Check`: one question, at most 200 characters.
@@ -184,16 +271,33 @@ what the rules are and who may change them (see Recommended Decision §7).
      the reviewer to the full lesson. Learning references do not count toward
      the two.
    - `Added`: an ISO date.
+   - `Probe` (optional): the result of §6's applied-check probe, as
+     `<date> raised <k>/<n>, clean flagged <j>/<m>`.
 
    A lint in `memory.py` enforces this contract. The occurrence bar is part of
    the file contract, so it holds however a rule got there.
+
+   **How a path-only rule differs from Option C.** Both scope a check by where
+   the change lands. A rule's trigger is an explicit glob list, so it can name
+   one file (`.gitignore`) or files in two directories (`bug.py` and
+   `workflow.py`), and a `Diff` can narrow it. A rule is one question with its
+   incidents and the two-occurrence bar, not guidance for a whole area. All
+   rules sit in one memory-layer file that is read from the base, linted and
+   pruned in one place, and `scaffold-init` writes nothing into source
+   directories. Option C's costs came from the directory-per-file shape, not
+   from path scoping.
 3. **Candidates live where the evidence is.** A bug record's `## Learning`
    section may carry an optional `**Review rule candidate:**` block with the
-   same fields (id, Paths and/or Diff, Check) plus `Seen in:` references to
-   earlier occurrences. `bug.py transition <id> DONE` validates the block's
-   shape when it is present and refuses a malformed one. It checks shape, never
-   quality, like the other teeth gates (ADR-0016). It writes nothing to
-   `docs/memory/`. A candidate is never injected into a review.
+   same fields (id, Paths, optional Diff, Check) plus `Seen in:` references to
+   earlier occurrences. The author writes it when the diagnosis finds an
+   earlier bug of the same class, as 042's did for 039 and 023's did for 018.
+   The closure inventory's "Relevant history inspected" search is where that
+   shows up. Such a block meets the bar at once. When the class matches an
+   active rule, the block uses that rule's id, which records a recurrence
+   while the rule is active (§6). `bug.py transition <id> DONE` validates the
+   block's shape when it is present and refuses a malformed one. It checks
+   shape, never quality, like the other teeth gates (ADR-0016). It writes
+   nothing to `docs/memory/`. A candidate is never injected into a review.
 4. **Selection and injection.** `review.py` reads `review-rules.md` **from the
    base ref** through ADR-0082's `_common` seam (spec 148-03: `resolve_base`,
    `read_at_base`, `modified_on_branch`), so a branch's edit to the rules never
@@ -212,8 +316,9 @@ what the rules are and who may change them (see Recommended Decision §7).
 
    It selects the rules whose trigger matches the diff from the merge base
    with that base: committed and uncommitted tracked changes, plus untracked
-   files that are not ignored. It injects at most **10**, ordered by
-   occurrence count then id, and names any overflow by id. Injection goes into the **craft** prompt for slices and the
+   files that are not ignored. It injects at most **10**: rules whose `Diff`
+   matched first, then by occurrence count, then id. It names any overflow by
+   id. The cap bounds prompt size; it is not a filter. Injection goes into the **craft** prompt for slices and the
    **`bug-review`** prompt for bugs. Those are the `review.py`-built passes that
    run on every slice and every bug. Each injected rule shows its check and its
    provenance, so the reviewer sees why the check is there (R-002 item 6: "When
@@ -222,8 +327,10 @@ what the rules are and who may change them (see Recommended Decision §7).
    (ADR-0014 §3: a matched rule is not a blocker by itself) nor which passes
    run (author flags still decide that).
 5. **The reviewer only reads.** The reviewer's tools, prohibitions and prompt
-   contract are unchanged. The rules file is written only by `memory-sync`
-   (`memory.py`, which owns `docs/memory/`). The file joins
+   contract are unchanged. The rules file is written only through
+   `memory-sync`: by `memory.py` (which owns `docs/memory/`), or by a person
+   hand-writing an entry in that routine (§6). The reviewer and `bug.py` never
+   write it. The file joins
    `governance.PROTECTED_PATHS` (`governance.py:60-67`) next to
    `docs/conventions.md`, so a promotion or a removal is a PR the file's code
    owner approves. This is the post's "a human approves it in a PR", made real
@@ -231,28 +338,63 @@ what the rules are and who may change them (see Recommended Decision §7).
 6. **Promotion and pruning go through `memory-sync`.**
    - `memory.py` lists candidates across bug records with their distinct
      occurrences, and promotes a candidate into an active entry only when it
-     meets the two-occurrence bar and lints clean.
-   - In the jig repo, once ADR-0071's harness exists (spec 126 is dev-time
-     tooling and is not shipped to adopters), replaying the candidate against
-     its incidents is the recommended detectability check. It is not
-     required. This replaces the post's three disproving agents: the
-     structural bar plus an empirical replay plus human approval does the same
-     job without a new adversarial pass (ADR-0055, ADR-0056).
-   - Historic lessons become rules by hand-writing an active entry with its
-     occurrences (§2), not by adding candidate blocks to closed bug records.
-     Amending a closed record needs owner approval (ADR-0010, spec 102).
+     meets the two-occurrence bar and lints clean. A candidate whose id is
+     already active is listed as a recurrence of that rule, not promoted.
+   - **Applied-check probe (jig repo).** Before a rule is promoted in jig, and
+     once for each seed rule, the promoter runs the reviewer on two diffs that
+     match the rule's trigger: one that re-adds the incident's defect to the
+     current code, and one clean edit (for `gate-keyed-on-target-state`, the
+     fixed edge-keyed gate at `bug.py:916`). The result goes on the rule's
+     `Probe` line. This tests the load-bearing assumption that a reviewer acts
+     on a check it is shown (Assumptions; kill criterion 1). It runs by hand
+     until spec 126's harness can script it, and adopters need not run it. It
+     replaces the post's three disproving agents: the structural bar, the
+     probe and human approval do the same job without a new adversarial pass
+     (ADR-0055, ADR-0056).
+     - It is not ADR-0071's detectability call. That call is a person's
+       judgment, made when a recall case is confirmed in spec 126-01, of
+       whether a reader of the diff could find the defect at all (`detectable`,
+       or `cross-slice` / `spec-level` / `latent-environment`). The probe asks
+       a narrower question: whether a reviewer who is *shown* a rule's check
+       raises it.
+     - It is not ADR-0071's eval either. Rules come from the same bugs as that
+       eval's cases. Barring frozen test-set bugs from rule provenance would
+       cost a two-bug rule its bar about eight times in nine when both bugs
+       are eligible cases, since the planned 1:2 tuning:test split puts two
+       thirds of them in the test set (ADR-0071:358-363). With those bugs
+       allowed, the eval's rules arm can score a rule only on cases the rule
+       does not cite (spec 126-02 AC9). That arm stays a secondary `k/n`
+       signal and is no kill criterion here.
+   - **Seed rules.** Historic lessons become rules by hand-writing an active
+     entry with its occurrences (§2), not by adding candidate blocks to closed
+     bug records. Amending a closed record needs owner approval (ADR-0010,
+     spec 102). jig's own file starts with the three diff-visible recurrences
+     in Context: `gate-keyed-on-target-state` (039, 042),
+     `copy-machinery-reads-project-values` (018, 022, 023) and
+     `scaffold-ignores-runtime-state` (028, 046).
    - `record-review` stamps each craft and `bug-review` verdict with
      `review_rules:` (the ids shown, `none`, or `unavailable (<reason>)`). Like
      ADR-0083's stance, `none` is a recorded value. When ADR-0083's prompt-time
      capture (spec 149-02) exists, the ids are captured there when the prompt
      is built. This extends the ADR-0014 §2 verdict schema with one optional
      field, the way `substrate:` did.
-   - `memory.py` reports per-rule shown and cited counts from the review
-     records, and proposes removal for rules that are never shown, never cited
-     when shown, have globs that match no tracked file, or have provenance that
-     no longer exists. The `memory-sync` session-end routine surfaces the
-     report. Removal is a reviewed edit, and git history is the audit trail.
-     Nothing is deleted automatically.
+   - `memory.py` reports, per rule, how often it was shown and cited, its
+     probe result and its recurrences. A citation shows a rule caught
+     something. No citation shows nothing: a rule that works and a rule that
+     is ignored both go uncited until a diff brings the class back. So the
+     report never proposes removal for being quiet. It proposes:
+     - **Remove** when none of the rule's globs matches a tracked file, or a
+       provenance bug record or learning heading no longer exists.
+     - **Revise** when the class recurred while the rule was active, meaning a
+       bug diagnosed after the rule's `Added` date carries a candidate with the
+       rule's id (§3). If the bug names its introducing change (ADR-0071's
+       `introduced_by:`), the report says whether that change's review showed
+       the rule. *Shown and missed* points at the check; *not shown* points at
+       the trigger.
+   - The `memory-sync` session-end routine puts the proposals in front of the
+     owner, who keeps, rewords or removes each rule. Removal is a reviewed
+     edit, and git history is the audit trail. Nothing is deleted
+     automatically.
 7. **Coexistence with PR #230.** Conventions (`docs/conventions.md`) are
    protected rules about how the project builds, authored under the spec-gate
    and rendered by kind of artifact. Review rules are narrow, incident-derived,
@@ -264,13 +406,27 @@ what the rules are and who may change them (see Recommended Decision §7).
    gate-stats`, §6's report should feed the same surface rather than add a
    second one.
 
+   **A rule may not contradict a convention; the convention wins.** A lint
+   cannot see a conflict, so two people check for one: the promoter in
+   `memory-sync`, and the code owner in the PR. A rule that contradicts a
+   convention is not promoted, and an active one found to conflict is
+   removed. If the incidents show the convention itself is wrong, the fix is
+   a conventions change through the spec-gate with owner approval. A rule may
+   follow once nothing conflicts. The injected section tells the reviewer the
+   same: where a shown rule and `docs/conventions.md` disagree, apply the
+   convention and report the conflict as a finding. An earlier draft of this
+   ADR used an example that broke this. It flagged `python3 - <<` in hook
+   scripts, which `docs/conventions.md:41` prescribes.
+
 **Relationship to existing ADRs.** This ADR supersedes nothing.
 - **Extends** ADR-0014 (one optional verdict field; gate rule unchanged) and
   ADR-0016 (an optional block on the bug →DONE edge, shape-checked).
 - **Extends** ADR-0051's protected-path list by one entry.
 - **Depends on** ADR-0082 for the base-ref read.
-- **Uses** ADR-0071's harness optionally, and ADR-0083's prompt-time capture
-  when present.
+- **Uses** ADR-0071's `introduced_by:` field and harness when present (§6),
+  and ADR-0083's prompt-time capture when present.
+- **Does not use** ADR-0070's `observe` mode. A promoted rule is injected from
+  the start (Open questions).
 - **Conforms to** ADR-0055 and ADR-0056 (no new pass; checks stay inside
   review passes) and ADR-0011 (promotion is a deliberate act; the real control
   is PR review).
@@ -284,13 +440,18 @@ what the rules are and who may change them (see Recommended Decision §7).
   `learnings.md`.
 - Each check says why it exists, and the reviewer can open the linked learning
   for detail.
-- Rules that stopped earning their place are visible from data (shown versus
-  cited), so pruning is a routine, not an archaeology project.
+- A rule whose paths are gone, or whose class got through while it was
+  active, shows up in the session-end report, so pruning is a routine, not an
+  archaeology project. A quiet rule is left alone.
 
 **Becomes harder:**
 - One more memory file, with a lint and a template to keep in step.
-- Bug authors who want a rule must write a trigger that a diff can match. Some
-  lessons cannot be expressed that way, and those stay prose in `learnings.md`.
+- Bug authors who want a rule must name the paths a diff touches, plus a
+  regex when the defect leaves a line. Some lessons cannot be expressed that
+  way (8 of 42 DONE bugs), and those stay prose in `learnings.md`.
+- A path-only rule on a large file is shown on most changes to it, and the
+  reviewer has to answer it each time.
+- In jig, promoting a rule costs one probe run (two reviewer runs).
 - Promotion and removal now need code-owner review once governance is armed.
 - Prompt size grows by up to 10 rules on a matching diff. No rule matched means
   no change to the prompt.
@@ -299,9 +460,10 @@ what the rules are and who may change them (see Recommended Decision §7).
 
 <!-- Spec 064-02 / ADR-0020 §1–§2 — grounding-by-probe (risk-gated). -->
 
-- **Grounded (probed 2026-11-21):** the line references in Context; the
-  `learnings.md` counts; the fact that `scaffold-init` emits any
-  `templates/docs/**/*.md.template` (`skills/scaffold-init/scaffold.py:3978-3988`);
+- **Grounded (probed 2026-12-21):** the line references in Context; the
+  `learnings.md` counts; the bug-history sort and recurrences, from each
+  DONE record's `## Root cause` and `## Fix`; the fact that `scaffold-init` emits any
+  `templates/docs/**/*.md.template` (`skills/scaffold-init/scaffold.py:3978-3993`);
   and that `memory.py summary` counts only glossary and learnings headings
   (`skills/memory-sync/memory.py:533-553`), so a new memory file does not
   disturb it.
@@ -312,24 +474,38 @@ what the rules are and who may change them (see Recommended Decision §7).
   against the merge base. If 148-03 changes that contract, §4 follows it.
 - **Unverified, load-bearing:** a reviewer applies injected checks, including
   under a richer user-installed craft skill whose rubric "supersedes the
-  baseline buckets" (`review.py:960-968`). ADR-0071's eval can measure this.
-- **Unverified:** jig's own bug history holds patterns that clear the
-  two-occurrence bar. `learnings.md` has recurring themes, such as stale bases
-  (`learnings.md:9`) and fenced-code scanning (`learnings.md:356`), but no
-  count was made.
+  baseline buckets" (`review.py:1005`, `:1171`). §6's applied-check probe
+  tests this; kill criterion 1 reads it.
+- **Grounded:** jig's history holds classes that clear the two-occurrence
+  bar: three diff-visible recurrences in 42 DONE bugs (Context). That is the
+  base rate for kill criterion 3.
+- **Unverified:** a shown rule stops the next instance of its class. History
+  cannot show it, because each later defect already existed when the earlier
+  one was fixed (Context). Kill criterion 2 watches it in live use.
+- **A correction:** the frame review grouped verifiable recurrences by file
+  (for example `workflow.py`: 014, 026, 031, 037, 038, 042). Those are mostly
+  different defects, and 026's fix is in `skills/spec-workflow/SKILL.md`, not
+  `workflow.py` (`docs/bugs/026-grounding-rule-misses-reconciliation.md:111-114`).
+  Only clusters where the check repeats are counted as recurrences.
 - **Unverified, external:** Anthropic's Code Review reads `REVIEW.md` (R-002
   item 9), but its expected structure is not known here. That is one reason
   jig does not claim the filename.
 
 ## Kill criteria
 
-- ADR-0071's eval shows no recall gain on its fixed set with rules injected
-  compared with without, or a higher over-flag rate on its control set. Then
+- **Reviewers do not apply shown checks.** Across active rules' `Probe` lines
+  (§6), the reviewer raised the rule on fewer than half of the diffs that
+  re-add the defect, or flagged clean diffs as often as defective ones. Then
   stop injecting and keep the file as reference only.
-- After six months with active rules, rules that were shown are cited in
-  almost no findings. Then the checks are noise; drop injection.
+- **Shown rules miss more than they catch.** Within a year of 127-03 landing,
+  recurrences whose introducing review showed the rule (shown and missed,
+  §6) outnumber findings raised from rules (`[rule:<id>]` citations). Then
+  drop injection. Both counts record events, so a quiet file does not fire
+  this.
 - No candidate reaches the two-occurrence bar within six months of 127-02
   landing. Then the harvest is dead weight; stop accepting candidate blocks.
+  The 42 DONE bugs span about six months (2026-06-29 to 2026-12-08) and hold
+  three diff-visible recurrences, so a dead harvest would be a real change.
 - Typical slices routinely hit the 10-rule cap. Then triggers are too broad,
   and the trigger grammar needs rethinking before more rules are added.
 
@@ -341,12 +517,26 @@ what the rules are and who may change them (see Recommended Decision §7).
   answers it for a check inside an existing pass, with its reason shown;
   requiring an extra pass or a person stays open, and pass selection stays
   flag-driven.
+  **Resolved (owner, 2026-12-21):** left open. This ADR does not decide it.
 - Should a newly promoted rule start in ADR-0070's `observe` mode (stamped but
   not injected) until its shown rate is known?
+  **Resolved (owner, 2026-12-21):** no. A promoted rule is injected from the
+  start; the two-occurrence bar is the filter. Nothing here depends on
+  `observe`, which ADR-0070's revision makes a project opt-in, not the
+  shipped default.
 - Besides bug records, should candidates come from reverts or maintainer
   rejections? A review-corpus harvest stays gated by the refinement-todo entry
   above.
 - Are the pruning thresholds right (draft: a 90-day window; shown at least 5
   times with 0 citations)?
+  **Resolved (owner, 2026-12-21):** superseded. This revision drops the
+  shown-versus-cited thresholds. §6 proposes removal only for dead paths or
+  dead provenance, and a revision when the class recurs while the rule is
+  active.
 - For teams that also use Code Review, is an export of matched rules into a
   `REVIEW.md` worth offering?
+- A path-only rule on a large file is shown on most changes to it. If kill
+  criterion 4 fires, is a narrower trigger worth adding, such as matching the
+  enclosing function named in a diff hunk header?
+- Is one defective and one clean diff per rule enough for the probe, or does
+  it need repeat runs (ADR-0071's open question on repeats)?

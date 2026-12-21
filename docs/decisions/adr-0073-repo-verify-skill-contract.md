@@ -1,7 +1,7 @@
 ---
 status: Proposed
 dependencies: [adr-0040]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 frame_review: true
 ---
 
@@ -22,18 +22,23 @@ the verify skill before committing changes." The skill is the smoke-test
 harness, so it has to be fast and reliable, and it is where the agent gets its
 hands and eyes: a browser over the Chrome DevTools Protocol (CDP), a device
 simulator, an API harness. A feature map can double as the agent's rubric.
+The same post describes a commit gate that blocks a commit when the session
+lacked `/code-review` or `/verify` (R-002 mechanism 11,
+`docs/research/R-002-claude-code-verification-assessment.md:90-97`), so
+"Claude knows to use the verify skill" may rest on that gate, not on the
+skill's description.
 
 **What jig has today.** Spec 118 (behavioral-verification pilot, DONE) added an
 optional "Verification scenario" section to the slice template
-(`templates/docs/specs/slice-template.md:56-79`) with `pass` / `fail` /
+(`templates/docs/specs/slice-template.md:64-87`) with `pass` / `fail` /
 `not-run` / `environment-error` outcomes. Its authoring step says "Reuse the
 existing test command or project browser/service tools; jig owns neither
-execution infrastructure nor credentials" (`skills/spec-workflow/SKILL.md:336-347`),
+execution infrastructure nor credentials" (`skills/spec-workflow/SKILL.md:377-388`),
 and its compliance block checks supplied scenarios
-(`skills/independent-review/review.py:426-439`). So each slice that needs
+(`skills/independent-review/review.py:428-442`). So each slice that needs
 runtime proof re-works out how to boot and drive the app, and nothing in the
 repository keeps that knowledge between slices. The only per-repo command jig
-knows is `.jig/test-command` (`skills/tdd-loop/tdd.py:142-154`), which runs the
+knows is `.jig/test-command` (`skills/tdd-loop/tdd.py:170-174`), which runs the
 unit suite, not the app.
 
 **Spec 118 drew this line on purpose.** Its non-goals read: "no new skill,
@@ -55,11 +60,16 @@ placeholder; servo's refinement-todo entry "eval-authoring — candidate-gather
 plans to use a project's verify skill there. servo's nearest working shape is
 content-fidelity's command source: an argv list, run from the project root,
 exit 0 required, stdout as the output, anything else an `EnvError` (servo
-`skills/content-fidelity/score.py:125-161`).
+`skills/content-fidelity/score.py:125-161`). **Known residual:** the wait is
+partly circular. The seam was written to run the system under test on
+`case["input"]` (servo `score.py:415-418`), and servo 049-01 drops per-case
+input to fit point 3 (049-01 AC2), so 049 shows the contract is usable, not
+that it is what the seam was built for; kill criterion 4 and the per-case
+open question carry that gap.
 
 **Hosts do not share one project-skill folder.** Claude Code reads
 `.claude/skills/`, Codex reads `.agents/skills/`
-(`skills/_common/skill_discovery.py:52-71`; `skills/scaffold-init/scaffold.py:1352-1353`),
+(`skills/_common/skill_discovery.py:54-74`; `skills/scaffold-init/scaffold.py:1352-1353`),
 and Copilot CLI reads `.github/skills/`, `.agents/skills/` and `.claude/skills/`
 ([spike 113-01](../specs/113-copilot-third-host/slice-01-copilot-contract-spike.md) AC2;
 [ADR-0061](./adr-0061-copilot-third-host.md)). No single folder reaches all
@@ -72,8 +82,8 @@ that "every user-facing skill a jig scaffold writes at project scope is `jig-`
 prefixed" (`skills/_common/skill_discovery.py:23-29`). A scaffolded,
 unprefixed `verify` skill is not a jig baseline — it is the project's own — so
 discovery will list it as a review candidate (`enumerate_candidates`,
-`skill_discovery.py:240`), tiered `speculative` unless its description hits a
-category trigger (`skill_discovery.py:195-237`).
+`skill_discovery.py:390`), tiered `speculative` unless its description hits a
+category trigger (`skill_discovery.py:214-233`, `:431-433`).
 
 ## Decision Options Considered
 
@@ -114,8 +124,10 @@ machines. scaffold-init writes a stub once; from then on the project owns it.
 - **Cons:** No single folder reaches all three hosts (see Context). An
   unprefixed scaffolded skill changes the discovery invariant's wording and
   shows up in review candidate lists. Relies on each host loading a SKILL.md
-  with one extra frontmatter key (an assumption, below). A stub nobody fills in
-  is noise.
+  with one extra frontmatter key (an assumption, below). A description is
+  matched against the task, not against the mid-task step of committing, so on
+  its own it may not get the skill used before a commit — C's con again. A stub
+  nobody fills in is noise.
 
 ### Option E: Per-host artifacts rendered by jig
 jig renders and maintains a Claude skill, a Codex skill and a Copilot skill
@@ -134,7 +146,11 @@ re-derivation cost on every slice. B pays context on every turn and has
 nothing to call. C has the command but not the know-how, and would still need
 a skill to get used. E makes jig maintain knowledge that belongs to the
 project. D's costs (two possible folders, one unprefixed skill in discovery,
-an unprobed frontmatter key) are each small and handled below.
+an unprobed frontmatter key) are each small and handled below. D's weak point
+is getting used before a commit, so D also takes B's one cheap part — a
+one-line primer pointer, not a section — and adds pointers from jig's own
+flows that end in a commit (point 2). Neither is a gate, and neither is as
+strong as the post's commit gate, which stays unowned (point 5).
 
 1. **The contract is a project skill named `verify`.** It lives in the project
    scope of the host the project uses: `.claude/skills/verify/SKILL.md` (read
@@ -150,33 +166,56 @@ an unprobed frontmatter key) are each small and handled below.
    smoke-test or run the app, and when a slice's verification scenario needs
    runtime evidence. The description avoids review-category phrases, so
    discovery tiers it `speculative` for every review category.
+   **Pointers, not only the description.** A description is matched against
+   the task ("add a filter"), not the step of committing, so jig also points
+   at the skill where its own flows reach a commit or a landing: tdd-loop
+   after green, bug-fix before the fix is committed, slice-land before
+   `prepare`. Each says in one sentence to run the project's `verify` skill
+   when the change affects what the app does, and that an absent or unfilled
+   skill means `not-run` and blocks nothing. The scaffolded primer gets one line saying
+   the same, unless 128-01's probe shows it adds nothing over the description
+   (a primer line costs context every turn). Skill bodies load only when
+   used, so the flow pointers cost no standing context.
 3. **Machine entry point (optional):** frontmatter `verify-command:` holds one
    command line, split the way `.jig/test-command` is (`shlex.split`,
-   `tdd.py:365`), run from the repository root. Exit `0` = pass, `1` = fail,
-   `2` = environment error — tdd.py's normalized codes (`tdd.py:7-11`) and
-   spec 118's outcome words. stdout and stderr are the evidence. Absent or
-   empty means `not-run`, never pass. A consumer must not pass extra arguments
+   `tdd.py:413`), run from the repository root. Its exit contract is the
+   custom test command's ([ADR-0068](./adr-0068-no-per-framework-runner-adapters.md)
+   point 2; `tdd.py:49-52`): `0` = pass, `1` = the check ran and failed, any
+   other status = could not run (spec 118's `environment-error`). `2` is the
+   status a command should use on purpose for "could not run". The stub's
+   comment notes that GNU `make` exits 2 when a recipe fails (ADR-0068
+   Consequences, `adr-0068:191-193`), so a `make` target needs a wrapper that
+   exits 1 only when the check ran and failed. stdout and stderr are the
+   evidence. Absent or empty means `not-run`, never pass. A consumer must not pass extra arguments
    unless a later revision of this contract says how (see Open questions).
 4. **Ownership:** scaffold-init writes the stub once, only when no `verify`
    skill exists in either project folder, and never overwrites or updates it —
    not on `--force` re-scaffold, not on `migrate copy-machinery`. jig ships the
    stub as a template, never as a loadable skill in any host package, and it
    is not in `scaffold._TIER_SKILLS`. Until the owner fills it in, the stub
-   tells the agent to report runtime verification as `not-run`.
+   tells the agent to report runtime verification as `not-run`. Because a
+   written stub is never updated, its shape is fixed only after 128-01's
+   use-before-commit probe (Assumptions).
 5. **Not a gate.** Nothing in jig refuses a transition, review or commit
    because the skill is missing, unfilled or failing. Spec 118's scenario and
    compliance block may name it as the way evidence was produced
    ([spec 128](../specs/128-repo-verify-skill/spec.md) slice 03). Whether a
    verify run becomes a gate input is decided by
    [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md), not here.
+   **The strongest lever is unowned.** The post's commit gate (Context) is
+   the likeliest reason the skill gets used, and no promoted artifact proposes
+   it (R-002 open questions, `R-002:174-177`). This ADR does not either;
+   point 2's pointers are a cheap, weaker substitute until someone owns it.
    **What earns the `verify` stamp token.**
    [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) §4 reserves
    `Verified-by: verify` for this ADR to define. It is earned by a slice
    verification scenario whose `Produced via:` line names the `verify` skill,
    with every step `pass` and a code revision equal to the commit the stamp
-   names. A scenario produced any other way earns ADR-0083's `scenario` token,
-   not `verify`. Slice 128-03 adds the rule to spec 149's renderer, which
-   already reads scenario outcomes; spec 128 adds no parser.
+   names. The rule reads only the slice's own evidence, so it holds wherever
+   ADR-0083 writes the stamp, as long as every slice passes that point. A
+   scenario produced any other way earns ADR-0083's `scenario` token, not
+   `verify`. Slice 128-03 adds the rule to spec 149's renderer, which already
+   reads scenario outcomes; spec 128 adds no parser.
 6. **Discovery:** the stub is a genuine project skill, not a jig baseline.
    ADR-0040 D2's rule is unchanged (`jig-` prefix = jig baseline); the module
    docstring's "every skill a scaffold writes is `jig-` prefixed" is corrected
@@ -185,6 +224,14 @@ an unprobed frontmatter key) are each small and handled below.
    command scaffolds a throwaway project from the working tree and drives
    jig's real helpers through a slice's lifecycle — what "run the app" means
    for a plugin.
+8. **Protected as a check definition.** A change that edits the skill can
+   change the check that judges it (R-002 mechanism 9). So
+   `.claude/skills/verify/**` and `.agents/skills/verify/**` join
+   `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`);
+   a `dir/**` glob also matches the bare folder, so a folder link is covered
+   (`governance.py:88-92`). The skill then falls under the scaffolded
+   CODEOWNERS, the governance check and the in-session protected-path nudge.
+   How protected definitions are read and checked is ADR-0082's.
 
 **Relationship to existing decisions.** Spec 118's closed record is not
 amended ([ADR-0010](./adr-0010-amendment-scope-records-vs-live-prose.md),
@@ -196,15 +243,18 @@ new thing is a scaffolded file the project owns. ADR-0040 is extended, not
 superseded (point 6). [ADR-0011](./adr-0011-spec-gate-model.md)'s
 deliberateness posture is unchanged (point 5). ADR-0083 (Proposed) is a
 consumer: this ADR fills the one value it left open, and changes nothing else
-in it. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) owns whether a check
-definition such as this skill is read from the base ref; this ADR does not add
-it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
+in it. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) owns how a check
+definition is read and checked; its point 2 lets other checks opt in
+(`adr-0082:163-164`), and point 8 opts this skill in by protected path only.
+No jig helper reads the skill, so ADR-0082's base-ref read has nothing to
+read here today.
 
 ## Consequences
 
 **Becomes easier:**
-- An agent finds how to run the app in one place, before committing, without
-  that text sitting in every turn's context.
+- An agent is pointed at one place that says how to run the app, from the
+  flows that end in a commit, with one primer line at most in every turn's
+  context.
 - A slice's verification scenario can point at the skill instead of
   re-describing boot and drive steps.
 - servo 049 has a command to call, and a documented `not-run` when a project
@@ -218,6 +268,13 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
 - Multi-host projects link two folders by hand.
 - Existing projects get no stub automatically; they copy the template until a
   `migrate` step is asked for.
+- Every edit to the skill is a protected-path change (point 8): owner review
+  under the scaffolded CODEOWNERS and the in-session nudge, including the
+  updates 128-03 asks for when a scenario finds a new boot or drive step.
+- Three jig skill bodies (tdd-loop, slice-land, bug-fix) and both primer
+  templates each carry one more sentence to keep true.
+- Whether the skill gets used before a commit is still not enforced by
+  anything; that rests on the unowned commit gate (point 5).
 
 ## Assumptions
 
@@ -229,8 +286,14 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
   arbitrary unknown key; spec 128-01's readiness requires that probe.
 - **Project-skill folders per host** come from jig's shipped discovery code
   and the 113-01 spike (`copilot skill --help`, CLI 1.0.84), not a fresh probe.
-- **Hosts pick a project `verify` skill by its description before a commit.**
-  Reported by the post for Claude Code; not probed for any host.
+- **Agents use a project `verify` skill before a commit when its description
+  and jig's pointers (point 2) say to.** Reported by the post for Claude Code,
+  where it may rest on the commit gate this ADR leaves out (Context); not
+  probed for any host. Because point 4 makes a wrong stub permanent in
+  adopting projects, 128-01 runs a use-before-commit probe before building
+  the stub: a throwaway project with a filled stub and an "implement and
+  commit" task, with use read from the session trace or the filesystem,
+  never from the agent's own report (`docs/memory/learnings.md:247-281`).
 - **servo 049 can work with a whole-app command** (no per-case input). servo
   spec 049 is drafted, and its slice 049-01 needs exactly point 3: one
   no-argument `verify-command:`, looked up in `.claude/skills/verify/` then
@@ -248,9 +311,14 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
 - A host refuses to load the SKILL.md with `verify-command:` and nesting it
   under `metadata:` does not fix it: move the command to `.jig/verify-command`
   (Option C) and keep the skill for the prose.
-- Agents on a host never invoke the project skill before committing, even when
-  it is filled in: the skill is the wrong carrier on that host; revisit B or C
-  there.
+- Agents on a host don't use the filled skill before committing. Signal:
+  128-01's use-before-commit probe, run before the build and re-run on the
+  shipped stub and pointers (128-01 verification scenario), both recorded in
+  that slice. Threshold: fewer than 3 of 5 sessions on a host use the skill
+  before their commit. Then the skill is the wrong carrier on that host:
+  revisit B or C there, or take the result to whoever picks up the commit
+  gate. The `verify` stamp is not this signal; it counts scenarios, not
+  pre-commit runs.
 - servo 049-01 cannot work with point 3 as written (one no-argument
   `verify-command:` from the two project folders; exit `1` a failed check,
   other non-zero an environment error), and closing the gap needs input that
@@ -262,10 +330,14 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
   file in the scaffolding host's folder plus a documented link for a second
   host. Should scaffold-init write both folders when a project declares two
   hosts?
+  **Resolved (owner, 2026-12-21):** one file in the scaffolding host's folder
+  plus a documented link for a second host; scaffold-init does not write both.
 - **Top-level `verify-command:` or `metadata.verify-command`?** The open
   Agent Skills format is understood to allow a free-form `metadata` map (not
   verified here); every jig SKILL.md uses flat keys. Decided by the 128-01
   host probe.
+  **Resolved (owner, 2026-12-21):** decided by the 128-01 host probe, as
+  drafted.
 - **Per-case input, a served app or a URL for servo.** Out of scope here:
   servo 049-01 needs none of them, but servo design-eval would. An opt-in
   `{input}` placeholder mirroring `.jig/test-command`'s `{test}`
@@ -274,5 +346,13 @@ it to `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`).
 - **Is the verify skill a protected check definition?** A change that edits
   the skill can change the check that judges it (R-002 mechanism 9). Belongs to
   ADR-0082's scope.
+  **Resolved (owner, 2026-12-21):** yes — its two project paths join the
+  protected paths (point 8); how protected definitions are read and checked
+  stays ADR-0082's. This replaces the earlier draft's "does not add it to
+  `governance.PROTECTED_PATHS`".
 - **Existing projects.** A `migrate` step that seeds the stub, mirroring
   `seed-decisions`, once someone asks.
+- **What field signal replaces the probe?** The probe is a few synthetic
+  sessions. Nothing spec 128 builds sees pre-commit use in real sessions;
+  an observe-mode log from a commit gate (ADR-0070) would, once someone owns
+  that gate.

@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [adr-0083, 149-01]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 arch_review: true
 ---
@@ -28,10 +28,10 @@ with optional fields; §3 and §4 are unchanged.
 **DoR:**
 - ✅ Every prompt builder that reviews code already receives the deliverable
   paths: `implementation`, `pr-review`, `arch-review`, `code-health`,
-  `design-review` (`skills/independent-review/review.py:43-49`).
+  `design-review` (`skills/independent-review/review.py:43-50`).
 - ✅ A prompt-time sidecar consumed by `record-review` has a precedent:
   `_common/candidate_sidecar.py` (written by `candidates`, consumed at
-  `review.py:867`, gitignored at `.gitignore:47-51`).
+  `review.py:895`, gitignored at `.gitignore:47-51`).
 - ✅ The digest shape exists in spec 118's worked example:
   `sha256(json.dumps({path: sha256(bytes)}, sort_keys=True))`
   (`skills/spec-workflow/worked-example-behavioral-verification.md:50-60`).
@@ -60,7 +60,7 @@ with optional fields; §3 and §4 are unchanged.
    With no sidecar it writes `reviewed_commit` (HEAD now) and
    `deliverable_digest: unbound`, and prints a one-line note that this record
    can't be checked for staleness. `REQUIRED_FIELDS`
-   (`review_evidence.py:75`) is unchanged, and every existing record still
+   (`review_evidence.py:79`) is unchanged, and every existing record still
    parses and clears as before.
 4. **Freshness is one function.** `review_evidence` exposes a freshness check
    that returns `fresh`, `stale` or `unbound` for a record by recomputing the
@@ -75,24 +75,26 @@ with optional fields; §3 and §4 are unchanged.
      same notice and proceeds when the evidence otherwise clears.
    - `land.py prepare` adds a readiness row: `[x] Review freshness: N bound
      records fresh`, or `[?] Review freshness: <pass> stale (…)`, plus a count
-     of unbound records. It is never a blocker.
+     of unbound records. It is never a blocker. Once 149-03 writes DONE
+     records, this row reads the slice's record instead of recomputing.
    - 149-01's PR-body review row appends `— stale since review at <sha>` to a
      stale pass.
    Unbound records print nothing at a transition.
 6. **Bug 039's rule is untouched.** The `review_reopened_at` back-edge check
-   (`review_evidence.py:142`) still decides whether a verdict clears. A test
+   (`review_evidence.py:146`) still decides whether a verdict clears. A test
    holds a record that is both back-edge-stale (refused, as today) and
    digest-fresh, and one that is back-edge-fresh and digest-stale (clears,
    with the notice).
 7. **Docs match.** `skills/independent-review/SKILL.md` (the "Code-staleness
-   … deliberately NOT checked" sentence, `:378-380`) and the stale-but-passing
-   comment in `review.py` (`:1807-1812`) describe the report-only check.
+   … deliberately NOT checked" sentence, `:444-446`) and the stale-but-passing
+   comment in `review.py` (`:1882-1887`) describe the report-only check.
    `spec-workflow/SKILL.md` says what to do with a stale notice: re-run the
    pass and re-record it.
 
 **Edge cases to cover explicitly:**
 - Fixing nits after the prompt was built and recording afterwards gives a
-  stale record. That is the intended signal (ADR-0083 open question 1).
+  stale record. That is the intended signal (ADR-0083 open question 1,
+  resolved: the flag stays, as information).
 - A renamed deliverable shows as `absent`, so the record is stale.
 - The slice file listed as a deliverable is excluded, so ticking DoD boxes or
   a status change never makes a record stale.

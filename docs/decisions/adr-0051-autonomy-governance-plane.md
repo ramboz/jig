@@ -215,3 +215,33 @@ identity separation:
   is both author-of-record and owner) — resolve in spec 106; may reduce to "the
   human merges manually, agent holds no merge credential."
 - Exact CODEOWNERS + workflow templates and their placement under `templates/`.
+
+## Amendments
+
+### 2026-12-21 — The `jig-governance` check reports; Code Owner review is the control
+
+§1 decided a CI job that "fails any PR whose diff touches a protected path
+without owner approval", and the scaffolded arming checklist has step 2,
+"Require the `jig-governance` status check to pass before merging"
+(`skills/scaffold-init/governance.py:287`). The job that shipped fails on any
+protected-path touch and takes no approval input (`governance.py:232-237`), so
+with step 2 and step 4 (no bypass, admins included) armed, no protected-path PR
+can merge, owner-approved or not
+([bug 049](../bugs/049-armed-governance-check-blocks-owner-approved-changes.md)).
+
+Owner-approved change (2026-12-21, spec 102): the `jig-governance` check is
+informational. It reports every protected path a PR touches and is not a
+required status check. The arming checklist drops step 2; the armed state is
+branch protection on, "Require review from Code Owners", and bypass forbidden.
+Code Owner review, which GitHub reads from the base branch's `CODEOWNERS` (an
+assumption ADR-0082 probes), is the "owner approval" §1 names. Where the text
+above says the CI job blocks or enforces, or lists "require status checks"
+among the arming settings (Option B Cons, §1, Assumptions), read it with this
+change. The Kill criteria's self-reference still holds: the workflow file is a
+protected path, so a PR that edits it needs Code Owner review. The decision,
+and the move of the job to the base branch, is
+[ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Proposed), built by
+spec 148-02. Until 148-02 ships, the scaffolded checklist still carries step 2;
+do not arm that step. Original prose preserved above.
+
+- Link: [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)

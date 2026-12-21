@@ -18,18 +18,19 @@ arch_review: true
 ## Slice 129-01 — green-tests-before-review
 
 **Goal:** before a reviewer subagent is spent on a slice, jig checks that the
-full suite was green for the code about to be reviewed; in observe mode (the
-default) it says what it would have refused and lets the work go on.
+full suite was green for the code about to be reviewed. The gate ships `off`;
+jig runs it in observe mode, where it says what it would have refused and lets
+the work go on.
 
 **Decision:** spec 129, "Which decision each slice extends" — a new gate on
-spec 125's resolver, born `observe` (ADR-0070 §3). ADR-0014 §5's `REVIEWED`
+spec 125's resolver, shipped `off`; jig runs it in `observe` (ADR-0070 §3). ADR-0014 §5's `REVIEWED`
 set is unchanged unless the gate is later promoted (ADR-0070 §5).
 
 **DoR:**
 - ⬜ ADR-0070 Accepted and 125-01 DONE (resolver, registry, `would block`
   note, `gate_would_block` event).
 - ✅ The green-tests check today runs only at landing
-  (`skills/slice-land/land.py:309-339`), and the compliance pass is the first
+  (`skills/slice-land/land.py:322-367`), and the compliance pass is the first
   post-implementation prompt (`skills/spec-workflow/SKILL.md:490-494`,
   `review.py implementation`).
 - ✅ `tdd.py run` records nothing (spec A1); a custom command's `{test}`
@@ -63,13 +64,16 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    `not_run`, `land.py:315-320`).
 4. **A registered gate at two points.** The gate is registered on 125-01's
    resolver as `tests-before-review`, env var `JIG_TESTS_BEFORE_REVIEW_GATE`,
-   default `observe`, rule "spec 129-01". `review.py implementation` calls it
+   default `off`, rule "spec 129-01". `review.py implementation` calls it
    before printing the prompt, and `workflow.py transition … REVIEWED` calls it
    before the status write. No other prompt builder or transition calls it.
-5. **Observe (default).** For `red`, `stale` or `missing`, one `would block`
-   note on stderr names the result and the fix (`tdd.py run .`), a
-   `gate_would_block` event is recorded, and the command's output and exit
-   code are unchanged. `green` and `no-runner` are silent. `unknown` prints one
+5. **Observe (opt-in; jig's own setting).** For `red`, `stale` or `missing`,
+   one `would block` note on stderr names the result and the fix
+   (`tdd.py run .`), and the command's output and exit code are unchanged. At
+   `workflow.py transition … REVIEWED` the would-block is a dated line in the
+   slice record's `## Gate observe log` (ADR-0070 §1); at
+   `review.py implementation`, which changes no record, it is a
+   `gate_would_block` sink event. `green` and `no-runner` are silent. `unknown` prints one
    note and records no event.
 6. **Enforce and off.** In `enforce`, `review.py implementation` exits 2
    without printing a prompt, and `transition` refuses with 125-01's header
@@ -82,6 +86,10 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    slice-land SKILL.md says its own run stays the merge-time check;
    `docs/workflow.md` and `templates/docs/workflow.md.template` say the same
    in one line each.
+8. **jig dogfoods it in observe.** jig's own `scaffold.json` sets
+   `gates.tests-before-review.mode: observe`; a test pins that the shipped
+   default stays `off` and that jig's config resolves to `observe` with source
+   `config`.
 
 **Edge cases to cover explicitly:**
 - Green full run, then a source edit: `stale`.
@@ -98,7 +106,7 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | Build compliance prompt / `→ REVIEWED` | Orchestrator | Result `green` or `no-runner` | Proceeds, silent | Nothing cheap is left to run | 3, 5 |
-| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; `gate_would_block` | Learn the false-positive rate before refusing (ADR-0070) | 5 |
+| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line at `transition`, sink event at `review.py` | Learn the false-positive rate before refusing (ADR-0070) | 5 |
 | BR-3 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix | Cheap checks before paid review | 6 |
 | BR-4 | Same | Orchestrator | `unknown` | Proceeds; one note | A check that could not run is not evidence of red (land.py precedent) | 3, 5 |
 

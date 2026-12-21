@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: [adr-0072, 127-01]
+dependencies: [adr-0072, 127-01, 127-02]
 last_verified: 2026-11-21
 kind: feature
 arch_review: true
@@ -19,8 +19,10 @@ arch_review: true
 
 **Goal:** every craft and `bug-review` verdict records which rules the reviewer
 was shown. `memory-sync`'s routine reports, per rule, how often it was shown
-and how often it produced a finding, and proposes removing the rules that no
-longer earn their place. Nothing is removed without a reviewed edit.
+and how often it produced a finding. It proposes removing a rule whose paths
+or provenance are gone, and revising one whose class recurred while it was
+active. A quiet rule is never proposed for removal. Nothing is removed
+without a reviewed edit.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
 §6; extends the [ADR-0014](../../decisions/adr-0014-review-evidence-model.md)
@@ -29,14 +31,18 @@ longer earn their place. Nothing is removed without a reviewed edit.
 **DoR:**
 - ⬜ 127-01 is DONE (selection function, `[rule:<id>]` tag instruction).
 - ✅ `record-review` already stamps an optional frontmatter line
-  (`substrate:`, `review.py:2061-2072`). Slice records live at
+  (`substrate:`, `review.py:2319-2336`). Slice records live at
   `<spec>/reviews/slice-NN-<pass>.md`; bug records live at
   `<docs>/bugs/reviews/bug-NNN-<pass>.md`
-  (`skills/_common/review_evidence.py:245-258`, `:807-820`).
+  (`skills/_common/review_evidence.py:249-262`, `:988-1001`).
 - ✅ Findings already carry bracket tags that the shared parser reads
-  (`_TAGGED_ENTRY_RE`, `review_evidence.py:487`).
+  (`_TAGGED_ENTRY_RE`, `review_evidence.py:506`).
 - ⬜ Check whether spec 149-02 (prompt-time `reviewed_commit` + deliverables
   digest) has landed; AC1 rides its capture if so.
+- ⬜ Check whether spec 126-01's `introduced_by:` bug field has landed; AC3's
+  shown-and-missed split reads it if so, and reports `unknown` otherwise.
+- ⬜ 127-02 is DONE (AC4 lists recurrences while active: a bug carrying an
+  active rule's id, diagnosed on or after its `Added` date).
 
 **Acceptance Criteria:**
 
@@ -57,24 +63,32 @@ longer earn their place. Nothing is removed without a reviewed edit.
    working-tree `review-rules.md` and every slice and bug verdict record. For
    each active rule it prints: `Added`, distinct occurrences, times shown, times
    cited (a `[rule:<id>]` tag on a `SPECIFIC ISSUES` entry of a record that
-   showed it), and the last date shown (from `reviewed_at`). It also prints the
-   promotable candidates from 127-02's listing.
-3. **It proposes removals with a reason.** The report lists a rule as a removal
-   proposal when any of these holds:
-   - it was not shown in any record dated more than `--window` days (default
-     90) after its `Added` date;
-   - it was shown 5 or more times and cited 0 times;
-   - none of its `Paths` globs matches a file in `git ls-files`;
-   - a provenance `bug NNN` record, or a `learning "…"` heading, no longer
-     exists.
+   showed it), the last date shown (from `reviewed_at`), its `Probe` line, and
+   its recurrences while active from 127-02's listing. It also prints the
+   promotable candidates from that listing, and two totals across all rules:
+   shown-and-missed recurrences (AC3) and citations. Those two totals are
+   ADR-0072's kill criterion 2.
+3. **It proposes removals and revisions with a reason.**
+   - **Remove** when none of the rule's `Paths` globs matches a file in
+     `git ls-files`, or a provenance `bug NNN` record or `learning "…"`
+     heading no longer exists.
+   - **Revise** when the rule has a recurrence while active. For each such
+     bug, when its `introduced_by:` names a slice or bug whose craft or
+     `bug-review` record lists the rule in `review_rules:`, the reason reads
+     `shown and missed`. When that record exists without the rule, it reads
+     `not shown (trigger missed)`. Otherwise it reads `introducing review
+     unknown`.
+   - Low shown or cited counts are printed but are never a reason: a working
+     rule and an ignored one both go uncited (ADR-0072 §6).
 
    Each proposal names the rule and the reason. The command exits `0`; it is
    advisory.
 4. **The routine surfaces it; a person removes.** `memory-sync/SKILL.md`'s
    session-end consolidation runs `rules-report` when `review-rules.md` has at
-   least one rule, and passes removal proposals and promotable candidates to
-   the user. Removing a rule is a normal edit to the protected file, reviewed
-   in a PR (git history is the audit trail). No command deletes a rule.
+   least one rule, and passes removal and revision proposals and promotable
+   candidates to the user, who keeps, rewords or removes each rule. Removing
+   or rewording a rule is a normal edit to the protected file, reviewed in a
+   PR (git history is the audit trail). No command deletes a rule.
 5. **It does not grow into the gated rollup.** `rules-report` counts rule ids
    only. It does not bucket findings by `[spec]`/`[impl]` or by `/jig:analyze`
    category, which is the rollup the refinement-todo entry "Instrument the
@@ -89,6 +103,11 @@ longer earn their place. Nothing is removed without a reviewed edit.
 - An overflow rule is not counted as shown.
 - A re-recorded verdict (ADR-0014 §4 overwrite) counts once, by its current
   file.
+- A rule shown many times and never cited, with live paths and provenance and
+  no recurrence: no proposal.
+- A recurrence whose `introduced_by:` names a change with no craft or
+  `bug-review` record: `introducing review unknown`, and not counted as
+  shown and missed.
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -119,9 +138,10 @@ from the count.
       compress the Active-specs entry; otherwise leave it.
 
 **Anti-horizontal-phasing check:** after this slice, the end-of-session
-`memory-sync` run tells the developer which review rules have gone quiet or
-never find anything, with a reason for each. The rules file stays small
-without anyone auditing it by hand.
+`memory-sync` run tells the developer which review rules point at files or
+records that no longer exist, and which classes got through while their rule
+was active, with a reason for each. The rules file stays small without anyone
+auditing it by hand.
 
 ### Deviation log (after reconciliation)
 

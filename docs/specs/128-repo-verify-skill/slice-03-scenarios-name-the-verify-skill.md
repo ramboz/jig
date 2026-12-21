@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [128-01, 149-03]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 ---
 
@@ -32,10 +32,10 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 - ⬜ 128-01 DONE (the contract and its folders are fixed).
 - ⬜ 149-03 DONE (the stamp renderer and its token slots exist).
 - ✅ spec 118's surfaces exist: the template's scenario section
-  (`templates/docs/specs/slice-template.md:56-79`), spec-workflow step 5c
-  (`skills/spec-workflow/SKILL.md:336-347`), the compliance block
-  (`skills/independent-review/review.py:426-439`, wired only into the
-  implementation prompt at `:697`), and the 1,400-character bound
+  (`templates/docs/specs/slice-template.md:64-87`), spec-workflow step 5c
+  (`skills/spec-workflow/SKILL.md:377-388`), the compliance block
+  (`skills/independent-review/review.py:428-442`, wired only into the
+  implementation prompt at `:699`), and the 1,400-character bound
   (`skills/spec-workflow/test_behavioral_verification.py:158`).
 
 **Acceptance Criteria:**
@@ -49,11 +49,13 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
    project's `verify` skill as the first place to boot and drive the app for a
    scenario, and says to update the skill — not only the slice — when a
    scenario finds a new boot or drive step or a flaky step, so the know-how
-   lands in one place.
+   lands in one place, and says that such an edit is a protected-path change
+   (ADR-0073 point 8).
 3. **The compliance reviewer checks the link.** `_behavioral_verification_check_block`
    adds: when a scenario says it was produced via the `verify` skill, check
    the named path exists and that the recorded outcomes match the command's
-   exit code (`0` pass, `1` fail, `2` environment-error); when the project has
+   exit code (`0` pass, `1` fail, any other status environment-error —
+   ADR-0073 point 3, after ADR-0068); when the project has
    a `verify` skill and a runtime scenario did not use it, note it without
    blocking. The block, with its marker, stays at or under 1,400 characters;
    the craft, frame, reconciliation and design-review prompts are unchanged
@@ -90,8 +92,8 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 | BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match exit code | Evidence has a source a reader can re-run | 3 |
 | BR-2 | Review a scenario | Compliance reviewer | Project has a `verify` skill; scenario used another tool | Note, not a blocker | Keep the know-how in one place without adding a gate | 3 |
 | BR-3 | Review a slice | Compliance reviewer | No scenario, or no `Produced via` line | No blocker for absence alone | Spec 118 BR-3 stands | 1, 3 |
-| BR-4 | Render the stamp | `land.py` (149-03 renderer) | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |
-| BR-5 | Render the stamp | `land.py` (149-03 renderer) | Produced another way, a step not `pass`, or revision missing or different | No `verify` token | Only fresh evidence from the skill earns it | 5 |
+| BR-4 | Render the stamp | 149-03 stamp renderer | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |
+| BR-5 | Render the stamp | 149-03 stamp renderer | Produced another way, a step not `pass`, or revision missing or different | No `verify` token | Only fresh evidence from the skill earns it | 5 |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -122,8 +124,9 @@ from the count.
 
 **Anti-horizontal-phasing check:** after this slice, an author writing a
 verification scenario is sent to the project's `verify` skill, the
-compliance reviewer can tell whether the evidence came from it, and a landing
-whose fresh scenario came from it is stamped `verify`.
+compliance reviewer can tell whether the evidence came from it, and a slice
+whose fresh scenario came from it is stamped `verify`, wherever ADR-0083
+writes the stamp.
 
 ### Deviation log (after reconciliation)
 

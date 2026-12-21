@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [126-02]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 frame_review: true
 ---
@@ -48,28 +48,30 @@ recommends cutting a pass.
    `_PR_REVIEW_OUTPUT_FORMAT` changes the craft, arch and code-health
    fingerprints and leaves compliance and bug-review alone. An edit to
    `_INVESTIGATION` changes all five, because it is shared by every
-   code-review builder (`review.py:225`).
+   code-review builder (`review.py:226`).
 2. **Each result records what it measured.** A finished run writes
    `evals/reviewer-recall/results/<split>/<pass>.json`. A newer run of the
    same pass and split replaces it; git keeps the history. The file holds:
    - **identity:** the prompt and judge fingerprints, the model id, the
      eval checkout commit, `test_set_version`, and `repeats`;
-   - **numbers:** stage `k/n`, control-flag `k/n`, the inconclusive count,
-     the bug ids only this pass caught, and the summed host-reported tokens
-     and cost;
+   - **numbers:** stage `k/n` per detectability group, control-flag `k/n`,
+     the inconclusive count, the bug ids only this pass caught, and the
+     summed host-reported tokens and cost;
    - **audit:** the audit state, the sampled judge miss rate, and the date.
 
    A test-set run that is still `unaudited` writes no result. It stays under
    `.jig/`.
 3. **The report compares passes like with like.** `reviewer_recall.py report`
    prints one table over the test-set results, with one row per pass:
-   - found, blocking and stopped as `k/n`;
+   - found, blocking and stopped as `k/n` on the `detectable` group;
    - the control-flag `k/n`;
    - unique catches;
    - mean cost per run;
    - fingerprint status, `current` or `stale`.
 
-   Below the table it prints two pipeline lines:
+   A second table gives the other detectability groups' stage `k/n`, one
+   row per pass. Below the tables it prints two pipeline lines, both on the
+   `detectable` group:
    - **as-configured** recall counts a case as stopped when a pass the
      slice's flags would have run stopped it;
    - **all-on** recall counts a case as stopped when any replayed pass did.
@@ -80,7 +82,8 @@ recommends cutting a pass.
    mixed.
 4. **Tuning and test sit side by side.** When both splits have a result for
    a pass under the same prompt fingerprint, the report prints tuning and
-   test `stopped` recall next to each other, and the gap between them. It
+   test `stopped` recall on the `detectable` group next to each other, and
+   the gap between them. It
    gives no verdict on overfitting; the gap is for the person tuning.
 5. **A changed prompt gets an advisory re-score nudge.**
    `reviewer_recall.py fingerprint --check` compares each pass's current
@@ -143,8 +146,10 @@ from the count.
       add or update its row in the Skills table.
 
 **Anti-horizontal-phasing check:** after this slice the owner can answer
-"which review passes earn their cost?" and "did my prompt edit help?" from
-one report. Any edit to a reviewer prompt shows up as a stale result until
+"how many escaped defects does each pass catch, at what cost and flag
+rate?" and "did my prompt edit help?" from one report. The corpus holds
+only escapes, so the first answer is a lower bound on a pass's worth
+(ADR-0071, Consequences). Any edit to a reviewer prompt shows up as a stale result until
 someone re-scores it.
 
 ### Deviation log (after reconciliation)

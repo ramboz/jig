@@ -25,8 +25,8 @@ Once a project arms branch protection the way `<docs>/governance.md` tells it
 to, no pull request that touches a protected path can merge, even after the
 owner approves it. Every new ADR, every `CODEOWNERS` edit and every change to
 `docs/conventions.md` or the governance workflow is blocked for good. The only
-ways out are disarming protection (which servo's autonomy-readiness gate then
-reads as unarmed) or editing the workflow inside the PR it is judging.
+ways out are disarming protection or editing the workflow inside the PR it is
+judging.
 
 ## Repro
 
@@ -63,15 +63,9 @@ Read from the scaffolded files; no forge needed:
 Fix direction decided by the owner on 2026-12-21 (ADR-0082): the governance
 check becomes informational (it reports protected-path changes but is not a
 required status check), and Code Owner review is the control. That changes
-ADR-0051's arming checklist step 2; see ADR-0051 `## Amendments`.
-
-## Hypotheses
-
-<!-- Anti-anchoring: >=2 candidates, mark the leading one. Any Markdown
-     list works (-, *, +, or 1.); the gate counts top-level items only
-     (indented sub-bullets are notes, not hypotheses). -->
-- [ ] H1: <alternative explanation>, falsify by <check>
-- [x] H2 (leading): <leading explanation>, confirm by <check>
+ADR-0051's arming checklist step 2; see ADR-0051 `## Amendments`. Spec
+148-02 owns the fix: it renders the reporting job and the new checklist, and
+its DoR runs the scratch-repo probe above.
 
 ## Root cause
 

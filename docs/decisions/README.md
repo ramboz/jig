@@ -75,7 +75,7 @@
 - [ADR-0072: Review rules are structured, diff-triggered, and read-only to the reviewer](adr-0072-diff-triggered-review-rules.md) — [R-002](../research/R-002-claude-code-verification-assessment.md) reads the Claude Code team's verification post against jig. (2026-11-21, Proposed)
 - [ADR-0073: A repo-owned verify skill is the run-the-app contract](adr-0073-repo-verify-skill-contract.md) — Investigation record: [R-002](../research/R-002-claude-code-verification-assessment.md) (mechanism 4, plus the end-to-end half of mechanism 3). (2026-11-21, Proposed)
 - [ADR-0082: Gate definitions are read from the base ref, not the change under evaluation](adr-0082-base-anchored-gate-definitions.md) — The Claude Code team's verification post puts it plainly: "If a change can modify the check that judges it, the check is broken." Their Code Review reads `REVIEW.md` from the base branch, never from the pull request (PR). (2026-11-21, Proposed)
-- [ADR-0083: Verification evidence is bound to a commit, and none is a recorded value](adr-0083-commit-bound-verification-evidence.md) — Review verdicts bind to the bytes they judged, and every landing records how it was verified, `none` included. (2026-11-21, Proposed)
+- [ADR-0083: Verification evidence is bound to a commit, and none is a recorded value](adr-0083-commit-bound-verification-evidence.md) — Review verdicts bind to the bytes they judged, and every slice and bug records how it was verified when it reaches DONE, `none` included. (2026-11-21, Proposed)
 
 ## Lightweight decisions
 

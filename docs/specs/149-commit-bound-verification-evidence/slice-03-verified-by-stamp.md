@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [adr-0083, 149-01, 149-02]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 arch_review: true
 ---
@@ -17,22 +17,31 @@ arch_review: true
 
 ## Slice 149-03 — verified-by-stamp
 
-**Goal:** every slice landed with `land.py execute` leaves a stamp in the
+**Goal:** every slice and bug that reaches DONE leaves a record in the
 repository saying how it was verified, with `none` as a value and an optional
-reason. `land.py stamps --unverified` then lists the commits on a branch that
-landed unverified or without any stamp.
+reason, whatever PR carries it. `land.py stamps --unverified` then lists the
+commits on a branch that closed something unverified, closed it without a
+record, or carry no stamp at all.
 
-**Decision:** spec 149 D4 / ADR-0083 decisions 4–6 (option H-6: an in-tree
-landing record, mirrored as message lines).
+**Decision:** spec 149 D4 / ADR-0083 decisions 2 and 4–6 (option H-7: an
+in-tree record written at the DONE transition; `land.py` reads it and writes
+nothing).
 
 **DoR:**
-- ✅ 149-01's Test plan and 149-02's freshness check are the evidence the
+- ✅ 149-01's Test plan rows and 149-02's freshness check are the evidence the
   stamp is derived from.
-- ✅ A helper making a path-limited commit that leaves other staged work alone
-  has a precedent: `workflow.py:4312-4319`.
-- ✅ The squash shape the query must read was probed (spec A3): stamp lines in
-  the body sit above GitHub's `Co-authored-by:` paragraph, so they are not git
-  trailers.
+- ✅ Both DONE transitions already write the slice or bug file and make no
+  commit (`skills/spec-workflow/workflow.py:1919`, `:1936-1938`;
+  `skills/bug-fix/bug.py:1042-1043`), and both know when they honour
+  `JIG_REVIEW_EVIDENCE_GATE=0` (`workflow.py:1168-1177`;
+  `skills/_common/review_evidence.py:1011-1012`, in `validate_bug_evidence`).
+- ✅ How work reaches `main` was probed (spec A7): squash PRs that carry
+  several slices or bugs, each DONE in that commit.
+- ✅ The squash shape a hand stamp must survive was probed (spec A3): stamp
+  lines in the body sit above GitHub's `Co-authored-by:` paragraph, so they
+  are not git trailers.
+- ⬜ 129-01's run record and predicate (129-01 AC1–3). Without them every
+  record says `tests: NOT RECORDED` (ADR-0083 open question 6).
 - ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
@@ -40,57 +49,77 @@ landing record, mirrored as message lines).
 1. **One renderer, closed vocabulary.** A `_common` module derives the tokens
    (rules below) and renders `Verified-by: <tokens>` (order: `tests`,
    `review`, `scenario`, then a reserved `verify` slot — `verify` is added by
-   128-03; `none` alone), `Verified-at: <full HEAD sha>`, and,
-   when given, `Verification-note: <one line>`. It also parses them back. An
-   unknown token, or `none` combined with another token, is a parse error
-   that names the token.
-2. **The landing record is committed.** `land.py execute` (both modes, not
-   `--dry-run`), after its existing guards and before pushing, writes
-   `<spec_dir>/verification/slice-NN-landing.md`. Its frontmatter holds
-   `slice`, `verified_by`, `verified_at`, `verification_note`, `commits` and
-   `landed_at`; its body is 149-01's Test plan section. It then runs
-   `git add` and a path-limited `git commit -- <record>` with the message
-   `chore(land): record verification for slice NNN-NN`, a blank line, the
-   stamp lines, and `Verified-commits: N`. N is the count of commits in
-   `origin/main..HEAD` before the landing commit, falling back to local `main`
-   the way `_check_ff_viable` does. Unrelated staged changes stay staged and
-   out of the commit. `--dry-run` prints the record and the message and
-   writes nothing.
-3. **The PR body ends with the stamp.** In PR mode, the last paragraph of the
-   body is the stamp lines. `prepare --mode pr` shows the same lines, as a
-   preview, in the body it stages.
-4. **A reason can be given.** `prepare` and `execute` accept
-   `--verification-note TEXT`; a value containing a newline exits 2. When the
-   stamp is `none` and no note was given, the readiness report shows
-   `[?] Verification stamp: none, no note — pass --verification-note "<why>"`.
-   Blockers and exit code are unchanged.
-5. **`land.py stamps` lists stamps, read-only.**
+   128-03; `none` alone), `Verified-at: <full sha>`, and, when given,
+   `Verification-note: <one line>`. It also parses them back, from a record's
+   frontmatter or from message lines. An unknown token, or `none` combined
+   with another token, is a parse error that names the token.
+2. **The slice's DONE transition writes the record.** After
+   `workflow.py transition <spec> <slice> DONE` writes the status, it writes
+   `<spec_dir>/verification/slice-NN-done.md` and runs
+   `git add -- <record>`; it makes no commit. The frontmatter holds `slice`,
+   `verified_by`, `verified_at` (HEAD at the transition), `verification_note`,
+   `review_freshness` (each required pass → `fresh`, `stale` or `unbound`, from
+   149-02's function), `tests` (129-01's result word, or `not-recorded`),
+   `gate_bypassed` (the env vars this transition honoured; empty when none)
+   and `done_at`. The body is the evidence rows, rendered as 149-01's Test plan
+   renders them, with the tests row taken from 129-01's result. Tokens are
+   computed before the status write. A refused transition writes nothing. A
+   failed record write or `git add` prints one warning; the transition's
+   result and exit code are unchanged. Re-entering DONE overwrites the record.
+   Unrelated staged changes stay staged.
+3. **The bug's DONE transition writes one too.** `bug.py transition <id> DONE`
+   does the same with `<docs>/bugs/verification/bug-NNN-done.md`, `bug` in
+   place of `slice`. Its required passes are the ones
+   `validate_bug_evidence(path, "REVIEWED")` checks, read as they would be
+   with the gate on. Bug review records are unbound (spec Non-goals), so
+   `review_freshness` lists them as `unbound`. A bug record has no scenario
+   table, so `scenario` is never earned.
+4. **A reason can be given.** Both transitions accept
+   `--verification-note TEXT`; a value containing a newline exits 2 before
+   anything is written. When the stamp is `none` and no note was given, the
+   transition prints
+   `stamp: none, no note — add verification_note: to <record path>`. Its exit
+   code is unchanged.
+5. **land.py renders, never writes.** `land.py prepare` and `execute` write no
+   record, no stamp line and no commit. In PR mode the Test plan (149-01) gains
+   a `Verification records` list: one row per DONE record added in
+   `origin/main...HEAD` (local `main` when `origin/main` is unavailable, as
+   `_check_ff_viable` does,
+   `skills/slice-land/land.py:1223`):
+   `- <slice or bug>: <tokens | none: <note>> at <short sha>`, with
+   `(stale at DONE: <passes>)` or `(tests: <result>)` when the record says so.
+   `prepare` shows the same list in its readiness report. For a target slice
+   that has a DONE record, the review-freshness row (149-02 AC5) reads the
+   record (`as recorded at DONE, <short sha>`) instead of recomputing; a DONE
+   slice without a record keeps 149-02's live check.
+6. **`land.py stamps` lists stamps, read-only.**
    `land.py stamps [--since REF] [--limit N] [--unverified]` walks first-parent
-   commits from HEAD (back to `REF`, or the last `N`, default 50) and resolves
-   each, in this order:
-   1. the commit adds or modifies a `verification/slice-*-landing.md` → that
-      record's stamp;
-   2. `Verified-by:` lines anywhere in the message (the last block wins);
-   3. a merge commit → its second parent, by rules 1–2;
-   4. inside the `Verified-commits` window of a newer landing commit already
-      seen → `covered by <short sha>`;
-   5. otherwise `unstamped`.
+   commits from HEAD (back to `REF`, or the last `N`, default 50), compares
+   each with its first parent, and resolves, in this order:
+   1. each DONE record added or modified → `<id>: <tokens>`, or
+      `<id>: none: <note>`;
+   2. each slice file or bug record whose frontmatter `status:` becomes `DONE`
+      with no record added → `<id>: DONE, no record`;
+   3. with no entry from 1–2, `Verified-by:` lines anywhere in the message
+      (the last block wins) → the hand stamp;
+   4. otherwise `unstamped`.
 
    It prints one line per commit:
-   `<short sha> <subject> | <tokens | none: <note> | covered by <sha> | unstamped>`.
-   When the record and the message disagree, the record wins and the line is
-   marked `(message differs)`. `--unverified` keeps only `none` and
-   `unstamped` rows. A malformed stamp prints `malformed stamp (<reason>)`.
-   Exit 0 on any readable history. It never writes.
-6. **Hand stamps count.** A commit made by hand with `Verified-by: none` and a
+   `<short sha> <subject> | <entries joined by "; ">`. `--unverified` keeps
+   commits with a `none` entry, a `DONE, no record` entry, or `unstamped`. A
+   malformed record or stamp prints `malformed <record path | stamp>
+   (<reason>)`. Exit 0 on any readable history. It never writes.
+7. **Hand stamps count.** A commit made by hand with `Verified-by: none` and a
    `Verification-note:` in its message shows as `none: <note>`, so a commit
    outside any slice can say why it wasn't verified.
-7. **The stamp never gates.** No exit code of `prepare`, `execute` or
-   `workflow.py transition` depends on the stamp's value. A `none` landing
-   proceeds exactly as today. Blocking is spec 125's question.
-8. **Docs.** slice-land SKILL.md describes the record, the stamp lines, the
-   note and the query, and asks authors who rewrite a PR body to keep the
-   stamp lines. `docs/workflow.md` and its scaffold template mention
+8. **The stamp never gates.** No exit code of `workflow.py transition`,
+   `bug.py transition`, `prepare` or `execute` depends on the stamp's value or
+   on whether the record was written. A `none` slice proceeds exactly as
+   today. Blocking is spec 125's question.
+9. **Docs.** spec-workflow SKILL.md and bug-fix SKILL.md say DONE writes and
+   stages the record and that it belongs in the commit with the status
+   change; slice-land SKILL.md describes the PR-body record list and the
+   query. `docs/workflow.md` and its scaffold template mention
    `land.py stamps --unverified` beside landing. Host packages are
    regenerated.
 
@@ -98,31 +127,47 @@ landing record, mirrored as message lines).
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | `tests` token | `land.py` | `check_tests` is `green` and the working tree was clean for the run | present | The run describes the landed bytes | AC1 |
-| BR-2 | `tests` token | `land.py` | `warn`, `not_run`, or green on a dirty tree | absent; the Test plan row says why | Not evidence for the commit | AC1 |
-| BR-3 | `review` token | `land.py` | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` clears and none is `stale` (149-02) | present | Review evidence matches the landed code | AC1 |
-| BR-4 | `review` token | `land.py` | a required pass is missing, not `pass`, or `stale` | absent | A bypassed gate or stale review shows in history | AC1 |
-| BR-5 | `review` token | `land.py` | required records clear but are unbound (recorded before 149-02) | present; the Test plan marks them unbound | Staleness can't be shown; same as today's gate (ADR-0083 open question 5) | AC1 |
-| BR-6 | `scenario` token | `land.py` | at least one parsed step and every step `pass` (149-01 AC4) | present | Runtime evidence was recorded | AC1 |
+| BR-1 | `tests` token | DONE transition | 129-01's predicate returns `green` for the current code identity | present | A full run saw this code | AC1, AC2 |
+| BR-2 | `tests` token | DONE transition | `red`, `stale`, `missing`, `no-runner` or `unknown`, or 129-01 not built | absent; the record names the result (`not-recorded` without 129-01) | Not evidence for this code | AC1, AC2 |
+| BR-3 | `review` token | DONE transition | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` (a bug's required passes, for a bug) clears and none is `stale` (149-02) | present | Review evidence matches the code at DONE | AC1, AC2, AC3 |
+| BR-4 | `review` token | DONE transition | a required pass is missing, not `pass`, or `stale` | absent | A skipped or stale review shows in history | AC1, AC2 |
+| BR-5 | `review` token | DONE transition | required records clear but are unbound (recorded before 149-02, or a bug's) | present; the record marks them unbound | Same as today's gate (ADR-0083 open question 5) | AC1, AC3 |
+| BR-6 | `scenario` token | slice DONE transition | at least one parsed step and every step `pass` (149-01 AC4) | present | Runtime evidence was recorded | AC1 |
 | BR-7 | `verify` token | — | any | not emitted by this slice; accepted by the parser | ADR-0073 point 5 defines what earns it (a scenario `Produced via:` the verify skill, every step `pass`, revision equal to `Verified-at`); 128-03 adds the rule to this renderer | AC1 |
-| BR-8 | `none` | `land.py` | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
-| BR-9 | landing | `land.py` | stamp is `none` | same blockers and exit code as today | The stamp is a record, not a gate | AC7 |
+| BR-8 | `none` | DONE transition | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
+| BR-9 | gate bypass | DONE transition | the transition honours `JIG_REVIEW_EVIDENCE_GATE=0` | `gate_bypassed` names it; tokens follow BR-1–8 | A bypass leaves a trace in history, not only in a local log | AC2, AC3 |
+| BR-10 | DONE transition | `workflow.py` / `bug.py` | stamp is `none`, or the record write fails | same refusals, result and exit code as today | The stamp is a record, not a gate | AC8 |
+| BR-11 | freshness at land time | `land.py` | the target slice has a DONE record | reads the record's `review_freshness`; does not recompute | A later sibling slice's edit doesn't make this slice stale | AC5 |
 
 **Edge cases to cover explicitly:**
-- A squash-shaped message (PR body with stamp lines, then `---------`, then a
-  `Co-authored-by:` paragraph) resolves to the stamp (rule 2).
-- A direct landing of three commits shows the landing commit stamped and the
-  three before it `covered by` it.
-- A merge commit whose second parent is the landing commit shows that stamp.
+- A squash commit that carries three slices' records shows three entries (the
+  #252 shape), and the PR body lists three records.
+- Slice 01 reaches DONE fresh; slice 02 on the same branch then edits a file
+  in slice 01's deliverables and reaches DONE fresh. `land.py prepare` for
+  either slice reports both fresh, as recorded; `check-reviews` for slice 01
+  reports it stale.
+- A commit that moves two slices to DONE but adds one record shows one entry
+  and one `DONE, no record`.
+- A squash-shaped message with hand stamp lines (PR body with stamp lines,
+  then `---------`, then a `Co-authored-by:` paragraph) and no record resolves
+  to the hand stamp (rule 3).
+- A merge commit shows the records its merged branch added.
+- A fast-forward landing of three commits, the last adding the record: the
+  last is stamped, the two before it `unstamped`.
 - A release-bot commit with no stamp shows `unstamped`.
-- Staged, unrelated changes are still staged after `execute` and are not in
-  the landing commit.
-- A commit that only edits an existing landing record is read by rule 1. The
-  test pins this so a change to the rule is deliberate.
+- `JIG_REVIEW_EVIDENCE_GATE=0` with no review records: `Verified-by: none`,
+  and `gate_bypassed` names the variable.
+- A record write that fails (read-only directory) warns; the slice is still
+  DONE, and the query later shows `DONE, no record`.
+- Staged, unrelated changes are still staged after the transition, and
+  nothing is committed.
+- A commit that only edits an existing record is read by rule 1. The test
+  pins this so a change to the rule is deliberate.
 
-**Out of scope:** bug-fix landings (ADR-0083 open question 3), refreshing a
-stamp after a PR gains commits (open question 4), and amending the tip
-instead of adding a commit (open question 2).
+**Out of scope:** editing an already-open PR's description (ADR-0083 open
+question 4, superseded); amending the tip (open question 2, moot: no landing
+commit); binding bug review records (spec Non-goals); DONE flips inside a
+legacy single-file `spec.md` (rule 2 reads slice files and bug records only).
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -153,8 +198,9 @@ from the count.
       compress the Active-specs entry; otherwise leave it.
 
 **Anti-horizontal-phasing check:** after this slice, `land.py stamps
---unverified` lists every commit on `main` that landed with `none` or outside
-jig, with the reason when one was given.
+--unverified` lists every commit on `main` that closed a slice or bug with
+`none` or without a record, and every commit outside any slice with no stamp,
+with the reason when one was given.
 
 ### Deviation log (after reconciliation)
 
@@ -170,9 +216,11 @@ whether coverage and rationales are honest.
 
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
-| `skills/slice-land/SKILL.md` | `updated` | _TBD — record, stamp, note, query (AC8)._ |
+| `skills/spec-workflow/SKILL.md` | `updated` | _TBD — DONE writes and stages the record (AC9)._ |
+| `skills/bug-fix/SKILL.md` | `updated` | _TBD — bug DONE writes and stages the record (AC9)._ |
+| `skills/slice-land/SKILL.md` | `updated` | _TBD — PR-body record list and the query (AC9)._ |
 | `docs/workflow.md` + `templates/docs/workflow.md.template` | `updated` | _TBD — `land.py stamps --unverified` beside landing._ |
-| `docs/architecture.md` | `updated` | _TBD — the stamp module and the landing record._ |
+| `docs/architecture.md` | `updated` | _TBD — the stamp module, the DONE records, and land.py as reader only._ |
 | `docs/memory/glossary.md` | `updated` | _TBD — candidate term "Verification stamp"._ |
 | Host packages (`build_host_packages.py`) | `updated` | _TBD — regenerate._ |
 | `docs/specs/README.md` | `updated` | _TBD — regenerate by `workflow.py status-board` at close._ |

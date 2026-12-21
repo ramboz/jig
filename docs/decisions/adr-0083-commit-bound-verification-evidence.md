@@ -1,7 +1,7 @@
 ---
 status: Proposed
 dependencies: [adr-0014]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 frame_review: true
 ---
 
@@ -13,7 +13,7 @@ Proposed (2026-11-21)
 
 ## Context
 
-Review verdicts bind to the bytes they judged, and every landing records how it was verified, `none` included.
+Review verdicts bind to the bytes they judged, and every slice and bug records how it was verified when it reaches DONE, `none` included.
 
 [R-002](../research/R-002-claude-code-verification-assessment.md) reads the
 Claude Code team's verification post against jig. Two of its practices are the
@@ -23,22 +23,23 @@ even includes "none" so we can query for commits that weren't verified." A
 commit can carry an explanation of why it wasn't verified instead.
 
 What jig records today (probed 2026-11-21 on `87610a9` plus the reservation
-commits of branch `ccr-8cc8a4fd-rgnriz`):
+commits of branch `ccr-8cc8a4fd-rgnriz`; line numbers re-checked 2026-12-21 on
+`ec61f66`):
 
 1. **The PR body states checks it didn't make.** `render_pr_body`
-   (`skills/slice-land/land.py:689`) ends every body with three ticked lines,
+   (`skills/slice-land/land.py:742`) ends every body with three ticked lines,
    "All ACs pass (full suite green)", "Reviewed by `reviewer` subagent" and
-   "Reconciliation review pass" (`land.py:704-707`), whatever the readiness
-   checks found. `prepare` runs the tests (`land.py:980`) but does not pass the
-   result to the body (`land.py:1048`), and `execute --mode pr` rebuilds the
-   body with no check results at all (`land.py:1537`). A readiness report that
-   says `Tests: NOT RUN` (`land.py:524-530`) still yields a body that says
+   "Reconciliation review pass" (`land.py:757-760`), whatever the readiness
+   checks found. `prepare` runs the tests (`land.py:1036`) but does not pass the
+   result to the body (`land.py:1105`), and `execute --mode pr` rebuilds the
+   body with no check results at all (`land.py:1594`). A readiness report that
+   says `Tests: NOT RUN` (`land.py:574-578`) still yields a body that says
    "full suite green". The slice-land skill calls the lines placeholders
-   (`skills/slice-land/SKILL.md:255-259`).
+   (`skills/slice-land/SKILL.md:263-267`).
 2. **Review records say when, not what.** A verdict file carries `slice`,
    `pass`, `verdict`, `reviewer`, `reviewed_at`, `prompt_source`
    ([ADR-0014](./adr-0014-review-evidence-model.md) §2;
-   `skills/_common/review_evidence.py:75`), overwritten per (slice, pass)
+   `skills/_common/review_evidence.py:79`), overwritten per (slice, pass)
    (§4). Nothing names the commit or the bytes the reviewer saw.
    `prompt_source` is free text and abbreviated in practice
    (`docs/specs/122-arch-pass-escalation-and-rounds/reviews/slice-01-compliance.md`:
@@ -52,10 +53,10 @@ commits of branch `ccr-8cc8a4fd-rgnriz`):
    transition to `REVIEWED`/`DONE` without re-review. Until then, staleness is
    at most a `check-reviews` warning, not a gate." Bug 039 gated the back-edge
    case: a review back-edge stamps `review_reopened_at` and older verdicts stop
-   clearing (`review_evidence.py:119`, `:142`; ADR-0014 Amendments
+   clearing (`review_evidence.py:123`, `:146`; ADR-0014 Amendments
    2026-10-04). The general case, a deliverable changed after a `pass` with no
    back-edge, is still invisible, and the promised warning was never built
-   (`skills/independent-review/SKILL.md:378-380`: "deliberately NOT checked").
+   (`skills/independent-review/SKILL.md:444-446`: "deliberately NOT checked").
 4. **Bug records carry days, not commits.** `bug.py` stamps
    `red_confirmed_at` / `green_confirmed_at` with a date
    (`skills/bug-fix/bug.py:969`, `:1008`).
@@ -72,11 +73,13 @@ commits of branch `ccr-8cc8a4fd-rgnriz`):
    nothing in the repository's history.
 7. **No jig helper marks a commit.** No trailer, no git note, no git hook
    (jig's hooks are host hooks, `hooks/hooks.json`). `land.py` creates no
-   commits: direct mode pushes `<branch>:main` (`land.py:1454`); PR mode pushes
-   and runs `gh pr create` (`land.py:1545-1549`). `bug.py` commits only its
+   commits: direct mode pushes `<branch>:main` (`land.py:1511`); PR mode pushes
+   and runs `gh pr create` (`land.py:1601-1607`). `bug.py` commits only its
    reservation (`bug.py:411`); bug fixes are committed by hand and landed with
    slice-land only "if a formal landing checklist helps"
-   (`skills/bug-fix/SKILL.md:367-373`).
+   (`skills/bug-fix/SKILL.md:375-382`). The DONE transitions commit nothing
+   either: they write the slice or bug file and stop
+   (`skills/spec-workflow/workflow.py:1919`, `:1936-1938`; `bug.py:1042-1043`).
 
 How commits reach jig's own `main` constrains where a stamp can live
 (probed on the fetched history):
@@ -91,14 +94,18 @@ How commits reach jig's own `main` constrains where a stamp can live
   `git interpret-trailers --parse` on that message shape returns only
   `Co-authored-by` (git 2.43), because GitHub's paragraph is the last one. A
   query has to read message lines, not `%(trailers)`.
-- **Merged descriptions are hand-written.** `87610a9` opens with
-  `## What changes`, not `render_pr_body`'s `# Slice …` / `## Context` layout.
-  Anything land.py puts in a PR body survives only if the author keeps it.
+- **No landing visibly came through `land.py execute`, and most PRs carry
+  several slices.** None of the 51 first-parent commits visible here has
+  `render_pr_body`'s layout or `_pr_title`'s title, and 7 of the 9 PRs that
+  close spec slices carry two to six of them. Full classification under
+  Assumptions. The first draft of this ADR read `87610a9`'s body as "rewritten
+  by hand" and keyed the stamp to `land.py execute` without testing whether
+  `execute` ran at all.
 
 ## Decision Options Considered
 
 Two questions: what a review record is bound to (**identity**), and where a
-landing's stamp lives (**home**).
+slice's stamp lives (**home**).
 
 ### Identity
 
@@ -117,7 +124,7 @@ landing's stamp lives (**home**).
 #### Option I-3: Last-change date (the reuse the refinement entry suggests)
 - **Pros:** Existing code (`workflow.py stale`).
 - **Cons:** `_file_modified_iso` returns a day (`git log -1 --format=%cs`,
-  `skills/spec-workflow/workflow.py:2893-2909`); reviews and fixes happen the
+  `skills/spec-workflow/workflow.py:3163-3180`); reviews and fixes happen the
   same day. Blind to uncommitted edits.
 
 #### Option I-4: Content digest of the deliverables, commit as provenance
@@ -151,25 +158,63 @@ working-tree bytes, plus the HEAD commit.
 #### Option H-4: Stamp lines in the landing unit's message only
 The PR body for squash merges, a stamp commit at the branch tip otherwise.
 - **Pros:** Visible in `git log`. Anyone can write one by hand on any commit.
-- **Cons:** In jig's own flow the PR body is rewritten by hand (probed), so the
-  stamp is lost unless the author keeps it; squash-message settings vary.
+- **Cons:** None of jig's merged PR bodies is `render_pr_body`'s (probed), so
+  lines land.py writes there survive only if the author keeps them;
+  squash-message settings vary.
 
-#### Option H-5: An in-tree landing record only
-A small file per landed slice, e.g.
-`<docs>/specs/NNN-slug/verification/slice-NN-landing.md`.
+#### Option H-5: An in-tree record written by `land.py execute`
+A small file per landed slice, written and committed by `land.py execute`,
+e.g. `<docs>/specs/NNN-slug/verification/slice-NN-landing.md`.
 - **Pros:** It is content, so it survives every merge strategy and any PR body
   edit. Direct-mode landings, which have no PR body, get a record at all.
-- **Cons:** Can't cover a commit outside a slice; not visible in `git log`.
+- **Cons:** Keyed to a step jig's own landings don't visibly take (probed).
+  One `execute` call opens one PR for one slice (`land.py:1564-1607`) and the
+  merge happens later in the GitHub UI (`land.py:1660-1664`), so a PR that
+  carries three slices gets at most one record. Bugs and direct commits never
+  pass through it. Adds a commit per landing. Not visible in `git log`.
 
 #### Option H-6: H-5 as the durable copy, mirrored as message lines by one renderer
 - **Pros:** H-5's survival plus H-4's visibility, and hand stamps on commits
   outside any slice still work.
-- **Cons:** Two copies, kept equal by rendering both from one function; a hand
-  edit can make them differ.
+- **Cons:** H-5's key. Two copies, kept equal by rendering both from one
+  function; a hand edit can make them differ.
+
+#### Option H-7: An in-tree record written at the DONE transition, read by land.py
+`workflow.py transition … DONE` writes
+`<docs>/specs/NNN-slug/verification/slice-NN-done.md`; `bug.py transition …
+DONE` writes `<docs>/bugs/verification/bug-NNN-done.md`. land.py writes
+nothing and renders the records a branch carries.
+- **Pros:** Every slice and bug passes its DONE transition, whatever PR
+  carries it: all 22 slices and 13 bugs in the probe were DONE in the commit
+  that carried their work. Content, so it survives any merge. The transition
+  knows whether it is honouring a gate bypass. One copy. No extra commit: the
+  record rides in the commit that carries the status change.
+- **Cons:** Written before the final commit, so `Verified-at` names the commit
+  the work sits on, plus uncommitted changes. A status edited by hand skips
+  it. The author must commit the new file (the transition stages it). The
+  `tests` token needs a recorded full test run, which only spec 129-01
+  provides. On a fast-forward or rebase landing, the branch commits before the
+  one that adds the record have no stamp.
+
+#### Option H-8: A record keyed to the PR, the branch or the spec
+- **Pros:** Matches the landing unit directly.
+- **Cons:** Nothing writes it: a PR record needs a step run at PR time, which
+  is what the probe found missing. A PR has no number before it is opened, and
+  the branch is gone after the squash. A spec lands across several PRs
+  (spec 113 in #219 and #220), and bugs have no spec.
+
+**Ruling.** H-7. H-5 and H-6 are out: keyed to `land.py execute`, which no
+probed landing visibly used and which records one slice per PR. H-8 is out for
+want of a writer. H-2 and H-3 stay out (squash drops trailers; notes don't
+travel). H-4 is out as land.py's mirror: a machine-readable copy in the PR body
+would be a second copy that land.py rarely writes and the author can drop; the
+PR body gets readable rows instead (decision 3). H-4 by hand stays:
+`Verified-by:` lines typed into a commit message still stamp a commit outside
+any slice.
 
 ## Recommended Decision
 
-**I-4 for identity, H-6 for home.**
+**I-4 for identity, H-7 for home.**
 
 1. **Review records bind to content.** The prompt builders that take
    deliverable paths capture the HEAD commit, the deliverable list and their
@@ -187,26 +232,52 @@ A small file per landed slice, e.g.
    block is a mode decision for [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md)
    (observe, then enforce). This ADR adds no env var or mode switch, and the
    refinement entry's trigger still decides whether hard gating is warranted.
+   **Each slice is judged at its own DONE.** The DONE transition checks the
+   slice's records against their own deliverables and keeps the result in the
+   DONE record. Land time reads that result and does not recompute it, so when
+   a later slice on the same branch edits a shared file, the earlier slice is
+   not reported stale in the PR body or the stamp; the edit is the later
+   slice's, and its own record covers it. `check-reviews` stays the live view.
 3. **Landing evidence is rendered, never asserted.** The PR body's Test plan
    derives each row from evidence: the test run with the commit it ran on, one
    row per required review pass, the verification scenario's outcomes. What
-   wasn't checked says `NOT RUN` or `NOT RECORDED`.
-4. **Every landing carries a stamp, and `none` is a value.** The vocabulary is
-   closed: `Verified-by: tests | review | scenario | verify | none`. `none`
-   stands alone; `verify` is reserved for the verify skill
+   wasn't checked says `NOT RUN` or `NOT RECORDED`. When the branch carries
+   several slices or bugs, the body also lists each one's DONE record.
+4. **Every slice and bug carries a stamp from its DONE transition, and `none`
+   is a value.** The vocabulary is closed:
+   `Verified-by: tests | review | scenario | verify | none`. `none` stands
+   alone; `verify` is reserved for the verify skill
    ([ADR-0073](./adr-0073-repo-verify-skill-contract.md)) and not emitted until
-   that defines its evidence. `Verified-at: <sha>` names the commit the
-   evidence describes; `Verification-note: <one line>` is the optional
-   explanation. `land.py execute` writes the landing record and commits only
-   that path (the precedent is `workflow.py:4312-4319`). The commit message
-   carries the same lines plus `Verified-commits: N` so the commits it covers
-   on a fast-forward are known. In PR mode the body ends with the same lines.
-5. **One read-only query.** `land.py stamps` lists first-parent commits with
-   their stamp, `none` and its note, `covered by <sha>`, or `unstamped`. It
-   reads landing records first and message lines second, matching lines
-   anywhere in the body because GitHub's squash leaves them outside git's
-   trailer block.
-6. **The stamp is a record, not a gate.** A `none` landing proceeds exactly as
+   that defines its evidence. `Verified-at: <sha>` names HEAD at the DONE
+   transition; the evidence describes that commit plus the uncommitted changes
+   the digests and the test run's identity cover. `Verification-note: <one
+   line>` is the optional explanation.
+   - **Where.** `workflow.py transition … DONE` and `bug.py transition … DONE`
+     write the record (option H-7's paths) after the status write succeeds,
+     stage it with `git add`, and commit nothing, so it lands in the commit
+     that carries the status change. A failed write warns and never fails the
+     transition. Re-entering DONE overwrites the record, as ADR-0014 §4 does
+     for verdicts.
+   - **Tokens.** `tests` when spec 129-01's recorded full run is `green` for
+     the current code identity at DONE; until 129-01 is built there is no such
+     record and the stamp says `tests: NOT RECORDED`. `review` when every
+     required pass clears and none is stale. `scenario` when the slice's
+     verification scenario passes (149-01's rule; bug records have none). A
+     gate bypass the transition honoured is named in the record.
+   - **land.py writes no stamp and makes no commit.** It renders the records.
+     There is no `Verified-commits:` count: when a slice spans several commits
+     and a PR carries several slices, no single commit marks a landing. On a
+     squash, which is every jig PR probed, the PR's commit carries every record
+     it adds.
+   - **Hand stamps.** `Verified-by:` lines in a commit message stamp a commit
+     outside any slice.
+5. **One read-only query.** `land.py stamps` lists first-parent commits with,
+   for each, the DONE records it adds (one entry per slice or bug),
+   `DONE, no record` for a slice or bug it moves to DONE without one, else a
+   hand stamp from its message (matched anywhere in the body, because
+   GitHub's squash leaves lines outside git's trailer block), else
+   `unstamped`.
+6. **The stamp is a record, not a gate.** A `none` slice proceeds exactly as
    today. Blocking commits or landings that lack verification is ADR-0070's
    question.
 
@@ -226,6 +297,8 @@ A small file per landed slice, e.g.
   candidates for its observe mode.
 - **[ADR-0073](./adr-0073-repo-verify-skill-contract.md) (Proposed, spec 128)**
   defines what earns the `verify` token.
+- **Spec 129-01** (green tests before review, DRAFT) adds the recorded full
+  test run the `tests` token reads (Open question 6).
 - **[ADR-0011](./adr-0011-spec-gate-model.md)**: consistent. Both mechanisms
   are deliberateness signals; neither claims to be a control.
 - **Spec 078 (gate-bypass telemetry)**: complementary. Telemetry counts
@@ -238,31 +311,70 @@ A small file per landed slice, e.g.
 ## Consequences
 
 **Becomes easier:**
-- A PR body or landing record can be read at face value: a tick means a
-  recorded check.
+- A PR body or DONE record can be read at face value: a tick means a recorded
+  check.
 - "Which commits on `main` weren't verified, and why" is one command.
-- A slice landed through a bypassed gate shows a partial or `none` stamp in
-  history, not only in a local log.
-- Review evidence that predates a later edit shows up before landing.
+- A slice or bug closed through a bypassed gate shows the bypass, and the
+  evidence it lacked, in history, not only in a local log, whatever PR
+  carried it.
+- Review evidence that predates a later edit shows up before DONE.
 
 **Becomes harder:**
-- Every landing adds one small commit (the landing record). With squash merges
-  it folds into the squash commit; with direct landings it stays visible.
-- "Fix the nits, then record" now shows the record as stale. Either re-run the
-  pass or accept the flag (Open question 1).
+- Every DONE adds one small file, staged for the commit that carries the
+  status change. Left out of that commit, the query shows `DONE, no record`.
+- "Fix the nits, then record" now shows the record as stale. The flag stays,
+  as information (Open question 1).
+- Earning `tests` takes a full run after the last edit outside the specs tree,
+  so a doc fix made during reconciliation, with no run after it, leaves
+  `tests` out.
 - Prompt builders write one more transient sidecar per (slice, pass),
   gitignored like `reviews/.candidates/` (`.gitignore:47-51`).
-- Two copies of the stamp exist; a hand edit can make them disagree, and the
-  record wins.
+- On a fast-forward or rebase landing, the branch commits before the one that
+  adds a record show `unstamped`.
 
 ## Assumptions
 
+- **Work lands in squash-merged PRs that carry any number of slices or bugs,
+  each already DONE in that commit, and not through `land.py execute`
+  (probed 2026-12-21).** The clone is shallow: `git log --first-parent
+  origin/main` shows 51 commits, `bde6a0e` (#256, 2026-12-21) back to
+  `eebd907` (2026-08-27). Of those:
+  - **26 squash-merged PRs.** 9 close spec slices, 22 in all; 7 of the 9 carry
+    more than one (#219 six; #220 and #252 three; #234, #247, #257 and #258
+    two), and only #241 and #246 carry one. 11 close bugs, 13 in all (#222 and
+    #261 carry two each). 6 close neither (#212, #214, #229, #256, #259,
+    #260).
+  - **11 release-please commits** (`chore(main): release …`, by
+    `github-actions[bot]`).
+  - **14 direct commits to `main`:** 6 reservations (`946c00e`, `d2d9189`, …)
+    and 8 other docs commits.
+  - **None has land.py's shape.** No body has `render_pr_body`'s `# Slice` /
+    `## Context` / "Generated by jig slice-land" lines (`land.py:742-762`),
+    and no title is `_pr_title`'s output for a slice it closes
+    (`land.py:721-723`; the closest, #246, is one word off). That can't prove
+    `execute` never ran, since a title and body can be edited after
+    `gh pr create`. It does bound what `execute` could have recorded: one slice
+    of a multi-slice PR, and no bug or direct commit.
+  - **Every slice and bug those PRs close is DONE in the PR's own commit**, and
+    no direct commit moves one to DONE. 21 of the 22 slices carry a
+    reconciliation verdict record (the 22nd, 113-01, is a spike). That fits
+    every slice passing `workflow.py transition … DONE`; it does not prove it.
+
+  The kill criteria "Nothing writes stamps" and "Work lands before it is
+  DONE" test this.
+- **Edits after a slice's DONE belong to a later slice.** Land time reads each
+  record's freshness instead of recomputing it, so an edit to a deliverable
+  after DONE that no later slice reviews lands with the earlier `fresh`.
+  `check-reviews` still shows it. Not probed.
+- **A recorded full test run will exist.** `tdd.py run` records nothing today
+  (spec 129 A1); `tests` depends on spec 129-01's `.jig/last-test-run.json`
+  and its predicate, which are not built.
 - **GitHub merge settings beyond jig's own were not probed.** jig squashes
   with the PR description (probed). The "commit messages" and "blank"
-  squash settings, and rebase merges, were not exercised; the in-tree record
-  is what keeps the stamp across them.
-- **Rebase merges keep commit count and order**, so `Verified-commits: N`
-  still covers the right commits. Not probed.
+  squash settings, and rebase merges, were not exercised. The record is
+  content, so it survives them, and the query reads each first-parent commit
+  against its first parent, which treats squash, merge and fast-forward
+  commits alike.
 - **The reviewer reads the deliverables soon after the prompt is built.** An
   edit between prompt build and the reviewer's read would be missed.
 - **ADR-0070 will offer a mode that an existing report-only check can be
@@ -272,10 +384,20 @@ A small file per landed slice, e.g.
 ## Kill criteria
 
 - Most bound records show `stale` in normal use (noisy deliverable lists, or
-  the record-after-fix habit persists). Then move the capture point or narrow
-  the digest before anything enforces it.
-- Adopters reject the landing commit (history noise, or branch rules refuse
-  it) and the PR-body copy is routinely lost. Then revisit H-3 or H-4.
+  the record-after-fix habit persists), or most DONE records leave `tests` out
+  as stale. Then move the capture point or narrow the digest before anything
+  enforces it.
+- **Nothing writes stamps.** Over the first release after 149-03 lands, more
+  than one in ten first-parent commits that move a slice or bug to DONE show
+  `DONE, no record` in `land.py stamps` (statuses edited by hand, a record
+  left out of the commit, a failed write). Then DONE is not the chokepoint the
+  probe suggests. Find where those slices reached DONE before anything reads
+  the stamp.
+- **Work lands before it is DONE.** If slices start reaching `main` before
+  their DONE flip (merged at RECONCILED, flipped in a later commit), the
+  record lands apart from the work and the query stamps the wrong commit.
+  Then key the query on the slice's commits, not on the commit that adds the
+  record.
 - Nothing reads the stamps (no person, no spec 126 revert analysis, no
   spec 125 check) within two releases of landing. Then prune it, as R-002
   item 15 says.
@@ -285,13 +407,33 @@ A small file per landed slice, e.g.
 1. Should the authoring rule change to "record the verdict as returned; if you
    then change a deliverable, re-run the pass", or is a stale flag on a
    nits-only fix acceptable?
+   **Resolved (owner, 2026-12-21):** accept the stale flag; it is information
+   only. The authoring rule does not change.
 2. Amend an unpushed branch tip instead of adding a landing commit? It
    avoids the extra commit but rewrites history whenever the tip is already
    pushed.
+   **Resolved (owner, 2026-12-21):** no, it rewrites pushed history. Moot under
+   H-7: there is no landing commit; the record rides in the commit that
+   carries the status change.
 3. Bug fixes don't go through `land.py`. Should `land.py` take a bug record
    as a target so bug fixes get a stamp? Today they show `unstamped`.
+   **Resolved (owner, 2026-12-21):** yes, bug fixes get a stamp. Under H-7 it
+   comes from `bug.py transition … DONE`, not from `land.py` taking a bug
+   target.
 4. A PR that gains commits after `execute --mode pr` carries a stamp for an
    earlier tip (`Verified-at` shows which). Should re-running `execute`
    refresh the record and the body?
+   **Resolved (owner, 2026-12-21):** yes. Superseded by H-7: land.py writes no
+   stamp, so there is nothing to refresh. Re-running `prepare --mode pr`
+   re-renders the body from the current records, and a slice that goes back
+   through DONE rewrites its own record. land.py does not edit an already-open
+   PR's description.
 5. Should `review` require bound records once most records are bound, or keep
    counting unbound (pre-ADR) records as today's gate does?
+6. `tests` comes from spec 129-01's run record, and 129-01 waits on ADR-0070
+   and spec 125-01. Should 149-03 wait for 129-01, ship first with `tests`
+   always `NOT RECORDED`, or should 129-01's record and predicate (its
+   AC1–3) become a slice both specs depend on? Separately: 129-01's code
+   identity leaves out only the specs tree, so a bug's own edits under
+   `<docs>/bugs/` make a green run stale before its DONE. Should it leave
+   those out too?

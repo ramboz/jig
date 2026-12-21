@@ -18,12 +18,13 @@ arch_review: true
 ## Slice 127-02 — bug-candidates-and-promotion
 
 **Goal:** closing a bug can record a rule candidate beside its learning — a
-trigger a diff can match and one check. `memory-sync` lists candidates with
+trigger a diff can match and one check — typically when the diagnosis finds an
+earlier bug of the same class. `memory-sync` lists candidates with
 their occurrence counts and turns a candidate into an active rule once it has
 two occurrences. The reviewer takes no part in either step.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
-§3 and §6; spec 127 D1 and D4.
+§3, §6 and §7; spec 127 D1, D4 and D8.
 
 **DoR:**
 - ⬜ 127-01 is DONE (file contract, lint, shared parser).
@@ -38,8 +39,8 @@ two occurrences. The reviewer takes no part in either step.
 
 1. **The bug template shows the optional block.** A new bug record's
    `## Learning` section carries an HTML comment that shows the optional
-   `**Review rule candidate:**` block: `Id`, `Paths` and/or `Diff`, `Check`,
-   optional `Seen in:` refs. Existing records are not rewritten. Adding a
+   `**Review rule candidate:**` block: `Id`, `Paths`, optional `Diff`,
+   `Check`, optional `Seen in:` refs. Existing records are not rewritten. Adding a
    block to a closed record is an amendment that needs owner approval (spec
    A11); historic lessons go through a hand-written active rule instead.
 2. **DONE checks the block's shape, not its quality.** When a bug record's
@@ -57,7 +58,10 @@ two occurrences. The reviewer takes no part in either step.
    - its distinct occurrence refs: each bug that carries it, plus their
      `Seen in:` refs;
    - whether it meets the bar of two;
-   - whether an active rule with that id already exists;
+   - whether an active rule with that id already exists. If so, each bug
+     carrying the id whose `main_repro_checked_at` (its diagnosis date) is on
+     or after the rule's `Added` date is listed as a **recurrence while
+     active** (127-03 AC3 reads this);
    - whether the blocks disagree on Paths, Diff or Check.
 
    It exits `0`; the listing is advisory.
@@ -66,19 +70,27 @@ two occurrences. The reviewer takes no part in either step.
    `review-rules.md`, with provenance merged from every block with that id and
    `Added` set to today. It refuses, with exit `1` and a reason, when:
    - the id has fewer than two distinct occurrences;
-   - the id is already active;
+   - the id is already active (the listing reports it as a recurrence; the
+     owner adds the new bug to the rule's provenance by hand, or revises the
+     rule);
    - the blocks disagree and `--from <bug>` was not given to pick one.
 
    The written file passes `rules-lint`. The command prints that the change
    lands through a PR reviewed by the file's code owner (127-01 AC8).
 6. **The two skills document the steps.**
-   - `bug-fix/SKILL.md` step 5 describes the optional block. Use it when the
-     miss could be caught from a diff; otherwise leave the lesson as prose.
+   - `bug-fix/SKILL.md` step 5 describes the optional block. Write it when
+     the diagnosis finds an earlier bug of the same class (name it in
+     `Seen in:`), or when the class matches an active rule (use that rule's
+     id), and the miss sits in a path a diff touches. Otherwise leave the
+     lesson as prose.
    - `memory-sync/SKILL.md` describes the promotion step:
      - Judge whether the occurrences are really the same pattern.
      - Merge differently named candidates by hand with `--from`.
-     - In the jig repo, when spec 126's recall harness exists, replay the candidate against its
-       incidents before proposing it.
+     - Check the rule against `docs/conventions.md`; one that contradicts a
+       convention is not promoted (ADR-0072 §7).
+     - In the jig repo, run the applied-check probe and add its `Probe` line
+       before proposing the rule (ADR-0072 §6). This is not spec 126-01's
+       detectability call on a recall case.
      - The reviewer subagent never runs these commands.
 
 **Edge cases to cover explicitly:**
@@ -87,6 +99,8 @@ two occurrences. The reviewer takes no part in either step.
 - A `Seen in:` ref that repeats the carrying bug's own id is counted once.
 - A candidate block inside a fenced code block in `## Learning` is ignored.
 - A non-`DONE` bug's block is not listed (it can still fail its DONE check).
+- A bug that carries an active rule's id but was diagnosed before the rule's
+  `Added` date is an occurrence, not a recurrence while active.
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

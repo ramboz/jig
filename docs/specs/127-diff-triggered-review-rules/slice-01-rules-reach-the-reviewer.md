@@ -24,7 +24,8 @@ incidents it comes from. The rules are read from the base ref, so the change
 under review cannot edit them.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
-§1, §2, §4 and §5; spec 127 D2–D5.
+§1, §2, §4, §5, §6 (seed rules, probe) and §7 (conventions win); spec 127
+D2–D6 and D8.
 
 **DoR:**
 - ⬜ ADR-0072 is Accepted.
@@ -33,8 +34,8 @@ under review cannot edit them.
   differs, reword AC3 and AC4 to the real contract before
   READY_FOR_IMPLEMENTATION.
 - ✅ The merge-base computation exists (`_touched_files_block`, spec A3).
-- ✅ The craft builder (`build_pr_review_prompt`, `review.py:919`) and the
-  bug-review builder (`build_bug_review_prompt`, `review.py:1024`) are the
+- ✅ The craft builder (`build_pr_review_prompt`, `review.py:960`) and the
+  bug-review builder (`build_bug_review_prompt`, `review.py:1065`) are the
   only two prompts this slice changes.
 - ✅ `governance.PROTECTED_PATHS` and its mirror tests exist (spec A7;
   `skills/scaffold-init/test_governance.py`,
@@ -44,17 +45,19 @@ under review cannot edit them.
 
 1. **The file contract is parsed and linted.** A new leaf module
    `skills/_common/review_rules.py` parses `<memory>/review-rules.md` into
-   entries `{id, paths, diff, check, provenance, added}` and ignores fenced
+   entries `{id, paths, diff, check, provenance, added, probe}` and ignores fenced
    code blocks and the header blockquote. `python3 skills/memory-sync/memory.py
    rules-lint` exits `0` on a valid file. It exits `1` and names the id and line
    for each problem:
    - a duplicate or non-kebab-case id;
-   - neither `Paths` nor `Diff`;
+   - a missing `Paths` (`Diff` is optional);
    - a `Diff` that does not compile as a Python regex;
    - a missing `Check`, or one longer than 200 characters;
    - fewer than two distinct occurrence refs (`bug NNN`, `PR #N`, `spec NNN-NN`)
      in `Provenance` — `learning "…"` refs do not count;
-   - a missing or non-ISO `Added` date.
+   - a missing or non-ISO `Added` date;
+   - a `Probe` line, when present, that does not read
+     `<ISO date> raised <k>/<n>, clean flagged <j>/<m>`.
 2. **It is scaffolded.** `templates/docs/memory/review-rules.md.template`
    renders a file with a blockquote header that explains the format (example
    in a fenced block, no `##` instructional headings) and zero rules. A fresh
@@ -82,24 +85,25 @@ under review cannot edit them.
    - plus untracked, non-ignored files, whose every line counts as added.
 
    A rule matches as follows:
-   - `Paths` only: when any changed path matches a glob.
-   - `Diff` only: when any added line matches the regex.
-   - Both: when an added line in a glob-matched file matches the regex.
+   - Without `Diff`: when any changed path matches a glob.
+   - With `Diff`: when an added line in a glob-matched file matches the regex.
 
    An entry the parser cannot use is skipped and named in the prompt; the
    review is not blocked by it.
 5. **Matched rules are injected, capped, with provenance.** When at least one
    rule matches, the craft prompt (slices) and the `bug-review` prompt (bugs)
    gain a `## Review rules matched by this diff` section. It lists each rule's
-   id, its check, and "why: <provenance>". It holds at most 10 rules, ordered
-   by distinct occurrence count (descending) then id, and names any overflow by
-   id. The section tells the reviewer to:
+   id, its check, and "why: <provenance>". It holds at most 10 rules: rules
+   whose `Diff` matched first, then by distinct occurrence count (descending),
+   then id. It names any overflow by id. The section tells the reviewer to:
    - answer each check against the diff;
    - tag a finding raised from a rule `[rule:<id>]`: beside its `[blocker]` /
      `[nit]` tag in the craft envelope, and at the start of the entry in
-     `bug-review`'s untagged envelope (`_OUTPUT_FORMAT`, `review.py:204-221`);
+     `bug-review`'s untagged envelope (`_OUTPUT_FORMAT`, `review.py:206-223`);
    - judge the verdict by the pass's usual rule: a matched rule is not a
      blocker by itself (ADR-0014 §3);
+   - where a rule and `docs/conventions.md` disagree, apply the convention and
+     report the conflict as a finding (ADR-0072 §7);
    - open a cited learning only if it needs the detail.
 
    The section is present whether or not a richer craft skill resolved, and
@@ -119,6 +123,20 @@ under review cannot edit them.
    re-rendered in the same change, so 148-01's drift test stays green. The
    generated host packages are rebuilt, so
    `scripts/build_host_packages.py --check` passes.
+9. **jig's own file is seeded and probed.** jig's `docs/memory/review-rules.md`
+   holds the three seed rules ADR-0072 §6 names, with the provenance its
+   Context lists: `gate-keyed-on-target-state` (bugs 039, 042),
+   `copy-machinery-reads-project-values` (bugs 018, 022, 023) and
+   `scaffold-ignores-runtime-state` (bugs 028, 046). The first and third use
+   the text in ADR-0072 §2. The file passes `rules-lint`. The compliance
+   review confirms that no seed rule contradicts `docs/conventions.md`
+   (ADR-0072 §7). Each seed rule carries a `Probe` line
+   from one applied-check run (ADR-0072 §6): one diff that re-adds the
+   incident's defect and one clean edit, both matching the trigger, reviewed
+   through this slice's craft prompt. A test pins that a fixture diff adding
+   `if new_status == "X":` to `skills/bug-fix/bug.py` selects
+   `gate-keyed-on-target-state`, and that a `.gitignore` edit selects
+   `scaffold-ignores-runtime-state`.
 
 **Edge cases to cover explicitly:**
 - A slice whose diff edits `review-rules.md` itself: selection uses the base
@@ -127,6 +145,10 @@ under review cannot edit them.
   itself, and `*` stops at `/`.
 - A `Diff` regex that would match a removed line but no added line does not
   match.
+- A `Diff` regex that matches an added line in a file outside the rule's
+  `Paths` does not match.
+- Two matched rules, one with a `Diff` and one path-only, past the cap: the
+  `Diff`-matched one is kept.
 - An embedded `## Slice` section with no slice file: selection still runs on
   the project diff.
 - `resolve_base` resolves no ref: AC3's unavailable line, with no crash.
@@ -183,5 +205,5 @@ whether coverage and rationales are honest.
 | `skills/independent-review/SKILL.md` / `docs/workflow.md` | `updated` | _TBD — describe the matched-rules section of the craft / bug-review prompts._ |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `updated` | _TBD — new memory template; check primer mentions of the memory layer._ |
 | `docs/inbox.md` | `updated` | _TBD — note on `memory/correction-must-be-read-at-invocation` that the review skill now pulls rules at invocation; the entry stays open for other skills._ |
-| `docs/memory/**` | `no-op` | _TBD at close._ |
+| `docs/memory/**` | `updated` | _TBD — `review-rules.md` created with the three seed rules (AC9)._ |
 | `docs/decisions/README.md` / ADR index | `no-op` | _TBD at close._ |

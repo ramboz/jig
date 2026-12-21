@@ -24,10 +24,10 @@ for review, each taken from the Claude Code team's verification post:
 
 1. **Cheap checks first (129-01).** "Tests, build, and linter run before a PR
    opens." In jig the green-tests check sits at slice-land
-   (`skills/slice-land/land.py:309-339`), after every review pass has already
+   (`skills/slice-land/land.py:322-367`), after every review pass has already
    been paid for. 129-01 checks for a green full-suite run of the current code
-   before the compliance pass is built and before `REVIEWED`, born in
-   spec 125's observe mode.
+   before the compliance pass is built and before `REVIEWED`. It ships `off`
+   and jig runs it in spec 125's observe mode.
 2. **Three rounds, then a person (129-02).** "If a check is still failing
    after three rounds, Claude stops and brings in a human." Spec 122 stops a
    slice only on an explicit arch `ESCALATE:`. 129-02 gives every slice review
@@ -42,7 +42,8 @@ for review, each taken from the Claude Code team's verification post:
 - **129-01 → [ADR-0014](../../decisions/adr-0014-review-evidence-model.md) §5
   under [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md).**
   A new gate, `tests-before-review`, is registered on spec 125's resolver and
-  is born `observe` (ADR-0070 §3). In observe nothing in ADR-0014 §5's
+  ships `off`; jig opts into `observe` in its own `scaffold.json` (ADR-0070
+  §3). In off and observe nothing in ADR-0014 §5's
   transition map changes. Promoting it to `enforce` adds a requirement to the
   `REVIEWED` set; that promotion is ADR-0070 §5's recorded decision, and it
   should cite ADR-0014 so the owner can judge whether ADR-0014 needs an
@@ -109,8 +110,9 @@ project, and none to jig.
 - **A3 — spec 125-01 gives new gates a resolver and an observe event
   (grounded in its draft, not built).** 125-01's resolver lives at
   `skills/_common/gate_mode.py` with a registry of name, env var, default mode
-  and rule; observe prints one `would block` note and appends
-  `gate_would_block`. If 125's final shape differs, 129-01 adapts at
+  and rule; observe prints one `would block` note and writes a
+  `## Gate observe log` line on the slice record at a transition, or a
+  `gate_would_block` sink event elsewhere. If 125's final shape differs, 129-01 adapts at
   READY_FOR_REVIEW.
 - **A4 — verdict records tolerate an extra frontmatter field (grounded).**
   Only the fields in `REQUIRED_FIELDS` are checked
@@ -133,7 +135,7 @@ project, and none to jig.
 independent slices, one rule each; none needs another:
 
 - **129-01** — a green full-suite run of the current code before the first
-  review pass (observe by default).
+  review pass (ships `off`; jig runs it in observe).
 - **129-02** — a pass still failing on round 3 stops the slice for a person.
 - **129-03** — tdd-loop suggests property tests; jig ships one.
 
@@ -143,6 +145,6 @@ note before review, a STOP at round 3, a nudge and a real property test.
 
 ## Slices
 
-- [129-01 — green-tests-before-review](slice-01-green-tests-before-review.md) — a recorded green full-suite run of the current code is checked before the compliance pass and `REVIEWED`; born in observe mode.
+- [129-01 — green-tests-before-review](slice-01-green-tests-before-review.md) — a recorded green full-suite run of the current code is checked before the compliance pass and `REVIEWED`; ships `off`, jig runs it in observe mode.
 - [129-02 — three-rounds-then-a-person](slice-02-three-rounds-then-a-person.md) — any slice review pass still not passing on round 3 gets spec 122's STOP / inbox / `blocked_by:` treatment.
 - [129-03 — property-tests-where-they-fit](slice-03-property-tests-where-they-fit.md) — tdd-loop names the four property shapes; jig's status-board regeneration gets a seeded property test.

@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [126-01, adr-0071]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 frame_review: true
 arch_review: true
@@ -21,15 +21,17 @@ arch_review: true
 **Goal:** one dev-time command replays each selected code-reviewing pass,
 using today's baseline prompt, against each case's state at review time. A
 blind judge credits findings against the answer key, and a person audits
-the credits on the test set. The command prints `k/n` recall at each stage
-and the control flag rate.
+the credits on the test set. The command prints `k/n` recall at each stage,
+per detectability group, and the control flag rate.
 
-**Decision:** spec 126 D3 (replayed passes, baseline prompt only) and D4
-(stages). ADR-0071 rules 3–5 and 8.
+**Decision:** spec 126 D3 (replayed passes, baseline prompt only), D4
+(stages) and D5 (detectability groups). ADR-0071 rules 3–5 and 8.
 
 **DoR:**
-- ⬜ 126-01 DONE, and `reviewer_recall.py extract` reports `power: ok`. Below
-  the floor this slice does not start (ADR-0071 kill criterion).
+- ⬜ 126-01 DONE, and `reviewer_recall.py extract` reports `power: ok`,
+  counting `detectable` test cases only. Below the floor this slice does not
+  start (ADR-0071 kill criterion; the owner's condition for accepting
+  ADR-0071).
 - ⬜ Spec A4 probed and the flags recorded in this slice. A headless host run
   in a scratch directory must:
   - (a) be limited to Read/Glob/Grep;
@@ -69,7 +71,7 @@ and the control flag rate.
    `_touched_files_block` does.
    - **Code-health** gets a `health.py` summary from the scratch repo when a
      linter resolves. Otherwise it gets the builder's no-summary prompt
-     (`review.py:2374`). Which one it got is recorded.
+     (`review.py:1302`). Which one it got is recorded.
    - **Applicability:** compliance, craft, arch and code-health run on every
      slice case; bug-review runs on `bug-NNN` cases only. Each run records
      the review flags the slice set at `case_commit`, for 126-03's
@@ -87,11 +89,11 @@ and the control flag rate.
 4. **The judge credits only findings that describe the bug.** Each bug-case
    run gets one tool-less judge call. The judge receives the answer key and
    the run's numbered `SPECIFIC ISSUES` entries. It does not see the pass
-   name, prompt, verdict or split. For each entry it returns `credited` and
-   a verbatim quote. A credit whose quote is not a substring of the entry
-   is dropped and counted as a judge error. Controls get no judge call:
-   a control is flagged if it has any `[blocker]` entry or a non-`pass`
-   verdict.
+   name, prompt, verdict, split or detectability group. For each entry it
+   returns `credited` and a verbatim quote. A credit whose quote is not a
+   substring of the entry is dropped and counted as a judge error. Controls
+   get no judge call: a control is flagged if it has any `[blocker]` entry
+   or a non-`pass` verdict.
 5. **A human audit bounds the judge on the test set.**
    `reviewer_recall.py audit <run-id>` shows every judge-credited entry that
    has no cached label, plus a seeded sample of up to 20 uncredited
@@ -105,7 +107,8 @@ and the control flag rate.
      0.2 the result is marked `unverified` (ADR-0071 kill criterion).
 6. **Scoring prints `k/n` by stage.** For each pass, `run` prints:
    - `found`, `blocking` and `stopped` as `k/n` over applicable bug cases
-     (spec D4), with a percentage only when `n ≥ 10`;
+     (spec D4), one line per detectability group with `detectable` first
+     (spec D5), and a percentage only when that group's `n ≥ 10`;
    - the control flag rate as `k/n`;
    - the inconclusive count, the split and the audit state;
    - the summed host-reported tokens and cost.
@@ -129,9 +132,9 @@ and the control flag rate.
    the base. It prints each stage's `k/n` and the control flag rate for both
    arms, and the recall difference. A rule whose provenance cites the case's
    own bug is dropped from that case's rules arm, and the drop is counted.
-   `--plan` counts both arms. This is the measurement ADR-0072's first kill
-   criterion and spec 127 rely on. Until 127-01 lands, `--rules` is not
-   offered.
+   `--plan` counts both arms. For ADR-0072 this is a secondary signal: its
+   first kill criterion reads spec 127's applied-check probe. Until 127-01
+   lands, `--rules` is not offered.
 
 **Edge cases to cover explicitly:**
 - An inconclusive run is excluded from `n`, never counted as a miss.
@@ -162,7 +165,7 @@ and the run id._
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |------|----|----------|----------|---------|----------|
 | 1 | AC7 | `--plan` prints 8 reviewer runs + 4 judge calls (2 bug cases + 2 controls, 2 passes), no model call | _TBD_ | not-run | _run log_ |
-| 2 | AC1–AC4, AC6 | `k/n` lines per pass, cost summed, envelopes under `.jig/reviewer-recall/runs/` | _TBD_ | not-run | _run dir_ |
+| 2 | AC1–AC4, AC6 | `k/n` lines per pass and detectability group, cost summed, envelopes under `.jig/reviewer-recall/runs/` | _TBD_ | not-run | _run dir_ |
 | 3 | AC5 | audit lists every credit; labels written; result state printed | _TBD_ | not-run | `labels.json` diff |
 
 **DoD:**

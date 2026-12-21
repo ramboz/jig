@@ -21,14 +21,15 @@ use_cases: [UC-1, UC-5, UC-7, UC-15]
 Give every project one place that says how to run the app: a project-owned
 skill named `verify` with Boot, Drive, Inspect, Teardown and Known flaky
 sections, plus an optional `verify-command:` a machine can call. scaffold-init
-writes a stub once and never touches it again; jig's own repository gets a
-filled one; and the slice template and compliance review point runtime evidence
-at it.
+writes a stub once and never touches it again; jig's commit-bearing flows
+(tdd-loop, bug-fix, slice-land) and the scaffolded primer point the agent at it
+before a commit; jig's own repository gets a filled one; and the slice template
+and compliance review point runtime evidence at it.
 
 Today each slice that needs runtime proof works out from scratch how to boot
 and drive the app, inside its optional verification scenario
 ([spec 118](../118-behavioral-verification-pilot/spec.md)). The only per-repo
-command jig knows is `.jig/test-command` (`skills/tdd-loop/tdd.py:142-154`),
+command jig knows is `.jig/test-command` (`skills/tdd-loop/tdd.py:170-174`),
 which runs unit tests, not the app.
 
 **How this relates to spec 118.** 118's non-goals read: "no new skill,
@@ -52,14 +53,18 @@ part of that line, recorded in ADR-0073, and it stays inside the rest:
 - **No mandate.** An unfilled stub reports `not-run`, which spec 118 already
   treats as "not a pass", not as a failure.
 
-**Non-goals.** No commit gate for verify runs (unowned — spec 125 supplies modes only; see R-002 open questions). No new stamp
-writer: ADR-0073 defines what earns ADR-0083's `Verified-by: verify` token,
-and 128-03 adds the rule to 149's renderer, which emits it. No seeding of
+**Non-goals.** No commit gate for verify runs. That gate is the strongest
+lever on whether the skill gets used before a commit, and it is still unowned
+(spec 125 supplies modes only; R-002 open questions); 128-01's pointers are
+the cheap substitute. No new stamp writer: ADR-0073 defines what earns
+ADR-0083's `Verified-by: verify` token, and 128-03 adds the rule to 149's
+renderer, which emits it. No seeding of
 existing projects — they copy the template by hand until a `migrate` step is
 asked for (ADR-0073 Open questions). No per-case input for servo (ADR-0073
-Open questions). No change to `governance.PROTECTED_PATHS` (ADR-0082's
-scope). No Codex or Copilot run of jig's own verify journey in 128-02
-(Claude plugin mode first).
+Open questions). No change to how protected definitions are read or checked
+(ADR-0082's scope); 128-01 only adds the skill's two paths to the list
+(ADR-0073 point 8). No Codex or Copilot run of jig's own verify journey in
+128-02 (Claude plugin mode first).
 
 ## Assumptions
 
@@ -67,7 +72,7 @@ scope). No Codex or Copilot run of jig's own verify journey in 128-02
 
 - **A1 — project-skill folders (grounded in shipped code and the 113-01
   spike, not re-probed).** Claude Code reads `.claude/skills/`, Codex reads
-  `.agents/skills/` (`skills/_common/skill_discovery.py:52-71`,
+  `.agents/skills/` (`skills/_common/skill_discovery.py:54-74`,
   `skills/scaffold-init/scaffold.py:1352-1353`); Copilot CLI reads
   `.github/skills/`, `.agents/skills/` and `.claude/skills/`
   ([113-01](../113-copilot-third-host/slice-01-copilot-contract-spike.md)
@@ -80,7 +85,7 @@ scope). No Codex or Copilot run of jig's own verify journey in 128-02
   an arbitrary key on each host before implementation.
 - **A3 — the discovery invariant is pinned only for the jig copy
   (grounded).** `ScaffoldExclusionInvariantTest`
-  (`skills/_common/test_skill_discovery.py:349`) runs
+  (`skills/_common/test_skill_discovery.py:499`) runs
   `scaffold._copy_skills_and_agents`, not `scaffold()`, so a stub written by
   `scaffold()` does not break it; the docstring claim at
   `skill_discovery.py:23-29` does become inaccurate and 128-01 corrects it.
@@ -94,8 +99,13 @@ scope). No Codex or Copilot run of jig's own verify journey in 128-02
   characters (measured 2026-11-21); 118's test bounds it at 1,400 with its
   marker (`skills/spec-workflow/test_behavioral_verification.py:158`).
 - **A7 — an agent uses the project skill before committing (unverified).**
-  Reported by the post for Claude Code; not probed on any host. ADR-0073 Kill
-  criteria covers it.
+  Reported by the post for Claude Code, alongside a commit gate that blocks a
+  commit when the session lacked `/verify` (R-002 mechanism 11) and that this
+  spec does not build; not probed on any host. A skill description matches
+  the task, not the step of committing, so 128-01 adds pointers from the
+  commit-bearing flows and runs a use-before-commit probe in its DoR, read
+  from traces or the filesystem, before the stub is built. ADR-0073 kill
+  criterion 3 reads the same probe, re-run after the build.
 
 ## Decomposition
 
@@ -103,8 +113,9 @@ scope). No Codex or Copilot run of jig's own verify journey in 128-02
 its own observable result:
 
 - **128-01 (Interfaces):** the contract reaches users — scaffold-init writes a
-  host-neutral, never-overwritten stub, and discovery treats it as the
-  project's own skill.
+  host-neutral, never-overwritten, protected stub, jig's commit-bearing flows
+  and the primer point at it, and discovery treats it as the project's own
+  skill.
 - **128-02 (Paths):** jig's own happy path — a filled verify skill whose
   command scaffolds a throwaway project and drives real helpers through one
   slice's lifecycle.
@@ -113,8 +124,8 @@ its own observable result:
   whether its evidence came through it; the slice also adds the `verify`
   stamp rule to 149's renderer.
 
-No Spike: the one open host question (A2) is a probe in 128-01's DoR, not an
-investigation. **Anti-horizontal-phasing:** 128-01 alone gives new projects
+No Spike: the two open host questions (A2, A7) are probes in 128-01's DoR,
+not investigations. **Anti-horizontal-phasing:** 128-01 alone gives new projects
 the skill; 128-02 alone gives jig contributors a real end-to-end check; 128-03
 alone makes existing scenarios name their source. 128-02 and 128-03 depend on
 128-01 only for the contract's shape; 128-03 also depends on 149-03, whose
@@ -122,6 +133,6 @@ renderer it extends.
 
 ## Slices
 
-- [128-01 — scaffold-writes-verify-stub](slice-01-scaffold-writes-verify-stub.md) — scaffold-init writes a host-neutral `verify` stub once; discovery tiers it as the project's own skill.
+- [128-01 — scaffold-writes-verify-stub](slice-01-scaffold-writes-verify-stub.md) — scaffold-init writes a host-neutral `verify` stub once; commit-bearing flows point at it; discovery tiers it as the project's own skill.
 - [128-02 — jig-verifies-itself](slice-02-jig-verifies-itself.md) — jig's own verify skill scaffolds a throwaway project and drives real helpers through a slice's lifecycle.
 - [128-03 — scenarios-name-the-verify-skill](slice-03-scenarios-name-the-verify-skill.md) — template, spec-workflow and compliance review point runtime evidence at the verify skill.
