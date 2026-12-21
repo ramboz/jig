@@ -269,13 +269,14 @@ class MarketplaceDescriptorIntegrationTests(unittest.TestCase):
         )
         plugins = data.get("plugins") or []
         names = [p.get("name") for p in plugins if isinstance(p, dict)]
-        self.assertIn("jig", names, f"marketplace.json must list 'jig'; got {names!r}")
+        # On the v3-poc branch the root marketplace serves the v3 beta.
+        self.assertIn("jig-v3", names, f"marketplace.json must list 'jig-v3'; got {names!r}")
 
     def test_marketplace_descriptor_jig_source_resolves(self):
         data = json.loads(
             (self.repo_root / ".claude-plugin" / "marketplace.json").read_text()
         )
-        jig_entry = next(p for p in data["plugins"] if p.get("name") == "jig")
+        jig_entry = next(p for p in data["plugins"] if p.get("name") == "jig-v3")
         source = jig_entry.get("source")
         self.assertIsNotNone(source, "jig plugin entry missing source")
         # Source must be a git-subdir object (the CLI rejects bare string paths).

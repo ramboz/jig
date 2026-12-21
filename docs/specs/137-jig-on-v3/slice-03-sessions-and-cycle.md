@@ -20,13 +20,16 @@ absence.
 > v2's hooks, skill links and agents are gone, and the installed `jig` and `jig-v3` plugins are
 > off for this project so no hook runs twice. `CLAUDE.md` and `AGENTS.md` route new work to v3's
 > skills. Slice 04's file has the rubric and baseline rule, for the owner to approve before merge.
-> ACs 4 to 6 wait for `main`: spec decision 1 counts only work merged to `main`, so the cycle
-> starts at `main`'s tip right after the push that first puts this slice on it (slice 01's
-> fast-forward landing), not at its merge into `v3-poc`. AC 5 records that commit. The slice stays `ready` until ACs 4 to 6 are done.
+> The owner approved the rubric and baseline rule as written (2026-12-20, #337).
+>
+> **Re-planned on 2026-12-20 (ADR-0086).** The cycle runs on `v3-poc`, not `main`. It starts
+> at `v3-poc`'s tip when the owner arms its protection (slice 01 AC 2), which AC 4 records.
+> The old ACs 4 and 6 moved: the pre-spec PRs to `main` to slice 07, the branch settings to
+> slice 01. The slice stays `ready` until AC 4 is recorded.
 
 ### Deviation log
 
-- Built before slice 01, so the cycle's start is read as above, not as this slice's own merge.
+- Built before slice 01; under ADR-0086 the cycle's start is read as above.
 - `.claude/` turns off the installed `jig-v3` plugin as well as v2's `jig`, as v2's adapter did:
   sessions run the branch's own v3 code. A developer can turn it back on in
   `.claude/settings.local.json`.
@@ -46,12 +49,8 @@ absence.
 3. Before this slice merges, slice 04's file states the review rubric (with ADR-0076 §5's
    test-breadth item) and the rule that picks the v2-era baseline. Neither changes after
    the cycle starts.
-4. Each open PR to `main` that predates this spec (today 99, 230 and 256) is merged,
-   closed or reworked by the owner before `jig-check` becomes required.
-5. The release plan records the date and the merge commit that start the cycle.
-6. The owner has set the repo settings `adopt` names: `jig-check` required, code-owner
-   review, branches up to date before merging, and the squash default message on
-   `COMMIT_MESSAGES`.
+4. The release plan records the date and the `v3-poc` commit that start the cycle: its tip
+   when the owner has armed slice 01 AC 2's protection.
 
-**Check:** `python3 -m unittest discover -s v3/tests -q`; ACs 4 and 6 are owner checks on
+**Check:** `python3 -m unittest discover -s v3/tests -q`; AC 4 is an owner check on
 GitHub.

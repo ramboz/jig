@@ -1,21 +1,9 @@
 {
-  "name": "jig",
+  "name": "jig-v3",
   "interface": {
-    "displayName": "jig"
+    "displayName": "jig-v3"
   },
   "plugins": [
-    {
-      "name": "jig",
-      "source": {
-        "source": "local",
-        "path": "./hosts/codex/plugins/jig"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Engineering"
-    },
     {
       "name": "jig-v3",
       "source": {

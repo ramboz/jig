@@ -46,35 +46,33 @@ def _install_section(text: str) -> str:
 
 
 class RootCodexMarketplaceTests(unittest.TestCase):
-    """The repo-root Codex marketplace must route remote installs to Codex.
-    Since slice 137-01 it lists the v3 beta (`jig-v3`) beside v2's `jig`."""
+    """The repo-root Codex marketplace must route remote installs to a Codex
+    plugin. On the v3-poc branch that is the v3 beta."""
 
-    def test_root_codex_marketplace_points_at_codex_package(self) -> None:
+    def test_root_codex_marketplace_points_at_v3_plugin(self) -> None:
         data = json.loads(ROOT_CODEX_MARKETPLACE.read_text(encoding="utf-8"))
-        self.assertEqual(data.get("name"), "jig")
-        plugins = {p.get("name"): p for p in data.get("plugins", [])}
-        self.assertEqual(sorted(plugins), ["jig", "jig-v3"])
+        plugins = data.get("plugins", [])
+        self.assertEqual(len(plugins), 1)
+        self.assertEqual(plugins[0].get("name"), "jig-v3")
         self.assertEqual(
-            plugins["jig"].get("source"),
-            {"source": "local", "path": "./hosts/codex/plugins/jig"},
+            plugins[0].get("source"),
+            {"source": "local", "path": "./v3/plugin"},
         )
-        self.assertEqual(
-            plugins["jig-v3"].get("source"), {"source": "local", "path": "./v3/plugin"}
-        )
+        plugin_root = (REPO_ROOT / "v3" / "plugin").resolve()
+        self.assertTrue((plugin_root / ".codex-plugin" / "plugin.json").is_file())
 
 
 class RootCopilotMarketplaceTests(unittest.TestCase):
-    """The repo-root Copilot marketplace must route installs to Copilot.
-    Since slice 137-01 it lists the v3 beta (`jig-v3`) beside v2's `jig`."""
+    """The repo-root Copilot marketplace must route installs to a Copilot
+    plugin. On the v3-poc branch that is the v3 beta."""
 
-    def test_root_copilot_marketplace_points_at_copilot_package(self) -> None:
+    def test_root_copilot_marketplace_points_at_v3_plugin(self) -> None:
         data = json.loads(ROOT_COPILOT_MARKETPLACE.read_text(encoding="utf-8"))
-        self.assertEqual(data.get("name"), "jig")
-        plugins = {p.get("name"): p for p in data.get("plugins", [])}
-        self.assertEqual(sorted(plugins), ["jig", "jig-v3"])
-        self.assertEqual(plugins["jig-v3"].get("source"), "./v3/plugin")
-        source = plugins["jig"].get("source")
-        self.assertEqual(source, "./hosts/copilot")
+        plugins = data.get("plugins", [])
+        self.assertEqual(len(plugins), 1)
+        self.assertEqual(plugins[0].get("name"), "jig-v3")
+        source = plugins[0].get("source")
+        self.assertEqual(source, "./v3/plugin")
         plugin_root = (REPO_ROOT / source).resolve()
         self.assertTrue(
             (plugin_root / ".plugin" / "plugin.json").is_file(),

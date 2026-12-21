@@ -4,7 +4,7 @@ status: ready
 
 ## Slice 137-04 — Cycle review and the removal decision
 
-**Goal:** the owner decides from evidence whether v2 comes off `main`: how the cycle's
+**Goal:** the owner decides from evidence whether v2 is removed (on `v3-poc`, then from `main` at 3.0): how the cycle's
 work went on v3, how it compares with v2-era work, and whether anything v2 protected
 against happened.
 
@@ -17,7 +17,7 @@ something if work actually ran in parallel during it.
 **Acceptance Criteria:**
 
 1. After the cycle ends, a report `docs/specs/137-jig-on-v3/cycle-review.md` lists every
-   spec slice and bug fix merged to `main` during the cycle: its PR, whether its
+   spec slice and bug fix merged to `v3-poc` during the cycle (ADR-0086): its PR, whether its
    `jig-check` run checked evidence or found nothing to check, and whether it merged with
    an owner override (an admin merge, or a failing `jig-check` bypassed).
 2. A reviewer that did not build the work scores each item on the rubric below, and
@@ -58,10 +58,10 @@ scores both sides in one pass, not blinded: trailers and v2's records show each 
 
 **Baseline.** One v2-era item for each cycle item, picked by this rule:
 
-1. Candidates are the commits on `main`'s first-parent history before slice 01's landing
-   (its tip today is 6ec0d264, v2 2.18.1), newest first, that closed a v2 bug record
-   (`docs/bugs/`, to `DONE`) or a v2 spec slice (to `DONE`). The `v3-poc` commits that the
-   landing brings in are not candidates.
+1. Candidates are the commits on `main`'s first-parent history up to the cycle's start
+   (`main` is at 6ec0d264, v2 2.18.1, today), newest first, that closed a v2 bug record
+   (`docs/bugs/`, to `DONE`) or a v2 spec slice (to `DONE`). No `v3-poc` commit is a
+   candidate.
 2. Skip a release PR (release-please's), a merge that changed no file outside `docs/`, and any
    merge that changed `v3/`.
 3. For each cycle bug fix take the newest unpicked candidate bug fix; for each cycle slice, the
