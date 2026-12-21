@@ -58,7 +58,7 @@ practical advice, not measured evidence; each gap below was checked in v3's own 
 
 The owner settled both on 2026-12-21:
 
-1. **Built before 3.0**, on `v3-poc` during spec 137's release cycle. This is an exception to that spec's "no new v3
-   features": the slices are small, they do not touch the frozen rubric, and the rubric has no line for a weakened test.
+1. **Built before 3.0**, on `v3-poc` during spec 137's release cycle. This is an exception to that spec, which
+   leaves new v3 features out of scope: the slices are small, they do not touch the frozen rubric, and the rubric has no line for a weakened test.
 2. **A note is enough for gap 2.** `jig check` never refuses work because an existing test lost lines, also under `--strict`:
    that would stop every unattended run that has a good reason to change a test.

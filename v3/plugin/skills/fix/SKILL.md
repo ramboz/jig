@@ -71,8 +71,9 @@ the first trigger.
     changes nothing but test files (conftest, fixtures) and the defect is in them: teeth copies
     them onto the base, so the new test passes there. Record that fix under the slice whose tests
     it restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
-    the red by assertion you saw with the new test and the old test files. If the old test failed only
-    sometimes, run the old and the new one many times each, and give the reviewer both counts: failures out of runs.
+    the red by assertion you saw with the new test and the old test files. If the test failed only
+    sometimes, run it many times with the old test files and many times with the new ones, and give the reviewer
+    both counts: failures out of runs.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
     one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
@@ -88,8 +89,10 @@ the first trigger.
 
 - If the user has not said whether they want a review now, ask first. If they do not, record the other lines in step 6.
 - Start a fresh read-only reviewer subagent. Give it the report, the diff
-  (`git diff <base>..HEAD`) and nothing else from this conversation. Ask: does the test
-  prove the reported bug, is the fix the root cause, anything unrelated changed?
+  (`git diff <base>..HEAD`), the evidence step 4 asks for if any, and nothing else from this
+  conversation. Ask: does the test prove the reported bug, is the fix the root cause, anything
+  unrelated changed? Can the report be read two ways, and did the fix choose one? For each
+  existing test changed, deleted or skipped, what did it check that nothing checks now?
   Reply format: `pass` or `fail`, then reasons.
 - If it says `fail`, fix and go back to step 3. Do not argue the verdict away.
 - On `pass`, take the tree id: `git rev-parse 'HEAD^{tree}'`.

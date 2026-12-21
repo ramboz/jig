@@ -25,7 +25,8 @@ looks for both.
 7. `adopt` asks the owner whether the repo has a folder of acceptance or end-to-end tests. If so, it adds a line for that folder
    to `.github/CODEOWNERS`; if not, it adds nothing. It says that a solo owner's admin merge skips that review.
 8. `ci/CODEOWNERS.example` shows that line commented out, so copying the file as it is changes nothing.
-9. Rules already in the skills stay in force, and each skill stays within its 150 lines.
+9. The reviewer questions in `fix` step 5 cover ACs 2 and 3 for a bug report.
+10. Rules already in the skills stay in force, and each skill stays within its 150 lines.
 
-**Check:** the reviewer reads ACs 1 to 8 in the files; no test pins the wording (the release plan's no-go).
-`v3/tests/test_size.py` covers the limit in AC 9.
+**Check:** the reviewer reads ACs 1 to 9 in the files; no test pins the wording (the release plan's no-go).
+`v3/tests/test_size.py` covers the limit in AC 10.
