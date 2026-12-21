@@ -7,8 +7,8 @@ and run correctly, independent of Codex:
 
   - the committed package is Claude-shaped (validates via install_contract,
     plus a guard that no dev-only dirs — scripts/docs/tests — leak in);
-  - the repo-root `.claude-plugin/marketplace.json` resolves the `jig` plugin to
-    `hosts/claude` (NOT `path: "."`);
+  - the repo-root `.claude-plugin/marketplace.json` resolves its plugin to
+    ROOT_PATH (NOT `path: "."`);
   - the built release zip extracts to the expected FLAT Claude shape and passes
     the same contract;
   - a scaffold-helper invocation from inside the committed package executes
@@ -170,12 +170,18 @@ def _validate_committed_package(plugin_root: Path) -> SmokeResult:
 # ---------------------------------------------------------------------------
 # AC2 — remote-install pointer
 # ---------------------------------------------------------------------------
+# What the repo-root Claude marketplace serves. On the v3-poc branch the root
+# marketplaces install the v3 beta, not the v2 `hosts/claude` package.
+ROOT_PLUGIN = "jig-v3"
+ROOT_PATH = "v3/plugin"
+
+
 def _jig_source_path(data: dict) -> str | None:
     plugins = data.get("plugins")
     if not isinstance(plugins, list):
         return None
     for entry in plugins:
-        if isinstance(entry, dict) and entry.get("name") == "jig":
+        if isinstance(entry, dict) and entry.get("name") == ROOT_PLUGIN:
             source = entry.get("source")
             if isinstance(source, dict):
                 path = source.get("path")
@@ -218,17 +224,17 @@ def _validate_remote_pointer(repo_root: Path) -> SmokeResult:
         )
 
     resolved = _jig_source_path(data)
-    if resolved != "hosts/claude":
+    if resolved != ROOT_PATH:
         return SmokeResult(
             "claude-remote-pointer",
             FAIL,
-            f"Claude remote-install pointer resolves jig to {resolved!r}, "
-            "expected 'hosts/claude' (must not be '.')",
+            f"Claude remote-install pointer resolves {ROOT_PLUGIN} to {resolved!r}, "
+            f"expected {ROOT_PATH!r} (must not be '.')",
         )
     return SmokeResult(
         "claude-remote-pointer",
         PASS,
-        "Claude remote-install pointer resolves jig to 'hosts/claude' "
+        f"Claude remote-install pointer resolves {ROOT_PLUGIN} to {ROOT_PATH!r} "
         "(not '.')",
     )
 
