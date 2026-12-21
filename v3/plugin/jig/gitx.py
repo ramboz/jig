@@ -157,7 +157,7 @@ def bug_commits(cwd: str, base: str) -> list[tuple[str, list[str], str | None]]:
     on a newer commit before the next Jig-Bug (spec 146-03)."""
     out: list[tuple[str, list[str], str | None]] = []
     teeth = None
-    for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+    for row in (git(cwd, "log", "--first-parent", "--format=%H%x01%B%x00", f"{base}..HEAD", "--") or "").split("\x00"):
         sha, _, msg = row.strip("\n").partition("\x01")
         tr = [m.groups() for m in (re.match(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$", ln) for ln in _closing_trailers(msg)) if m]
         teeth, ids = next((v for k, v in tr if k == "Jig-Teeth"), teeth), [x.strip() for k, v in tr if k == "Jig-Bug" for x in v.split(",") if x.strip()]
@@ -177,8 +177,9 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 
 def names(cwd: str, *args: str) -> list[str] | None:
-    """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
-    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
+    """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails.
+    The closing `--` says every argument is a revision (or for ls-tree a path): a file named `HEAD` made a diff fail."""
+    r = subprocess.run(["git", "-C", cwd, args[0], "-z", *args[1:], "--"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
     return [p for p in os.fsdecode(r.stdout).split("\0") if p] if r.returncode == 0 else None
 
 
@@ -243,10 +244,10 @@ def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
     return whys, bare
 
 
-def changed_files(cwd: str, base: str) -> list[str]:
-    """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones."""
-    found = (names(cwd, "diff", "--name-only", "--no-renames", base) or []) + (names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name") or [])
-    return list(dict.fromkeys(found))
+def changed_files(cwd: str, base: str) -> list[str] | None:
+    """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones. None if git fails."""
+    found = names(cwd, "diff", "--name-only", "--no-renames", base), names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name")
+    return None if None in found else list(dict.fromkeys(found[0] + found[1]))
 
 
 MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".plugin/plugin.json")
@@ -304,7 +305,7 @@ def _marked_paths(cwd: str, base: str, head: str) -> frozenset:
 
 def _blob(cwd: str, rev: str, path: str) -> str | None:
     """A file's whole text at `rev`, unlike `git()`, which strips the ends."""
-    r = subprocess.run(["git", "-C", cwd, "show", f"{rev}:{path}"], capture_output=True)
+    r = subprocess.run(["git", "-C", cwd, "show", f"{rev}:{path}", "--"], capture_output=True)
     return os.fsdecode(r.stdout) if r.returncode == 0 else None
 
 
@@ -347,7 +348,7 @@ def _routine(cwd: str, base: str, path: str, head: str) -> bool:
         return True
     if not known and int(tree[3]) > 1 << 20:  # a big file is no version line
         return False
-    old, new = git(cwd, "show", f"{base}:{path}"), git(cwd, "show", f"{head}:{path}")
+    old, new = git(cwd, "show", f"{base}:{path}", "--"), git(cwd, "show", f"{head}:{path}", "--")
     if old is None or new is None:  # added
         return False
     if not known or (name in TOML_VERSION and not _toml_bump(old, new, TOML_VERSION[name])):
