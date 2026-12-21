@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # Spec 155: `cost.py --cache DIR`
