@@ -10,6 +10,58 @@ import subprocess
 from pathlib import Path
 
 GIT_CMD = ("git", "-c", "core.quotePath=true")  # whatever the user's config: a name is then always ASCII on one line
+# B-hook-git-runs-repo-config: a hook runs outside the host's permissions, so jig's git runs no command the repo's own
+# config names: no fsmonitor, hook, filter or merge driver (no jig call reaches a diff driver), in the repo or in a
+# submodule git recurses into. git-lfs's filters, as `git lfs install` writes them, are kept: without them LFS files
+# read as changed. This narrows the hooks' reach; an agent that can write .git/ is still the host's to stop.
+NO_REPO_COMMANDS = ("-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}")
+LFS = {"clean": {"git-lfs clean -- %f"}, "smudge": {"git-lfs smudge -- %f", "git-lfs smudge --skip -- %f"},
+       "process": {"git-lfs filter-process", "git-lfs filter-process --skip"}, "required": {"true"}}
+DRIVERS = {"filter": tuple(LFS), "merge": ("driver",)}  # .gitattributes picks one; an empty merge driver is a conflict
+DRIVER_RE = r"^(filter\..*\.(clean|smudge|process|required)|merge\..*\.driver)$"
+
+
+def _drivers(cwd: str, seen: set | None = None) -> dict:
+    """{(kind, name): {field: value}} from cwd's config and every checked-out submodule's, at any depth and from the
+    top, as `git status` reaches them from any subfolder. Reading them runs nothing."""
+    def read(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([*GIT_CMD, *NO_REPO_COMMANDS, "-C", cwd, *args], capture_output=True)
+    found: dict = {}
+    for entry in filter(None, os.fsdecode(read("config", "-z", "--get-regexp", DRIVER_RE).stdout).split("\0")):
+        key, _, value = entry.partition("\n")
+        kind, _, rest = key.partition(".")
+        name, _, field = rest.rpartition(".")
+        found.setdefault((kind, name), {})[field] = value  # the last value wins, as in git
+    top = os.fsdecode(read("rev-parse", "--show-toplevel").stdout).strip() or cwd
+    seen = seen if seen is not None else set()
+    if os.path.realpath(top) in seen:
+        return found
+    seen.add(os.path.realpath(top))
+    for e in os.fsdecode(read("-C", top, "ls-files", "-sz").stdout).split("\0"):
+        sub = os.path.join(top, e.partition("\t")[2])
+        if e.startswith("160000 ") and os.path.exists(os.path.join(sub, ".git")):
+            for k, d in _drivers(sub, seen).items():
+                found[k] = d if found.get(k, d) == d else {**d, "": "differs"}  # two repos disagree: not standard
+    return found
+
+
+@functools.lru_cache(maxsize=None)
+def _env(cwd: str) -> dict:
+    """git's environment in cwd: each driver switched off but a standard git-lfs filter. Environment config, unlike
+    `-c`, takes a name that holds `=`, and git passes it on to the submodules it runs."""
+    off = [(f"{k}.{n}.{f}", "false" if f == "required" else "") for (k, n), d in _drivers(cwd).items()
+           if (k, n) != ("filter", "lfs") or any(v not in LFS.get(f, ()) for f, v in d.items())
+           for f in DRIVERS[k]]
+    env, i = dict(os.environ), int(os.environ.get("GIT_CONFIG_COUNT") or 0)
+    for j, (key, value) in enumerate(off, i):
+        env[f"GIT_CONFIG_KEY_{j}"], env[f"GIT_CONFIG_VALUE_{j}"] = key, value
+    env["GIT_CONFIG_COUNT"] = str(i + len(off))
+    return env
+
+
+def run(cwd: str, *args: str, **kw) -> subprocess.CompletedProcess:
+    """jig's git in cwd: runs no command the repo's config names (above)."""
+    return subprocess.run([*GIT_CMD, *NO_REPO_COMMANDS, "-C", cwd, *args], env=_env(cwd), capture_output=True, **kw)
 
 
 class NoBase(Exception):
@@ -18,7 +70,7 @@ class NoBase(Exception):
 
 def git(cwd: str, *args: str) -> str | None:
     # it may print file content in any encoding: an error here opens a gate, and "replace" would make two contents equal
-    r = subprocess.run([*GIT_CMD, "-C", cwd, *args], capture_output=True, text=True, errors="surrogateescape")
+    r = run(cwd, *args, text=True, errors="surrogateescape")
     if r.returncode != 0:
         return None
     return r.stdout.strip()
@@ -178,7 +230,7 @@ def trailers(cwd: str, base: str, *, first_parent: bool = False) -> dict[str, st
 
 def names(cwd: str, *args: str) -> list[str] | None:
     """Paths git lists NUL-separated (-z): unquoted, so a non-ASCII name is the real path. None if git fails."""
-    r = subprocess.run(["git", "-C", cwd, *args, "-z"], capture_output=True)  # bytes: text mode turns a \r in a name into \n
+    r = run(cwd, *args, "-z")  # bytes: text mode turns a \r in a name into \n
     return [p for p in os.fsdecode(r.stdout).split("\0") if p] if r.returncode == 0 else None
 
 
@@ -216,8 +268,7 @@ def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[s
 def remerge(cwd: str, a: str, b: str) -> tuple[str, list[str]] | None:
     """The tree git makes of merging `b` into `a`, and the paths in conflict, with "" for a conflict git names no file for (a folder
     the other side split): an empty list is not a clean merge, git says; None when git cannot redo it (before 2.38)."""
-    r = subprocess.run([*GIT_CMD, "-C", cwd, "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--name-only",
-                        "--no-messages", "-z", a, b], capture_output=True)
+    r = run(cwd, "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", a, b)
     tree, *conflicts = os.fsdecode(r.stdout).split("\0")
     if r.returncode not in (0, 1) or not tree:
         return None
@@ -229,7 +280,7 @@ def ordinary_file(cwd: str, rev: str, path: str) -> tuple[str, str] | None:
     mode, _, sha = ((git(cwd, "ls-tree", "--full-tree", rev, "--", path) or "").split("\t")[0].split() + ["", "", ""])[:3]
     if mode not in ("100644", "100755"):
         return None
-    r = subprocess.run([*GIT_CMD, "-C", cwd, "cat-file", "blob", sha], capture_output=True)  # `git show` may run a filter
+    r = run(cwd, "cat-file", "blob", sha)  # `git show` may run a filter
     return (mode, r.stdout.decode("latin-1")) if r.returncode == 0 else None
 
 
@@ -297,14 +348,13 @@ def _marked_paths(cwd: str, base: str, head: str) -> frozenset:
     if not changed:
         return frozenset()
     spec = [f":(top,literal){p}" for p in changed] if len(changed) <= 500 else [":(top)"]  # a command line has a limit
-    r = subprocess.run(["git", "-C", cwd, "grep", "-lzIF", "--full-name", "-e", "x-release-please", head, "--", *spec],
-                       capture_output=True)  # exit 1: none
+    r = run(cwd, "grep", "-lzIF", "--full-name", "-e", "x-release-please", head, "--", *spec)  # exit 1: none
     return frozenset(p.split(":", 1)[1] for p in os.fsdecode(r.stdout).split("\0") if p)
 
 
 def _blob(cwd: str, rev: str, path: str) -> str | None:
     """A file's whole text at `rev`, unlike `git()`, which strips the ends."""
-    r = subprocess.run(["git", "-C", cwd, "show", f"{rev}:{path}"], capture_output=True)
+    r = run(cwd, "show", f"{rev}:{path}")
     return os.fsdecode(r.stdout) if r.returncode == 0 else None
 
 
