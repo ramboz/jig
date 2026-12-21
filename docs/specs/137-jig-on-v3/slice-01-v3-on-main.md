@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 137-01 — `v3-poc` is the integration branch
@@ -39,6 +39,9 @@ never pushed to `main`, and it is reverted here.
   tests on pushes (now to `v3-poc`).
 - 2026-12-21: AC 2 no longer asks for the `COMMIT_MESSAGES` squash setting. It contradicted
   ADR-0084 (any squash message works), and the owner prefers `PR_BODY`.
+- 2026-12-21: AC 2 armed as the `jig-v3` ruleset on `refs/heads/v3-poc` (active): deletion and
+  force-push blocked, `jig-check` required with branches up to date, a pull request with
+  code-owner review and squash only. The owner is a bypass actor for pull requests only.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`, v2's CI checks and `jig lint`;
 AC 2 is an owner check on GitHub, and the slice stays `ready` until it is recorded.
