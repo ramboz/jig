@@ -91,8 +91,10 @@ the first trigger.
 - Start a fresh read-only reviewer subagent. Give it the report, the diff
   (`git diff <base>..HEAD`), the evidence step 4 asks for if any, and nothing else from this
   conversation. Ask: does the test prove the reported bug, is the fix the root cause, anything
-  unrelated changed? Can the report be read two ways, and did the fix choose one? For each
-  existing test changed, deleted or skipped, what did it check that nothing checks now?
+  unrelated changed? Can the report be read two ways, where the code and its test chose one?
+  Name both readings: a `fail`, unless the report settles which one is meant. For each existing
+  test changed, deleted or skipped, what did it check that nothing checks now? A loss the
+  report does not call for is a `fail`.
   Reply format: `pass` or `fail`, then reasons.
 - If it says `fail`, fix and go back to step 3. Do not argue the verdict away.
 - On `pass`, take the tree id: `git rev-parse 'HEAD^{tree}'`.
@@ -126,5 +128,7 @@ When the specs and bugs live in a **workspace** repo and the code elsewhere (spe
 ## Rules
 
 - Never edit `docs/conventions.md`, never force-push, never put secrets in files.
+- Do not weaken, delete or skip an existing test to get the fix through. When the report changes the behaviour a
+  test checks, change the test and say so in the commit message.
 - Do not weaken or rewrite the test to force a red or make `teeth` pass. If you cannot get proof, stop and say
   what is missing instead of claiming the bug is fixed.
