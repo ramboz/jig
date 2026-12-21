@@ -1,7 +1,6 @@
 """jig check: refuse code changes that lack execution proof or a valid review."""
 from __future__ import annotations
 
-import fnmatch
 import hashlib
 import json
 import os
@@ -19,123 +18,78 @@ from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import REPO, frontmatter, landed, log_flips, repos, slice_id, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
-STATUS_LINE = re.compile(r"^status:")
+STATUS_LINE = re.compile(r"^(status:[ \t]*)[A-Za-z_]+([ \t\r]*)$")
+WORD = "\u2026"  # stands for a status word: `ordinary_file` gives one character below 256 per byte, so no file holds it
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
 SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  # the commit hook and `jig check` read the same diff
-SECTION_HEAD_RE = re.compile(r"^#+\s")
-DEVIATION_HEAD_RE = re.compile(r"^(?:#+\s*deviation(?:\s+log)?\b|\*\*deviation(?:\s+log)?\b)", re.I)
 
 
 def _without_status(text: str) -> str:
-    """Drop `status:` lines from the frontmatter block only."""
+    """`text` with the one word of each frontmatter `status:` line swapped for `WORD`."""
     lines = text.split("\n")
-    if lines and lines[0] == "---" and "---" in lines[1:]:
-        end = lines.index("---", 1)
-        lines = [ln for i, ln in enumerate(lines) if not (0 < i < end and STATUS_LINE.match(ln))]
+    marks = [i for i, ln in enumerate(lines) if ln.strip(" \t\r") == "---"]
+    if len(marks) > 1 and marks[0] == 0:
+        lines[:marks[1]] = [STATUS_LINE.sub(rf"\1{WORD}\2", ln) for ln in lines[:marks[1]]]
     return "\n".join(lines)
 
 
-def _board_status_only(old: str, new: str) -> bool:
-    """True when only a status word changed inside board rows."""
-    a, b = old.split("\n"), new.split("\n")
-    if len(a) != len(b):
+def _without_cells(text: str) -> str:
+    """The same for the status word of each board row."""
+    return "\n".join(BOARD_ROW.sub(rf"\1{WORD}\2", ln) for ln in text.split("\n"))
+
+
+def _status_only(repo: str, a: str, b: str, path: str) -> bool:
+    """True when `path` is the same ordinary file in `a` and `b`, byte for byte, but for the word after a spec's `status:` or in
+    the board's status cells."""
+    if not (path.startswith("docs/specs/") and path.endswith(".md")):
         return False
-    for x, y in zip(a, b):
-        mx, my = BOARD_ROW.match(x), BOARD_ROW.match(y)
-        if x != y and not (mx and my and mx.groups() == my.groups()):
-            return False
-    return True
-
-
-def _without_deviation(text: str) -> str:
-    out: list[str] = []
-    in_dev = False
-    for line in text.split("\n"):
-        if DEVIATION_HEAD_RE.match(line.strip()):
-            in_dev = True
-            continue
-        if in_dev and SECTION_HEAD_RE.match(line):
-            in_dev = False
-        if not in_dev:
-            out.append(line)
-    return "\n".join(out)
-
-
-def _review_ignore_patterns(repo: str) -> tuple[str, ...]:
-    cfg = (git(repo, "config", "--get-all", "jig.reviewIgnorePath") or "").splitlines()
-    env = [p.strip() for p in (os.environ.get("JIG_REVIEW_IGNORE_PATHS") or "").split(",") if p.strip()]
-    return tuple(cfg + env)
-
-
-def _ignored(path: str, patterns: tuple[str, ...]) -> bool:
-    return any(fnmatch.fnmatch(path, pat) for pat in patterns)
-
-
-def _substantive_spec_doc_change(repo: str, a: str, b: str, path: str) -> bool:
-    old, new = git(repo, "show", f"{a}:{path}"), git(repo, "show", f"{b}:{path}")
-    if old is None or new is None:
-        return True
-    ws_old = _without_status(old)
-    ws_new = _without_status(new)
-    if path == BOARD and _board_status_only(ws_old, ws_new):
+    old, new = gitx.ordinary_file(repo, a, path), gitx.ordinary_file(repo, b, path)
+    if old is None or new is None or old[0] != new[0]:
         return False
-    if ws_old == ws_new:
-        return False
-    if _without_deviation(ws_old).strip() == _without_deviation(ws_new).strip():
-        return False
-    return True
-
-
-def _substantive_path_change(repo: str, a: str, b: str, path: str, patterns: tuple[str, ...], roots: frozenset) -> bool:
-    if _ignored(path, patterns):
-        return False
-    if is_code(path, roots):
-        return True
-    if path.startswith("docs/specs/") and path.endswith(".md"):
-        return _substantive_spec_doc_change(repo, a, b, path)
-    return False
+    a, b = _without_status(old[1]), _without_status(new[1])
+    return a == b or (path == BOARD and _without_cells(a) == _without_cells(b))
 
 
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
-    out = git(repo, "log", "--first-parent", "--format=%H %T", f"{base}..HEAD") or ""
-    for row in out.splitlines():
-        sha, _, tr = row.partition(" ")
-        if tr.startswith(tree):
+    """The newest commit with the reviewed tree, no newer than the one that records the review: a later one may have dropped the base's work."""
+    recorded = False
+    for row in (git(repo, "log", "--first-parent", "--format=%H %T%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+        ids, _, msg = row.strip("\n").partition("\x01")
+        recorded = recorded or any(ln.startswith("Jig-Review:") for ln in gitx._closing_trailers(msg))
+        sha, _, tr = ids.partition(" ")
+        if recorded and tr.startswith(tree):
             return sha
     return None
 
 
-def _non_merge_count(repo: str, reviewed_commit: str) -> int:
-    raw = git(repo, "rev-list", "--count", "--first-parent", "--no-merges", f"{reviewed_commit}..HEAD")
-    return int(raw or "0")
+def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str) -> str | None:
+    """What this branch's own commits did since the `reviewed` one that needs a new review: anything but a status change, or a
+    merge that git makes the same way with no conflict (spec 154). Code or document does not matter: a merge can turn one into the other."""
+    own = gitx.own_commits(repo, reviewed, base, tip)
+    if own is None:
+        return "git cannot list the commits since the review"
+    if git(repo, "rev-list", "--merges", "--count", f"{reviewed}..HEAD") == "0" and \
+            git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
+        return None  # the reviewed tree again, with no merge since, landed or not: after one, it undoes what the base brought in
+    for sha, *parents in own:
+        redone = gitx.remerge(repo, *parents) if len(parents) == 2 else (parents[0], []) if len(parents) == 1 else None
+        if redone is None:
+            return f"git cannot show what commit {sha[:12]} changed"
+        before, conflicts = redone
+        changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", before, sha)
+        if changed is None:
+            return f"git cannot show what commit {sha[:12]} changed"
+        if conflicts:
+            return f"commit {sha[:12]} merged with a conflict in {conflicts[0] or 'a folder'}"
+        path = next((p for p in changed if not _status_only(repo, before, sha, p)), None)
+        if path:
+            return f"commit {sha[:12]} changed {path}"
+    return None
 
 
-def _review_stale(repo: str, base: str, reviewed_tree: str, roots: frozenset = frozenset()) -> bool:
-    head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if head_tree.startswith(reviewed_tree):
-        return False
-    patterns = _review_ignore_patterns(repo)
-    changed = names(repo, "diff", "--name-only", reviewed_tree, head_tree)
-    if changed is None:
-        return True
-    substantive = [p for p in changed if _substantive_path_change(repo, reviewed_tree, head_tree, p, patterns, roots)]
-    if not substantive:
-        return False
-    code = {p for p in substantive if is_code(p, roots)}
-    if not code:
-        return True
-    reviewed = _review_commit_for_tree(repo, base, reviewed_tree)
-    if not reviewed:
-        return True
-    scope = set(names(repo, "diff", "--name-only", base, reviewed) or ())
-    if code & scope:
-        return True
-    return _non_merge_count(repo, reviewed) > 0
-
-
-def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], roots: frozenset = frozenset()) -> None:
+def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], required: set[str]) -> None:
     raw = tr.get("Jig-Review")
     if raw is None:
         raise Block("REVIEW_MISSING", "no Jig-Review trailer")
@@ -146,11 +100,13 @@ def _check_review(repo: str, base: str, tr: dict[str, str], required: set[str], 
     if verdict != "pass":
         raise Block("REVIEW_VERDICT", f"review verdict is {verdict!r}, not 'pass'")
     head_tree = git(repo, "rev-parse", "HEAD^{tree}") or ""
-    if not head_tree.startswith(tree) and not _review_commit_for_tree(repo, base, tree):  # what a fresh clone can check (spec 145)
+    reviewed = _review_commit_for_tree(repo, base, tree)
+    if not reviewed:  # what a fresh clone can check (spec 145)
         raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
                     "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
-    if _review_stale(repo, base, tree, roots):
-        raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}")
+    why = _changed_since_review(repo, base, tip, reviewed)
+    if why:
+        raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}: {why}")
     missing = required - set(covers.split(","))
     if missing:
         need = ", ".join(sorted(required))
@@ -309,15 +265,6 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
         raise noted(b) from b
 
 
-def _adoption(repo: str, base: str) -> tuple[str, ...]:
-    """What the `adopt` skill installs, while neither it nor a checker is at the base: no trailer fits that commit."""
-    m = re.search(r"^\s*JIG_PLUGIN:\s*[\"']?([^\s\"'#]+)", git(repo, "show", f"HEAD:{CI_JOB}") or "", re.M)
-    plugin = os.path.normpath(m.group(1)) if m else ""
-    here, before, job = (git(repo, "cat-file", "-e", f) is not None
-                         for f in (f"HEAD:{plugin}/bin/jig", f"{base}:{plugin}/bin/jig", f"{base}:{CI_JOB}"))
-    return (CI_JOB, ".github/CODEOWNERS", f"{plugin}/") if here and not before and not job else ()
-
-
 def _this_repo(repo: str) -> str:
     """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
@@ -407,14 +354,10 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         return gap(own_copy)
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
     dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
-    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", base, "HEAD") or ()
+    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", base, "HEAD") or ()
                  if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
     if mode == "turn" and dirty:
         gap(Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}"))
-    adopting = _adoption(repo, base) if mode == "turn" else ()
-    if any(p.startswith(adopting) for p in committed):
-        progress.note("adoption files need no trailer here; their PR still needs the owner's override")
-        committed = [p for p in committed if not p.startswith(adopting)]
     shas: dict = {}
     local_flips = log_flips(repo, base, shas)
     tip = base_tip(repo, base_ref) if mode == "pr" else None
@@ -428,7 +371,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         progress.note("nothing to check: no code change and no slice flipped to done since the base")
         return
     def counts(p: str) -> bool:
-        return is_code(p, roots) and not p.startswith(adopting)
+        return is_code(p, roots)
     whys = gitx.trivial_commits(repo, base, counts)[0]
     own = gitx.own_base(repo, base, base_tip(repo, base_ref))
     bare = gitx.trivial_commits(repo, own, counts)[1]
@@ -474,7 +417,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         except Block as b:
             gap(Block(b.code, f"{b.detail} ({bug})" if len(bugs) > 1 else b.detail))
     try:
-        _check_review(repo, base, tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done, roots)
+        _check_review(repo, base, base_tip(repo, base_ref), tr, (specs | set(local_flips) | {x for b in bugs for x in b[1]}) - done)
     except Block as b:
         if soft and b.code == "TRAILER_MALFORMED" and re.match(r"\s*fail", tr["Jig-Review"], re.I):
             raise Block("REVIEW_VERDICT", f"the review did not pass: {tr['Jig-Review']!r}") from b

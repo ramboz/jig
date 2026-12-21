@@ -88,7 +88,7 @@ and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trail
 
 ## 4. Verify
 
-Run `<jig> lint`; it exits 0 with no findings. Until the adoption is on the base branch, `<jig> check --turn`
-skips its files (workflow, CODEOWNERS, plugin); other code and slices newly set to `done`
-still need trailers. CI still fails: it has no base copy of the plugin. Open the adoption PR
+Run `<jig> lint`; it exits 0 with no findings. Commit the workflow, CODEOWNERS and plugin with
+`Jig-Trivial: sets jig up, asked for by the owner` as the last paragraph, and other code apart
+from them. Then run `<jig> check --turn`. CI still fails: it has no base copy of the plugin. Open the adoption PR
 and ask the owner to merge it with the override. Later PRs use the normal trailers.

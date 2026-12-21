@@ -74,7 +74,8 @@ class EveryBug(Repo):
         self.amend_trailers(["Jig-Bug: B1", self.teeth(REAL)])
         self.write("docs/notes.md", "release\n")
         self.g("add", "-A")
-        self.g("commit", "-qm", f"chore: release\n\nJig-Bug: B1\nJig-Review: pass tree:{self.tree()} opus covers:B1")
+        self.g("commit", "-qm", "chore: release")
+        self.amend_trailers(["Jig-Bug: B1", f"Jig-Review: pass tree:{self.tree()} opus covers:B1"])
         for mode in ("--turn", "--pr"):
             with self.subTest(mode=mode):
                 r = self.jig("check", mode, "--base-ref", "main")
@@ -90,7 +91,8 @@ class EveryBug(Repo):
     def review(self, covers):
         self.write("docs/review.md", "ok\n")
         self.g("add", "-A")
-        self.g("commit", "-qm", f"docs: review\n\nJig-Review: pass tree:{self.tree()} opus covers:{covers}")
+        self.g("commit", "-qm", "docs: review")
+        self.amend_trailers([f"Jig-Review: pass tree:{self.tree()} opus covers:{covers}"])  # the tree with this file (spec 154)
 
     def b1(self):
         self.commit_fix()
