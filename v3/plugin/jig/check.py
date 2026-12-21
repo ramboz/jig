@@ -271,16 +271,18 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
 def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
     """The base's test files that this branch deleted, took a line from, or moved to where no test is looked for (spec 156-02)."""
     try:
-        base = resolve_base(repo, base_ref)
+        start = resolve_base(repo, base_ref)
     except NoBase:
         return []
-    for tip in gitx.base_branch(repo, base_tip(repo, base_ref)):  # a merge of the base branch moves the fork point past the base
+    for tip in gitx.base_branch(repo, base_tip(repo, base_ref)):  # what a merge of the base branch brought in is not this work's
         fork = git(repo, "merge-base", "HEAD", tip)
-        if fork and git(repo, "merge-base", "--is-ancestor", base, fork) is not None:
-            base = fork
-    diff = ("diff", "-M", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
-    deleted = set(names(repo, *diff, "--name-only", "--diff-filter=D", base, "HEAD") or ())
-    found, rows = [], iter(names(repo, *diff, "--numstat", base, "HEAD") or ())
+        if fork and git(repo, "merge-base", "--is-ancestor", start, fork) is not None:
+            start = fork
+        elif fork:  # the base is a commit of this branch: compare with git's own merge of the two; before 2.38 with the base
+            start = (gitx.remerge(repo, start, fork) or (start,))[0]
+    diff = ("-c", "diff.relative=false", "diff", "-M", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
+    deleted = set(names(repo, *diff, "--name-only", "--diff-filter=D", start, "HEAD") or ())
+    found, rows = [], iter(names(repo, *diff, "--numstat", start, "HEAD") or ())
     for row in rows:
         _, gone, path = row.split("\t", 2)
         old, new = (path, path) if path else (next(rows), next(rows))  # a rename: its two paths follow
@@ -288,10 +290,9 @@ def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
             continue
         if new in deleted:
             found.append(f"{old} (deleted)")
-        elif not teeth.TEST_FILE_RE.search(new):
-            found.append(f"{old} (moved to {new})")
-        elif gone != "0" and (gone != "-" or git(repo, "cat-file", "-e", f"{base}:{old}") is not None):  # "-": binary, no lines to count
-            found.append(new)
+        elif not teeth.TEST_FILE_RE.search(new) or gone != "0" and (
+                gone != "-" or git(repo, "cat-file", "-e", f"{start}:{old}") is not None):  # "-": binary, no lines to count
+            found.append(old if old == new else f"{old} (moved to {new})")
     return found
 
 

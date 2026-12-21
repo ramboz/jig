@@ -80,11 +80,25 @@ class LostTests(Repo):
         self.commit()
         self.assertNote("tests/shot.bin")
 
-    def test_a_moved_and_edited_test_is_named_by_its_new_path(self):
+    def test_a_moved_and_edited_test_is_named_with_both_paths(self):
         self.g("mv", "tests/test_old.py", "tests/test_moved.py")
         self.write("tests/test_moved.py", OLD.replace("self.assertEqual(1, 1)", "pass"))
         self.commit()
-        self.assertNote("tests/test_moved.py")
+        self.assertNote("tests/test_old.py (moved to tests/test_moved.py)")
+
+    def test_a_deleted_test_that_git_takes_for_a_moved_one_is_still_named(self):
+        Path(self.dir, "tests/test_old.py").unlink()
+        self.write("tests/test_brand_new.py", OLD.replace("test_a", "test_other"))
+        self.commit()
+        self.assertNote("tests/test_old.py (moved to tests/test_brand_new.py)")
+
+    def test_a_subfolder_and_diff_relative_change_nothing(self):
+        self.g("config", "diff.relative", "true")
+        self.write("sub/x.py", "x = 1\n")
+        self.weaken()
+        self.commit()
+        r = jig(self.dir + "/sub", *TURN, env={"JIG_BASE": self.root})
+        self.assertEqual(self.note(r), "tests/test_old.py", r.stderr)
 
     def test_a_test_moved_to_where_nothing_runs_it_is_named(self):
         self.g("mv", "tests/test_old.py", "old.py.off")
@@ -144,6 +158,35 @@ class LostTests(Repo):
         Path(self.dir, "tests/test_gone.py").unlink()
         self.commit()
         self.assertNote("tests/test_gone.py (deleted)")
+
+    def test_a_merge_after_a_base_set_on_the_branch_is_not_named(self):  # AC 6: a second slice, `jig base HEAD`
+        self.g("checkout", "-q", "main")
+        self.write("tests/test_shared.py", "a = 1\nb = 2\n" + "\n" * 9 + "c = 3\n")
+        self.write("tests/test_moving.py", "d = 1\ne = 2\nf = 3\ng = 4\n")
+        self.commit("more tests")
+        self.g("checkout", "-q", "-B", "fix", "main")
+        self.write("tests/test_mine.py", "m = 1\nn = 2\n")
+        self.write("tests/test_shared.py", "a = 1\nb = 2\n" + "\n" * 9 + "c = 3\nadded_by_the_first_slice = 4\n")
+        self.write("tests/test_mine_too.py", "o = 1\np = 2\n")
+        self.g("mv", "tests/test_moving.py", "tests/test_moved.py")
+        self.commit("the first slice")
+        pin = {"JIG_BASE": self.sha()}
+        self.g("checkout", "-q", "main")
+        self.weaken()
+        Path(self.dir, "tests/test_gone.py").unlink()
+        self.write("tests/test_shared.py", "a = 1\n" + "\n" * 9 + "c = 3\n")
+        self.write("tests/test_moving.py", "d = 1\ne = 2\nf = 3\n")
+        self.commit("main loses lines")
+        self.g("checkout", "-q", "fix")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.assertIsNone(self.note(self.run_check(*TURN, env=pin)))
+        # what this work itself takes away after the pin is still named, whether main has the file, changed it too, or never had it
+        self.write("tests/test_shared.py", "a = 1\n" + "\n" * 9 + "c = 3\n")  # as main has it, less what the first slice added
+        self.write("tests/test_mine.py", "m = 1\n")
+        Path(self.dir, "tests/test_mine_too.py").unlink()
+        self.commit("the second slice")
+        self.assertEqual(self.note(self.run_check(*TURN, env=pin)),
+                         "tests/test_mine.py, tests/test_mine_too.py (deleted), tests/test_shared.py")
 
     def test_work_on_the_default_branch_itself_is_compared_with_the_base(self):
         self.g("checkout", "-q", "main")
