@@ -52,6 +52,7 @@
 | 046 | review-record-leaks-skill-inventory | medium | standard | DONE | yes | skills/independent-review/test_review.py::Bug046ReviewRecordSkillInventoryTests | claude/craft-richer-skill-fixes |  |  |
 | 047 | copilot-pretooluse-batched-payload | high | gnarly | DONE | yes | skills/scaffold-init/test_copilot_hook_adapter.py::EnforcingModeTests | copilot-hook-adapter-pretooluse-fix |  |  |
 | 048 | governance-check-misses-renames-out-of-protected-paths |  |  | REPORTED | no |  |  |  |  |
+| 049 | armed-governance-check-blocks-owner-approved-changes |  |  | REPORTED | no |  |  |  |  |
 
 ## Terminal — closed (not fixed as bugs)
 
