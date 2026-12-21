@@ -17,7 +17,7 @@ With a user present who has not asked for a review, ask first, as in "Before you
 ## 1. Commit first
 
 Commit all code. The review binds to the commit's tree, so uncommitted work cannot be
-covered. Do not edit code after the review.
+covered. Finish the documents first, and edit nothing after the review.
 
 ## 2. Reviewer prompt
 
@@ -64,8 +64,9 @@ git -c trailer.ifexists=replace commit --amend --no-edit --trailer "Jig-Review: 
 
 Then run `<jig> check --turn`. Flipping a slice's `status:` line in a new commit is allowed,
 and so are status-cell changes in a generated `docs/specs/README.md` board; any other
-change to the tree makes the review stale and you must review again. So does a rebase or
-squash, which drops the reviewed commit.
+change you commit, to code or a document, makes the review stale and you must review again. So does a
+rebase or squash, which drops the reviewed commit. Merging the base branch does not, if
+it has no conflict and you edit nothing in it but a status (and git is 2.38 or newer).
 
 **A slice with `repos:`** (its code is in other repos, spec 147): one fresh reviewer gets the
 diff of every target repo and of the workspace, with the slice. Record its verdict in each

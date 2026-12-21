@@ -59,7 +59,22 @@ class V3TestsJob(unittest.TestCase):
                 self.assertNotEqual(self.run_job(**files), 0)
 
 
+    def test_its_trigger_and_python_versions(self):  # spec 154-02 AC 4
+        text = (V3.parent / ".github" / "workflows" / "v3-tests.yml").read_text()
+        self.assertRegex(text, r"(?m)^on:\n  pull_request:$")
+        self.assertEqual(re.findall(r'^ +- python-version: "([\d.]+)"', text, re.M), ["3.9", "3.12"])
+
+
 class OwnGitConfig(Repo):
+    def test_no_git_variable_of_the_developer_is_read(self):  # spec 154-02 AC 3
+        with tempfile.TemporaryDirectory() as tmp:
+            run(["git", "init", "-q", tmp], "/")
+            before = Path(tmp, ".git/config").read_text()
+            r = run([sys.executable, "-m", "unittest", "test_ci.OwnGitConfig.test_the_developers_git_config_is_not_read"], V3 / "tests",
+                    env={"GIT_DIR": f"{tmp}/.git", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "x.y", "GIT_CONFIG_VALUE_0": "1"})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(Path(tmp, ".git/config").read_text(), before)
+
     def test_the_developers_git_config_is_not_read(self):  # AC 3
         r = run(["git", "config", "--list", "--show-scope"], self.dir)
         self.assertEqual({ln.split()[0] for ln in r.stdout.splitlines()}, {"local"}, r.stderr)

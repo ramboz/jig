@@ -34,7 +34,7 @@ Use the `fix` skill (with the `review` skill):
 5. Run `<jig> teeth -- <the one test command>` to print `Jig-Teeth:`.
 6. If the user wants a review, ask a fresh reviewer subagent to review against the report. It must reply
    `pass` or `fail` with reasons. Record it as `Jig-Review:`.
-7. Amend the commit message with the trailers (below). Do not edit code after review.
+7. Amend the commit message with the trailers (below). Edit nothing after the review but a spec's status.
 8. `<jig> check --turn` must print `jig check: ok` before you say it is proven.
 
 ## Trailers (last paragraph of the commit message)

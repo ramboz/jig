@@ -103,7 +103,7 @@ the first trigger.
   (`git commit --amend` keeps the tree, so the review still holds.) For a test-file fix from step 4
   (`TEETH_VACUOUS`), replace the `Jig-Bug` and `Jig-Teeth` lines with `Jig-Spec: <slice id>` (like `007-02`), and end the `Jig-Review` line with `covers:<slice id>`.
 - Run `<jig> check --turn`. It must print `jig check: ok`, unless the user took the fix without a review.
-  - `REVIEW_STALE`: code changed after the review (review again), or a rebase or squash dropped the reviewed commit (review again).
+  - `REVIEW_STALE`: code or a document changed after the review (review again), or a rebase or squash dropped the reviewed commit (review again).
   - `NO_BASE`: set `JIG_BASE=<sha>` or run `<jig> base <sha>`.
   - `UNCOMMITTED`: commit or discard the loose changes.
 

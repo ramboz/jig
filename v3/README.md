@@ -46,15 +46,22 @@ Jig-Trivial: one display value, asked for by the owner
 - A secret still blocks, and uncommitted code is still reported.
 - CI uses the repo's own copy of the plugin, from the PR's base. Update that copy first.
 
-## Review-staleness tuning
+## When a review goes stale
 
-- `jig check` now treats merge-only imports as non-stale when they don't touch the reviewed scope.
+- After a review, any change this branch commits needs a new one, documents too (spec 154). Two things are free: a change to
+  only the status word on a `status:` line or in the board's status cells, and a merge of the base branch that had no conflict and no
+  edit but a status.
+  So finish the documents before you ask for the review.
+- If the board's status cells conflict in that merge (another branch marked the next row), abort it, undo your row in a commit,
+  merge, and set the row again. The review stays valid; resolving the conflict makes it stale.
+- The base branch is the PR's base in CI. In a session it is the default branch on `origin` (or the local `main` or
+  `master` without a remote). If the work starts from another branch, run `jig base <ref>` again after merging it.
+- A branch that has not landed counts as your own work when you merge it. Merges of three or more branches always count.
+- A change you undo in a later commit counts too, unless the branch ends up exactly as reviewed with no merge in between.
+- Git before 2.38 cannot redo a merge to compare it, so there every merge after the review needs a new one.
 - Keep the reviewed commit on the branch: CI compares against its tree to see that only a status
   changed. Flip the status in a new commit. When an amend, rebase or squash dropped the reviewed
   commit, `jig check` says so in the author's clone too, before the push (spec 145).
-- For repos that vendor generated or mirrored code, set optional ignore globs for stale checks:
-  - env: `JIG_REVIEW_IGNORE_PATHS='tools/jig-v3/**,vendor/**'`
-  - git config (repeatable): `git config --add jig.reviewIgnorePath 'tools/jig-v3/**'`
 
 ## When you are asked, and when the Stop hook blocks
 
@@ -80,7 +87,7 @@ In an unattended run the Stop hook blocks on every finding:
   at most three times.
 - Sessions in one checkout share this memory: a change reported to one is not reported to the other.
 
-On the branch that adopts jig, the files the `adopt` skill installs need no trailer. CI
+Commit what the `adopt` skill installs with `Jig-Trivial: sets jig up, asked for by the owner`. CI
 still fails on that PR when the checker comes from the PR's base, so it needs the owner's override.
 
 ## Machine-readable output

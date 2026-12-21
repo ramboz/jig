@@ -128,13 +128,6 @@ class DoneNeedsEvidence(FeatureRepo):
             status="done", sid="001-01", name="a").replace("It works.", "It works well.")})
         self.blocked("REVIEW_STALE")
 
-    def test_deviation_note_edit_after_review_is_not_stale(self):
-        self.build(1)
-        self.review("001-01")
-        body = SLICE.format(status="done", sid="001-01", name="a") + "\n## Deviation log\n- note 1\n"
-        self.commit_files("docs: add note", **{self.slice_path(1).replace("/", "__"): body})
-        self.ok()
-
     def test_status_flip_after_review_is_fine(self):
         self.build(1, done=False)
         self.review("001-01")

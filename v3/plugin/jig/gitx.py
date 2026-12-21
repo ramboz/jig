@@ -185,7 +185,7 @@ def names(cwd: str, *args: str) -> list[str] | None:
 def _changes(cwd: str, rev: str, leave_out: str) -> list[tuple[str, str, str, list[str]]]:
     """(id, parents, message, changed paths) of each commit in `rev` but not in `leave_out`, space-separated. A merge changes what it leaves
     unlike git's own merge of its parents; where git cannot redo one (before 2.35, or three parents or more) it changes all that differs from any parent."""
-    args = ("--name-only", "--no-renames", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
+    args = ("--name-only", "--no-renames", "--ignore-submodules=none", "--format=%x00%h%x00%p%x00%B%x00", rev, "--not", *leave_out.split(), "--")
     f = (git(cwd, "log", "--remerge-diff", *args) or git(cwd, "log", "-m", *args) or "").split("\x00")[1:]
     f[3::4] = [(git(cwd, "show", "-m", "--name-only", "--no-renames", "--format=", sha, "--") or "") if len(p.split()) > 2 else names
                for sha, p, names in zip(f[::4], f[1::4], f[3::4])]
@@ -196,6 +196,41 @@ def own_base(cwd: str, base: str, tip: str | None) -> str:
     """What to leave out of HEAD to get this branch's own open commits, space-separated: `base` and the default branch (in CI, `tip`, the PR's base)."""
     refs = (git(cwd, "rev-parse", "--verify", "-q", r) for r in ([tip] if tip else ["origin/HEAD", "origin/main", "origin/master"]))
     return " ".join(dict.fromkeys([base, *filter(None, refs)]))
+
+
+def own_commits(cwd: str, since: str, base: str, tip: str | None) -> list[list[str]] | None:
+    """[commit, *parents] of each commit in HEAD but in neither `since` nor the base branch (spec 154), newest first, or None when
+    git cannot list them. The base branch is `tip`, the PR's; else origin's default, or the local one unless it is checked out: work on `main` itself."""
+    def shas(*refs):
+        return filter(None, (git(cwd, "rev-parse", "--verify", "-q", f"{r}^{{commit}}") for r in refs))
+    if tip:
+        branch = [tip]
+    elif git(cwd, "remote", "get-url", "origin") is not None:
+        branch = [*shas("origin/HEAD", "origin/main", "origin/master")][:1]  # the first: another branch there has not landed
+    else:
+        branch = [*shas(*sorted({"main", "master"} - {git(cwd, "branch", "--show-current")}))][:1]
+    out = git(cwd, "rev-list", "--topo-order", "--parents", "HEAD", "--not", since, *shas(base, *branch), "--")
+    return None if out is None else [ln.split() for ln in out.splitlines()]
+
+
+def remerge(cwd: str, a: str, b: str) -> tuple[str, list[str]] | None:
+    """The tree git makes of merging `b` into `a`, and the paths in conflict, with "" for a conflict git names no file for (a folder
+    the other side split): an empty list is not a clean merge, git says; None when git cannot redo it (before 2.38)."""
+    r = subprocess.run([*GIT_CMD, "-C", cwd, "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--name-only",
+                        "--no-messages", "-z", a, b], capture_output=True)
+    tree, *conflicts = os.fsdecode(r.stdout).split("\0")
+    if r.returncode not in (0, 1) or not tree:
+        return None
+    return tree, [p for p in conflicts if p] or ([""] if r.returncode else [])
+
+
+def ordinary_file(cwd: str, rev: str, path: str) -> tuple[str, str] | None:
+    """The mode and the exact bytes, one character each, of a file at `rev`; None for a link, a submodule, a folder or nothing."""
+    mode, _, sha = ((git(cwd, "ls-tree", "--full-tree", rev, "--", path) or "").split("\t")[0].split() + ["", "", ""])[:3]
+    if mode not in ("100644", "100755"):
+        return None
+    r = subprocess.run([*GIT_CMD, "-C", cwd, "cat-file", "blob", sha], capture_output=True)  # `git show` may run a filter
+    return (mode, r.stdout.decode("latin-1")) if r.returncode == 0 else None
 
 
 def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
