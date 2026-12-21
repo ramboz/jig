@@ -86,7 +86,7 @@ class Unattended(Repo):
 
     def test_a_bug_already_gone_is_handed_off_not_forced_red(self):  # the fix skill: "never just to get a red"
         self.good_fix(teeth=VACUOUS)
-        reason = self.stop(False, ON)["reason"]
+        reason = self.jig("check", "--turn", env=ON).stderr  # the stop hook runs no test (B-unattended-stop-runs-trailer-command)
         self.assertIn("TEETH_VACUOUS", reason)
         self.assertIn("never force a red", reason)
         self.assertIn("already gone on the base", reason)
@@ -125,10 +125,9 @@ class Unattended(Repo):
         r = self.jig("check", "--pr", "--base-ref", "main", env=ON)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.g("config", "jig.enforce", "true")
-        # --turn cannot prove this one, so neither the block nor the let-go may call proven work a hand-off
-        self.assertIn("proven once it prints ok", self.stop(False, ON)["reason"])
-        self.g("commit", "-q", "--amend", "--no-edit", "--date", "2026-01-01T00:00:00")
-        self.assertIn("unless `jig check --pr` prints ok", self.stop(True, ON)["systemMessage"])
+        # --turn cannot prove this one, so its block may not call proven work a hand-off; the stop hook leaves it to CI
+        self.assertIn("proven once it prints ok", self.jig("check", "--turn", env=ON).stderr)
+        self.assertIn("`jig check --pr` runs it", self.stop(False, ON)["systemMessage"])
 
     def test_a_hand_off_takes_back_a_done_flip_and_leaves_the_criteria(self):
         self.assertIn("set it back if you did", hook.HAND_OFF)
@@ -199,7 +198,7 @@ class Unattended(Repo):
         skill = (V3 / "plugin" / "skills" / "review" / "SKILL.md").read_text()
         line = re.search(r"^Jig-Review: pass tree:.*$", skill, re.M)[0]  # recorded as the skill gives it
         self.amend_trailers([line.replace("<git rev-parse HEAD^{tree}>", self.tree()).replace("<reviewer-name>", "opus").replace("<ids>", "B1")])
-        self.assertIsNone(self.stop(True, ON))
+        self.assertNotIn("decision", self.stop(True, ON))  # only the note that CI runs the test
         r = self.jig("check", "--pr", "--base-ref", "main", env=ON)
         self.assertEqual(r.returncode, 0, r.stderr)
 
