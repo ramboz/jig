@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Where the AI spend went: by project, task, ticket and agent, in each host's own unit.
 
-Reads the logs each host keeps of its own sessions. Writes nothing, makes no network call.
-Not part of the plugin.
+Reads the logs each host keeps of its own sessions, and makes no network call. It writes nothing,
+unless `--cache DIR` is given: then it writes only inside DIR, keeping each log's parsed result
+so that a later run reads only the logs that changed (`Cache`; v3/README.md says when). Not part
+of the plugin.
 
     Copilot CLI   credits, priced on every call         $COPILOT_HOME, else ~/.copilot
     Claude Code   dollars, totalled per session, model  $CLAUDE_CONFIG_DIR, else ~/.claude
@@ -11,6 +13,7 @@ Not part of the plugin.
     python3 v3/tools/cost.py                      per host: four tables and the evidence
     python3 v3/tools/cost.py --by project,task    nested
     python3 v3/tools/cost.py --host claude --by task,agent --since 2026-12-01
+    python3 v3/tools/cost.py --records --cache ~/.cache/cost   same output, faster the second time
 
 Task and ticket come from the strongest source at hand: a `jig tag task=… item=…` command
 the agent ran (the host keeps it in the session log), then what the host recorded (the
@@ -22,10 +25,13 @@ v3/README.md has the measured accuracy.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import locale
 import os
 import re
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -413,6 +419,7 @@ class Session:
 
     host = ""
     WANTED: tuple = ()  # cheap pre-filter: logs run to gigabytes
+    KEPT: tuple = ("project", "name", "short", "sid", "cwd", "branch", "extra", "unpriced")  # what `Cache` keeps
 
     def __init__(self, path: Path, seen: set):
         self.path, self.seen = path, seen
@@ -425,6 +432,7 @@ class Session:
         self.defaults: dict = {}  # request -> (task its wording suggests, first call)
         self.extra: list[tuple[str, float]] = []  # (when, cost) the host counted, not itemised
         self.unpriced = False  # the host recorded no cost for this session
+        self.folders: dict = {}  # folder -> the project `project_of` gave for it
         self.read()
         self.project = self.project or "(no repository)"
         settle_tasks(self.calls, self.defaults)
@@ -440,6 +448,10 @@ class Session:
                         yield json.loads(line)
                     except ValueError:
                         continue  # a broken line
+
+    def project_at(self, folder: str) -> str:
+        self.folders[folder] = project_of(folder)
+        return self.folders[folder]
 
     def lane(self, who) -> tuple:
         return who, 0 if who else self.request
@@ -580,7 +592,7 @@ class Copilot(Session):
         self.cwd, self.branch = self.cwd or ctx.get("cwd") or "", self.branch or ctx.get("branch") or ""
         copilot_home = self.path.parents[2]  # its chat folders are not projects
         if folder and copilot_home not in (Path(folder), *Path(folder).parents):
-            self.project = self.project or project_of(folder)
+            self.project = self.project or self.project_at(folder)
         self.project = ctx.get("repository") or self.project
 
     def charge(self, usage: dict, who, when: str, event_id, task: str | None = None) -> None:
@@ -614,6 +626,7 @@ class Claude(Session):
 
     host = "claude"
     WANTED = ('"type":"user"', '"type":"assistant"', '"cost-state"')
+    KEPT = (*Session.KEPT, "totals", "steps", "process", "final", "ended")
 
     def read(self) -> None:
         self.short, self.sid = self.path.stem[:8], self.path.stem
@@ -660,7 +673,7 @@ class Claude(Session):
                     self.steps.append((model, (now[0] - before[0], step)))
                 self.totals[model] = now
             return
-        self.project = self.project or project_of(e.get("cwd") or "")
+        self.project = self.project or self.project_at(e.get("cwd") or "")
         self.cwd, self.branch = self.cwd or e.get("cwd") or "", self.branch or e.get("gitBranch") or ""
         m = e["message"]
         if e.get("type") == "user":
@@ -777,6 +790,7 @@ class Codex(Session):
         '"token_count"',
     )
 
+    KEPT = (*Session.KEPT, "thread", "parent", "who", "began", "first_ask")
     forks: dict = {}  # path -> the thread it was forked from; set by load(), parents read first
     history: dict = {}  # thread id -> (token counts, tool call ids), for threads forked later
 
@@ -825,10 +839,10 @@ class Codex(Session):
             url = (p.get("git") or {}).get("repository_url")
             self.sid, self.cwd = self.thread or self.path.stem, p.get("cwd") or ""
             self.branch = (p.get("git") or {}).get("branch") or ""
-            self.project = self.project or owner_name(url or "") or project_of(p.get("cwd") or "")
+            self.project = self.project or owner_name(url or "") or self.project_at(p.get("cwd") or "")
         elif kind == "turn_context":
             self.model = p.get("model") or self.model
-            self.project = self.project or project_of(p.get("cwd") or "")
+            self.project = self.project or self.project_at(p.get("cwd") or "")
         elif p.get("type") == "item_completed":
             item = p.get("item") or {}
             parts = item.get("content") or []
@@ -981,7 +995,191 @@ def discover(only: str | None, since: str) -> tuple[list, list[str]]:
     return [(reader, f) for _, _, reader, f in sorted(found, key=lambda x: x[:2])], homes
 
 
-def load(logs: list) -> list[Session]:
+class Seen:
+    """`seen` as one log uses it: the calls it skipped because another log has them, and those it counted."""
+
+    def __init__(self, seen: set):
+        self.seen, self.repeats, self.counted = seen, set(), set()
+
+    def __contains__(self, key) -> bool:
+        if key in self.seen and key not in self.counted:
+            self.repeats.add(key)
+        return key in self.seen
+
+    def add(self, key) -> None:
+        self.seen.add(key)
+        self.counted.add(key)
+
+
+def stamp(path: Path) -> list:
+    """What tells that a file changed: its size and time, or that it is not there."""
+    try:
+        st = path.stat()
+    except OSError:
+        return [str(path), None, None]
+    return [str(path), st.st_size, st.st_mtime_ns]
+
+
+# The fields of a Call that the steps after reading use; `kind`, `hint` and `did` only serve `settle_tasks`.
+CALL = ("cost", "when", "agent", "named", "skill", "model", "lane", "n", "tags", "task", "source", "tokens")
+
+
+class Cache:
+    """Each log's parsed result, one file per log, for `--cache`.
+
+    An entry holds what reading that one log gave and everything it depended on. It is used only while all of that
+    still holds; otherwise, and whenever the entry cannot be read, the log is read as without a cache. What spans
+    sessions (prices, totals, threads) is never kept. The content is plain JSON with a checksum, readable by the user
+    only: no request text and no commands, but ids, folders and project names of private sessions."""
+
+    NAME = re.compile(r"[0-9a-f]{64}\.json|[0-9a-f]{64}\.\w+\.tmp")
+
+    def __init__(self, folder: Path):
+        self.folder, self.used, self.broken, self.digests = folder, set(), False, {}
+        try:
+            code = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        except OSError:
+            code = None
+        self.version = [code, sys.implementation.cache_tag, locale.getpreferredencoding(False)]
+
+    def session(self, reader, path: Path, seen: set) -> Session:
+        """The session in this log, as `reader(path, seen)` gives it."""
+        if not self.version[0]:
+            return reader(path, seen)
+        file = self.folder / (hashlib.sha256(os.fsencode(os.path.abspath(path))).hexdigest() + ".json")
+        self.used.add(file.name)
+        basis = self.basis(reader, path)  # before the read: a log that grows during it is read again next time
+        s = self.kept(file, reader, path, seen, basis)
+        if s is None:
+            track = Seen(seen)
+            s = reader(path, track)
+            self.keep(file, s, basis, track)
+        return s
+
+    def basis(self, reader, path: Path) -> list:
+        """What the parsed result depends on and can be known before the read."""
+        files = [path]
+        if reader is Copilot:
+            files.append(path.parent / "workspace.yaml")
+        if reader is Claude:
+            files += sorted((path.with_suffix("") / "subagents").glob("agent-*"))
+        fork = Codex.forks.get(path) if reader is Codex else None
+        return [self.version, reader.host, [stamp(f) for f in files], fork, self.digest(fork)]
+
+    def digest(self, thread) -> str | None:
+        """A hash of the history a fork of `thread` skips."""
+        history = Codex.history.get(thread)
+        if history is None:
+            return None
+        if self.digests.get(thread, (None,))[0] is not history:  # two files can hold one thread
+            told = [sorted(map(repr, part)) for part in history]
+            self.digests[thread] = history, hashlib.sha256(repr(told).encode()).hexdigest()
+        return self.digests[thread][1]
+
+    def kept(self, file: Path, reader, path: Path, seen: set, basis: list) -> Session | None:
+        if basis[2][0][1] is None:
+            return None  # the log is gone
+        try:
+            head, body = file.read_bytes().split(b"\n", 1)
+            if json.loads(head)["sum"] != hashlib.sha256(body).hexdigest():
+                return None
+            e = json.loads(body)
+            if not self.holds(e, basis, reader, seen):
+                return None
+            s = reader.__new__(reader)
+            spans = [Span(asked, pull, files, commits) for asked, pull, files, commits in e["spans"]]
+            s.__dict__.update(e["fields"], path=path, seen=seen)
+            s.calls = [Call(kind=None, hint=None, span=spans[i], **dict(zip(CALL, c))) for i, *c in e["calls"]]
+            for c in s.calls:
+                c.lane = tuple(c.lane)
+            history = None
+            if reader is Codex:
+                s.timeline = [(when, tags, spans[i]) for when, tags, i in e["timeline"]]
+                if e["history"] and s.thread in Codex.forks.values():
+                    history = tuple(map(set, e["history"]))
+            counted = set(e["counted"])
+        except (OSError, ValueError, LookupError, TypeError, AttributeError, RecursionError):
+            return None
+        seen.update(counted)  # only once nothing can fail: a log read again starts from the same `seen`
+        if history is not None:
+            Codex.history[s.thread] = history
+        return s
+
+    def holds(self, e: dict, basis: list, reader, seen: set) -> bool:
+        """Whether all that the entry's result depended on is still so."""
+        if e["basis"] != basis or any(project_of(f) != p for f, p in e["folders"].items()):
+            return False
+        if not all(k in seen for k in e["repeats"]) or any(k in seen for k in e["counted"]):
+            return False
+        return not (reader is Codex and e["fields"]["thread"] in Codex.forks.values() and not e["history"])
+
+    def keep(self, file: Path, s: Session, basis: list, track: Seen) -> None:
+        if self.broken:
+            return
+        spans: dict = {}  # shared by calls, and changed through any of them later: kept once each
+
+        def at(span: Span) -> int:
+            return spans.setdefault(id(span), (len(spans), span))[0]
+
+        history = Codex.history.get(s.thread) if isinstance(s, Codex) else None
+        e = {
+            "basis": basis,
+            "folders": s.folders,
+            "repeats": list(track.repeats),
+            "counted": list(track.counted),
+            "history": history and [list(part) for part in history],
+            "fields": {k: getattr(s, k) for k in s.KEPT},
+            "calls": [[at(c.span), *(getattr(c, k) for k in CALL)] for c in s.calls],
+            "timeline": [[when, tags, at(span)] for when, tags, span in getattr(s, "timeline", ())],
+        }
+        e["spans"] = [[sp.asked, sp.pull, sp.files, sp.commits] for _, sp in spans.values()]
+        temp = None
+        try:
+            body = json.dumps(e, separators=(",", ":")).encode()
+            head = json.dumps({"log": os.path.abspath(s.path), "sum": hashlib.sha256(body).hexdigest()}).encode()
+            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            fd, temp = tempfile.mkstemp(prefix=file.stem + ".", suffix=".tmp", dir=self.folder)  # mode 0600
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(head + b"\n" + body)
+            os.replace(temp, file)
+            temp = None
+        except (OSError, ValueError, TypeError) as err:
+            if isinstance(err, OSError):
+                self.broken = True
+                print(f"cost.py: --cache not written: {err}", file=sys.stderr)
+        finally:
+            if temp:
+                try:
+                    os.unlink(temp)
+                except OSError:
+                    pass
+
+    def prune(self) -> None:
+        """Drop the entries of logs that are gone, and the leftovers of a run that was killed."""
+        try:
+            names = [n for n in os.listdir(self.folder) if self.NAME.fullmatch(n) and n not in self.used]
+        except OSError:
+            return
+        for name in names:
+            file = self.folder / name
+            try:
+                if name.endswith(".tmp"):
+                    gone = time.time() - file.stat().st_mtime > 86400
+                else:
+                    with file.open("rb") as fh:
+                        gone = not os.path.exists(json.loads(fh.readline())["log"])
+            except OSError:
+                continue
+            except (ValueError, LookupError, TypeError):
+                gone = True
+            if gone:
+                try:
+                    file.unlink()
+                except OSError:
+                    pass
+
+
+def load(logs: list, cache: Cache | None = None) -> list[Session]:
     seen: set = set()
     out = []
     metas = codex_threads([p for r, p in logs if r is Codex])
@@ -994,9 +1192,11 @@ def load(logs: list) -> list[Session]:
     Codex.forks, Codex.history = {p: f for p, (_, f) in metas.items() if f}, {}
     for reader, path in sorted(logs, key=lambda log: depth(log[1])):  # parents before forks
         try:
-            out.append(reader(path, seen))
+            out.append(cache.session(reader, path, seen) if cache else reader(path, seen))
         except FileNotFoundError:  # deleted while the report runs
             continue
+    if cache:
+        cache.prune()
     claude = [s for s in out if isinstance(s, Claude)]
     prices = fitted([s for s in claude if s.totals])
     own_totals(claude)
@@ -1295,6 +1495,7 @@ def main(argv: list[str]) -> int:
     out = p.add_mutually_exclusive_group()
     out.add_argument("--json", action="store_true")
     out.add_argument("--records", action="store_true", help="JSON Lines, one spend record per priced unit")
+    p.add_argument("--cache", metavar="DIR", help="keep each log's parsed result in DIR, and read only changed logs again")
     a = p.parse_args(argv)
     dims = [d.strip() for d in a.by.split(",")] if a.by else []
     if any(d not in DIMS and not re.fullmatch(r"tag\.[a-z][\w-]*", d) for d in dims):
@@ -1302,11 +1503,14 @@ def main(argv: list[str]) -> int:
     if a.since and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.since):
         p.error("--since takes YYYY-MM-DD")
 
+    if a.cache is not None and not a.cache:
+        p.error("--cache takes a folder")
+
     logs, homes = discover(a.host, a.since)
     if not logs:
         print(f"no session logs under {', '.join(homes)}", file=sys.stderr)
         return 1
-    sessions = load(logs)
+    sessions = load(logs, Cache(Path(a.cache)) if a.cache else None)
     data = rows(sessions, a.since)
     if a.project:
         data = [r for r in data if a.project.lower() in r["project"].lower()]

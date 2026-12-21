@@ -423,6 +423,38 @@ Differences from spend-record v1, for gauge to join or map:
 - Extra fields (`task`, `ticket`, `ticket_source`, `cwd`, `branch`, `priced`) are allowed by
   the schema (`additionalProperties`).
 
+### A cache between runs
+
+`--cache DIR` keeps each log's parsed result in DIR, one file per log, so that a later run reads only
+the logs that changed. The output is the same, byte for byte, as without it, in every mode and with
+every selection; over one machine's logs, a run over logs that did not change took about a tenth of
+the time. Without the
+option `cost.py` writes nothing; with it, it writes only inside DIR, which it creates when missing.
+
+Only the reading of each log is kept. What spans sessions is worked out again on every run:
+Claude Code's fitted prices and running totals, Codex's threads, and the copies counted once. A log
+is read again when anything its result depended on has changed:
+
+- `cost.py` itself, or the Python version or text encoding it runs with;
+- the size or modification time of the log, of a Claude Code subagent file or its `.meta.json`, or
+  of Copilot's `workspace.yaml`, or one of them appearing or going (taken before the read, so a log
+  that grows meanwhile is read again next time);
+- a call it skipped as copied from another log is no longer in that log, or a call it counted now
+  appears in an older one;
+- for a Codex fork, its parent's history; for a Codex thread, a new fork that skips its history;
+- the project name of a folder it looked up, for example when a git remote changed.
+
+A missing, corrupt or truncated entry is read again as if there were none, and a folder that cannot
+be written gives one line on standard error and the same output. Each entry is replaced in one step,
+so two runs at once are safe. A run deletes the entries of logs that are gone, and the temporary
+files a killed run left, after a day; it deletes no other file. A run with `--host` or `--since`
+keeps the others' entries.
+
+Entries are JSON with a checksum, and readable by you only (mode 600; DIR is created 700). They hold
+no request text, no command and no subagent description, but they do hold what the report needs:
+session ids, folders, branches, project and model names, tags, tickets and amounts. Keep DIR as
+private as the logs. The first run after `cost.py` changes reads every log again.
+
 ## Claude Code
 
 `claude --plugin-dir v3/plugin` loads it (the manifest `v3/plugin/.claude-plugin/plugin.json` is named
