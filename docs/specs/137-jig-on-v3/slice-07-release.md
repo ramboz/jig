@@ -22,7 +22,7 @@ tells a v2 user what changed and how to upgrade (ADR-0086).
    `jig lint` and v3's suite pass again. The landing is then a fast-forward, and `v3-poc`
    takes no new commits after it.
 2. The owner sets on `main` the settings slice 01 set on `v3-poc` (`jig-check` required,
-   code-owner review, up-to-date branches, the squash message), and `main` is the branch
+   code-owner review, up-to-date branches), and `main` is the branch
    new work goes to again. CI's push triggers name `main` again, so v3's suite runs on
    each push to it.
 3. The release PR that follows the landing makes v3's plugin manifests say `3.0.0`, set by

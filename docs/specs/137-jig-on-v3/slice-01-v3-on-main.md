@@ -21,8 +21,9 @@ never pushed to `main`, and it is reverted here.
    before #338. The root `.plugin/marketplace.json` stays removed: Copilot reads it
    before `.github/plugin/marketplace.json`, which serves the same plugin.
 2. The owner has protected `v3-poc` with the settings `adopt` names for a default branch:
-   `jig-check` required, code-owner review, branches up to date before merging, no
-   direct pushes, and squash merges whose default message is `COMMIT_MESSAGES`.
+   `jig-check` required, code-owner review, branches up to date before merging, and no
+   direct pushes. The squash message is the owner's choice: any setting works with jig
+   (ADR-0084), and this repo keeps `PR_BODY`.
 3. CI runs v3's suite on every PR to `v3-poc` and on each push to it, on each Python
    version in CI's matrix. v2's checks still run on its PRs.
 4. `CLAUDE.md`, `AGENTS.md` and `docs/roadmap.md` name `v3-poc` as the branch new work
@@ -36,6 +37,8 @@ never pushed to `main`, and it is reverted here.
   live installs of both plugins side by side on all three hosts. The owner then chose
   ADR-0086, and this slice's re-plan reverts it, keeping the `.plugin` removal and v3's
   tests on pushes (now to `v3-poc`).
+- 2026-12-21: AC 2 no longer asks for the `COMMIT_MESSAGES` squash setting. It contradicted
+  ADR-0084 (any squash message works), and the owner prefers `PR_BODY`.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q`, v2's CI checks and `jig lint`;
 AC 2 is an owner check on GitHub, and the slice stays `ready` until it is recorded.
