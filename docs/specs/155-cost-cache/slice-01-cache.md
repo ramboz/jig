@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 ## Slice 155-01 — `cost.py --cache DIR`
