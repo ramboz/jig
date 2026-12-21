@@ -36,6 +36,13 @@ def changed_digit(entry: bytes) -> bytes:
     return entry[:at] + (b"7" if entry[at : at + 1] != b"7" else b"8") + entry[at + 1 :]
 
 
+def forged(entry: bytes) -> bytes:
+    """The entry with a history that is no list of lists, and a checksum that matches."""
+    head, body = entry.split(b"\n", 1)
+    body = body.replace(b'"history":null', b'"history":[1,2]').replace(b'"history":[[', b'"history":[1,[')
+    return json.dumps({**json.loads(head), "sum": hashlib.sha256(body).hexdigest()}).encode() + b"\n" + body
+
+
 def older(path: Path, seconds: int) -> None:
     """Make `path` look `seconds` older than now: logs are read oldest first."""
     t = time.time() - seconds
@@ -158,6 +165,7 @@ class Unchanged(CacheBase):
             "a digit changed": changed_digit,
             "not json": lambda b: b"\x00\xffnot json",
             "empty": lambda b: b"",
+            "a valid sum, a wrong shape": forged,
             "valid but foreign": lambda b: (
                 json.dumps({"log": "x", "sum": hashlib.sha256(b"{}").hexdigest()}).encode() + b"\n{}"),
         }
@@ -423,6 +431,20 @@ class DependsOnOthers(CacheBase):
     def test_copilot_its_workspace_name_changes(self):
         log = self.copilot("s1", False, 100, name="first name")
         self.case(lambda: log.name("second name"), "--by", "session")
+
+    def test_a_log_that_grows_while_it_is_read_is_read_again(self):  # AC 4: taken before the read
+        log = self.copilot("s1", False, 100)
+        mod = self.module()
+
+        def read(s, _orig=mod.Copilot.read):
+            _orig(s)
+            log.call(3)  # the host writes on
+
+        with mock.patch.object(mod.Copilot, "read", read), mock.patch.object(self, "module", lambda code=COST: mod):
+            self.cost("--records", cache=self.dir)
+        reads = []
+        self.assertEqual(self.cost("--records", cache=self.dir, reads=reads)[:2], self.cost("--records")[:2])
+        self.assertEqual(reads, [log.path])
 
     # cost.py itself
 

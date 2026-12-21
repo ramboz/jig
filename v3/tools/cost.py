@@ -1092,13 +1092,17 @@ class Cache:
             s.calls = [Call(kind=None, hint=None, span=spans[i], **dict(zip(CALL, c))) for i, *c in e["calls"]]
             for c in s.calls:
                 c.lane = tuple(c.lane)
+            history = None
             if reader is Codex:
                 s.timeline = [(when, tags, spans[i]) for when, tags, i in e["timeline"]]
+                if e["history"] and s.thread in Codex.forks.values():
+                    history = tuple(map(set, e["history"]))
+            counted = set(e["counted"])
         except (OSError, ValueError, LookupError, TypeError, AttributeError, RecursionError):
             return None
-        seen.update(e["counted"])
-        if e["history"] and s.thread in Codex.forks.values():
-            Codex.history[s.thread] = tuple(map(set, e["history"]))
+        seen.update(counted)  # only once nothing can fail: a log read again starts from the same `seen`
+        if history is not None:
+            Codex.history[s.thread] = history
         return s
 
     def holds(self, e: dict, basis: list, reader, seen: set) -> bool:
