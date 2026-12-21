@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 ## Slice 155-03 — A failing teeth leg shows its output

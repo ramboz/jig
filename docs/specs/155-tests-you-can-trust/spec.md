@@ -1,5 +1,6 @@
 ---
-status: draft
+status: ready
+release: jig-v3
 ---
 
 # Spec 155: tests you can trust
@@ -53,12 +54,11 @@ practical advice, not measured evidence; each gap below was checked in v3's own 
 - A solo owner cannot approve their own PR and merges with an admin override, so the CODEOWNERS line is a reminder there, not a lock.
 - Slice 03 puts test output in the CI log, as any CI job that runs tests does. A test that prints a secret leaks it there.
 
-## Open questions
+## Decisions
 
-To settle before this spec is `ready`:
+The owner settled both on 2026-12-21:
 
-1. **Build it before 3.0, or after?** Spec 137 leaves new v3 features out, except gaps its cycle finds, and this came from an
-   article. Recommendation: before 3.0, as work in the cycle. The slices are small, they do not touch the frozen rubric, and
-   the rubric has no line for a weakened test, so the cycle review would not catch one.
-2. **Is a note enough for gap 2?** Recommendation: yes. Making it a gap that `--strict` refuses would stop every unattended run
-   that has a good reason to change a test.
+1. **Built before 3.0**, on `v3-poc` during spec 137's release cycle. This is an exception to that spec's "no new v3
+   features": the slices are small, they do not touch the frozen rubric, and the rubric has no line for a weakened test.
+2. **A note is enough for gap 2.** `jig check` never refuses work because an existing test lost lines, also under `--strict`:
+   that would stop every unattended run that has a good reason to change a test.
