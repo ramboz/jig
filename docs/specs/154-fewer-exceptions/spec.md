@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # Spec 154: fewer exceptions

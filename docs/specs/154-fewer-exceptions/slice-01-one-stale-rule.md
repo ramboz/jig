@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 154-01 — One rule for a stale review

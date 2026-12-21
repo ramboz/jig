@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 154-02 — The adoption exemption goes, and two notes from the review of spec 153
