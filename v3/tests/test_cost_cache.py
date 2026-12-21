@@ -131,6 +131,16 @@ class Unchanged(CacheBase):
         self.assertEqual(len(first), 5)
         self.assertEqual(second, [])
 
+    def test_two_spellings_of_one_encoding_share_entries_and_another_encoding_does_not(self):
+        def read_with(name):
+            reads = []
+            with mock.patch("locale.getpreferredencoding", return_value=name):
+                self.cost("--records", cache=self.dir, reads=reads)
+            return len(reads)
+
+        # With no locale set, Python names it "utf-8" in a parent process and "UTF-8" in its child.
+        self.assertEqual([read_with(n) for n in ("utf-8", "UTF-8", "ISO-8859-1", "latin-1")], [5, 0, 5, 0])
+
     def test_without_the_option_nothing_is_written_and_with_it_only_inside_dir(self):  # AC 1
 
         def tree():
