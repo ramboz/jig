@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 156-02 — `jig check` names existing tests that lost lines
