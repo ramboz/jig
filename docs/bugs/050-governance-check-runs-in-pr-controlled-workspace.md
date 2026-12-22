@@ -49,9 +49,10 @@ and a root `re.py`; not yet run on a forge:
 
 ## Evidence
 
-- ADR-0082 (Proposed) argues that silencing the report needs an edit to
-  `.github/workflows/**`, an owned path; that holds only if the job is
-  isolated from the PR's tree, which it is not today.
+- ADR-0082 (Proposed) argues that changing what the report lists needs an
+  edit to `.github/workflows/**`, an owned path (a `[skip ci]` head commit
+  only stops the run, which the required check then blocks); that holds only
+  if the job is isolated from the PR's tree, which it is not today.
 
 ## Hypotheses
 

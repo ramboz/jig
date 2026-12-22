@@ -72,17 +72,18 @@ points 1–4 and 6.
    move again if the rule below does not fit; the rule does not move). The
    comment shows the command's form; that it runs unattended (it boots and
    tears down what it needs itself, uses no prompt, agent or MCP tool, and
-   exits on its own within minutes); and ADR-0073 point 3's result rule: end
-   by printing `verify: pass` (and exit `0`) or `verify: fail` on stdout, no
-   such line meaning could not run; check first that the app boots and its
-   tools are present, printing no line if not; and, when wrapping a test
-   runner, print `verify: fail` only if the runner's results report (JUnit
-   XML or its JSON reporter) records a failed test — no report, zero tests
-   or only runner errors print no line. The body has Boot,
-   Drive, Inspect, Teardown and Known flaky sections and an optional Feature
-   map section, each with one line of guidance, and a rule that while the
-   stub is unfilled the agent reports runtime verification as `not-run`,
-   never `pass`.
+   exits on its own within minutes); that stdout carries what its Inspect
+   step saw (the text or output the app produced) and runner and boot logs
+   go to stderr; and ADR-0073 point 3's result rule: end by printing
+   `verify: pass` (and exit `0`) or `verify: fail` on stdout, no such line
+   meaning could not run; check first that the app boots and its tools are
+   present, printing no line if not; and, when wrapping a test runner, print
+   `verify: fail` only if the runner's results report (JUnit XML or its JSON
+   reporter) records a failed test — no report, zero tests or only runner
+   errors print no line. The body has Boot, Drive, Inspect, Teardown and
+   Known flaky sections and an optional Feature map section, each with one
+   line of guidance, and a rule that while the stub is unfilled the agent
+   reports runtime verification as `not-run`, never `pass`.
 3. **Host-neutral bytes.** The stub is byte-identical across the three hosts
    and both modes for the same project name: it contains no
    `${CLAUDE_PLUGIN_ROOT}`, `${PLUGIN_ROOT}`, `jig:` skill name, `CLAUDE.md` or
@@ -143,7 +144,9 @@ points 1–4 and 6.
   import alike, writing a JUnit XML report only when its tests ran): a
   failing pre-check prints no result line; a failing test, with its report,
   prints `verify: fail`; an import crash, with no report or an empty one,
-  prints no result line. A signal for ADR-0073 kill criterion 4; point 3's
+  prints no result line; in every case the runner's own output lands on
+  stderr, and stdout holds nothing but what the script inspected and its
+  result line, if any. A signal for ADR-0073 kill criterion 4; point 3's
   residual (a fault the runner files as a failed test) has no fixture, since
   no rule in the script can tell it apart.
 

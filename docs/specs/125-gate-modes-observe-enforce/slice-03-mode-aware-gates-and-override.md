@@ -17,14 +17,14 @@ arch_review: true
 
 ## Slice 125-03 — mode-aware-gates-and-override
 
-**Goal:** the other nine refusing gates (six CLI families, two hooks) resolve
-their mode through the shared resolver with the same events and messages as
-review-evidence, and a lifecycle transition can pass one named gate with a
-written reason that stays on the slice or bug record.
+**Goal:** the other seven refusing CLI gates resolve their mode through the
+shared resolver with the same events and messages as review-evidence, and a
+lifecycle transition can pass one named gate with a written reason that
+stays on the slice or bug record.
 
 **Decision:** [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md)
 §1–§3, §6 (reasoned override; anti-stuck release stays unbuilt), §7; spec 125
-D1–D3, D5. Takes the preamble half of the `docs/refinement-todo.md` entry "unify
+D1–D3, D5, D6. Takes the preamble half of the `docs/refinement-todo.md` entry "unify
 the cross-ref guard family (now FOUR sites)" (*"The obligation stands for the
 next guard-touching slice."*).
 
@@ -36,14 +36,10 @@ next guard-touching slice."*).
   `--reopen` already logs as `env_var="--reopen"` (`workflow.py:5800-5802`).
 - ✅ The bug-review prompt sends the reviewer to the bug record
   (`skills/independent-review/review.py:1080-1084`).
-- ✅ Hook gates already import from `skills/_common` inside a `try`
-  (`jig-spec-gate.sh:63-71`).
 - ⬜ Re-run the inventory grep (spec A1); add any gate that landed since.
 - ⬜ Re-read the guard-family entry; confirm which residuals are still open.
 
-**Assumptions:** spec A1, A2, A4, A6. Host behaviour of hook gates in Codex and
-Copilot is not runtime-probed here (A4); the ACs below test what can be
-tested in-repo.
+**Assumptions:** spec A1, A4, A6.
 
 **Acceptance Criteria:**
 
@@ -59,19 +55,11 @@ tested in-repo.
    `bug-diagnose` refuses on `gnarly` and warns on `standard`, exactly as
    `bug.py:894-903` does today; the warning stays a printed warning and
    writes no event (ADR-0070 §3). An explicit mode applies to both tiers.
-3. **Hook gates on the resolver.** `jig-spec-gate.sh` and
-   `jig-secret-scan.sh` read `gates.conventions.mode` /
-   `gates.secret-scan.mode`.
-   - The approval vars keep working and resolve as `off` (source `env`).
-   - Both hooks still evaluate their cheap match when approved, so a
-     `gate_bypassed` event is written only when the approval actually let a
-     match through. Secret-scan gains this event (078 deferred it), naming
-     the pattern the hook already prints on a block
-     (`jig-secret-scan.sh:190-193`), never the value.
-   - Any import, read or resolve failure falls back to `enforce`, today's
-     behaviour. A test per hook breaks the import and shows exit 2 on a match.
-   - Through `copilot_hook_adapter.py --enforce`, `off` yields an allow and
-     `enforce` a deny (adapter test).
+3. **Hook gates stay outside (spec 125 D6).** `jig-spec-gate.sh` and
+   `jig-secret-scan.sh` are not registered and not changed: approval env var
+   only, no config read, no new event. A test per hook sets
+   `gates.conventions.mode` / `gates.secret-scan.mode` to `off` in
+   `scaffold.json` and shows a match still refused with exit 2.
 4. **Reasoned override on transitions.** `workflow.py transition` and
    `bug.py transition` accept `--override <gate> --reason "<why>"`:
    - it passes the named gate for this one transition when that gate is in
@@ -92,11 +80,10 @@ tested in-repo.
    one preamble for mode resolution, the event, and `--reopen` / `--override`
    handling, with tests pinning each site's current refusal first.
 6. **Inventory documented, packages rebuilt.** `docs/architecture.md` lists
-   every resolver-backed gate: config key, env var, default mode, rule
-   source, and host behaviour (enforce blocks via exit 2 on Claude, via the
-   adapter's deny on Copilot, and only once the user has trusted the hook on
-   Codex). Host packages are regenerated with
-   `scripts/build_host_packages.py` and its drift check passes.
+   every resolver-backed gate (config key, env var, default mode, rule
+   source) and names the two hook gates as env-only (D6). Host packages are
+   regenerated with `scripts/build_host_packages.py` and its drift check
+   passes.
 7. **Reviewers are sent to the override log.** `review.py bug-review` names
    the bug record's `## Gate override log`, and `review.py reconciliation`
    the slice's, in "What to read" when present. With no such section the
@@ -109,17 +96,12 @@ tested in-repo.
   override covers the gate, one log line.
 - Two `--override` flags for two different gates on one transition: both
   logged.
-- Secret-scan approved and the content has no match: no event.
-- Secret-scan approved on a write to a test fixture with a fake key: one
-  `gate_bypassed` event naming the pattern, not the key.
-- Conventions gate set `off` in config, editing `docs/conventions.md`: edit
-  allowed, one `gate_bypassed` event with source `config`.
 
-**Not in this slice:** `observe` (ADR-0070 Option E); the anti-stuck
-release (ADR-0070 §6; no current gate qualifies); `--override` on
-`adr.py accept`, `land.py execute` and `workflow.py new` (ADR-0070, open
-question 4); the guard-family entry's
-`endswith` branch-exclusion and ADR-evidence keying residuals.
+**Not in this slice:** `observe` (ADR-0070 Option E); hook-gate modes
+(D6); the anti-stuck release (ADR-0070 §6; no current gate qualifies);
+`--override` on `adr.py accept`, `land.py execute` and `workflow.py new`
+(ADR-0070, open question 4); the guard-family entry's `endswith`
+branch-exclusion and ADR-evidence keying residuals.
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -150,7 +132,7 @@ from the count.
       spec): `CLAUDE.md`'s Key-terms lines that name `JIG_*=0` bypasses may
       need the mode words.
 
-**Anti-horizontal-phasing check:** after this slice, every jig gate's mode
+**Anti-horizontal-phasing check:** after this slice, every CLI gate's mode
 can be set per gate, every refusal says why, and passing a lifecycle gate on
 purpose leaves a reason a reviewer can read on the record.
 
@@ -168,7 +150,7 @@ reviewer findings folded back in, doc updates, plan adherence._
 | `README.md` | `no-op` | _TODO_ |
 | `docs/specs/README.md` | `updated` | _TODO_ |
 | `docs/product-vision.md` | `no-op` | _TODO_ |
-| `docs/architecture.md` | `updated` | _TODO: gate inventory with host behaviour (AC7)._ |
+| `docs/architecture.md` | `updated` | _TODO: gate inventory (AC6)._ |
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO_ |
 | `docs/inbox.md` | `no-op` | _TODO_ |
 | `docs/refinement-todo.md` | `updated` | _TODO: guard-family entry — preamble half done, residuals re-deferred._ |

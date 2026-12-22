@@ -91,9 +91,9 @@ from data"*).
      sets a gate's mode for itself by env var or `gates.<name>.mode`;
    - promotion is per project: a project promotes or demotes its own gates
      by its own config change;
-   - move a gate's default to `enforce` after running it at `enforce` in
-     the project's own config and reviewing its refusals with
-     `gate-stats --gate`. For `tests-before-review`, the decision cites the
+   - decide a gate's mode after a trial at `enforce` in the project's own
+     config, reviewing its refusals with `gate-stats --gate`. For
+     `tests-before-review`, the decision cites the
      `false positive`, `caught` and `open` counts, says they are estimates,
      and rests on the owner reading the listed lines: whether its catches
      are worth the stops it cost, and whether every false-positive cause the
@@ -105,11 +105,16 @@ from data"*).
    - relax a gate to `off` when a stop blocks work its fix cannot clear, or
      when the owner judges, from the same lines, that its stops were mostly
      not needed;
-   - a change to a default jig ships rests on jig's own evidence (its
-     records and its maintainer's checkout), and the decision says it is one
-     project's data;
-   - record each promotion or demotion as a lightweight decision
-     (`decisions.py`) that cites the window reviewed. No automatic promotion.
+   - a project's evidence decides that project's config. A proposal to move
+     a default jig ships from `off` to `enforce` also states a transfer
+     argument: each `false positive` and `caught` cause in the lines it
+     cites, classed jig-specific or general, and an answer to each known jig
+     bias ADR-0070 §5 lists for the gate. The move stays the owner's
+     judgement on that argument. No channel for adopter evidence exists, so
+     a gate may stay `off` for adopters;
+   - record each promotion, demotion or decision to keep a gate at its
+     trial mode as a lightweight decision (`decisions.py`) that cites the
+     window reviewed. No automatic promotion.
 
 **Edge cases to cover explicitly:**
 - A sink with only pre-125 `gate_bypassed` rows renders as before plus zero

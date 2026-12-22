@@ -13,7 +13,7 @@ use_cases: [UC-4, UC-17, UC-20]
 
 ## Overview
 
-> Implements [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md) (Proposed). Investigation record: [R-002](../../research/R-002-claude-code-verification-assessment.md). **Status: recorded, not yet built** — the ADR must be Accepted before 125-01 moves past DRAFT.
+> Implements [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md) (Accepted 2026-12-22). Investigation record: [R-002](../../research/R-002-claude-code-verification-assessment.md). **Status: recorded, not yet built** — the ADR is Accepted, so 125-01 can move past DRAFT through the normal review.
 
 jig's refusing gates are on or off. Each is on by default and has one
 deliberate escape, an env var such as `JIG_REVIEW_EVIDENCE_GATE=0`
@@ -25,8 +25,9 @@ through an observe mode (R-002, item 11); jig protects adopters by shipping
 new gates `off` and runs them at `enforce` in its own config (ADR-0070
 defers `observe`, Option E).
 
-This spec gives every gate that can refuse two modes, `off | enforce`,
-through one shared resolver and `scaffold.json`, records refusals, reports
+This spec gives every CLI gate that can refuse two modes, `off | enforce`,
+through one shared resolver and `scaffold.json` (the two hook gates keep
+their env var only, D6), records refusals, reports
 them for false-positive review, and lets a lifecycle transition pass one gate
 with a written reason kept on the record. 129-01's refusals are written on
 the slice record with the code identity the check saw, so `gate-stats` can
@@ -50,6 +51,9 @@ It is a mechanism for existing and future gates, **not a new gate**
 | `conventions` | hook (PreToolUse, exit 2) | `jig-spec-gate.sh:61-81` | `JIG_CONVENTIONS_APPROVED=1` | yes (`:63-71`) |
 | `secret-scan` | hook (PreToolUse, exit 2) | `jig-secret-scan.sh:192-203` | `JIG_SECRET_SCAN_APPROVED=1` | no (exits at `:31` before scanning) |
 
+The two hook rows are inventory only: they get no config key and no resolver
+(D6).
+
 **Out of scope, nudges that never refuse:** entry gate (`JIG_ENTRY_GATE`,
 `lib/entry_gate.py:321`), git freshness (`JIG_GIT_FRESHNESS`,
 `lib/git_freshness.py:179`), boundary-change warn (`JIG_BOUNDARY_CHECK`,
@@ -66,11 +70,11 @@ and are untouched.
   also accepts `enforce`. No second name per gate (the guard
   family already complains about one: `refinement-todo.md`, "unify the
   cross-ref guard family").
-- **D2 — No observe mode.** For a CLI gate an agent acts on a would-block
-  note as on a refusal, so observe would cost what enforce costs, and
-  adopters already see only the shipped `off` (ADR-0070 Option E; owner,
-  2026-12-22). `observe` as a value warns and resolves to the gate's
-  default. A hook-gate candidate is the trigger to revisit.
+- **D2 — No observe mode.** For a CLI gate an agent would likely act on a
+  would-block note as on a refusal (not probed), so observe would cost what
+  enforce costs, and adopters already see only the shipped `off` (ADR-0070
+  Option E; owner, 2026-12-22). `observe` as a value warns and resolves to
+  the gate's default. A hook-gate candidate is the trigger to revisit.
 - **D3 — Override reasons and 129-01's refusals live on the record, not in
   telemetry.** The override reason (`## Gate override log`, 125-03) and each
   129-01 refusal (`## Gate block log`, written by 129-01 at both its check
@@ -92,8 +96,16 @@ and are untouched.
   `enforce` (ADR-0070 §3). A gate `off` by default records nothing and
   `gate-stats` shows it as `off (default)`. jig tries its own new gates by
   setting `gates.<name>.mode` to `enforce` in jig's `scaffold.json`.
-  Promotion is per project; a change to a jig-shipped default rests on jig's
-  dogfood evidence and says so (ADR-0070 §5).
+  Promotion is per project: jig's trial evidence decides jig's config, and
+  moving a shipped default to `enforce` also needs a transfer argument the
+  owner judges (ADR-0070 §5). No channel for adopter evidence exists, so a
+  gate may stay `off` for adopters.
+- **D6 — The hook gates stay env-only.** `jig-spec-gate.sh` and
+  `jig-secret-scan.sh` keep their approval env var, read no config and gain
+  no event: a committed `off` would be the on-disk override ADR-0011 and
+  ADR-0013 chose an env var to avoid, and the hooks' checks stay
+  import-free (ADR-0070 §2). A hook-gate candidate is the trigger to
+  revisit, as for D2.
 
 ### How this relates to deferred work
 
@@ -101,9 +113,10 @@ Quoted from `docs/refinement-todo.md`; none of these triggers is changed by
 this spec unless stated.
 
 - **"gate-bypass digest denominator"** — *"Resolution trigger: A maintainer
-  wants to make a keep/retire decision on a gate from data …"*. Moving
-  a gate's default `off → enforce` **is** that decision, so 125-02 meets the
-  trigger and adds the fire counts. Resolves the entry when 125-02 lands.
+  wants to make a keep/retire decision on a gate from data …"*. Keeping,
+  relaxing or retiring a gate tried at `enforce` **is** that decision, so
+  125-02 meets the trigger and adds the fire counts. Resolves the entry when
+  125-02 lands.
 - **"unify the cross-ref guard family (now FOUR sites)"** — *"The obligation
   stands for the next guard-touching slice."* 125-03 touches all four sites,
   so it takes the preamble half (mode, event, override) and converges the
@@ -114,7 +127,8 @@ this spec unless stated.
   now until we see it explicitly hitting ADRs in a recurrent way."* Not built
   here, and not parked on rollout risk: it waits on recurrence and on what a
   path match can catch (`refinement-todo.md:159-160`). When the trigger
-  fires it would be a hook gate, the trigger to revisit `observe` (D2).
+  fires it would be a hook gate, the trigger to revisit `observe` (D2) and
+  a hook-gate config mode (D6).
 - **"CI consumption of `check-reviews`"** and **"Code-staleness hard-gating
   for review evidence"** (*"staleness is at most a `check-reviews` warning,
   not a gate"*) — not built here. Spec 149-02 builds the staleness warning
@@ -156,20 +170,15 @@ counts both extend `gate-stats` and should share one table shape.
   'JIG_[A-Z_]*' skills hooks` excluding tests, plus `docs/architecture.md:185`
   ("two can block tool calls with exit-code 2"). A gate added between now and
   125-03 must be added to the registry.
-- **A2 — hooks can read `scaffold.json` fail-open (grounded).**
-  `hooks/scripts/lib/protected_paths.py:74` already does, and
-  `jig-spec-gate.sh:63-71` already imports from `skills/_common` inside a
-  `try`.
+- **A2 — dropped (2026-12-22).** It grounded hooks reading `scaffold.json`;
+  under D6 no hook does.
 - **A3 — jig's own repo has a `scaffold.json` (grounded).** It is a
   hand-authored sentinel at the repo root with no `gates` block, so jig keeps
   today's defaults unless someone adds one. D5 adds one when jig tries a new
   gate (129-01 AC8).
-- **A4 — enforce keeps each host's semantics (partly grounded).** Claude blocks
-  on exit 2; Copilot maps it to a deny through the adapter's `--enforce` mode
-  (`skills/scaffold-init/copilot_hook_adapter.py:94-100`); Codex runs plugin
-  hooks only after the user trusts them (`docs/architecture.md:241-243`).
-  The Codex and Copilot runtime behaviour was not re-probed for this spec.
-  CLI gates run in the Python helpers and are host-neutral.
+- **A4 — modes are host-neutral (follows from D6).** Every resolver-backed
+  gate runs in the Python helpers; no hook gate changes, so each host's hook
+  semantics are untouched.
 - **A5 — the event sink is shared (grounded).** `gate_telemetry.py:38-40`
   writes `.claude/skill-usage.jsonl` and `gate_stats` reads the same path
   (`workflow.py:3497`) on every host, so they agree. Shared between writer
@@ -203,13 +212,13 @@ SPIDR, three vertical slices:
   with 129-01's computed words counted), and the written per-project
   promotion rule. Lands after 129-01, whose block-log lines its verification
   scenario uses.
-- **125-03 (Paths):** the other nine gates on the resolver (CLI and hook
-  paths), plus the reasoned `--override` on lifecycle transitions.
+- **125-03 (Paths):** the other seven CLI gates on the resolver, plus the
+  reasoned `--override` on lifecycle transitions.
 
 **Anti-horizontal-phasing.** 125-01 alone lets a project set the most-used
 gate per gate in config, with refusals that say why. 125-02 alone turns
-refusals into a decision. 125-03 alone extends both to every gate and gives
-overrides a reason.
+refusals into a decision. 125-03 alone extends both to every CLI gate and
+gives overrides a reason.
 
 **Not sliced:** the anti-stuck release (D4); per-gate `--override` on
 `adr.py accept`, `land.py execute` and `workflow.py new` (ADR-0070, open
@@ -219,4 +228,4 @@ question 4).
 
 - [125-01 — gate-mode-resolver](slice-01-gate-mode-resolver.md) — shared `off | enforce` resolver; review-evidence gate adopts it at all three sites; refusals say why.
 - [125-02 — observe-report-and-promotion](slice-02-observe-report-and-promotion.md) — `gate_blocked` events, `gate-stats` refusal counts (record and local) and false-positive view, written per-project promotion rule.
-- [125-03 — mode-aware-gates-and-override](slice-03-mode-aware-gates-and-override.md) — remaining nine gates on the resolver; `--override <gate> --reason` on lifecycle transitions.
+- [125-03 — mode-aware-gates-and-override](slice-03-mode-aware-gates-and-override.md) — remaining seven CLI gates on the resolver; `--override <gate> --reason` on lifecycle transitions.

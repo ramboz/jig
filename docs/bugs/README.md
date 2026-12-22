@@ -56,6 +56,7 @@
 | 050 | governance-check-runs-in-pr-controlled-workspace |  |  | REPORTED | no |  |  |  |  |
 | 051 | governance-check-misses-quoted-path-names |  |  | REPORTED | no |  |  |  |  |
 | 052 | governance-check-diff-base-shadowed-by-tag |  |  | REPORTED | no |  |  |  |  |
+| 053 | governance-check-stale-after-base-retarget |  |  | REPORTED | no |  |  |  |  |
 
 ## Terminal — closed (not fixed as bugs)
 

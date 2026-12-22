@@ -61,12 +61,14 @@ Read from the scaffolded files; no forge needed:
   deadlocks; confirm with the same scratch-repo probe.
 
 Fix direction decided by the owner on 2026-12-21 (ADR-0082): the governance
-check becomes informational (it reports protected-path changes but is not a
-required status check), and Code Owner review is the control. That changes
-ADR-0051's arming checklist step 2; see ADR-0051 `## Amendments`. On
-2026-12-22 the owner added a fourth arming step, "Dismiss stale pull request
-approvals when new commits are pushed", so a later push cannot ride on an
-earlier approval. Spec
+check becomes informational (it reports protected-path changes and exits 0 on
+them), and Code Owner review is the control. On 2026-12-22 the owner added an
+arming step, "Dismiss stale pull request approvals when new commits are
+pushed", so a later push cannot ride on an earlier approval; and, after
+`[skip ci]` was found to drop a check that is not required without trace,
+kept the check required for presence, not content: a skipped run or a failed
+diff blocks, a protected-path change does not. ADR-0051's checklist keeps
+step 2 and has five steps in all; see ADR-0051 `## Amendments`. Spec
 148-02 owns the fix: it renders the reporting job and the new checklist, and
 its DoR runs the scratch-repo probe above.
 

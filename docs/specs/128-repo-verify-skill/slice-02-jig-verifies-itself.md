@@ -43,13 +43,15 @@ temporary project.
 **Acceptance Criteria:**
 
 1. **One journey command.** `python3 scripts/verify_app.py` runs from the
-   repository root against the working tree, prints one line per step with its
-   outcome (`pass` / `fail` / `not-run` / `environment-error`), then a JSON
-   summary carrying the code revision and a digest of uncommitted changes,
-   then ADR-0073 point 3's result line: `verify: pass` and exit `0` when every
-   step passes, `verify: fail` and exit `1` when any step fails. When a step
-   could not run (e.g. `git` missing) or the journey itself crashes, it prints
-   no result line and exits non-zero.
+   repository root against the working tree. On stderr it prints one line per
+   step with its outcome (`pass` / `fail` / `not-run` / `environment-error`)
+   and a JSON summary carrying the code revision and a digest of uncommitted
+   changes. On stdout (ADR-0073 point 3) it prints what each AC3 check saw,
+   one line each (e.g. the status board's row for the slice), then the
+   result line: `verify: pass` and exit `0` when every step passes,
+   `verify: fail` and exit `1` when any step fails. When a step could not run
+   (e.g. `git` missing) or the journey itself crashes, it prints no result
+   line and exits non-zero.
 2. **Boot and drive.** The journey scaffolds a temporary project (Claude host,
    plugin mode), initialises git in it, gives it a `.jig/test-command` running
    one stdlib `unittest` test, reserves a spec with `workflow.py new

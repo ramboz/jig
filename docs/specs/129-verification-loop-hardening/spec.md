@@ -13,8 +13,8 @@ use_cases: [UC-4, UC-5, UC-7, UC-20]
 > (mechanisms 3, 5 and 10). **Status: recorded, not yet built.** No ADR of its
 > own: each slice extends an existing decision, named below. 129-01 also
 > depends on [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md)
-> (Proposed) through spec 125, and cannot move past DRAFT before that ADR is
-> Accepted. Reserved on 2026-11-21 via `workflow.py new --no-push`; the number
+> (Accepted 2026-12-22) through spec 125, and cannot move past DRAFT before
+> 125-01 is built. Reserved on 2026-11-21 via `workflow.py new --no-push`; the number
 > is provisional until merged.
 
 ## Overview
@@ -47,9 +47,9 @@ for review, each taken from the Claude Code team's verification post:
   map. jig's setting adds a requirement to the `REVIEWED` set for jig's own
   slices only, by project config (ADR-0070 §5). Moving the shipped default
   to `enforce` adds it for every adopter; that is ADR-0070 §5's recorded
-  decision, and it should cite ADR-0014 so the owner can judge whether
-  ADR-0014 needs an amendment note (ADR-0010, spec 102). Not part of this
-  spec.
+  decision, made on a transfer argument, and it should cite ADR-0014 so the
+  owner can judge whether ADR-0014 needs an amendment note (ADR-0010, spec
+  102). Not part of this spec.
 - **129-02 → [spec 122](../122-arch-pass-escalation-and-rounds/spec.md) D2
   and D3, and ADR-0014 §2.** 122's D2 reads "Escalation reuses existing
   surfaces … No new lifecycle state, no new command." 129-02 stays inside it:

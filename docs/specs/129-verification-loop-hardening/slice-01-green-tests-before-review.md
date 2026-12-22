@@ -37,8 +37,9 @@ unchanged unless the shipped default is later moved (ADR-0070 §5).
 - ✅ `tdd.py run` records nothing (spec A1); a custom command's `{test}`
   token is dropped on a full run (`skills/tdd-loop/tdd.py:443`). In jig,
   `tdd.py run .` runs `python3 scripts/run_tests.py` through the tracked
-  `.jig/test-command`, so it is jig's full suite; jig's contributor guide
-  names the direct command instead (`CONTRIBUTING.md:210-216`, `:303-307`).
+  `.jig/test-command`, so it is jig's full suite (not probed for adopters,
+  ADR-0070 §5); jig's contributor guide names the direct command instead
+  (`CONTRIBUTING.md:210-216`, `:303-307`).
 - ✅ `review.py` already writes the slice record when it builds an owner-review
   ask (`owner_review_asked_at`, `skills/independent-review/review.py:2240-2253`),
   and `workflow.py` already appends a dated log section to the slice it
@@ -209,7 +210,7 @@ from the count.
 asks for a compliance review without a green run of the current code is
 refused with the fix and, for `stale`, the changed paths. Each refusal lands
 in the slice's `## Gate block log`; spec 125-02's `gate-stats` reads them
-later, before anyone moves the shipped default.
+later for jig's own keep-or-relax call (ADR-0070 §5).
 
 ### Deviation log (after reconciliation)
 

@@ -22,7 +22,7 @@ from its env var or `scaffold.json`, and every refusal says which gate, which
 rule, why, and how the mode was set.
 
 **Decision:** [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md)
-§1–§4; spec 125 D1, D2, D5.
+§1–§4; spec 125 D1, D2, D5, D6.
 
 **DoR:**
 - ⬜ ADR-0070 Accepted.
@@ -41,7 +41,7 @@ rule, why, and how the mode was set.
   `docs/workflow.md:477-484`, `skills/spec-workflow/SKILL.md:693-696`,
   `templates/docs/workflow.md.template:107`.
 
-**Assumptions:** None beyond spec A2, A3, A5.
+**Assumptions:** None beyond spec A3, A5.
 
 **Acceptance Criteria:**
 
@@ -75,8 +75,10 @@ rule, why, and how the mode was set.
    `gates.review-evidence.mode: off`).
 5. **The docs say it.** `docs/workflow.md`, `skills/spec-workflow/SKILL.md`
    and `templates/docs/workflow.md.template` describe the two modes, the
-   precedence, that `=0` still means off, that `observe` is not a mode, and
-   that new gates ship `off`. Live prose is corrected inline (ADR-0010).
+   precedence, that `=0` still means off, that `observe` is not a mode,
+   that new gates ship `off`, and that the two hook gates keep their
+   approval env var only (spec 125 D6). Live prose is corrected inline
+   (ADR-0010).
 
 **Edge cases to cover explicitly:**
 - `JIG_REVIEW_EVIDENCE_GATE=OFF` (case) and `" 0 "` (whitespace) resolve to
