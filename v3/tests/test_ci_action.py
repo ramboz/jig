@@ -47,6 +47,10 @@ def problems(workflow, action):
     calls = re.findall(r'"\$jig" (\w+)', a)
     if calls != ["lint", "check"]:
         bad.append(f"order {calls}")
+    if re.findall(r"shell: *(.*)", a) != ["bash"]:  # GitHub adds -eo pipefail to `bash` alone; `Runs` relies on it
+        bad.append("shell")
+    if re.search(r"(?m)^[ -]*if:", w + a):  # GitHub counts a skipped job as passed
+        bad.append("a condition")
     if "GITHUB_WORKSPACE" in a or "github.workspace" in a:
         bad.append("reads the workspace path")
     return bad
@@ -65,6 +69,10 @@ class Files(unittest.TestCase):
                 self.assertTrue(problems(WORKFLOW.replace("@v3-beta", "@" + ref), ACTION))
         self.assertTrue(problems(WORKFLOW.replace("  pull_request:", "  pull_request_target:"), ACTION))
         self.assertTrue(problems(WORKFLOW, ACTION + "      continue-on-error: true\n"))
+        for shell in ("sh", "bash {0}"):
+            self.assertTrue(problems(WORKFLOW, ACTION.replace("shell: bash", f"shell: {shell}")))
+        self.assertTrue(problems(WORKFLOW.replace("    name: jig-check\n", "    name: jig-check\n    if: false\n"), ACTION))
+        self.assertTrue(problems(WORKFLOW, ACTION.replace("- shell: bash", "- if: ${{ inputs.strict }}\n      shell: bash")))
         swapped = ACTION.replace('"$jig" lint', '"$jig" X').replace('"$jig" check', '"$jig" lint').replace('"$jig" X', '"$jig" check')
         self.assertNotEqual(swapped, ACTION)
         self.assertTrue(problems(WORKFLOW, swapped))

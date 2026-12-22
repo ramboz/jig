@@ -18,8 +18,8 @@ from jig's repo. Paths below are relative to it.
 1. Ask the owner which CI job they want. Either one becomes `.github/workflows/jig-check.yml`:
    - **The shared action** (recommended), `ci/jig-check-action.yml`. It needs that one file, and no
      plugin directory in the repo. Ask whether they also control ramboz/jig. If not, replace
-     `v3-beta` with the full 40-character commit sha of the latest v3 release tag: whoever can
-     push to `v3-beta` controls the check.
+     `v3-beta` with the full 40-character commit sha of the latest v3 release tag (one that has
+     `v3/ci/check/`): whoever can push to `v3-beta` controls the check.
    - **A committed plugin**, `ci/jig-check.yml`. It needs that file and the plugin directory
      committed in the repo, because CI runs the checker from the PR base. Set `env.JIG_PLUGIN`
      to the directory's path.
