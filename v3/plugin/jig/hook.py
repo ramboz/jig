@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 from .check import CI_JOB, SCAN_FLAGS, _added_by_path, _patch, check, owner_allow_path, trusted_allow
-from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, is_code, names, plugin_roots, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, names, read_pin, resolve_base, trailer_values, trailers, write_pin
+from .projects import code_rule
 from .reasons import Block
 from .scan import scan_text
 
@@ -46,6 +47,7 @@ NEXT_STEP = {  # ADR-0085: what clears each refusal with no user present. A secr
     "TRAILER_MALFORMED": "correct that trailer in the commit message",
     "UNCOMMITTED": "commit your changes; leave files you did not change alone",
     "NO_BASE": "run `jig base <sha>` with the commit this work started from, if you were given it",
+    "PROJECTS_INVALID": "correct the lines of `.jig/projects` it names, and commit that",
     "WORKSPACE_MISSING": "point JIG_WORKSPACE at the workspace checkout you were given",
 }
 WRITE_TOOLS = {"write", "edit", "multiedit", "create", "str_replace_editor", "str_replace", "apply_patch"}
@@ -241,8 +243,8 @@ def _counter(cwd: str) -> Path | None:
 def _work(cwd: str) -> str:
     """HEAD, the base and the uncommitted code. The same at the end of a turn as before it means the turn changed no work."""
     top = git(cwd, "rev-parse", "--show-toplevel") or cwd
-    roots = plugin_roots(top, "HEAD")  # a skill edit is work too (spec 143)
-    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") or () if is_code(p, roots)]
+    is_code = code_rule(top, "HEAD")  # a skill edit is work too (spec 143)
+    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") or () if is_code(p)]
     return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED", UNATTENDED))])
 
 

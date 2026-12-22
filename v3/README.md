@@ -145,6 +145,29 @@ their exit codes (0 ok, 1 blocked) and stderr lines: `{"version": 1, "ok": true,
 user may accept, each with `code`, `kind` and `detail`. **`ok` mirrors the exit code, so `--pr` without `--strict`
 says `ok` with gaps in the list:** a dispatcher that needs proven work passes `--strict`, which stops at the first gap.
 
+## Projects in subfolders
+
+For a repo whose specs are not in the root's `docs/specs/`, or that holds several isolated sets of them (spec 157, ADR-0087).
+Commit `.jig/projects`, one project per line: a name and the folder that holds its `specs/` and `decisions/`.
+
+```
+# name   folder
+cwv      docs/opportunities/cwv
+```
+
+- **Names** are lowercase letters, digits and single `-`. Folders are named from the repo's top, with no spaces and no `..`; `.` is
+  the top itself. Lines that start with `#` are skipped. `jig lint` reports `LINT_PROJECTS` for a bad line or a folder that is not there.
+- **Only the listed projects count.** To keep using the root's `docs/specs/` too, list it: `main docs`. With no file, it is the one project.
+- **Ids.** With one project they stay `007-02`. With more, they are `<name>/007-02` in `Jig-Spec`, in `covers:` and in `jig status`.
+  So listing a second project changes the first one's ids: reword the commits of branches still open.
+- **What `jig check` reads.** The list at HEAD, and the projects that only the base (or, with `--pr`, the base branch's tip) lists,
+  so a branch hides nothing by dropping one. Those keep their name as a prefix: `cwv/007-02`. A branch that replaces the root's
+  `docs/` finds that one under `docs/`. If a name is taken by another folder it gets `-old`.
+- A project's `specs/` and `decisions/` are documents once the base lists it, as `docs/` is. The rest of its folder is code by the usual rule.
+- The proof is per branch, not per project: a branch that touches two projects proves both.
+- A list that is empty or has a bad line blocks `PROJECTS_INVALID` (overhead), also without `--strict`.
+- jig does not notice a project nobody listed. Protect the list with CODEOWNERS (`v3/ci/CODEOWNERS.example`).
+
 ## Cross-repo work
 
 For a **workspace** repo that holds the specs, ADRs and bugs, with the code in other repos

@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import hook, spec, status, teeth
+from . import hook, projects, spec, status, teeth
 from .check import check, lost_tests
 from .gitx import NoBase, git, read_pin, resolve_base, write_pin
 from .progress import Progress, one_line
@@ -103,7 +103,7 @@ def main(argv: list[str]) -> int:
     # `scan FILE` and `lint PATH` name a path from the current folder
     moved = (a.cmd in ("check", "teeth", "status") or (a.cmd == "lint" and not a.paths)) and _enter_root(a.cmd)
     if a.cmd == "lint":
-        found = spec.lint(a.paths or [d for d in DOC_DIRS if os.path.isdir(d)])
+        found = spec.lint(a.paths) if a.paths else projects.lint() + spec.lint([d for d in DOC_DIRS if os.path.isdir(d)])
         print("\n".join(map(one_line, found)))
         return 1 if found else 0
     if a.cmd == "tag":  # the host logs the command; cost reports read it back

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from .check import REVIEW_RE
 from .gitx import NoBase, git, resolve_base, trailer_values, trailers
-from .spec import frontmatter, repos, slice_id
+from .projects import Projects
+from .spec import frontmatter, repos
 
 
 def collect(repo: str) -> list[dict]:
@@ -26,7 +27,7 @@ def collect(repo: str) -> list[dict]:
         rows = []
         for f in sorted(spec.parent.glob("slice-*.md")):
             rel = f.relative_to(repo).as_posix()
-            sid, sfm = slice_id(rel), frontmatter(f.read_text()) or {}
+            sid, sfm = Projects(None).slice_id(rel), frontmatter(f.read_text()) or {}
             rows.append({"id": sid, "path": rel, "status": sfm.get("status", "?"), "repos": repos(sfm),
                          "spec_trailer": sid in claimed, "review": review[0] if review and sid in review[1] else None})
         out.append({"id": spec.parent.name, "path": spec.relative_to(repo).as_posix(), "status": fm.get("status", "?"),
