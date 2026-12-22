@@ -72,9 +72,11 @@ def _written_text(args: dict) -> str:
 
 
 def _rel(path: str, cwd: str) -> str:
+    """`path` as a tool call in cwd means it, named from the repo's top folder (from cwd outside a repo)."""
+    top = git(cwd, "rev-parse", "--show-toplevel") or cwd
     try:
         return os.path.relpath(os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path)),
-                               os.path.realpath(cwd)).replace(os.sep, "/")
+                               os.path.realpath(top)).replace(os.sep, "/")
     except ValueError:
         return path
 
