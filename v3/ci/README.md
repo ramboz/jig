@@ -39,7 +39,8 @@ spec 132-07, with `jig-check.yml`.
 The checker never comes from the PR: GitHub fetches the action and the plugin beside it from
 ramboz/jig, outside the workspace. `jig lint` runs before `jig check --pr`, because `check` runs the
 PR's `Jig-Teeth` command, which could rewrite the action's files; nothing of jig runs after it.
-The job does not use `pull_request_target`, which would give the PR's code a write token and secrets.
+The job does not use `pull_request_target`, which could give the PR's code secrets and, by default, a
+write token.
 The first adoption PR has no base copy to miss, so it needs no owner override for that. Still open:
 
 - **A PR can edit the workflow**, its ref included. Settings 1 and 2 above close that.
