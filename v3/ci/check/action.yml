@@ -1,0 +1,34 @@
+# jig's CI check as a shared action (spec 140, ADR-0087). A project's workflow says
+# `uses: ramboz/jig/v3/ci/check@<ref>`; copy v3/ci/jig-check-action.yml to start.
+#
+# Gate integrity: GitHub fetches this folder and the plugin beside it from ramboz/jig at <ref>,
+# outside the workspace, so the PR being judged cannot edit the checker. See v3/ci/README.md.
+name: jig check
+description: Lint the specs, then check the PR's tests, reviews and secrets with the jig plugin at this ref
+inputs:
+  strict:
+    description: "true refuses gaps too, such as a missing review; false only warns about them (ADR-0085)"
+    default: "false"
+  lint:
+    description: "false skips `jig lint`, for a repo whose old specs are not mapped yet"
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - shell: bash  # GitHub adds -eo pipefail, so the first command that fails ends the job
+      env:
+        STRICT: ${{ inputs.strict }}
+        LINT: ${{ inputs.lint }}
+        PYTHONDONTWRITEBYTECODE: "1"
+      # One step, in this order: `check` runs the PR's Jig-Teeth command, which could rewrite these
+      # files, so nothing of jig runs after it. No `python3 -c` here: it would import from the PR's files.
+      run: |
+        plugin="$GITHUB_ACTION_PATH/../../plugin"
+        jig="$plugin/bin/jig"
+        test -f "$jig" || { echo "no jig plugin beside this action ($plugin)"; exit 1; }
+        version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$plugin/.claude-plugin/plugin.json")
+        echo "jig $version"
+        case "$STRICT" in true) strict=--strict ;; false) strict= ;; *) echo '`strict` must be true or false'; exit 1 ;; esac
+        case "$LINT" in true | false) ;; *) echo '`lint` must be true or false'; exit 1 ;; esac
+        if [ "$LINT" = true ]; then python3 "$jig" lint; fi
+        python3 "$jig" check --pr $strict

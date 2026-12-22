@@ -148,7 +148,7 @@ says `ok` with gaps in the list:** a dispatcher that needs proven work passes `-
 
 ## Projects in subfolders
 
-For a repo whose specs are not in the root's `docs/specs/`, or that holds several isolated sets of them (spec 157, ADR-0087).
+For a repo whose specs are not in the root's `docs/specs/`, or that holds several isolated sets of them (spec 157, ADR-0088).
 Commit `.jig/projects`, one project per line: a name and the folder that holds its `specs/` and `decisions/`.
 
 ```

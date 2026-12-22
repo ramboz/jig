@@ -2,7 +2,7 @@
 status: Accepted
 ---
 
-# ADR-0087: a repo lists its jig projects, and slice ids carry the project's name when there are several
+# ADR-0088: a repo lists its jig projects, and slice ids carry the project's name when there are several
 
 ## Status
 

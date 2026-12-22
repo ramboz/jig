@@ -1,4 +1,4 @@
-"""The jig projects of a repo (spec 157, ADR-0087): `.jig/projects` names each one and the folder that holds its `specs/`."""
+"""The jig projects of a repo (spec 157, ADR-0088): `.jig/projects` names each one and the folder that holds its `specs/`."""
 from __future__ import annotations
 
 import os

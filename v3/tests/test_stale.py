@@ -406,7 +406,7 @@ class Stale(FeatureRepo):
         self.assertEqual(self.results(), ["REVIEW_STALE"] * 2)
 
     def test_no_text_names_what_is_gone(self):  # AC 4
-        for p in [*V3.glob("plugin/**/*.md"), *V3.glob("plugin/jig/*.py"), *V3.glob("ci/*"), V3 / "README.md"]:
+        for p in [*V3.glob("plugin/**/*.md"), *V3.glob("plugin/jig/*.py"), *filter(Path.is_file, V3.glob("ci/**/*")), V3 / "README.md"]:
             for word in ("reviewIgnorePath", "JIG_REVIEW_IGNORE", "deviation"):
                 self.assertNotIn(word, p.read_text(), p)
 

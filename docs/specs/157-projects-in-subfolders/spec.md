@@ -6,7 +6,7 @@ status: ready
 
 > **Approved to build by the owner (2026-12-22): "Approve and build 157".** The owner asked that all of jig v3 work from
 > subfolders, for the two repos below. The hard-to-reverse part is
-> [ADR-0087](../../decisions/adr-0087-projects-list-and-prefixed-slice-ids.md). Running jig *from* a subfolder of an ordinary
+> [ADR-0088](../../decisions/adr-0088-projects-list-and-prefixed-slice-ids.md). Running jig *from* a subfolder of an ordinary
 > repo was a bug, fixed apart from this spec ([B-run-from-subfolder](../../bugs/B-run-from-subfolder.md)).
 
 ## Why
