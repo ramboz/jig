@@ -22,7 +22,8 @@ WORD = "\u2026"  # stands for a status word: `ordinary_file` gives one character
 CI_JOB = ".github/workflows/jig-check.yml"
 BOARD = "docs/specs/README.md"  # v2's generated status board; a done flip regenerates it (spec 136)
 BOARD_ROW = re.compile(r"^(\| \[[^\]|]+\]\([^)|]+/spec\.md\) \|[^|]*\| )(?:\*\*[A-Za-z_]+\*\*|[A-Za-z_]+)( \|[^|]*\|)$")
-SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color")  # the commit hook and `jig check` read the same diff
+SCAN_FLAGS = ("-U0", "--no-textconv", "--no-ext-diff", "--text", "--no-color",  # the commit hook and `jig check` read the same diff
+              "--no-renames")  # a moved file is read whole: its old name may be one the scan skips (B-renamed-secret)
 
 
 def _without_status(text: str) -> str:

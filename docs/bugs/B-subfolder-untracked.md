@@ -21,8 +21,6 @@ file from the repo root, as it does a tracked one, so an owner's approval for a 
 From a subfolder, `git add . && git commit` is now also refused for an untracked secret outside that folder, which it
 would not stage. From the root the hook already did this: it reads every untracked file, whatever `git add` names.
 
-## Not fixed here
+## Found with it
 
-The secret scan reads a patch with rename detection on. A key in a `*.example` file (which the scan skips) that is
-renamed to a scanned name passes, and with `diff.renames=copies` a copy passes too. `--no-renames` in `SCAN_FLAGS`
-would close it, but moving a file that holds an old secret would then block. That is the owner's decision.
+A renamed `*.example` file passed the secret scan: see [B-renamed-secret](B-renamed-secret.md).
