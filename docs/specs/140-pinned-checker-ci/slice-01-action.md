@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 140-01 — A shared CI action, which `adopt` offers
