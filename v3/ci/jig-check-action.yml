@@ -1,0 +1,35 @@
+# Copy to .github/workflows/jig-check.yml (that name: jig looks for it to see that a repo adopted
+# jig). It needs no copy of jig in the repo; jig-check.yml, next to this file, is the job that uses one.
+#
+# This YAML comes from the PR, so a PR could edit it. Close that with repo settings, not code:
+# a required status check named `jig-check`, and CODEOWNERS on .github/workflows/. We do not use
+# `pull_request_target`: it would run this YAML from the base, but this job runs the PR's code.
+# v3/ci/README.md in ramboz/jig has the details.
+name: jig-check
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: jig-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # the PR head, not the synthetic merge commit: the review binds to the head tree
+          ref: ${{ github.event.pull_request.head.sha }}
+      # Install the project's test dependencies (including the test runner, e.g. pytest) here:
+      # the check runs the test command named in the Jig-Teeth trailer. Without them nothing is proven.
+      #
+      # Cross-repo work (spec 147): add the workspace checkout here as jig-check.yml shows it, and set
+      # JIG_WORKSPACE under a job-level `env:`.
+      #
+      # `v3-beta` is the latest v3 pre-release, so there is no version to maintain here. Put a full
+      # 40-character commit sha in its place when you do not control ramboz/jig (whoever can push to
+      # that branch controls this check), or to hold back a release.
+      - uses: ramboz/jig/v3/ci/check@v3-beta
+        # with:
+        #   strict: true   # refuse gaps too, such as a missing review, instead of warning
+        #   lint: false    # skip `jig lint` while old specs are not mapped yet

@@ -1,8 +1,14 @@
 # jig v3 CI setup
 
-Copy `jig-check.yml` to `.github/workflows/jig-check.yml` and `CODEOWNERS.example` to
-`.github/CODEOWNERS` (replace `@OWNER`). Then set these on the protected branch. They were
-probed on a real repo in spec 132-07.
+Copy one of these to `.github/workflows/jig-check.yml`, under that name:
+
+- **`jig-check-action.yml` (recommended)** uses the shared action in `check/`. The repo holds no
+  copy of jig, and by default no version to maintain: it follows the `v3-beta` branch.
+- **`jig-check.yml`** runs the plugin directory committed in the repo, from the PR's base.
+
+Copy `CODEOWNERS.example` to `.github/CODEOWNERS` (replace `@OWNER`; with the action, drop the
+`/v3/plugin/` line). Then set these on the protected branch. They were probed on a real repo in
+spec 132-07, with `jig-check.yml`.
 
 1. **Required status check** named `jig-check`.
 2. **Require review from Code Owners**, so a PR cannot weaken its own gate. A solo owner cannot
@@ -26,12 +32,27 @@ probed on a real repo in spec 132-07.
    proven: `jig check` reports `TEETH_ENV`, which fails the job only with `--strict`.
 6. **Decide whether gaps fail the job.** A committed secret, a test or review claim shown to be false, and a
    missing base always do. Anything else, such as a missing review, is a warning in the job summary. To refuse
-   those too, run `check --pr --strict` in the workflow. Repos whose PRs come from unattended agents should.
+   those too, set `strict: true` on the action, or run `check --pr --strict` in `jig-check.yml`. Repos whose PRs come from unattended agents should.
+
+## What the action protects, and what it leaves open
+
+The checker never comes from the PR: GitHub fetches the action and the plugin beside it from
+ramboz/jig, outside the workspace. `jig lint` runs before `jig check --pr`, because `check` runs the
+PR's `Jig-Teeth` command, which could rewrite the action's files; nothing of jig runs after it.
+The first adoption PR has no base copy to miss, so it needs no owner override for that. Still open:
+
+- **A PR can edit the workflow**, its ref included. Settings 1 and 2 above close that.
+- **Whoever can push to `v3-beta` controls the check** in every repo that follows it. If you do not
+  control ramboz/jig, use a full commit sha.
+- **The project's own install step runs code from the PR** before the action, and could change the
+  runner or the action's files. `jig-check.yml` has the same gap.
+
+## Notes
 
 Solo setups get no protection for the protected files (`docs/conventions.md`, workflows, `.github/CODEOWNERS`, `v3/plugin/`) without "Include administrators": the owner's login can skip review and the required check.
 
 Branch protection needs a public repo or a paid plan on GitHub.
 
 Cross-repo work (spec 147): a code repo whose slices live in a workspace repo uncomments the
-workspace checkout in `jig-check.yml`; the workspace can add `jig-landed.yml`, an example job
+workspace checkout in `jig-check.yml` (with the action, copy those lines and set `JIG_WORKSPACE` for the job); the workspace can add `jig-landed.yml`, an example job
 that checks the code repos merged before the `done` flip. See "Cross-repo work" in `v3/README.md`.
