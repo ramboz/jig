@@ -111,12 +111,12 @@ holds: compare that failure with the bug report before you use the trailer.
 
 For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
 
-`jig status --json` prints one object. It lists every spec and slice under `docs/specs/`,
-done ones included, in number order (`--all` changes nothing):
+`jig status --json` prints one object. It lists every spec and slice under `docs/specs/`, or of the listed projects in view
+(see "Projects in subfolders"), done ones included, in number order (`--all` changes nothing):
 
 ```json
 {"version": 1, "specs": [
-  {"id": "139-factory-readouts", "path": "docs/specs/139-factory-readouts/spec.md",
+  {"project": null, "id": "139-factory-readouts", "path": "docs/specs/139-factory-readouts/spec.md",
    "status": "ready", "release": "jig-v3", "slices": [
      {"id": "139-01", "path": "docs/specs/139-factory-readouts/slice-01-status-json.md",
       "status": "ready", "repos": null, "spec_trailer": false, "review": null}]}]}
@@ -124,10 +124,11 @@ done ones included, in number order (`--all` changes nothing):
 
 - `version`: `1`. It changes only when a field is removed or changes meaning; new fields
   may appear without a change, so ignore keys you do not know.
-- `specs`: `[]` when there are none. Each has `id` (the folder name), `path`
+- `specs`: `[]` when there are none. Each has `project` (its name in `.jig/projects`, `null` with no list), `id` (the folder
+  name, as `<project>/<folder name>` when several projects are listed), `path`
   (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
   `slices`.
-- `slices`: each has `id` (`NNN-MM`; `null` for a `slice-*.md` file whose name is not
+- `slices`: each has `id` (`NNN-MM`, or `<project>/NNN-MM`; `null` for a `slice-*.md` file whose name is not
   `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `repos`, `spec_trailer` and `review`.
 - `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
   file says); `"?"` when the file has no `status:` line, `""` when the line is empty.
@@ -165,7 +166,11 @@ cwv      docs/opportunities/cwv
   `docs/` finds that one under `docs/`. If a name is taken by another folder it gets `-old`.
 - A project's `specs/` and `decisions/` are documents once the base lists it, as `docs/` is. The rest of its folder is code by the usual rule.
 - The proof is per branch, not per project: a branch that touches two projects proves both.
-- A list that is empty or has a bad line blocks `PROJECTS_INVALID` (overhead), also without `--strict`.
+- **`jig status` and a bare `jig lint`** read the project whose folder you are in, the deepest one if they nest. From the repo's
+  top, or outside every project, they read all of them. A number may repeat between projects, not within one.
+- The write hook protects each project's `conventions.md` too, and the session-start text names the projects. A spec's `release:`
+  names a plan in its project's own `releases/` when that folder exists, else in `docs/releases/`.
+- A list that is empty or has a bad line blocks `PROJECTS_INVALID` (overhead), also without `--strict`, and `jig status` stops on it.
 - jig does not notice a project nobody listed. Protect the list with CODEOWNERS (`v3/ci/CODEOWNERS.example`).
 
 ## Cross-repo work

@@ -1,6 +1,7 @@
 """Spec files: frontmatter, slice ids, done-flips, and `jig lint`."""
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -79,10 +80,13 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     if fm.get("status") not in STATUSES:
         out.append(("LINT_STATUS", f"status must be one of {sorted(STATUSES)}, got {fm.get('status')!r}"))
     rel = fm.get("release")
-    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside docs/specs/
-        docs = next((p.parent for p in path.absolute().parents if p.name == "specs" and p.parent.name == "docs"), Path("docs"))
-        if not SLUG.fullmatch(rel) or not (docs / "releases" / f"{rel}.md").is_file():
-            out.append(("LINT_RELEASE", f"release {rel!r} names no file docs/releases/{rel}.md"))
+    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside the project's specs/, else in the repo's docs/
+        up = path.absolute().parents
+        plans = next((p.parent / "releases" for p in up if p.name == "specs" and (p.parent.name == "docs" or (p.parent / "releases").is_dir())),
+                     next((p / "docs/releases" for p in up if (p / "docs/releases").is_dir()), Path("docs/releases")))
+        if not SLUG.fullmatch(rel) or not (plans / f"{rel}.md").is_file():
+            shown = "docs/releases" if plans.parent.name == "docs" else os.path.relpath(plans)
+            out.append(("LINT_RELEASE", f"release {rel!r} names no file {shown}/{rel}.md"))
     if path.name.startswith("slice-"):
         rs = repos(fm)
         if rs is not None and (not rs or len(set(rs)) < len(rs) or not all(REPO.fullmatch(r) for r in rs)):

@@ -53,6 +53,19 @@ def read(repo: str, ref: str | None = None) -> tuple[dict[str, str] | None, list
     return (None, []) if text is None else parse(text)
 
 
+def listed(repo: str, ref: str | None = None) -> dict[str, str] | None:
+    found, bad = read(repo, ref)
+    if bad:
+        raise Block("PROJECTS_INVALID", f"{LIST}: {'; '.join(bad)}")
+    return found
+
+
+def around(found: dict[str, str], here: str) -> str | None:
+    """The project whose folder holds `here`, a path from the repo's top: the deepest one. None at the top itself, and outside them all."""
+    return max((n for n, f in found.items() if here != "." and f"{here}/".startswith("" if f == "." else f"{f}/")),
+               key=lambda n: len(found[n]), default=None)
+
+
 class Projects:
     """The projects to read, as id prefix -> folder: "" for a repo's only one, else `<name>/`."""
 
@@ -80,10 +93,7 @@ class Projects:
 
 def to_check(repo: str, base: str, tip: str | None) -> Projects:
     """The projects at HEAD, and the ones the base or the base branch's tip has: a branch that drops one, or does not know it yet, hides nothing."""
-    now, bad = read(repo, "HEAD")
-    if bad:
-        raise Block("PROJECTS_INVALID", f"{LIST}: {'; '.join(bad)}")
-    return Projects(now, *(read(repo, r)[0] for r in (base, tip) if r))
+    return Projects(listed(repo, "HEAD"), *(read(repo, r)[0] for r in (base, tip) if r))
 
 
 def code_rule(repo: str, base: str, *also: str) -> Callable[[str], bool]:
@@ -102,6 +112,26 @@ def missing(folder: str) -> bool:
             return True
         at /= part
     return False
+
+
+def in_view(here: str, *kinds: str) -> list[str]:
+    """The `specs`, `decisions` and so on to read when jig runs in `here`: of the project around it, else of every listed one."""
+    found = read(".")[0]
+    only = around(found or {}, here)
+    folders = ["docs"] if found is None else [found[only]] if only else found.values()
+    return [d.rstrip("/") for f in folders for d in under(f, *kinds)]
+
+
+def describe(top: str, here: str) -> str:
+    """What a session is told about the listed projects; nothing with no list."""
+    found, bad = read(top)
+    if found is None:
+        return ""
+    only, first = around(found, here), next(iter(found), "")
+    return (f"\n## Projects in this repository\n\n`{LIST}` lists each jig project and the folder that holds its `specs/`, `decisions/` and\n"
+            f"`conventions.md`: {', '.join(f'`{n}` in `{f}/`' for n, f in found.items())}. Where jig's rules and skills say `docs/`, use that folder.\n"
+            + (f"Slice ids start with the project's name in trailers and in `covers:`, such as `{first}/007-02`.\n" if len(found) > 1 else "")
+            + (f"You are in `{only}`.\n" if only else "") + (f"The list has mistakes: {'; '.join(bad)}.\n" if bad else ""))
 
 
 def lint() -> list[str]:

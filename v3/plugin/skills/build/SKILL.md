@@ -43,7 +43,8 @@ write one for a feature.
 
 1. Commit code, tests and documents. Put `Jig-Spec: <slice id>` in the commit message's trailer
    paragraph (last paragraph). Several slices: one commit each, or list ids separated by
-   commas.
+   commas. When `.jig/projects` lists several projects, the id starts with the project's name, here and in
+   `covers:`: `one/007-02`. `<jig> status` prints it.
 2. If the user has not said whether they want a review now, ask as in "Before you call work done". If they go
    ahead without one, stop here: leave the slice `ready`, unless they say to mark it done.
    Otherwise run the `review` skill on the whole diff. Fix what it finds, commit, and review again

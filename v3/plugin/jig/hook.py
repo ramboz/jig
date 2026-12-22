@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .check import CI_JOB, SCAN_FLAGS, _added_by_path, _patch, check, owner_allow_path, trusted_allow
 from .gitx import NoBase, changed_files, clear_pin, fallback_base, git, names, read_pin, resolve_base, trailer_values, trailers, write_pin
-from .projects import code_rule
+from .projects import code_rule, describe, read
 from .reasons import Block
 from .scan import scan_text
 
@@ -83,6 +83,14 @@ def _rel(path: str, cwd: str) -> str:
         return path
 
 
+def _is_protected(rel: str, cwd: str) -> bool:
+    """The rules file of the repo or of a listed project; a project the list only had at HEAD counts."""
+    if rel in PROTECTED or not rel.endswith("conventions.md"):
+        return rel in PROTECTED
+    top = git(cwd, "rev-parse", "--show-toplevel") or cwd
+    return any(rel == os.path.normpath(f"{f}/conventions.md") for ref in (None, "HEAD") for f in (read(top, ref)[0] or {}).values())
+
+
 def _protected(path: str) -> str:
     return f"Blocked edit to protected rules file {path}. " + (
         _LEAVE if _no_user() else "Only the owner changes it (JIG_PROTECTED_APPROVED=1).")
@@ -147,7 +155,7 @@ def _one(data: dict) -> str | None:
         for path in (a or b for a, b in paths):
             if _is_owner_allow(path.strip(), cwd):
                 return _owner_allow(path)
-            if _rel(path.strip(), cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
+            if _is_protected(_rel(path.strip(), cwd), cwd) and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
                 return _protected(path)
         rule = None
         for chunk in re.split(r"^\*\*\* (?=Add File:|Update File:|Move to:)", patch, flags=re.M)[1:]:
@@ -159,7 +167,7 @@ def _one(data: dict) -> str | None:
         return None
     if name in WRITE_TOOLS:
         path = str(args.get("file_path") or args.get("path") or "")
-        if path and _rel(path, cwd) in PROTECTED and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
+        if path and _is_protected(_rel(path, cwd), cwd) and os.environ.get("JIG_PROTECTED_APPROVED") != "1":
             return _protected(path)
         if path and _is_owner_allow(path, cwd):
             return _owner_allow(path)
@@ -222,7 +230,7 @@ def session_start(data: dict, plugin_root: Path) -> dict:
             write_pin(cwd, sha, branch, note)
     full = plugin_root / "index.md"  # spec 151-04: jig's rules stay out of a user's projects that have not adopted it
     index = (full if _no_user() or _adopted(cwd) else plugin_root / "index-not-adopted.md").read_text().replace(
-        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}").replace("{{INDEX}}", str(full))
+        "{{JIG}}", f"python3 {plugin_root / 'bin' / 'jig'}").replace("{{INDEX}}", str(full)) + describe(git(cwd, "rev-parse", "--show-toplevel") or cwd, _rel(".", cwd))
     if _no_user():
         index += ("\n## No user is present in this run\n\nWhere these instructions say to ask the user or owner, act on your own "
                   f"instead, but never change an acceptance criterion. When work needs a review, {_REVIEW}. "

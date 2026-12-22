@@ -55,20 +55,21 @@ def _warn_ci(gaps: list[Block], refused: bool = False) -> None:
     _summary("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + f"\n{why}\n")
 
 
-def _enter_root(cmd: str) -> bool:
+def _enter_root(cmd: str) -> str:
     """Move to the folder `cmd` works from, whatever subfolder it is run in: the repo's top, where CI runs too. `status` and `lint`
-    read the nearest folder up to there that holds their files. Outside a repo it is the current folder. True when it moved."""
+    read the nearest folder up to there that holds their files, unless the repo lists its projects. Outside a repo it is the current
+    folder. Returns the folder it was run in, named from the new one: "." when it did not move."""
     try:
         here = Path.cwd()
     except OSError:  # the current folder is gone, such as a removed worktree
-        return False
+        return "."
     top = Path(git(".", "rev-parse", "--show-toplevel") or here)
-    look = {"status": DOC_DIRS[:1], "lint": DOC_DIRS}.get(cmd, ())
+    look = {"status": DOC_DIRS[:1], "lint": DOC_DIRS}.get(cmd, ()) if not (top / projects.LIST).exists() else ()
     up = [p for p in (here, *here.parents) if p == top or top in p.parents]
     if os.environ.get("JIG_SECRET_ALLOW_FILE"):  # a relative one is named from here
         os.environ["JIG_SECRET_ALLOW_FILE"] = os.path.abspath(os.environ["JIG_SECRET_ALLOW_FILE"])
     os.chdir(next((p for p in up if any((p / d).is_dir() for d in look)), top))
-    return Path.cwd() != here
+    return os.path.relpath(here, Path.cwd())
 
 
 def main(argv: list[str]) -> int:
@@ -101,9 +102,10 @@ def main(argv: list[str]) -> int:
     if a.cmd == "hook":
         return hook.main(a.event, PLUGIN_ROOT)
     # `scan FILE` and `lint PATH` name a path from the current folder
-    moved = (a.cmd in ("check", "teeth", "status") or (a.cmd == "lint" and not a.paths)) and _enter_root(a.cmd)
+    here = _enter_root(a.cmd) if a.cmd in ("check", "teeth", "status") or (a.cmd == "lint" and not a.paths) else "."
     if a.cmd == "lint":
-        found = spec.lint(a.paths) if a.paths else projects.lint() + spec.lint([d for d in DOC_DIRS if os.path.isdir(d)])
+        found = spec.lint(a.paths) if a.paths else projects.lint() + spec.lint(
+            [d for d in projects.in_view(here, "specs", "decisions") if os.path.isdir(d)])
         print("\n".join(map(one_line, found)))
         return 1 if found else 0
     if a.cmd == "tag":  # the host logs the command; cost reports read it back
@@ -123,7 +125,11 @@ def main(argv: list[str]) -> int:
         print(f"jig base: {pin[0]} (pinned on {pin[1] or 'a detached HEAD'})" if pin else "jig base: none")
         return 0
     if a.cmd == "status":
-        sys.stdout.write(json.dumps(status.as_json(".")) + "\n" if a.json else status.render(".", a.all))
+        try:
+            sys.stdout.write(json.dumps(status.as_json(".", here)) + "\n" if a.json else status.render(".", a.all, here))
+        except Block as b:
+            print(f"jig status: {b}", file=sys.stderr)
+            return 1
         return 0
     if a.cmd == "where":
         print(f"python3 {PLUGIN_ROOT / 'bin' / 'jig'}")
@@ -157,7 +163,7 @@ def main(argv: list[str]) -> int:
                 base = resolve_base(".", a.base)
             except NoBase as e:
                 raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
-            if moved:
+            if here != ".":
                 progress.note(f"the test command runs from the repo root {Path.cwd()}, as in CI: name its files from there")
             teeth.prove(".", base, argv_t, progress=progress, show_red=True)
             _result(teeth.trailer(base, argv_t))

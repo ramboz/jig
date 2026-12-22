@@ -5,13 +5,17 @@ from pathlib import Path
 
 from .check import REVIEW_RE
 from .gitx import NoBase, git, resolve_base, trailer_values, trailers
-from .projects import Projects
+from .projects import Projects, around, in_view, listed
 from .spec import frontmatter, repos
 
 
-def collect(repo: str) -> list[dict]:
-    """Every spec and slice in number order, from files plus trailer evidence: the `--json` shape (README)."""
-    specs = sorted(Path(repo, "docs/specs").glob("*/spec.md"))
+def collect(repo: str, here: str = ".") -> list[dict]:
+    """Every spec and slice in number order, from files plus trailer evidence: the `--json` shape (README).
+    Of the project around `here`, a folder of `repo`, or of all of them."""
+    found = listed(repo)
+    projects, only = Projects(found), around(found or {}, here)
+    specs = [(name, prefix, spec) for name, (prefix, folder) in zip(found or [None], projects.folders.items()) if name == only or not only
+             for spec in sorted(Path(repo, folder, "specs").glob("*/spec.md"))]
     if not specs:
         return []
     try:
@@ -22,32 +26,32 @@ def collect(repo: str) -> list[dict]:
     m = REVIEW_RE.match(trailers(repo, base).get("Jig-Review", "").strip())
     review = (m.group(1), set(m.group(4).split(","))) if m else None
     out = []
-    for spec in specs:
+    for name, prefix, spec in specs:
         fm = frontmatter(spec.read_text()) or {}
         rows = []
         for f in sorted(spec.parent.glob("slice-*.md")):
             rel = f.relative_to(repo).as_posix()
-            sid, sfm = Projects(None).slice_id(rel), frontmatter(f.read_text()) or {}
+            sid, sfm = projects.slice_id(rel), frontmatter(f.read_text()) or {}
             rows.append({"id": sid, "path": rel, "status": sfm.get("status", "?"), "repos": repos(sfm),
                          "spec_trailer": sid in claimed, "review": review[0] if review and sid in review[1] else None})
-        out.append({"id": spec.parent.name, "path": spec.relative_to(repo).as_posix(), "status": fm.get("status", "?"),
+        out.append({"project": name, "id": prefix + spec.parent.name, "path": spec.relative_to(repo).as_posix(), "status": fm.get("status", "?"),
                     "release": fm.get("release") or None, "slices": rows})
     return out
 
 
-def as_json(repo: str) -> dict:
+def as_json(repo: str, here: str = ".") -> dict:
     """`jig status --json`: a verdict other than `pass` (`fail`, `needs-changes`, `PASS`) reads as "fail", as `jig check` treats it."""
-    specs = collect(repo)
+    specs = collect(repo, here)
     for x in (x for s in specs for x in s["slices"] if x["review"]):
         x["review"] = "pass" if x["review"] == "pass" else "fail"
     return {"version": 1, "specs": specs}
 
 
-def render(repo: str, show_all: bool = False) -> str:
+def render(repo: str, show_all: bool = False, here: str = ".") -> str:
     """Open slices, closest to done first; with show_all, every spec and slice in number order."""
-    specs = collect(repo)
+    specs = collect(repo, here)
     if not specs:
-        return "no specs under docs/specs\n"
+        return f"no specs under {', '.join(in_view(here, 'specs'))}\n"
     out, todo, hidden = [], [], 0
     for spec in specs:
         out.append(f"{spec['id']}: {spec['status']}")

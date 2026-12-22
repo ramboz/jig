@@ -33,7 +33,7 @@ Ask the owner whether CI should refuse gaps, such as a missing review, or only w
 by default; to refuse them, add `--strict` after `check --pr` in the workflow. A committed secret, or a
 test or review claim shown to be false, fails either way.
 
-If the old specs cannot be mapped yet (section 3), leave the `jig lint` step out, with a comment saying
+If the old specs cannot be mapped yet (section 4), leave the `jig lint` step out, with a comment saying
 what it waits for, and open an issue for it.
 
 Do not change the other lines: they protect the files a PR could edit to weaken its
@@ -58,7 +58,17 @@ owner also cannot approve their own PR; merge with an admin override
 "Include administrators" is on, and until the settings are on nothing is enforced.
 See `ci/README.md` for the details.
 
-## 3. Repo with existing specs: map them by hand
+## 3. Specs in a subfolder, or several projects
+
+Skip this when the specs are, or will be, in the root's `docs/specs/` only. Otherwise commit `.jig/projects`, or jig does not
+see them: one line per project, a name and the folder that holds its `specs/`, such as `cwv docs/opportunities/cwv`.
+
+- Find candidates: `git ls-files | grep -E '(^|/)scaffold\.json$'` (jig v2 leaves one per project), else folders with
+  `specs/NNN-name/`. Leave out fixtures, templates, other tools' specs, and a root `scaffold.json` with no specs beside it.
+- Show the owner the list before you write it. The names end up in commit trailers, so they should not change later.
+- List the root as `main docs` if it holds specs too: with the file, only listed projects count.
+
+## 4. Repo with existing specs: map them by hand
 
 There is no migration tool. Edit the files, then run `<jig> lint` until it is clean.
 `jig lint` looks at `docs/specs/NNN-name/spec.md` and the top-level
@@ -86,13 +96,13 @@ subfolders, such as `reviews/slice-01-compliance.md`.
 - **Duplicate numbers.** Two spec folders or ADR files with the same number need one
   renumbered.
 
-Do this on a branch and re-run `<jig> lint docs/specs` after each group of edits. Do
+Do this on a branch and re-run `<jig> lint` after each group of edits. Do
 not set a slice to `done` by hand-editing during adoption unless it was already built
 and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trailers.
 
-## 4. Verify
+## 5. Verify
 
-Run `<jig> lint`; it exits 0 with no findings. Commit the workflow, CODEOWNERS and plugin with
+Run `<jig> lint`; it exits 0 with no findings. Commit the workflow, CODEOWNERS, `.jig/projects` and plugin with
 `Jig-Trivial: sets jig up, asked for by the owner` as the last paragraph, and other code apart
 from them. Then run `<jig> check --turn`. CI still fails: it has no base copy of the plugin. Open the adoption PR
 and ask the owner to merge it with the override. Later PRs use the normal trailers.

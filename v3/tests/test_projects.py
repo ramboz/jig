@@ -1,9 +1,12 @@
 """Spec 157: jig projects that live in a subfolder, listed in `.jig/projects`."""
+import json
 import os
 import unittest
 
-from support import V3, Repo
+from support import V3, Repo, jig, payload
 from test_feature import SLICE
+from test_hooks import CLAUDE_WRITE
+from test_subfolder_writes import PATCH
 
 LIST = ".jig/projects"
 
@@ -286,6 +289,132 @@ class TwoProjects(ProjectRepo):
                 self.write(path, "x\n")
                 self.commit("docs: x")
                 self.assertEqual(self.jig("check", "--turn").returncode, int(code))
+
+    # 157-02: day-to-day work
+
+    def at(self, sub, *args, **kw):
+        os.makedirs(os.path.join(self.dir, sub), exist_ok=True)
+        r = jig(os.path.join(self.dir, sub), *args, **kw)
+        self.assertEqual(r.stderr, "")
+        return r
+
+    def test_status_shows_the_project_you_are_in(self):  # AC 1, 2
+        both = "  one/001-01  ready  (one/001-a)\n  one/001-02  ready  (one/001-a)\n"
+        both += both.replace("one", "two")
+        for sub, want in (("", both), ("tracks", both), ("src", both), ("tracks/two", both[len(both) // 2:]), ("tracks/one/specs/001-a", both[:len(both) // 2]),
+                          ("tracks/one-more", both)):
+            with self.subTest(sub=sub):
+                self.assertEqual(self.at(sub, "status").stdout, want)
+        self.assertTrue(self.at("", "status", "--all").stdout.startswith("one/001-a: ready\n  one/001-01  ready\n"))
+
+    def test_status_reads_the_trailers_by_project(self):  # AC 2
+        self.flip("tracks/two", "two/001-01")
+        out = self.at("", "status").stdout
+        self.assertIn("two/001-01  done   spec-trailer reviewed:pass", out)
+        self.assertIn("one/001-01  ready  (one", out)
+
+    def test_status_json_names_the_project(self):  # AC 2
+        d = json.loads(self.at("", "status", "--json").stdout)
+        self.assertEqual([(s["project"], s["id"], s["path"], s["slices"][0]["id"], s["slices"][0]["path"]) for s in d["specs"]],
+                         [(n, f"{n}/001-a", f"tracks/{n}/specs/001-a/spec.md", f"{n}/001-01", f"tracks/{n}/specs/001-a/slice-01-x.md") for n in ("one", "two")])
+        self.assertEqual(len(json.loads(self.at("tracks/two", "status", "--json").stdout)["specs"]), 1)
+        self.list({"one": "tracks/one"})
+        d = json.loads(self.at("", "status", "--json").stdout)
+        self.assertEqual([(s["project"], s["id"], s["slices"][0]["id"]) for s in d["specs"]], [("one", "001-a", "001-01")])
+        self.assertIn("`project`", (V3 / "README.md").read_text())
+
+    def test_status_of_a_project_with_no_specs(self):
+        self.list({**self.projects, "new": "tracks/new"})
+        self.assertEqual(self.at("tracks/new", "status").stdout, "no specs under tracks/new/specs\n")
+
+    def test_lint_reads_the_project_you_are_in(self):  # AC 1
+        self.slice("tracks/two", 2, "nope")
+        self.write("docs/specs/009-x/spec.md", "not listed, so not read\n")
+        for sub, code in (("", 1), ("tracks", 1), ("tracks/two/specs", 1), ("tracks/one", 0)):
+            with self.subTest(sub=sub):
+                r = self.at(sub, "lint")
+                self.assertEqual(r.returncode, code, r.stdout)
+                self.assertEqual("tracks/two/specs/001-a/slice-02-x.md: LINT_STATUS" in r.stdout, bool(code))
+                self.assertNotIn("009-x", r.stdout)
+
+    def test_the_same_number_in_two_projects_is_no_duplicate(self):  # AC 3
+        for t in ("one", "two"):
+            self.write(f"tracks/{t}/decisions/adr-0001-x.md", "x\n")
+        self.assertEqual(self.at("", "lint").returncode, 0)
+        self.write("tracks/two/decisions/adr-0001-y.md", "x\n")
+        self.write("tracks/two/specs/001-b/spec.md", "---\nstatus: draft\n---\n")
+        self.assertEqual(self.at("", "lint").stdout.count("LINT_DUP_NUMBER"), 2)
+
+    def test_a_list_that_cannot_be_read_stops_status_and_lint(self):
+        self.write(LIST, "one tracks/one\ntwo\n")
+        r = jig(self.dir, "status")
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+        self.assertIn("line 2", r.stderr)
+        r = self.at("tracks/one", "lint")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("LINT_PROJECTS: line 2", r.stdout)
+
+    def test_each_projects_rules_file_is_protected(self):  # AC 4
+        for sub in ("", "tracks/one", "tracks/two/specs"):
+            for path, code in (("tracks/one/conventions.md", 2), ("tracks/two/conventions.md", 2), ("docs/conventions.md", 2),
+                               ("tracks/conventions.md", 0), ("tracks/three/conventions.md", 0)):
+                for mk in (CLAUDE_WRITE, PATCH):
+                    with self.subTest(sub=sub, path=path, mk=mk):
+                        cwd, full = os.path.join(self.dir, sub), os.path.join(self.dir, path)
+                        self.assertEqual(jig(cwd, "hook", "pre-tool-use", stdin=mk(cwd, full, "x")).returncode, code)
+        self.write(LIST, "one tracks/one\n")  # an edit to the list alone unprotects nothing
+        self.assertEqual(jig(self.dir, "hook", "pre-tool-use", stdin=CLAUDE_WRITE(self.dir, "tracks/two/conventions.md", "x")).returncode, 2)
+
+    def start(self, sub=""):
+        r = jig(os.path.join(self.dir, sub), "hook", "session-start", stdin=payload(cwd=os.path.join(self.dir, sub), source="startup"))
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return json.loads(r.stdout)["additionalContext"]
+
+    def test_the_session_knows_the_projects(self):  # AC 5
+        for sub, here in (("", None), ("tracks/one/specs", "one"), ("tracks/two", "two"), ("tracks", None)):
+            with self.subTest(sub=sub):
+                text = self.start(sub)
+                self.assertIn("`one` in `tracks/one/`", text)
+                self.assertIn("`two` in `tracks/two/`", text)
+                self.assertIn("`one/007-02`", text)
+                self.assertEqual([n for n in self.projects if f"You are in `{n}`" in text], [here] if here else [])
+        self.write(LIST, "one tracks/one\nbad\n")
+        self.assertIn("line 2", self.start())
+        with_list = self.start()
+        os.unlink(os.path.join(self.dir, LIST))
+        without = self.start()
+        self.assertNotIn(LIST, without)
+        self.assertTrue(with_list.startswith(without.rstrip("\n")))
+
+    def test_release_plans(self):  # AC 7
+        spec = "---\nstatus: ready\nrelease: r1\n---\n"
+        self.write("tracks/one/specs/001-a/spec.md", spec)
+        self.assertIn("LINT_RELEASE", self.at("", "lint").stdout)
+        self.write("docs/releases/r1.md", "x\n")
+        for sub in ("", "tracks/one", "tracks/one/specs/001-a"):
+            self.assertEqual(self.at(sub, "lint").stdout, "\n")
+        self.write("tracks/one/releases/r2.md", "x\n")
+        self.assertIn("names no file tracks/one/releases/r1.md", self.at("", "lint").stdout)
+        self.write("tracks/one/releases/r1.md", "x\n")
+        os.unlink(os.path.join(self.dir, "docs/releases/r1.md"))
+        self.assertEqual(self.at("tracks/one", "lint").stdout, "\n")
+
+    def test_the_skills_say_where_files_go(self):  # AC 6
+        for skill in ("spec", "build", "decide", "fix", "adopt"):
+            with self.subTest(skill=skill):
+                self.assertIn(LIST, (V3 / f"plugin/skills/{skill}/SKILL.md").read_text())
+        self.assertIn("scaffold.json", (V3 / "plugin/skills/adopt/SKILL.md").read_text())
+
+
+class NestedProject(ProjectRepo):
+    projects = {"main": "docs", "cwv": "docs/opportunities/cwv", "top": "."}
+
+    def test_the_deepest_project_is_the_one_you_are_in(self):  # AC 1
+        for sub, want in (("docs/opportunities/cwv/specs", {"cwv"}), ("docs", {"main"}), ("src", {"top"}), ("", {"main", "cwv", "top"})):
+            with self.subTest(sub=sub):
+                os.makedirs(os.path.join(self.dir, sub), exist_ok=True)
+                d = json.loads(jig(os.path.join(self.dir, sub), "status", "--json").stdout)
+                self.assertEqual({s["project"] for s in d["specs"]}, want)
 
 
 if __name__ == "__main__":
