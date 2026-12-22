@@ -38,6 +38,7 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
   the base must be the bug's symptom, not an error in the test.
 - Add tests for the edge cases the report names, not only the reproduction.
 - Keep one command that runs just that test (`python3 -m pytest tests/test_x.py::test_y`) for `jig teeth`.
+  It runs from the repo root, here and in CI, whatever folder you are in: name its files from there.
 
 ## 3. Fix, then run everything
 

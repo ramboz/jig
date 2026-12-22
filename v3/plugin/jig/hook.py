@@ -277,6 +277,7 @@ def stop(data: dict) -> dict | None:
     if data.get("agentId") or data.get("parentAgentId"):
         return None
     cwd = data.get("cwd") or os.getcwd()
+    cwd = git(cwd, "rev-parse", "--show-toplevel") or cwd  # the changed test files are named from there
     strict = _no_user()  # ADR-0085: with a user present only a secret blocks; the skills have the agent ask about the rest
     n, last, seen = _state(cwd)
     try:
