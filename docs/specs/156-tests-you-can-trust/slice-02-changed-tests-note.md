@@ -27,6 +27,7 @@ when a line is added after it.
    before a second slice). The base branch is the PR's; without a PR it is the default branch, as for a stale review (154-01 AC 3), so
    after merging another one, run `jig base <ref>` again. With the base on this branch, a test whose merge had a conflict may be
    named, and git before 2.38, which cannot redo a merge, names the merged changes too.
+   Work committed on the default branch itself is no longer named once it is pushed there.
 7. With more than 10 such files it names the first 10 and says how many more there are.
 8. On GitHub Actions, `jig check --pr` says in the job summary how many existing test files lost lines and that the job log names them,
    also when there is no gap. The summary holds fixed words and the number only: a PR chooses its file names, so they stay in the log, escaped as

@@ -74,6 +74,16 @@ class LostTests(Repo):
         self.g("mv", "tests/test_gone.py", "tests/unit/test_gone.py")
         self.commit()
         self.assertNote(None)
+        self.g("config", "diff.renames", "false")
+        self.assertNote(None)
+
+    def test_a_pr_is_compared_with_its_own_target_not_the_default_branch(self):  # AC 6
+        self.g("branch", "release", "main")
+        self.on_main({"tests/test_old.py": OLD.replace("self.assertEqual(1, 1)", "pass")})
+        self.write("mod.py", "x = 1\n")
+        self.commit()
+        self.assertNote("tests/test_old.py", "check", "--pr", "--base-ref", "release")
+        self.assertNote(None, *PR)
 
     def test_a_binary_fixture_is_named_when_changed_not_when_added(self):  # git counts no lines in one, nor under `-diff`
         self.on_main({"tests/shot.bin": "a\0b\n"})

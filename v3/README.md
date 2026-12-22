@@ -98,6 +98,7 @@ weakened? The note never changes the result, also with `--strict`, and work labe
 gives the number and the job log the names. It covers fixtures in a test folder, and names harmless edits, such as a reworded
 line. Whether a file moved is git's guess, so a moved one shows both paths. What a merge of the base
 branch brought in is left out; in a session that is the default branch, so after merging another one run `jig base <ref>` again.
+For the same reason, work committed on the default branch itself is no longer named once it is pushed there.
 **It misses a test weakened only by added lines**, such as a skip marker or an early return.
 
 ## Machine-readable output
