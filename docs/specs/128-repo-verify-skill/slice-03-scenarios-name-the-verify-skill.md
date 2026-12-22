@@ -42,9 +42,10 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 
 1. **The scenario says where its evidence came from.** The slice template's
    Verification scenario section gains an optional `**Produced via:**` line:
-   "`verify` skill (`<path>`, `verify-command` result line)" or "other:
-   `<tool>` — `<why not the verify skill>`". The section stays optional, and
-   a missing line alone is not a blocker (spec 118 BR-3).
+   "`verify` skill (`<path>`; the `verify-command` result line, if the run
+   used the command)" or "other: `<tool>` — `<why not the verify skill>`".
+   The section stays optional, and a missing line alone is not a blocker
+   (spec 118 BR-3).
 2. **Authoring points at the skill.** spec-workflow step 5c names the
    project's `verify` skill as the first place to boot and drive the app for a
    scenario, and says to update the skill — not only the slice — when a
@@ -52,13 +53,13 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
    lands in one place.
 3. **The compliance reviewer checks the link.** `_behavioral_verification_check_block`
    adds: when a scenario says it was produced via the `verify` skill, check
-   the named path exists and that the recorded outcomes match the command's
-   result line (`verify: pass` with exit `0` pass, `verify: fail` fail,
-   anything else environment-error — ADR-0073 point 3); when the project has
-   a `verify` skill and a runtime scenario did not use it, note it without
-   blocking. The block, with its marker, stays at or under 1,400 characters;
-   the craft, frame, reconciliation and design-review prompts are unchanged
-   (spec 118 AC6).
+   the named path exists and, if it records the command's result line, that
+   the outcomes match it (`verify: pass` with exit `0` pass, `verify: fail`
+   fail, anything else environment-error — ADR-0073 point 3); when the
+   project has a `verify` skill and a runtime scenario did not use it, note
+   it without blocking. The block, with its marker, stays at or under 1,400
+   characters; the craft, frame, reconciliation and design-review prompts
+   are unchanged (spec 118 AC6).
 4. **Live docs and packages.** `docs/workflow.md` ("Behavioral contracts and
    runtime evidence") and `templates/docs/workflow.md.template` each gain one
    sentence naming the `verify` skill; host packages are rebuilt and
@@ -89,7 +90,7 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match the result line | Evidence has a source a reader can re-run | 3 |
+| BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match any recorded result line | Evidence has a source a reader can re-run | 3 |
 | BR-2 | Review a scenario | Compliance reviewer | Project has a `verify` skill; scenario used another tool | Note, not a blocker | Keep the know-how in one place without adding a gate | 3 |
 | BR-3 | Review a slice | Compliance reviewer | No scenario, or no `Produced via` line | No blocker for absence alone | Spec 118 BR-3 stands | 1, 3 |
 | BR-4 | Render the stamp | 149-03 stamp renderer | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |

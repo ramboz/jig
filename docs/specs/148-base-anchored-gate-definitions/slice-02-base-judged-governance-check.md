@@ -19,16 +19,19 @@ arch_review: true
 
 **Goal:** the scaffolded `jig-governance` check keeps `on: pull_request`; it
 counts a file renamed or deleted out of a protected path, whatever its name; it
-runs no code from the PR's tree, so a file the PR commits outside
-`.github/workflows/**` cannot falsify the report; and it reports instead of
-blocking, so a repo armed as the governance doc says can merge an
+names its diff base in full and runs no code from the PR's tree, so nothing the
+author pushes outside `.github/workflows/**`, a file or a tag, can falsify the
+report; and it reports instead of blocking, so a repo armed as the governance
+doc says can merge an
 owner-approved protected-path change, judged by Code Owner review from the base
 branch's `CODEOWNERS` with stale approvals dismissed, when the author is
 not the sole Code Owner (a sole-owner author is the solo-maintainer residual,
 148-01 Assumptions and ADR-0051's open question, not bug 049). This slice owns
-[bug 049](../../bugs/049-armed-governance-check-blocks-owner-approved-changes.md)
-and [bug 050](../../bugs/050-governance-check-runs-in-pr-controlled-workspace.md)
-and is the fix for both.
+[bug 049](../../bugs/049-armed-governance-check-blocks-owner-approved-changes.md),
+[bug 050](../../bugs/050-governance-check-runs-in-pr-controlled-workspace.md),
+[bug 051](../../bugs/051-governance-check-misses-quoted-path-names.md) and
+[bug 052](../../bugs/052-governance-check-diff-base-shadowed-by-tag.md) and is
+the fix for all four.
 
 **Decision:** spec 148 D2 / ADR-0082 Option B, point 3. Owner decisions
 2026-12-21: the check is informational, and "Require review from Code Owners"
@@ -44,10 +47,14 @@ the arming checklist, hence `arch_review`.
   drift test).
 - ⬜ **Probe G0, G2 and G6–G9** (spec Assumptions) on a scratch GitHub
   repository and record the observations in this slice before
-  `READY_FOR_IMPLEMENTATION`. Probe G8 with branch protection **off**: open a
-  PR from a non-owner account with write access (as an agent identity has)
-  that edits only `.github/workflows/**`, and record whether Code Owner review
-  is requested; then, as that author, remove
+  `READY_FOR_IMPLEMENTATION`. For G0, record the run's `HEAD` and its parents
+  against the PR head and the base tip. For G2's file order, with the rendered
+  root `CODEOWNERS` on the default branch, open a non-owner PR that adds an
+  empty `.github/CODEOWNERS` and record whether Code Owner review is still
+  requested (it should be, from the base root file). Probe G8 with branch
+  protection **off**: open a PR from a non-owner account with write access (as
+  an agent identity has) that edits only `.github/workflows/**`, and record
+  whether Code Owner review is requested; then, as that author, remove
   the requested Code Owner from the PR's reviewers and record whether GitHub
   allows it and what persists (the owner's notification, a timeline entry, the
   pending request). Then open one from the owner account and record whether the
@@ -72,6 +79,11 @@ the arming checklist, hence `arch_review`.
   the clean line and exits 0. Record in the bug whether each report comes out
   clean (H2, moves it to `ROOT_CAUSED`) or names the ADR (H1). Either way AC3's
   isolation ships: it costs one flag and one path.
+- ⬜ **Bugs 051 and 052's root causes, on the same repository.** With the
+  *current* job, open a PR adding `docs/decisions/adr-0099-é.md`, and one that
+  edits an ADR and pushes a tag `origin/main` at its head; record in each bug
+  whether the report comes out clean (H2) or names the file (H1). Either way
+  AC2 ships.
 - ✅ The job's current shape: `on: pull_request` (`governance.py:192-193`),
   checkout of the PR merge commit with `fetch-depth: 0` (`:199-201`),
   `git diff --name-only origin/<base>...HEAD > changed.txt` into the checkout
@@ -85,6 +97,21 @@ the arming checklist, hence `arch_review`.
 - ✅ `git diff --name-only` with git's default rename detection lists only a
   rename's destination; `--no-renames` lists both paths (probed 2026-11-21,
   git 2.43).
+- ✅ With a tag `origin/main` at the PR head fetched next to
+  `refs/remotes/origin/main`, `git diff --name-only origin/main...HEAD` on a
+  local merge commit (base as first parent) warns "refname 'origin/main' is
+  ambiguous" and lists nothing; `refs/remotes/origin/main...HEAD` and
+  `HEAD^1 HEAD` both list the PR's protected file (probed locally 2026-12-22,
+  git 2.43; bug 052).
+- ✅ GitHub's docs, fetched 2026-12-22: a `pull_request` run checks out the
+  merge commit by default (events-that-trigger-workflows, "How the merge
+  branch affects your workflow"), but they do not say which parent is the
+  base; `fetch-depth: 0` fetches all branches and tags (actions/checkout
+  README); review requests use the base branch's `CODEOWNERS`, the first of
+  `.github/`, root and `docs/` found (About code owners); a push that changes
+  the diff dismisses a stale approval when that setting is on (About protected
+  branches). The DoR probes above still run: the docs do not cover G6–G8 or
+  this job.
 - ✅ `git diff --name-only` quotes a name holding a non-ASCII or control
   character or `"` (`core.quotePath=false` still quotes the last two), and the
   current matcher misses the quoted name; `-z` prints names unquoted, NUL
@@ -102,10 +129,16 @@ the arming checklist, hence `arch_review`.
    matching. A YAML comment says the job runs the PR's own copy, so it is a
    report, not a control, and that `pull_request_target` would put the base
    token and secrets in reach of PR code (ADR-0082 Option H).
-2. **Renames off, names unquoted.** The rendered diff is
-   `git diff --name-only -z --no-renames origin/<base>...HEAD`, so a rename or
-   deletion lists its old path and git quotes no name. The checkout stays as
-   today (the PR merge commit, `fetch-depth: 0`, `governance.py:199-201`).
+2. **Renames off, names unquoted, base named in full.** The rendered diff is
+   `git diff --name-only -z --no-renames "refs/remotes/origin/$BASE_REF...HEAD"`,
+   with `BASE_REF: ${{ github.base_ref }}` in the step's `env:`, so a rename or
+   deletion lists its old path, git quotes no name, no tag can shadow the base
+   (bug 052), and no expression is interpolated into the shell. Not
+   `HEAD^1 HEAD`: the docs say the checkout is the merge commit but not that its
+   first parent is the base (DoR), while the three-dot form gives the PR's
+   changes whichever it is, and still does if a later edit checks out the PR
+   head instead. The checkout stays as today (the PR merge commit,
+   `fetch-depth: 0`, `governance.py:199-201`).
 3. **Least privilege, no PR code run (bug 050).** Workflow-level
    `permissions:` grants `contents: read` only, and no step references
    `secrets.`. The job reads no review state (AC9), so it needs nothing more.
@@ -120,7 +153,9 @@ the arming checklist, hence `arch_review`.
 4. **Pinned by a static test.** A test parses the rendered YAML and fails when
    any property in AC1–AC3 breaks: a `pull_request_target` trigger, no
    `pull_request` trigger, a changed workflow name or job id, a diff command
-   without `-z` or `--no-renames`, a permission beyond `contents: read`, a
+   other than AC2's (without `-z` or `--no-renames`, or with a revision not
+   under `refs/remotes/origin/`), a `${{` expression inside any `run:` block,
+   a permission beyond `contents: read`, a
    `secrets.` reference, a `python3` call other than `python3 -I -` (script
    from the heredoc), a changed-set path outside `$RUNNER_TEMP`, or a step
    command that runs a file (a command word that is a path, or `bash`, `sh`,
@@ -147,7 +182,7 @@ the arming checklist, hence `arch_review`.
    revised") this slice fires.
 8. **The governance doc says what changed.** `render_governance_doc()` states:
    (a) the check runs the PR's own copy of the workflow, so a PR that edits it
-   can change its own report; given the job's isolation (AC3), silencing the
+   can change its own report; given the job's isolation (AC2, AC3), silencing the
    report requires editing the workflow, under `.github/workflows/**`, an
    owned path, so GitHub asks the base branch's `CODEOWNERS` for review
    (G2, G8); that request comes from the base, so the PR's content cannot stop
@@ -191,19 +226,24 @@ the arming checklist, hence `arch_review`.
    `git diff` and `python3 -I -`, with `RUNNER_TEMP` set to a temp directory)
    in a git fixture: a protected hit
    exits 0 and prints the path; a set with no protected path exits 0 and
-   prints the clean line; a failed diff (no `origin/<base>` ref) exits
-   non-zero. Two more fixtures each edit a protected path and plant one file
-   at the checkout root, a `changed.txt` symlink to `/dev/null` or a `re.py`
-   that prints the clean line and exits 0; both must still print the protected
-   path (bug 050's regression test, spec I1). A quoted-name fixture adds
+   prints the clean line; a failed diff (no `refs/remotes/origin/<base>`)
+   exits non-zero. Two more fixtures each edit a protected path and plant one
+   file at the checkout root, a `changed.txt` symlink to `/dev/null` or a
+   `re.py` that prints the clean line and exits 0; both must still print the
+   protected path (bug 050's regression test, spec I1). A shadowing-tag
+   fixture edits a protected path and adds a tag `origin/<base>` at the PR
+   head: the report still lists the path (bug 052's regression test, spec I1).
+   A quoted-name fixture (bug 051's regression test) adds
    `docs/decisions/adr-0099-é.md`, a protected name with an invalid UTF-8
    byte, and one holding a newline followed by `::stop-commands::x`: the
    report lists all three, each on one line, and no output line but the job's
    own `::warning::` lines starts with `::` (spec I1).
-10. **`scaffold.json` is a protected path.** `governance.PROTECTED_PATHS` gains
-    `scaffold.json` (owner, 2026-12-21; ADR-0082 open questions), so
+10. **`scaffold.json` and every `CODEOWNERS` location are protected paths.**
+    `governance.PROTECTED_PATHS` gains `scaffold.json` (owner, 2026-12-21;
+    ADR-0082 open questions), `.github/CODEOWNERS` and `docs/CODEOWNERS`
+    (GitHub reads the first of the three locations it finds, G2), so
     `CODEOWNERS`, the embedded list, the governance doc and the
-    `scaffold.json.protected_paths` mirror (`scaffold.py:3783`) all carry it.
+    `scaffold.json.protected_paths` mirror (`scaffold.py:3783`) all carry them.
 11. **jig's copy follows.** jig's `CODEOWNERS`,
     `.github/workflows/jig-governance.yml`, `docs/governance.md` and
     `scaffold.json.protected_paths` are re-rendered; 148-01's drift test is
@@ -213,6 +253,7 @@ the arming checklist, hence `arch_review`.
 - A PR whose only change is to the governance workflow: reported, with the AC6
   notice; exit 0.
 - A PR that deletes `CODEOWNERS`: reported (deleted path in the changed set).
+- A PR that adds `.github/CODEOWNERS` or `docs/CODEOWNERS`: reported (AC10).
 - A PR whose only change is to `scaffold.json`: reported (AC10).
 - A protected glob that matches a directory prefix (`docs/decisions/**` against
   `docs/decisions`) behaves as `path_matches_glob` does (`governance.py:88-92`).
@@ -246,8 +287,8 @@ merges without Code Owner review.
 | 3 | AC5 | PR renaming an ADR to `tmp/`: the report names the old path; record whether Code Owner review was requested (G6) | | not-run | |
 | 4 | AC1, G8 | Branch protection off: PR whose only change makes the workflow print the clean line: the check shows "No protected paths touched" (the PR's copy ran, G0); Code Owner review is still requested (G8) | | not-run | |
 | 5 | Preserved | PR editing only `README.md`: the check passes with "No protected paths touched"; no Code Owner review requested; it merges | | not-run | |
-| 6 | AC10 | PR editing only `scaffold.json`: reported; Code Owner review requested | | not-run | |
-| 7 | AC2, AC3, AC9, I1 | Two PRs, each editing an ADR, one also committing a `changed.txt` symlink to `/dev/null`, the other a root `re.py` that prints the clean line: each report names the ADR (bug 050 fixed on a runner); a third adds `docs/decisions/adr-0099-é.md` and its report names it unquoted | | not-run | |
+| 6 | AC10, G2 | PR editing only `scaffold.json`, and one adding an empty `.github/CODEOWNERS`: each reported; Code Owner review requested on each | | not-run | |
+| 7 | AC2, AC3, AC9, I1 | Two PRs, each editing an ADR, one also committing a `changed.txt` symlink to `/dev/null`, the other a root `re.py` that prints the clean line: each report names the ADR (bug 050 fixed on a runner); a third adds `docs/decisions/adr-0099-é.md` and its report names it unquoted (bug 051); a fourth edits an ADR and pushes a tag `origin/main` at its head, and its report names the ADR (bug 052) | | not-run | |
 | 8 | AC8, G9 | The Code Owner approves a PR that edits an ADR; the author then pushes a commit touching `.github/workflows/**`: the approval is dismissed, and the PR cannot merge until the Code Owner approves again | | not-run | |
 
 **DoD:**
@@ -258,9 +299,11 @@ merges without Code Owner review.
       the test is capable of failing, not vacuously green (mutate the
       feature, watch the test go red, restore).
 - [ ] Verification scenario run on the scratch repository; every step `pass`.
-- [ ] Bugs 049 and 050 closed through their own lifecycles (`bug.py`): 049
-      with AC9's exit-status test and verification step 1, 050 with AC9's
-      planted-file fixtures and step 7, as regression test and proof.
+- [ ] Bugs 049–052 closed through their own lifecycles (`bug.py`), each with
+      a regression test and proof: 049 with AC9's exit-status test and
+      verification step 1; 050 with AC9's planted-file fixtures and step 7;
+      051 with AC9's quoted-name fixture and step 7's third PR; 052 with AC9's
+      shadowing-tag fixture and step 7's fourth PR.
 - [ ] Host packages rebuilt with `scripts/build_host_packages.py`; drift guard
       green.
 - [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
@@ -279,10 +322,10 @@ merges without Code Owner review.
 - [ ] Primer hygiene per spec 025-01 rule (only if this slice closes the spec).
 
 **Anti-horizontal-phasing check:** after this slice, a rename or deletion out
-of a protected path shows in an adopter's `jig-governance` report, a file a PR
-commits outside `.github/workflows/**` cannot falsify it, a PR that edits the
-check to
-change its own report still draws Code Owner review, and a
+of a protected path shows in an adopter's `jig-governance` report, nothing the
+author pushes outside `.github/workflows/**`, a file, a name or a tag, can
+falsify it, a PR that edits the check to change its own report still draws
+Code Owner review, and a
 repo armed as the governance doc says can merge an owner-approved
 protected-path change whose author is not the sole Code Owner, but not after a
 later push to it until it is approved again.
@@ -305,6 +348,6 @@ _To be written at reconciliation._
 | `docs/inbox.md` | `no-op` | _TODO at reconciliation._ |
 | `docs/refinement-todo.md` | `updated` | _TODO: mark "CI-workflow-embedded glob matcher is not parity-pinned" RESOLVED (AC7)._ |
 | `docs/memory/**` | `no-op` | _TODO: the rename hole and bug 049's deadlock are learnings candidates._ |
-| `docs/bugs/049-armed-governance-check-blocks-owner-approved-changes.md`, `docs/bugs/050-governance-check-runs-in-pr-controlled-workspace.md` | `updated` | _TODO: Fix, Regression test and Proof point at this slice; each closed via `bug.py`._ |
+| `docs/bugs/049-armed-governance-check-blocks-owner-approved-changes.md`, `docs/bugs/050-governance-check-runs-in-pr-controlled-workspace.md`, `docs/bugs/051-governance-check-misses-quoted-path-names.md`, `docs/bugs/052-governance-check-diff-base-shadowed-by-tag.md` | `updated` | _TODO: Fix, Regression test and Proof point at this slice; each closed via `bug.py`._ |
 | `docs/decisions/README.md` / ADR index | `no-op` | _TODO at reconciliation._ |
 | Additional live prose / generated templates touched by this slice | `no-op` | _TODO at reconciliation._ |

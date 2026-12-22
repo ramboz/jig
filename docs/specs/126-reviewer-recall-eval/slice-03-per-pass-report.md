@@ -133,8 +133,8 @@ recommends cutting a pass.
 - A case that moves from `stopped` to `found` is not in `lost`; its
   per-case row shows the move.
 
-**Sibling hook, not a dependency.** If spec 125 (off / observe / enforce)
-lands, AC5's re-score notice can register as an observe-mode check instead
+**Sibling hook, not a dependency.** If spec 125 (per-gate off / enforce)
+lands, AC5's re-score notice can register as a gate shipped `off` instead
 of a bare annotation. That is its host if it needs one; spec 127's review
 rules (DEFERRED) address reviewers, not developers. This slice does not need
 it.

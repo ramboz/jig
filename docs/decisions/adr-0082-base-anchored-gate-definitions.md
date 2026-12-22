@@ -51,14 +51,17 @@ the change cannot reach*. Probed 2026-11-21:
   is blocked. ADR-0051 decided a job that fails such a PR "without owner
   approval" (`adr-0051-autonomy-governance-plane.md:97-98`); the approval half
   was never built.
-- **Renames and quoted names escape the check.** The job lists changed files
-  with `git diff --name-only origin/<base>...HEAD` (`governance.py:204`). With
-  git's default rename detection that prints only a rename's destination, so
-  moving an ADR out of `docs/decisions/` is not flagged (git 2.43;
-  `--no-renames` prints both paths). Git also quotes a name holding a
-  non-ASCII or control character (`core.quotePath`), so the anchored matcher
-  misses `"docs/decisions/adr-0099-\303\251.md"` (probed 2026-12-22; `-z`
-  prints names unquoted).
+- **Renames, quoted names and tags escape the check.** The job lists changed
+  files with `git diff --name-only origin/<base>...HEAD` (`governance.py:204`).
+  That prints only a rename's destination, so moving an ADR out of
+  `docs/decisions/` is not flagged (`--no-renames` prints both paths). It
+  quotes a name holding a non-ASCII or control character, which the anchored
+  matcher then misses (`-z` does not;
+  [bug 051](../bugs/051-governance-check-misses-quoted-path-names.md)). Git
+  also resolves `origin/main` as a tag before a remote branch, so a pushed tag
+  of that name (`fetch-depth: 0` fetches tags) empties the diff; the full
+  `refs/remotes/origin/main` does not (all three reproduced with git 2.43;
+  [bug 052](../bugs/052-governance-check-diff-base-shadowed-by-tag.md)).
 - **The review rubric comes from the working tree.** The `review` block
   that picks the craft / arch / code-health rubric
   ([ADR-0040](./adr-0040-richer-skill-discovery-explicit-candidate-channel.md) D1) is
@@ -77,14 +80,14 @@ the change cannot reach*. Probed 2026-11-21:
 ## Decision Options Considered
 
 ### Option A: Status quo — definitions come from the change; CODEOWNERS and branch protection are the backstop
-- **Pros:** No change. GitHub reads `CODEOWNERS` from the base branch (an
-  assumption, below), so once "Require review from Code Owners" is armed, a PR
-  that edits the workflow or a protected file still needs an owner. That is the
-  same merge control the Recommended Decision relies on.
+- **Pros:** No change. GitHub reads `CODEOWNERS` from the base branch (G2), so
+  once "Require review from Code Owners" is armed, a PR that edits the workflow
+  or a protected file still needs an owner. That is the same merge control the
+  Recommended Decision relies on.
 - **Cons:** Armed as the governance doc says, the check blocks every
-  protected-path PR, approved or not (bug 049). The rename, quoting and
-  planted-file holes stay (bug 050). A branch picks its own reviewer rubric
-  silently.
+  protected-path PR, approved or not (bug 049). The rename, quoting, tag and
+  planted-file holes stay (bugs 050–052). A branch picks its own reviewer
+  rubric silently.
 
 ### Option B: Read definitions from the base ref in-band; out-of-band, keep `on: pull_request` and make the report informational and rename-aware (recommended)
 - **Pros:** The in-band half applies the base config and says when the branch
@@ -93,18 +96,16 @@ the change cannot reach*. Probed 2026-11-21:
   serves review config now and spec 127's review rules next. Out-of-band, the
   merge control is Code Owner review, and GitHub reads its definition,
   `CODEOWNERS`, from the base (G2).
-  The report changes by two diff flags (`-z --no-renames`, read by a NUL-split
-  matcher), its exit status and its isolation from the PR's tree, which fixes
-  the rename and quoting holes and bugs 049 and 050 with no new token or
-  secrets exposure. The PR that upgrades an adopter runs its own new copy
-  (G0), so a check the adopter already requires passes on it instead of
-  deadlocking.
+  The report changes by its diff line (`-z --no-renames`, a NUL-split matcher,
+  the base named in full), its exit status and its isolation from the PR's
+  tree, which fixes bugs 049–052 with no new token or secrets exposure. The PR
+  that upgrades an adopter runs its own new copy (G0), so a check the adopter
+  already requires passes on it instead of deadlocking.
 - **Cons:** The report is the PR's own copy: a PR can edit the job or its list
   so the report omits a path. Given the job's isolation (I1), that is the only
   way to silence it, and it edits `.github/workflows/**`, an owned path, so
-  GitHub asks the base `CODEOWNERS` for review whether or not that review is
-  required (G8). The report is a reader aid, not a control. GitHub-only, as
-  today.
+  GitHub asks the base `CODEOWNERS` for review, required or not (G8). The
+  report is a reader aid, not a control. GitHub-only, as today.
 
 ### Option C: Keep `on: pull_request`, read the list from the base inside the job
 The job runs `git show origin/<base>:<definition>` for its list and flags any PR
@@ -139,21 +140,20 @@ A `PreToolUse` / `PostToolUse` hook refuses edits to definition files.
   effect, and a changed rubric file is flagged to the reviewer; refusing as well
   blocks a branch that legitimately proposes a new review config or skill from
   being reviewed at all. An in-band refusal is still satisfiable by the
-  agent (ADR-0011). Whether a gate warns or blocks is
+  agent (ADR-0011). Whether a gate blocks is
   [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md)'s question (off /
-  observe / enforce), not this one's.
+  enforce), not this one's.
 
 ### Option G: Keep `jig-governance` a required check and make it approval-aware
 It fixes bug 049 by turning the check green once the owner approves: the job
 reads the PR's review state, or accepts an owner-applied label.
 - **Pros:** One required check carries both the report and the block.
 - **Cons:** Reading review state needs `pull-requests: read`, beyond point 3's
-  `contents: read`, and a re-run on each review, whose trigger
-  (`pull_request_review`) runs the PR's copy of the workflow (unprobed). A
-  label can be applied by anyone with triage access, the agent's identity
-  included. Either way it rebuilds what "Require review from Code Owners"
-  already enforces from the base `CODEOWNERS` (G2). Not chosen: the owner
-  decided on 2026-12-21 that the check is informational.
+  `contents: read`, and a re-run on each review, whose `pull_request_review`
+  trigger also runs the PR's copy (its `GITHUB_SHA` is the merge commit). A
+  label can be applied by anyone with triage access, the agent included. Either
+  way it rebuilds what Code Owner review already enforces from the base (G2).
+  Not chosen: the owner decided on 2026-12-21 that the check is informational.
 
 ### Option H: Option B, with the report moved to `pull_request_target`
 GitHub runs the base branch's copy of a `pull_request_target` workflow, so the
@@ -189,24 +189,27 @@ PR cannot change the job or list that reports on it.
    way. Other gates opt in through the same seam when they gain a
    project-editable definition. `scaffold.json`, which holds `protected_paths`
    and the `review` block, joins `governance.PROTECTED_PATHS` (open questions,
-   resolved). The project's verify skill
-   ([ADR-0073](./adr-0073-repo-verify-skill-contract.md)) is not added:
-   protection waits until a consumer scores work with the verify skill (owner,
+   resolved). So do `.github/CODEOWNERS` and `docs/CODEOWNERS`, the other
+   places GitHub looks for the owner list (G2), so ADR-0051 §1's "`CODEOWNERS`
+   itself" (`adr-0051-autonomy-governance-plane.md:93`) holds wherever it
+   lives. The project's verify skill ([ADR-0073](./adr-0073-repo-verify-skill-contract.md))
+   is not added: protection waits until a consumer scores work with it (owner,
    2026-12-21).
 3. **Out-of-band (GitHub).** The scaffolded `jig-governance` workflow keeps
    `on: pull_request` (owner decision, 2026-12-21), so GitHub runs the PR's own
    copy of it (G0). It lists changed paths with
-   `git diff --name-only -z --no-renames origin/<base>...HEAD`, so a rename or
-   deletion shows by its old path and no name is quoted (Context). The matcher
-   splits on NUL and prints control characters escaped, so no name can add a
-   log line (one starting `::` is a workflow command; 148-02 AC7, AC9).
-   It holds `contents: read` and references no secrets. It runs no code from
-   the PR's tree (bug 050, which 148-02 fixes with bug 049): the diff writes to
-   `$RUNNER_TEMP`, outside the checkout, and the matcher runs as `python3 -I`
-   (not `-P`, which keeps `PYTHONPATH` and needs Python 3.11; 148-02 DoR). A
-   static test on the rendered YAML pins these, the trigger, the flags and the
-   permissions, and the governance doc tells adopters not to move the job to
-   `pull_request_target`, and why (Option H).
+   `git diff --name-only -z --no-renames "refs/remotes/origin/$BASE_REF...HEAD"`
+   (`BASE_REF` set from `github.base_ref` in `env:`, not interpolated into the
+   shell), so a rename or deletion shows by its old path, no name is quoted,
+   and no pushed tag stands in for the base (Context; 148-02 AC2 says why not
+   `HEAD^1`). The matcher splits on NUL and escapes control characters, so no
+   name can add a log line (one starting `::` is a workflow command). It holds
+   `contents: read`, references no secrets and runs no code from the PR's tree
+   (bug 050): the diff writes to `$RUNNER_TEMP`, outside the checkout, and the
+   matcher runs as `python3 -I` (148-02 DoR). A static test on the rendered
+   YAML pins these, the trigger, the diff line and the permissions, and the
+   governance doc tells adopters not to move the job to `pull_request_target`,
+   and why (Option H).
 
    **The check reports; it does not block** (owner decision, 2026-12-21). The
    job lists every protected path the PR touches, a rename or deletion by its
@@ -217,12 +220,11 @@ PR cannot change the job or list that reports on it.
    "Require review from Code Owners", with stale approvals dismissed and
    bypass forbidden, which GitHub enforces from the base branch's `CODEOWNERS`
    (G2). This fixes bug 049. ADR-0051's arming checklist
-   (`governance.py:286-290`) drops step 2 ("Require the `jig-governance`
-   status check to pass") and gains "Dismiss stale pull request approvals when
-   new commits are pushed" (owner, 2026-12-22; open questions): without it, a
-   PR approved for an ADR edit could take a workflow edit in a later push and
-   merge on the old approval (G9). Both changes are recorded as an ADR-0051
-   amendment.
+   (`governance.py:286-290`) drops step 2, the required check, and gains
+   "Dismiss stale pull request approvals when new commits are pushed" (owner,
+   2026-12-22; open questions): without it, a PR approved for an ADR edit
+   could take a workflow edit in a later push and merge on the old approval
+   (G9). Both changes are recorded as an ADR-0051 amendment.
 
    **Why the report is not base-anchored** (owner decision, 2026-12-21). A
    base-side report (Option H) would stop a PR from rewriting the report on
@@ -246,8 +248,7 @@ PR cannot change the job or list that reports on it.
      (`governance.py:71`), so no one is requested; its header asks for a real
      owner (`:161-162`). A failing G6 (a rename out of an owned path draws no
      request) is no case for Option H either: the report still lists the old
-     path, and silencing it means editing the workflow (I1), which does draw
-     one.
+     path, and silencing it means editing the workflow (I1), which draws one.
 4. **In-band (jig helpers).** Helpers read definitions through one `_common`
    seam (base ref by spec 103's integration-base rule; working tree as a stated
    fallback). When the branch modifies a definition jig reads, the helper applies
@@ -271,12 +272,13 @@ PR cannot change the job or list that reports on it.
    judge the change at merge); the changed-path set is computed against the merge
    base. In-band that is spec 103's remote-first ref (a non-own upstream, else
    `origin/main`, else `origin/master`;
-   `hooks/scripts/lib/git_freshness.py:117-132`); it never prefers the local
-   `main`: jig's read stands in for the forge's merge-time judge, which sees the
-   remote base, and a local `main` can hold unpushed definition edits from the
-   same session, which remote-first reports as branch modifications. (servo
-   ADR-0054 reads local first because its anchor is the developer's own
-   approval commit; servo
+   `hooks/scripts/lib/git_freshness.py:117-132`), read by its full name
+   (`refs/remotes/origin/main`) so a tag cannot shadow it. It never prefers the
+   local `main`: jig's read stands in for the forge's merge-time judge, which
+   sees the remote base, and a local `main` can hold unpushed definition edits
+   from the same session, which remote-first reports as branch modifications.
+   (servo ADR-0054 reads local first because its anchor is the developer's
+   own approval commit; servo
    `docs/decisions/adr-0054-base-anchored-freeze.md:200-207`.)
 6. **Hosts and forges.** The agent host does not matter for the CI half: the
    workflow is a forge artifact written identically for Claude Code, Codex and
@@ -298,16 +300,14 @@ PR cannot change the job or list that reports on it.
 - **[ADR-0051](./adr-0051-autonomy-governance-plane.md) — extends, and amends
   the arming checklist.** ADR-0051 decides that a protected-path CI job exists
   and what it protects; it does not fix the trigger. This ADR keeps
-  `on: pull_request` and makes the diff count renames. It also changes the
-  job's role: ADR-0051 has it fail a protected-path PR "without owner
-  approval" (`adr-0051-autonomy-governance-plane.md:97-98`) and the arming
-  checklist requires it; here it reports, and Code Owner review is the control
-  (point 3). Owner-approved 2026-12-21 (the stale-approval step 2026-12-22;
-  spec 102) and recorded in ADR-0051's `## Amendments`, original text
-  unchanged. ADR-0051's second kill criterion (the agent edits the workflow)
-  holds through Code Owner review: requested from the base `CODEOWNERS` (G2,
-  G8), required once armed, and dismissed by a later push, so it covers a
-  workflow edit pushed after approval (G9, point 3).
+  `on: pull_request`, fixes the diff, and turns a job that fails a
+  protected-path PR "without owner approval"
+  (`adr-0051-autonomy-governance-plane.md:97-98`) into a report; Code Owner
+  review is the control (point 3). Owner-approved 2026-12-21 and 2026-12-22
+  (spec 102), recorded in ADR-0051's `## Amendments`, original text unchanged.
+  ADR-0051's second kill criterion (the agent edits the workflow) holds through
+  Code Owner review: requested from the base (G2, G8), required once armed, and
+  required again after a later push (G9).
 - **[ADR-0011](./adr-0011-spec-gate-model.md) — consistent.** It sharpens
   "out-of-band": outside the agent's trust boundary must also mean outside the
   change. Out-of-band, that is Code Owner review from the base `CODEOWNERS`.
@@ -325,22 +325,21 @@ PR cannot change the job or list that reports on it.
   re-proposed.
 - **Siblings from R-002.** [ADR-0083](./adr-0083-commit-bound-verification-evidence.md)
   anchors *what was judged* (a commit); this ADR anchors *what judges*.
-  [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) owns warn vs block
-  for jig's in-process gates.
-  [ADR-0072](./adr-0072-diff-triggered-review-rules.md) reads its rules through
-  point 4's seam. servo ADR-0054 / spec 045 (servo numbering) applies the same
-  principle to servo's freeze. PR #230's proposed fix-evidence separation
-  (evidence-modifying fixes need owner review, landing in the scaffolded
-  `governance.md`) is the same post item from the other side; both edit
-  `render_governance_doc`, so reconcile at merge.
+  [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) owns off vs enforce
+  for jig's in-process gates; [ADR-0072](./adr-0072-diff-triggered-review-rules.md)
+  reads its rules through point 4's seam. servo ADR-0054 / spec 045 (servo
+  numbering) applies the same principle to servo's freeze. PR #230's proposed
+  fix-evidence separation (evidence-modifying fixes need owner review, landing
+  in the scaffolded `governance.md`) is the same post item from the other
+  side; both edit `render_governance_doc`, so reconcile at merge.
 
 ## Consequences
 
 **Becomes easier:**
 - A rename or deletion out of a protected path shows in the `jig-governance`
-  report by its old path, and neither a file the PR commits outside
-  `.github/workflows/**` nor a file's name can falsify the report (bug 050,
-  I1).
+  report by its old path, and nothing the author pushes outside
+  `.github/workflows/**`, a file, a name or a tag, can falsify it (bugs
+  050–052, I1).
 - A repo armed as the governance doc says can merge an owner-approved
   protected-path change whose author is not the sole Code Owner: the check
   reports, and Code Owner review decides (bug 049). A sole-owner author still
@@ -367,25 +366,24 @@ PR cannot change the job or list that reports on it.
   needs Code Owner review.
 - A push after approval dismisses it (G9), so a fix-up commit to an approved
   protected-path PR needs a fresh Code Owner review.
-- The in-band notice does not stop the reviewer from reading an added or
-  edited in-repo rubric file; it only makes the change visible (open question
-  below).
+- The in-band notice only makes an added or edited in-repo rubric file
+  visible; the reviewer still reads it (open question below).
 
 ## Assumptions
 
-- **GitHub behaviour, unprobed here** (docs were egress-blocked, again on
-  2026-12-21; spec 148-02's DoR probes them on a scratch repository; labels
-  match spec 148's; G1 and G3–G5 were `pull_request_target` behaviour and went
-  with Option H):
+- **GitHub behaviour** (labels match spec 148's; G1 and G3–G5 went with
+  Option H). GitHub's docs, reachable on 2026-12-22, state G2 with its file
+  order, G9, and that `pull_request` checks out the merge commit (148-02 DoR
+  cites them); 148-02's DoR probes all of these on a scratch repository:
   - **G0** — for `pull_request`, GitHub runs the workflow file as it is in the
     PR (its merge commit). The Context's first bullet rests on it, and so does
     the upgrade path: the PR that brings the reporting job runs that job;
-  - **G2** — GitHub reads `CODEOWNERS` from the PR's base branch. This is
-    load-bearing: Code Owner review is the merge control;
+  - **G2** — GitHub reads `CODEOWNERS` from the PR's base branch, the first
+    of `.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS` it finds. This
+    is load-bearing: Code Owner review is the merge control;
   - **G6** — GitHub requests Code Owner review for a PR that renames or deletes
-    a file out of an owned path (it matches the old path). If not, a rename out
-    of a protected path shows only in the report, and the governance doc says
-    so;
+    a file out of an owned path (it matches the old path). If not, such a
+    rename shows only in the report, and the governance doc says so;
   - **G7** — `::warning::` lines from a job holding only `contents: read` show
     as annotations on the PR's check. If not, the report is the log and step
     summary only;
@@ -397,15 +395,18 @@ PR cannot change the job or list that reports on it.
     repo, and what persists if so;
   - **G9** — a Code Owner approval survives later pushes on GitHub's
     defaults; with "Dismiss stale pull request approvals when new commits are
-    pushed" on, a later push dismisses it until a Code Owner approves again.
-    Point 3 rests on it. If not, "Require approval of the most recent
-    reviewable push" is the fallback, its solo-owner cost back with the owner.
-- **I1** — with the diff NUL-separated under `$RUNNER_TEMP` and the matcher
-  run as `python3 -I` (point 3), nothing a PR commits outside
-  `.github/workflows/**`, file names included, changes which paths its report
-  lists; point 3 and the second kill criterion rest on it. 148-02 tests it,
-  not asserts it: AC4 pins the properties, AC9 plants a `changed.txt` symlink
-  and a root `re.py` and adds names git would quote, and a verification step
+    pushed" on, a push that changes the diff dismisses it until a Code Owner
+    approves again. Point 3 rests on it. If not, "Require approval of the most
+    recent reviewable push" is the fallback, its solo-owner cost back with the
+    owner.
+- **I1** — with the diff base named in full, the diff NUL-separated under
+  `$RUNNER_TEMP` and the matcher run as `python3 -I` (point 3), nothing the PR
+  author can push changes which paths the report lists: no commit outside
+  `.github/workflows/**`, file names included, and no ref, tags included, but
+  the base branch itself (a direct push, point 3's no-PR case). Point 3 and the
+  second kill criterion rest on it. 148-02 tests it, not asserts it: AC4 pins
+  the properties, AC9 plants a `changed.txt` symlink, a root `re.py`, names git
+  would quote and a tag shadowing `origin/<base>`, and verification step 7
   repeats that on a runner.
 - The in-band seam assumes a base ref is usually resolvable in a working
   checkout (spec 103's rule, point 5). Where it is not, the fallback is the
@@ -420,9 +421,8 @@ PR cannot change the job or list that reports on it.
 - **GitHub does not request Code Owner review until that review is required**
   (G8 fails): on an unarmed repo, a PR can edit the workflow, the one way to
   silence its own report given the job's isolation (I1), and nothing flags it.
-  The same holds if the author can remove the request and nothing of it
-  persists. Revisit Option H, weighing its token and secrets exposure against
-  that gap.
+  The same holds if the author can remove the request with nothing left.
+  Revisit Option H, weighing its token and secrets exposure against that gap.
 - **The in-band notice fires on most branches in jig or an adopter** without
   catching a real self-modification: it has become noise and should be narrowed
   (for example to the `review` block only) before anything builds on it.

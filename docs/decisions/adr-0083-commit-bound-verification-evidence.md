@@ -1,7 +1,7 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [adr-0014]
-last_verified: 2026-12-21
+last_verified: 2026-12-22
 frame_review: true
 ---
 
@@ -9,7 +9,7 @@ frame_review: true
 
 ## Status
 
-Proposed (2026-11-21)
+Accepted (2026-12-22)
 
 ## Context
 
@@ -228,11 +228,15 @@ commit message still stamp a commit outside any slice.
    built. When `record-review` writes the record (`review.py:2344`), it reads
    that list, hashes those files as they are on disk then, reads HEAD, and
    writes `reviewed_commit`, `deliverable_digest` and `deliverables`, a map
-   from each path to its SHA-256 (the digest's manifest). It already consumes
+   from each path to its hash (the digest's manifest). It already consumes
    the candidates sidecar at the same point (`review.py:895`). The digest is
-   spec 118's shape. The per-file hashes go in from the start: a record
-   without them can't say later which paths changed, or whether another
-   slice's review covered them (decision 2). Recording time is the owner's
+   spec 118's shape with each file's git blob id (`git hash-object -- <path>`)
+   in place of its SHA-256: that applies the repository's eol and filter
+   rules (LFS, clean filters), so it equals the id `git add` stores and land
+   time reads back with `git rev-parse <sha>:<path>` (probed, git 2.43).
+   The per-file hashes go in from the start: a record without them can't
+   say later which paths changed, or whether another slice's review covered
+   them (decision 2). Recording time is the owner's
    choice (Open question 7): fixes made after the reviewer answers and
    before the record (jig's documented order) stay fresh. The slice's own
    `spec.md` and slice file and anything under `reviews/` are excluded,
@@ -249,18 +253,23 @@ commit message still stamp a commit outside any slice.
    blocking is [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md)'s
    mode question, once the refinement entry's trigger fires.
    **Judged at DONE, and again at land time.** The DONE record keeps each
-   pass's result, which is the stamp's token, and the hash of every reviewed
-   path still fresh at DONE. Land time recomputes: `land.py prepare` and the
-   PR body when slice-land is run, which no jig landing visibly was
-   (Context), else `land.py stamps` after the merge. A path changed since
-   DONE counts as covered only when a later DONE record on the same branch
-   lists it with a hash equal to its current bytes: a later slice's review
-   saw those bytes. Any other such path shows the slice as `review (stale)`,
-   `changed after DONE: <path>`. That is what no later slice covers: CI and
-   PR-review fixes, merges and rebases onto `main`, the last slice's edits,
-   and a later slice's own work on a path its list left out, which reads as
-   the earlier slice's change (116-02, Assumptions). `check-reviews` stays
-   the live view, without the coverage rule.
+   pass's result, which is the stamp's token, and, for every reviewed path
+   still fresh at DONE, its hash and its blob at `merge-base(origin/main,
+   HEAD)`. Land time recomputes: `land.py prepare` and the PR body when
+   slice-land is run, which no jig landing visibly was (Context), else
+   `land.py stamps` after the merge. A path changed since DONE counts as
+   covered only when a later DONE record on the same branch lists it with a
+   hash equal to its current one: a later slice's review saw those bytes.
+   Else, when main's blob for it (`origin/main` at `prepare`, the landed
+   commit's first parent in `stamps`) differs from the recorded merge-base
+   blob, the slice keeps its token and shows `main changed concurrently:
+   <path>`: the squash itself brings main's edits in with no branch commit,
+   and so does a merge or rebase onto `main`. Any other such path shows the
+   slice as `review (stale)`, `changed after DONE: <path>`. That is what no
+   later slice covers: CI and PR-review fixes, the last slice's edits, and a
+   later slice's own work on a path its list left out, which reads as the
+   earlier slice's change (116-02, Assumptions). `check-reviews` stays the
+   live view, without the coverage rule.
    **`fresh` covers the listed paths only.** The orchestrator types the
    list, and 5 of the 10 lists probed against their PRs leave out a file the
    slice changed (Assumptions). So a slice's DONE record also keeps
@@ -269,7 +278,9 @@ commit message still stamp a commit outside any slice.
    record on the branch lists. It is printed beside the stamp as
    `unlisted: <paths>` and recomputed at land time; it never gates or
    removes a token. Taking the whole diff as the list instead would hand
-   each pass on a multi-slice branch every slice's files.
+   each pass on a multi-slice branch every slice's files. The prompt
+   builders print the same gap for the list they are given, as `not in
+   list: <paths>`, so it can be fixed before the verdict (149-02).
    **What `fresh` and `stale` say.** Within the list, `fresh` means no byte
    changed after the verdict was recorded, not that a reviewer read every
    byte: a fix made between the reviewer's answer and the record is inside
@@ -344,8 +355,9 @@ commit message still stamp a commit outside any slice.
 - **Bug 039's amendment to ADR-0014 stays as is.** The back-edge rule still
   gates; digest freshness is a separate, report-only check.
 - **[ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md) (Proposed,
-  spec 125)** owns modes. Freshness, and any "unverified landing" check, are
-  candidates for its observe mode.
+  spec 125)** owns per-gate modes. Freshness, and any "unverified landing"
+  check, are candidates for a gate it could ship `off` and try at
+  `enforce`.
 - **[ADR-0073](./adr-0073-repo-verify-skill-contract.md) (Proposed, spec 128)**
   defines what earns the `verify` token.
 - **Spec 129-01** (green tests before review, DRAFT) adds the recorded full
@@ -422,17 +434,22 @@ commit message still stamp a commit outside any slice.
   9 PRs have commits after their last DONE flip: 2 edit a slice's code, both
   import-sort lint fixes (#220 `5da698a`, #241 `5e9747a`); 2 merge `main` and
   change docs a slice changed (#257 `81a89cb`, #258 `bbcf705`); the rest
-  touch none. In 5 of the 7 multi-slice PRs a later slice edits an earlier
-  one's files. In spec 116 (the one such PR whose slices both have full
-  lists), 116-02's own reviewed work on `skills/_common/use_cases.py`, a
-  path in 116-01's list, is missing from 116-02's list (next assumption),
-  so the coverage rule reads it as 116-01's `changed after DONE`. 4 of the
-  11 bug PRs do the same, but bug review records are unbound. Rebase
-  conflict resolution can't be seen (a force-push replaces the commits).
-  The coverage rule assumes a later
+  touch none. That reads branch commits only, so it is a lower bound: a
+  squash brings main's edits in with none. On jig it brought none: `main`
+  was ahead of the PR head at merge for 1 of the 37 PR commits (#260, on no
+  path the PR changed). In 5 of the 7 multi-slice PRs a later slice edits
+  an earlier one's files. In spec 116 (the one such PR whose slices both
+  have full lists), 116-02's own reviewed work on
+  `skills/_common/use_cases.py`, a path in 116-01's list, is missing from
+  116-02's list (next assumption), so the coverage rule reads it as
+  116-01's `changed after DONE`. 4 of the 11 bug PRs do the same, but bug
+  review records are unbound. Rebase conflict resolution can't be seen (a
+  force-push replaces the commits). The coverage rule assumes a later
   record listing a path with its current hash means a reviewer saw those
-  bytes; a merge of `main` reads as `changed after DONE` (kill criterion
-  "`changed after DONE` blames `main`").
+  bytes. The merge-base rule assumes the branch didn't also change, after
+  DONE, a path whose blob moved on `main`; when both did, the report names
+  only `main` (kill criterion "`main changed concurrently` hides branch
+  edits").
 - **Deliverable lists often leave out the slice's own files (probed
   2026-12-22).** The orchestrator types the list. 28 compliance records
   give full paths; of the 10 that could be matched to their PR's commits
@@ -498,22 +515,23 @@ commit message still stamp a commit outside any slice.
 - **Lists leave out the slice's code.** Over the first release after 149-03
   lands, more than one in five DONE records name under `unlisted:` a skill,
   code or test file (not docs or `hosts/`) their own slice's commits changed
-  (read off `refs/pull/N/head`); the probe found 5 in 10. Then showing the
-  gap doesn't close it: have the prompt builders default the list to the
-  branch diff less the paths earlier slices' records list, before anything
-  reads `fresh` as coverage.
+  (read off `refs/pull/N/head`); the probe found 5 in 10. The prompt
+  builders' `not in list:` notice (decision 2) is the remedy tried first.
+  If the rate stays above that, showing the gap doesn't close it: have the
+  prompt builders default the list to the branch diff less the paths
+  earlier slices' records list, before anything reads `fresh` as coverage.
 - **Nothing writes stamps.** Over the first release after 149-03 lands, more
   than one in ten first-parent commits that move a slice or bug to DONE show
   `DONE, no record` in `land.py stamps` (statuses edited by hand, a record
   left out of the commit, a failed write). Then DONE is not the chokepoint the
   probe suggests. Find where those slices reached DONE before anything reads
   the stamp.
-- **`changed after DONE` blames `main`.** Over the first release after 149-03
-  lands, more than half of the `changed after DONE` paths in `land.py stamps`
-  come from merging or rebasing onto `main` rather than from the branch's own
-  commits (read off `refs/pull/N/head`). Then the bytes don't say who changed
-  them: attribute by the branch's own commits after DONE before anyone reads
-  the report as unreviewed code.
+- **`main changed concurrently` hides branch edits.** Over the first release
+  after 149-03 lands, more than one in five `main changed concurrently`
+  paths in `land.py stamps` were also changed by the branch's own commits
+  after DONE (checked by hand against `refs/pull/N/head`, which a clone
+  fetches only on request). Then the label clears unreviewed code: show
+  such paths as `changed after DONE` too, since the bytes can't say which.
 - **Work lands before it is DONE.** If slices start reaching `main` before
   their DONE flip (merged at RECONCILED, flipped in a later commit), the
   record lands apart from the work and the query stamps the wrong commit.

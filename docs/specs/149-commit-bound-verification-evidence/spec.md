@@ -46,16 +46,19 @@ Context):
   (what decides freshness, and which paths changed). The prompt builder saves
   the deliverable list; `record-review` takes the hashes and HEAD when it
   writes the record (ADR-0083 open question 7). Spec 118's worked example is
-  the digest shape. `fresh` covers the listed paths only; the list is typed
-  by hand and can leave out the slice's own files (A11).
+  the digest shape, with git blob ids as the per-file hashes so working-tree
+  and repository reads agree. `fresh` covers the listed paths only; the list
+  is typed by hand and can leave out the slice's own files (A11), which the
+  prompt builder prints as `not in list:`.
 - **D3 — Report staleness; don't gate it here.** Enforcement is spec 125's
-  observe/enforce modes. This spec adds no env var or mode switch. A pass
+  per-gate `off`/`enforce` modes. This spec adds no env var or mode switch. A pass
   that is stale at DONE stamps `review (stale)`; freshness never removes the
   token. Land time (`land.py prepare` and the PR body when slice-land is run,
   else `land.py stamps` after the merge) recomputes: a path changed after
   DONE is covered only by a later DONE record on the branch that lists it
-  with its current hash, else it is reported `changed after DONE` (ADR-0083
-  decision 2).
+  with its current hash; else, when `main`'s blob for it moved since the
+  DONE-time merge-base, it is reported `main changed concurrently`, and
+  otherwise `changed after DONE` (ADR-0083 decision 2).
 - **D4 — Stamp every slice and bug at DONE, `none` included.**
   `workflow.py transition … DONE` and `bug.py transition … DONE` write an
   in-tree record and stage it. `land.py` writes no stamp and makes no commit:
@@ -161,12 +164,15 @@ which is compatible.
   beyond spec 122.
 - **A10 — branches change after DONE, and branch SHAs leave `main`
   (grounded).** 7 of the 9 slice PRs have commits after their last DONE
-  flip; 2 edit a slice's code (lint fixes), 2 merge `main`; in spec 116 a
+  flip; 2 edit a slice's code (lint fixes), 2 merge `main` (a lower bound:
+  a squash brings main's edits in with no branch commit); in spec 116 a
   later slice's own reviewed edit to an earlier slice's file was missing
   from its list (A11). Merged branches are deleted, and the remote keeps only
   `refs/pull/N/head`, which a clone doesn't fetch by default (ADR-0083
-  Context). So land time recomputes freshness, and records keep a hash per
-  deliverable rather than relying on `reviewed_commit` to show what changed.
+  Context). So land time recomputes freshness, records keep a hash per
+  deliverable rather than relying on `reviewed_commit` to show what changed,
+  and DONE records keep each path's merge-base blob so main's edits aren't
+  blamed on the slice.
 - **A11 — hand-typed deliverable lists often leave out the slice's own files
   (grounded).** Of 28 compliance records with full-path lists, 10 could be
   matched to their PR's commits before DONE; 5 of those leave out a skill,

@@ -513,3 +513,8 @@ ADR-0023 third-caller rule).
 **Resolution trigger:** ADR-0068's first kill criterion: several unrelated projects ship near-identical report-reading wrappers and still get the exit mapping wrong, or a bug record is found whose `red_confirmed_at` was stamped through a custom command on a test that never ran. This is the trigger for a report reader, not for per-framework adapters.
 **Origin:** 2026-11-20, spec 123 / issue 250.
 
+
+### Decision: an `observe` gate mode (ADR-0070 follow-up)
+**Deferred — owner, 2026-12-22 ([ADR-0070](decisions/adr-0070-gate-modes-off-observe-enforce.md) Option E).** ADR-0070 decides per-gate `off | enforce`, with new gates shipped `off` and tried at `enforce` in jig's own config. An `observe` mode (record a would-block, never refuse) was considered and deferred: adopters only see the shipped `off`, and on a CLI gate an agent acts on an observe note as it would on a refusal, so observe would cost as much as enforce and need machinery of its own.
+**Resolution trigger:** a hook-gate candidate exists — a gate run from a hook, where a silent mode would differ from a refusal (for example, the `docs/decisions/**` hook's own trigger fires). Then revise ADR-0070, or write a new ADR, before adding the mode.
+**Origin:** 2026-12-22, ADR-0070 seventh-round revision.

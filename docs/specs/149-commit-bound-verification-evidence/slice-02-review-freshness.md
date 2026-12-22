@@ -38,6 +38,10 @@ with optional fields; §3 and §4 are unchanged.
 - ✅ The digest shape exists in spec 118's worked example:
   `sha256(json.dumps({path: sha256(bytes)}, sort_keys=True))`
   (`skills/spec-workflow/worked-example-behavioral-verification.md:50-60`).
+  AC2 puts `git hash-object`'s blob id in place of the per-file SHA-256: it
+  matched the committed blob under `eol=lf` and a clean filter where
+  hashing the raw bytes (`--no-filters`) didn't, and it needs no repository
+  (probed, git 2.43).
 - ✅ 149-01 renders one PR-body row per required pass (AC3 there).
 - ✅ A squash leaves `reviewed_commit` off `main`; the remote keeps only
   `refs/pull/N/head`, not fetched by default (spec A10). So AC3 stores a hash
@@ -53,11 +57,17 @@ with optional fields; §3 and §4 are unchanged.
    holds no digest and no commit; those are taken when the verdict is
    recorded (AC3). Re-running a builder overwrites it. The prompt text is
    unchanged. The `.subject/` directory is gitignored the same way
-   `.candidates/` is.
+   `.candidates/` is. The builder also prints `not in list: <paths>` on
+   stderr: the paths outside the specs tree that `git diff --name-only
+   <base>...HEAD` (`origin/main`, else local `main`) or the untracked,
+   non-ignored files show and that neither the list nor a bound record on
+   the branch lists. Its exit code is unchanged.
 2. **One digest function.** A `_common` helper computes the digest:
-   `sha256:` over the sorted JSON manifest of each deliverable file's
-   working-tree SHA-256. A directory expands to the regular files under it;
-   a missing path maps to `"absent"`. The slice's own `spec.md` and slice
+   `sha256:` over the sorted JSON manifest of each deliverable file's git
+   blob id, from `git hash-object -- <path>` (it applies the repository's
+   eol and filter rules, so it equals the id `git add` stores and
+   `git rev-parse <sha>:<path>` returns). A directory expands to the
+   regular files under it; a missing path maps to `"absent"`. The slice's own `spec.md` and slice
    file, and anything under `reviews/`, are excluded and listed as excluded.
    Two calls on unchanged bytes give the same digest; changing one byte in
    one deliverable changes it.
@@ -65,7 +75,7 @@ with optional fields; §3 and §4 are unchanged.
    the deliverable list from the matching sidecar, computes AC2's digest over
    those paths as they are on disk at that moment, reads HEAD (empty outside
    git), adds `reviewed_commit`, `deliverable_digest` and `deliverables`
-   (a block map from each path to its SHA-256 or `absent`, AC2's manifest) to
+   (a block map from each path to its blob id or `absent`, AC2's manifest) to
    the frontmatter, then deletes the sidecar. Hashing the manifest gives
    `deliverable_digest`.
    With no sidecar it writes `reviewed_commit` (HEAD now) and
@@ -119,10 +129,13 @@ with optional fields; §3 and §4 are unchanged.
   deleted branch) names the changed paths and gives no diff hint.
 - A rebase that leaves the deliverable bytes unchanged keeps the record fresh.
 - A file the slice changed but the list left out (the 116-01 test-file
-  shape): editing it after the record leaves the record `fresh`.
+  shape): the prompt builder prints it under `not in list:`; editing it
+  after the record leaves the record `fresh`.
+- Under `* text eol=lf`, a CRLF working-tree file hashes to its committed
+  blob id, so 149-03's land-time reads compare like with like.
 
 **Enforcement is not here.** Making `stale` block is spec 125's call, under
-its observe-then-enforce modes (ADR-0070). This slice adds no env var and no
+its per-gate `off`/`enforce` modes (ADR-0070). This slice adds no env var and no
 mode setting. The refinement-todo trigger ("First incident where
 stale-but-passing evidence lets a materially-changed slice transition …")
 still decides whether hard gating is warranted. When it fires, the route is

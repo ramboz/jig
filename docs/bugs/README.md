@@ -55,6 +55,7 @@
 | 049 | armed-governance-check-blocks-owner-approved-changes |  |  | REPORTED | no |  |  |  |  |
 | 050 | governance-check-runs-in-pr-controlled-workspace |  |  | REPORTED | no |  |  |  |  |
 | 051 | governance-check-misses-quoted-path-names |  |  | REPORTED | no |  |  |  |  |
+| 052 | governance-check-diff-base-shadowed-by-tag |  |  | REPORTED | no |  |  |  |  |
 
 ## Terminal — closed (not fixed as bugs)
 

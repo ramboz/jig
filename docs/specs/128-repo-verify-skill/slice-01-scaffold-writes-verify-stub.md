@@ -68,17 +68,17 @@ points 1–4 and 6.
    `description` saying when to use it (before committing a change that
    affects what the app does; when asked to verify, smoke-test or run the app;
    when a slice's verification scenario needs runtime evidence), and an empty
-   `verify-command:` key with a comment of at most six lines. The comment
-   shows the command's form; that it runs unattended (it boots and tears down
-   what it needs itself, uses no prompt, agent or MCP tool, and exits on its
-   own within minutes); ADR-0073 point 3's result rule: end by
-   printing `verify: pass` (and exit `0`) or `verify: fail` on stdout, and
-   print `verify: fail` only when the check ran; a run with no such line (a
-   crash, an app that never booted) means could not run; and that a script
-   wrapping a test runner first checks what it can (the app boots, a health
-   check passes, the browser or tool is present) and exits with no result
-   line if not, because a crash inside the runner after that still prints
-   `verify: fail`. The body has Boot,
+   `verify-command:` key with a comment of at most six lines (the cap may
+   move again if the rule below does not fit; the rule does not move). The
+   comment shows the command's form; that it runs unattended (it boots and
+   tears down what it needs itself, uses no prompt, agent or MCP tool, and
+   exits on its own within minutes); and ADR-0073 point 3's result rule: end
+   by printing `verify: pass` (and exit `0`) or `verify: fail` on stdout, no
+   such line meaning could not run; check first that the app boots and its
+   tools are present, printing no line if not; and, when wrapping a test
+   runner, print `verify: fail` only if the runner's results report (JUnit
+   XML or its JSON reporter) records a failed test — no report, zero tests
+   or only runner errors print no line. The body has Boot,
    Drive, Inspect, Teardown and Known flaky sections and an optional Feature
    map section, each with one line of guidance, and a rule that while the
    stub is unfilled the agent reports runtime verification as `not-run`,
@@ -138,12 +138,14 @@ points 1–4 and 6.
   is created.
 - A project with no `verify` skill reaching a pointer (AC8): the flow carries
   on and the agent reports runtime verification as `not-run`.
-- A script that follows AC2's comment and wraps a runner (a test fixture
-  around `python3 -m unittest`, which exits 1 for a failed test and for a
-  test module that fails to import alike): a failing pre-check prints no
-  result line; a failing test prints `verify: fail`; a crash inside the
-  runner also prints `verify: fail`, ADR-0073 point 3's named residual. A
-  signal for ADR-0073 kill criterion 4.
+- A script that follows AC2's comment and wraps a runner (a stdlib fixture
+  runner that exits 1 for a failed test and for a test module that fails to
+  import alike, writing a JUnit XML report only when its tests ran): a
+  failing pre-check prints no result line; a failing test, with its report,
+  prints `verify: fail`; an import crash, with no report or an empty one,
+  prints no result line. A signal for ADR-0073 kill criterion 4; point 3's
+  residual (a fault the runner files as a failed test) has no fixture, since
+  no rule in the script can tell it apart.
 
 ### Behavioral rules (optional)
 

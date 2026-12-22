@@ -26,8 +26,8 @@ for review, each taken from the Claude Code team's verification post:
    opens." In jig the green-tests check sits at slice-land
    (`skills/slice-land/land.py:322-367`), after every review pass has already
    been paid for. 129-01 checks for a green full-suite run of the current code
-   before the compliance pass is built and before `REVIEWED`. It ships `off`
-   and jig runs it in spec 125's observe mode.
+   before the compliance pass is built and before `REVIEWED`. It ships `off`,
+   and jig runs it at `enforce` in its own config (spec 125).
 2. **Three rounds, then a person (129-02).** "If a check is still failing
    after three rounds, Claude stops and brings in a human." Spec 122 stops a
    slice only on an explicit arch `ESCALATE:`. 129-02 gives every slice review
@@ -42,12 +42,14 @@ for review, each taken from the Claude Code team's verification post:
 - **129-01 → [ADR-0014](../../decisions/adr-0014-review-evidence-model.md) §5
   under [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md).**
   A new gate, `tests-before-review`, is registered on spec 125's resolver and
-  ships `off`; jig opts into `observe` in its own `scaffold.json` (ADR-0070
-  §3). In off and observe nothing in ADR-0014 §5's
-  transition map changes. Promoting it to `enforce` adds a requirement to the
-  `REVIEWED` set; that promotion is ADR-0070 §5's recorded decision, and it
-  should cite ADR-0014 so the owner can judge whether ADR-0014 needs an
-  amendment note (ADR-0010, spec 102). Not part of this spec.
+  ships `off`; jig sets it to `enforce` in its own `scaffold.json` (ADR-0070
+  §3). Off, the shipped default, changes nothing in ADR-0014 §5's transition
+  map. jig's setting adds a requirement to the `REVIEWED` set for jig's own
+  slices only, by project config (ADR-0070 §5). Moving the shipped default
+  to `enforce` adds it for every adopter; that is ADR-0070 §5's recorded
+  decision, and it should cite ADR-0014 so the owner can judge whether
+  ADR-0014 needs an amendment note (ADR-0010, spec 102). Not part of this
+  spec.
 - **129-02 → [spec 122](../122-arch-pass-escalation-and-rounds/spec.md) D2
   and D3, and ADR-0014 §2.** 122's D2 reads "Escalation reuses existing
   surfaces … No new lifecycle state, no new command." 129-02 stays inside it:
@@ -70,8 +72,8 @@ for review, each taken from the Claude Code team's verification post:
   production-grade red-tests-committed incident, OR a sustained run of more
   than 2 commits-with-red-tests within a single spec."
   ([spec 006](../006-tdd-loop/spec.md)). 129-01 is not a commit hook and does
-  not resolve 006-03; its trigger is unchanged. 129-01's observe log is a
-  cheap way to see whether that trigger is close.
+  not resolve 006-03; its trigger is unchanged. 129-01's `## Gate block log`
+  lines are a cheap way to see whether that trigger is close.
 - **refinement-todo "Warn when an escalated arch record is overwritten (spec
   122-01)"** (`docs/refinement-todo.md:52-54`). "Nothing prevents an orchestrator from re-running the arch pass
   before a person decides and overwriting the escalated record with a `pass`."
@@ -107,14 +109,11 @@ project, and none to jig.
   an earlier commit. 129-01 keeps its own working-tree digest (129-01 AC2)
   rather than sharing 149-02's deliverable-manifest helper: it identifies the
   tree a test run saw, not a set of named deliverables.
-- **A3 — spec 125-01 gives new gates a resolver and an observe event
-  (grounded in its draft, not built).** 125-01's resolver lives at
-  `skills/_common/gate_mode.py` with a registry of name, env var, default mode
-  and rule; observe prints one `would block` note and writes a
-  `## Gate observe log` line on the slice record at a transition and at
-  129-01's `review.py implementation` check, or a `gate_would_block` sink
-  event elsewhere. If 125's final shape differs, 129-01 adapts at
-  READY_FOR_REVIEW.
+- **A3 — spec 125-01 gives new gates a resolver (grounded in its draft, not
+  built).** 125-01's resolver lives at `skills/_common/gate_mode.py` with a
+  registry of name, env var, default mode and rule, and modes `off |
+  enforce`. 129-01 writes its own `## Gate block log` lines (129-01 AC5).
+  If 125's final shape differs, 129-01 adapts at READY_FOR_REVIEW.
 - **A4 — verdict records tolerate an extra frontmatter field (grounded).**
   Only the fields in `REQUIRED_FIELDS` are checked
   (`skills/_common/review_evidence.py:75-82`); `substrate:` and
@@ -136,16 +135,16 @@ project, and none to jig.
 independent slices, one rule each; none needs another:
 
 - **129-01** — a green full-suite run of the current code before the first
-  review pass (ships `off`; jig runs it in observe).
+  review pass (ships `off`; jig runs it at `enforce`).
 - **129-02** — a pass still failing on round 3 stops the slice for a person.
 - **129-03** — tdd-loop suggests property tests; jig ships one.
 
 No Spike: each surface was probed (Assumptions). **Anti-horizontal-phasing:**
-each slice changes what an agent or reviewer sees on its own — a would-block
-note before review, a STOP at round 3, a nudge and a real property test.
+each slice changes what an agent or reviewer sees on its own — a refusal
+before review in jig, a STOP at round 3, a nudge and a real property test.
 
 ## Slices
 
-- [129-01 — green-tests-before-review](slice-01-green-tests-before-review.md) — a recorded green full-suite run of the current code is checked before the compliance pass and `REVIEWED`; ships `off`, jig runs it in observe mode.
+- [129-01 — green-tests-before-review](slice-01-green-tests-before-review.md) — a recorded green full-suite run of the current code is checked before the compliance pass and `REVIEWED`; ships `off`, jig runs it at `enforce`.
 - [129-02 — three-rounds-then-a-person](slice-02-three-rounds-then-a-person.md) — any slice review pass still not passing on round 3 gets spec 122's STOP / inbox / `blocked_by:` treatment.
 - [129-03 — property-tests-where-they-fit](slice-03-property-tests-where-they-fit.md) — tdd-loop names the four property shapes; jig's status-board regeneration gets a seeded property test.

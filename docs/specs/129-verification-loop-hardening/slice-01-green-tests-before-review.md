@@ -19,16 +19,17 @@ arch_review: true
 
 **Goal:** before a reviewer subagent is spent on a slice, jig checks that the
 full suite was green for the code about to be reviewed. The gate ships `off`;
-jig runs it in observe mode, where it says what it would have refused and lets
-the work go on.
+jig runs it at `enforce` in its own config, and each refusal is written on the
+slice with the code it saw, so a later green run shows whether the stop was
+needed.
 
 **Decision:** spec 129, "Which decision each slice extends" — a new gate on
-spec 125's resolver, shipped `off`; jig runs it in `observe` (ADR-0070 §3). ADR-0014 §5's `REVIEWED`
-set is unchanged unless the gate is later promoted (ADR-0070 §5).
+spec 125's resolver, shipped `off`; jig runs it at `enforce` in its own
+`scaffold.json` (ADR-0070 §3). ADR-0014 §5's shipped `REVIEWED` set is
+unchanged unless the shipped default is later moved (ADR-0070 §5).
 
 **DoR:**
-- ⬜ ADR-0070 Accepted and 125-01 DONE (resolver, registry, `would block`
-  note, `## Gate observe log` writer).
+- ⬜ ADR-0070 Accepted and 125-01 DONE (resolver, registry, header line).
 - ✅ The green-tests check today runs only at landing
   (`skills/slice-land/land.py:322-367`), and the compliance pass is the first
   post-implementation prompt (`skills/spec-workflow/SKILL.md:523-537`,
@@ -39,7 +40,9 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
   `.jig/test-command`, so it is jig's full suite; jig's contributor guide
   names the direct command instead (`CONTRIBUTING.md:210-216`, `:303-307`).
 - ✅ `review.py` already writes the slice record when it builds an owner-review
-  ask (`owner_review_asked_at`, `skills/independent-review/review.py:2240-2253`).
+  ask (`owner_review_asked_at`, `skills/independent-review/review.py:2240-2253`),
+  and `workflow.py` already appends a dated log section to the slice it
+  changes (`_append_release_log`, `skills/spec-workflow/workflow.py:5908-5915`).
 
 **Acceptance Criteria:**
 
@@ -63,7 +66,9 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    that reads it can go red on a specs-only edit while the record still reads
    `green` (jig's `scripts/test_board_integrity.py:94-98` fails on a stale
    `docs/specs/README.md`); `land.py prepare`'s own full run
-   (`skills/slice-land/land.py:344-351`) is what catches that. It depends on
+   (`skills/slice-land/land.py:344-351`) is what catches that. The same gap
+   makes a red caused by the specs tree, fixed by a specs-only edit, read as
+   `false positive` in 125-02 (ADR-0070 §1). It depends on
    content only, not on `HEAD`: committing after a green run, with no content
    change, keeps the run green (test, commit, then review is jig's usual
    order). The record also keeps `HEAD` for AC9. This is
@@ -83,32 +88,32 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    default `off`, rule "spec 129-01". `review.py implementation` calls it
    before printing the prompt, and `workflow.py transition … REVIEWED` calls it
    before the status write. No other prompt builder or transition calls it.
-5. **Observe (opt-in; jig's own setting).** For `red`, `stale` or `missing`,
-   one `would block` note on stderr names the result and the fix
-   (`tdd.py run .`), and the command's output and exit code are unchanged.
-   At both points the would-block is a dated line in the slice record's
-   `## Gate observe log`, written by 125-01's writer (ADR-0070 §1): at
-   `review.py implementation` before the prompt prints (site
-   `implementation`), at `transition` with the status change (site
-   `→ REVIEWED`). The line carries the current code identity (`, code <id>`,
-   125-01 AC3). No sink event. A failed write prints a warning and changes
-   neither the prompt nor the exit code. `green` and `no-runner` print
-   nothing. `unknown` prints one note and records nothing. **Earlier lines
-   are resolved** at both points, in `observe` and `enforce`: first, for
-   each line of this gate on the slice with no sub-bullet, the check writes
-   `  - green at <id>` under it, with the line's own identity if a green run
-   of it is listed (AC1), else the current identity if the result is
-   `green`; otherwise it leaves the line. 125-02 computes `false positive`,
-   `caught` or `open` from these (ADR-0070 §1). The slice is outside the
-   identity (AC2), so the write leaves the result unchanged.
-6. **Enforce and off.** In `enforce`, `review.py implementation` exits 2
-   without printing a prompt, and `transition` refuses with 125-01's header
-   line, the result and the fix; spec 125-03's reasoned `--override` passes a
-   single transition when it exists. Before refusing, either point writes a
-   `blocked` line with the code identity to the slice's
-   `## Gate observe log`, as AC5 does, and no `gate_blocked` sink event, so
-   `enforce` is counted as `observe` is (ADR-0070 §1, kill criterion 4). In
-   `off`, nothing is checked and a `gate_bypassed` event is recorded
+5. **Enforce records each refusal on the slice.** For `red`, `stale` or
+   `missing`, `review.py implementation` exits 2 without printing a prompt,
+   and `transition` refuses, each with 125-01's header line, the result and
+   the fix (`tdd.py run .`); spec 125-03's reasoned `--override` passes a
+   single transition when it exists. Before refusing, either point appends
+   `- <date> — tests-before-review blocked at <site> (<mode> via <source>, code <id>): <diagnostics>`
+   to a `## Gate block log` section on the slice (created if absent), as
+   `_append_release_log` does. `<site>` is `implementation` or `→ REVIEWED`;
+   `<id>` is the current code identity (AC2, 12 hex digits); the
+   diagnostics name the result and, for `stale`, the paths (AC9), never
+   file content. No `gate_blocked` sink event. The prefix up to `): ` and the
+   `green at` sub-bullet below are the format 125-02 parses; the diagnostics
+   are free text it shows and never parses. Tests pin both forms, and that a
+   line whose diagnostics contain `): ` and ` — ` is written whole. A failed
+   write prints a warning and changes neither the refusal nor the exit code.
+   `green` and `no-runner` print nothing. `unknown` prints one note, records
+   nothing and does not refuse. **Earlier lines are resolved** at both
+   points, before the result is acted on: for each line of this gate on the
+   slice with no sub-bullet, the check writes `  - green at <id>` under it,
+   with the line's own identity if a green run of it is listed (AC1), else
+   the current identity if the result is `green`; otherwise it leaves the
+   line. 125-02 computes `false positive`, `caught` or `open` from these
+   (ADR-0070 §1). The slice is outside the identity (AC2), so neither write
+   changes the result.
+6. **Off.** In `off`, the shipped default, nothing is checked; when `off`
+   came from the env var or config, a `gate_bypassed` event is recorded
    (ADR-0070 §1).
 7. **Docs.** spec-workflow SKILL.md "After implementation" says to run the
    full suite green with `tdd.py run .` before building the compliance
@@ -119,9 +124,9 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    slice-land SKILL.md says its own run stays the merge-time check;
    `docs/workflow.md` and `templates/docs/workflow.md.template` say the same
    in one line each.
-8. **jig dogfoods it in observe.** jig's own `scaffold.json` sets
-   `gates.tests-before-review.mode: observe`; a test pins that the shipped
-   default stays `off` and that jig's config resolves to `observe` with source
+8. **jig dogfoods it at enforce.** jig's own `scaffold.json` sets
+   `gates.tests-before-review.mode: enforce`; a test pins that the shipped
+   default stays `off` and that jig's config resolves to `enforce` with source
    `config`.
 9. **`stale` names what changed.** The run record (AC1) also keeps each path
    that differs from `HEAD` when the run starts (tracked, or untracked and
@@ -130,10 +135,10 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    computes the same list now against the recorded `HEAD` and names the paths
    added, removed or changed between the two lists, sorted, at most ten plus
    `+N more`; if the recorded `HEAD` cannot be read it says
-   `changed paths unknown`. The `would block` note, the observe-log line and
-   the refusal carry the paths, never content. They are context, not the
-   verdict: jig's suite reads its docs, so a docs-only `stale` can still be
-   red; the identities settle it (ADR-0070 §1). Tested:
+   `changed paths unknown`. The refusal and the block-log line carry the
+   paths, never content. They are context, not the verdict: jig's suite
+   reads its docs, so a docs-only `stale` can still be red; a later green
+   run's identity decides the word (ADR-0070 §1). Tested:
    a green full run, then an edit to `README.md` only, gives `stale` naming
    `README.md` and nothing else; a further edit to a source file adds that
    file.
@@ -148,25 +153,28 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
   (identity is captured at the start).
 - Two worktrees of one repository: each has its own `.jig/` record, as with
   `.jig/spec-ref`.
-- Observe, `stale` at `review.py implementation`: the line is on the slice
-  before the prompt prints, and a `tdd.py run .` right after gives `green`
-  (the line is in the specs tree, left out by AC2).
+- `stale` at `review.py implementation`: the line is on the slice before
+  the command exits, and a `tdd.py run .` right after gives `green` (the
+  line is in the specs tree, left out by AC2).
 - A green full run outside `tdd.py` (in jig, `python3 scripts/run_tests.py`)
   and no record: `missing`.
-- Observe, `stale` at `implementation`, then a green run, a source edit and
-  another green run before `→ REVIEWED`: the line gets `green at` its own
-  identity, not the later one.
-- Enforce, `stale` at `→ REVIEWED`: one `blocked` line, no sink event; after
-  a red run, a code fix and a green run, the retry passes and writes
-  `green at` the new identity under it.
+- `stale` at `implementation`, then a green run, a source edit, another
+  green run and `review.py implementation` again: the line gets `green at`
+  its own identity, not the later one.
+- `stale` at `→ REVIEWED`: one `blocked` line, no sink event; after a red
+  run, a code fix and a green run, the retry passes and writes `green at`
+  the new identity under it.
+- A refusal at `implementation`, then `JIG_TESTS_BEFORE_REVIEW_GATE=0` for
+  the next `review.py implementation`: the prompt prints, one
+  `gate_bypassed` event, and the line keeps no sub-bullet (`open`).
 
 ### Behavioral rules (optional)
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | Build compliance prompt / `→ REVIEWED` | Orchestrator | Result `green` or `no-runner` | Proceeds, no note; resolves earlier lines | Nothing cheap is left to run | 3, 5 |
-| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line with the code identity at both points | Learn the false-positive rate before refusing (ADR-0070) | 5, 9 |
-| BR-3 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix; a `blocked` line | Cheap checks before paid review | 6 |
+| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix; a `blocked` line with the code identity | Cheap checks before paid review; a later green run shows whether the stop was needed (ADR-0070 §1) | 5, 9 |
+| BR-3 | Same | Orchestrator | Mode `off` | Proceeds; nothing checked | The shipped default (ADR-0070 §3) | 6 |
 | BR-4 | Same | Orchestrator | `unknown` | Proceeds; one note | A check that could not run is not evidence of red (land.py precedent) | 3, 5 |
 
 **DoD:**
@@ -197,11 +205,11 @@ from the count.
 - [ ] Primer hygiene per spec 025-01 rule (only if this slice closes the
       spec).
 
-**Anti-horizontal-phasing check:** after this slice, an agent that asks for a
-compliance review without a green run of the current code sees a one-line
-`would block` note naming the fix and, for `stale`, the changed paths. The
-observe-log lines pile up on jig's slice records; spec 125-02's `gate-stats`
-reads them later, before anyone decides to enforce the gate.
+**Anti-horizontal-phasing check:** after this slice, an agent in jig that
+asks for a compliance review without a green run of the current code is
+refused with the fix and, for `stale`, the changed paths. Each refusal lands
+in the slice's `## Gate block log`; spec 125-02's `gate-stats` reads them
+later, before anyone moves the shipped default.
 
 ### Deviation log (after reconciliation)
 

@@ -67,6 +67,8 @@ nothing).
    `review_freshness` (each required pass → `fresh`, `stale` or `unbound`, from
    149-02's function), `reviewed_files` (each path a bound required record
    lists whose recorded hash still matches its bytes at DONE → that hash),
+   `merge_base_blobs` (each `reviewed_files` path → its blob id at
+   `merge-base(<base>, HEAD)`, with AC5's base, or `absent`),
    `tests` (129-01's result word, or `not-recorded`),
    `unlisted` (paths outside the specs tree that
    `git diff --name-only <base>...HEAD`, with AC5's base, or the untracked,
@@ -104,10 +106,13 @@ nothing).
    `(stale at DONE: <passes>)` or `(tests: <result>)` when the record says so,
    then, when the range adds a slice's record, one `unlisted: <paths>` line
    for the range, recomputed as AC2 computes it. `prepare` shows the same list in its readiness report. Freshness is
-   recomputed for each listed record: a `reviewed_files` path whose bytes no
-   longer match its hash is covered when a DONE record with a later `done_at`
-   in the same range lists it with the current hash; any other such path
-   shows the row as `review (stale) — changed after DONE: <paths>`. The
+   recomputed for each listed record: a `reviewed_files` path whose current
+   hash (149-02 AC2) no longer matches is covered when a DONE record with a
+   later `done_at` in the same range lists it with the current hash; else,
+   when `<base>:<path>`'s blob id differs from its `merge_base_blobs` entry,
+   the row keeps its token and adds `main changed concurrently: <paths>`;
+   any other such path shows the row as
+   `review (stale) — changed after DONE: <paths>`. The
    review-freshness row (149-02 AC5) uses the same result for a target slice
    with a record; a DONE slice without a record keeps 149-02's live check.
    The record file is never rewritten.
@@ -117,8 +122,9 @@ nothing).
    each with its first parent, and resolves, in this order:
    1. each DONE record added or modified → `<id>: <tokens>`, or
       `<id>: none: <note>`, with freshness recomputed as AC5 does against
-      the commit's tree (`git show <sha>:<path>`), the records the commit
-      adds standing in for the branch;
+      the commit's tree (`git rev-parse <sha>:<path>`), with its first
+      parent (`<sha>^`) as the base and the records the commit adds standing
+      in for the branch;
    2. each slice file or bug record whose frontmatter `status:` becomes `DONE`
       with no record added → `<id>: DONE, no record`;
    3. with no entry from 1–2, `Verified-by:` lines anywhere in the message
@@ -160,7 +166,7 @@ nothing).
 | BR-8 | `none` | DONE transition | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
 | BR-9 | gate bypass | DONE transition | the transition honours `JIG_REVIEW_EVIDENCE_GATE=0` | `gate_bypassed` names it; tokens follow BR-1–8 | A bypass leaves a trace in history, not only in a local log | AC2, AC3 |
 | BR-10 | DONE transition | `workflow.py` / `bug.py` | stamp is `none`, or the record write fails | same refusals, result and exit code as today | The stamp is a record, not a gate | AC8 |
-| BR-11 | freshness at land time | `land.py prepare` / PR body / `stamps` | a path's current bytes differ from its hash in a DONE record's `reviewed_files` | covered when a later DONE record on the branch lists the path with the current hash; otherwise `review (stale)`, `changed after DONE: <path>`; the record is unchanged | Edits after DONE (CI and PR-review fixes, merges of `main`, the last slice's edits, a later slice's own edit its list left out) have no later review to cover them (ADR-0083 Assumptions) | AC5, AC6 |
+| BR-11 | freshness at land time | `land.py prepare` / PR body / `stamps` | a path's current hash differs from its hash in a DONE record's `reviewed_files` | covered when a later DONE record on the branch lists the path with the current hash; else, when the base's blob (`origin/main`, or the first parent in `stamps`) differs from its `merge_base_blobs` entry, `main changed concurrently: <path>` and the token stays; otherwise `review (stale)`, `changed after DONE: <path>`; the record is unchanged | Edits after DONE (CI and PR-review fixes, the last slice's edits, a later slice's own edit its list left out) have no later review to cover them; main's edits, brought in by the squash itself or a merge or rebase onto `main`, aren't the slice's (ADR-0083 decision 2) | AC5, AC6 |
 | BR-12 | `unlisted` | slice DONE transition / `prepare` / PR body / `stamps` | a path changed outside the specs tree that no bound record of the range lists | named under `unlisted:`; no token removed; no exit code changes | `fresh` covers listed paths only, and hand-typed lists leave out the slice's own files (spec A11) | AC2, AC5, AC6, AC8 |
 
 **Edge cases to cover explicitly:**
@@ -181,6 +187,11 @@ nothing).
   `land.py stamps` on the squash commit show that slice as
   `review (stale) — changed after DONE: <file>`; its record still says
   `review`.
+- `main` edits a `reviewed_files` path while the PR is open and the branch
+  doesn't touch it after DONE: `land.py prepare` on the branch reports the
+  slice fresh; `land.py stamps` on the squash commit shows
+  `main changed concurrently: <path>`, not `changed after DONE`, and the
+  token stays `review`.
 - A path already stale at DONE is left out of `reviewed_files`, so it shows
   under `(stale at DONE: <passes>)` only, never as `changed after DONE`.
 - A commit that moves two slices to DONE but adds one record shows one entry

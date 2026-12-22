@@ -54,8 +54,8 @@ on a forge:
 - Separate from bug 050 (the job runs in the PR's workspace): a fully
   isolated job still misses these names.
 
-Fix direction: spec 148-02 owns the fix, with bug 050, using the rendering
-described above.
+Fix direction: spec 148-02 owns the fix, with bugs 049, 050 and 052, using
+the rendering described above.
 
 ## Hypotheses
 
@@ -63,8 +63,8 @@ described above.
      list works (-, *, +, or 1.); the gate counts top-level items only
      (indented sub-bullets are notes, not hypotheses). -->
 - [ ] H1: GitHub's runner sets `core.quotePath=false`, so names print
-  raw; falsify by running the job on a forge with a non-ASCII protected
-  path (148-02 verification step 7). Even then git still quotes control
+  raw; falsify by running the *current* job on a forge with a non-ASCII
+  protected path (148-02's DoR root-cause step). Even then git still quotes control
   characters and `"`.
 - [x] H2 (leading): git's default quoting of the plain `--name-only`
   output defeats the anchored matcher; confirm by the local repro above.

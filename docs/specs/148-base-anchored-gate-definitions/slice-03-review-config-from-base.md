@@ -67,8 +67,11 @@ that applies (as GitHub reads `CODEOWNERS` from the base branch, spec G2).
    files. It never raises and never fetches.
 2. **One base rule.** `resolve_base` is spec 103's rule, implemented once:
    `git_freshness.resolve_target` delegates to it, and the existing
-   `test_git_freshness.py` stays green. When no base resolves, reads fall back to
-   the working tree.
+   `test_git_freshness.py` stays green. `resolve_base` checks and returns the
+   ref by its full name (`refs/remotes/origin/main`, or the upstream's
+   `--symbolic-full-name`), so a tag named `origin/main` cannot shadow it
+   (ADR-0082 point 5); `resolve_target` keeps printing the short name. When no
+   base resolves, reads fall back to the working tree.
 3. **`review_config` reads the base.** `_raw_review_block` gets `scaffold.json`
    through `read_at_base`, so `configured_value`, `configured_skill`, the
    richer-skill resolver and the recorded `substrate:` all see the base value.
