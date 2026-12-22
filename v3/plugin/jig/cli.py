@@ -138,7 +138,7 @@ def main(argv: list[str]) -> int:
                 base = resolve_base(".", a.base)
             except NoBase as e:
                 raise Block("NO_BASE", f"{e}; set JIG_BASE=<sha> or run `jig base <sha>`") from e
-            teeth.prove(".", base, argv_t, progress=progress)
+            teeth.prove(".", base, argv_t, progress=progress, show_red=True)
             _result(teeth.trailer(base, argv_t))
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
