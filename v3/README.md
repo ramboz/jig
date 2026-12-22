@@ -90,6 +90,17 @@ In an unattended run the Stop hook blocks on every finding:
 Commit what the `adopt` skill installs with `Jig-Trivial: sets jig up, asked for by the owner`. CI
 still fails on that PR when the checker comes from the PR's base, so it needs the owner's override.
 
+## Existing tests that lost lines
+
+`jig check` prints a note that names each test file of the base that the work deleted, took a line from, or moved to a path
+that is no test file (spec 156). It is there for the reviewer and for whoever merges: did the behaviour change, or was the test
+weakened? The note never changes the result, also with `--strict`, and work labelled trivial gets it too. In CI the job summary
+gives the number and the job log the names. It covers fixtures in a test folder, and names harmless edits, such as a reworded
+line. Whether a file moved is git's guess, so a moved one shows both paths. What a merge of the base
+branch brought in is left out; in a session that is the default branch, so after merging another one run `jig base <ref>` again.
+For the same reason, work committed on the default branch itself is no longer named once it is pushed there.
+**It misses a test weakened only by added lines**, such as a skip marker or an early return.
+
 ## Machine-readable output
 
 For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.

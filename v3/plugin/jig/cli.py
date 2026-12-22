@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import hook, spec, status, teeth
-from .check import check
+from .check import check, lost_tests
 from .gitx import NoBase, git, read_pin, resolve_base, write_pin
 from .progress import Progress, one_line
 from .reasons import GAPS, REASONS, Block
@@ -31,6 +31,16 @@ def _result(line: str) -> None:
         pass
 
 
+def _summary(text: str) -> None:
+    """Add to the job summary on GitHub Actions. Fixed words only, so a PR's text adds nothing of its own."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        try:
+            with open(os.environ.get("GITHUB_STEP_SUMMARY") or os.devnull, "a") as fh:
+                fh.write(text)
+        except OSError:
+            pass
+
+
 def _warn_ci(gaps: list[Block], refused: bool = False) -> None:
     """On GitHub Actions: the gaps in plain words in the job summary, and one warning. Fixed words only, so a PR's text adds no command."""
     if not gaps or os.environ.get("GITHUB_ACTIONS") != "true":
@@ -41,11 +51,7 @@ def _warn_ci(gaps: list[Block], refused: bool = False) -> None:
         print(f"::warning title=jig check::{'. '.join(words)}. {why}", file=sys.stderr)
     except OSError:  # the reader left
         pass
-    try:
-        with open(os.environ.get("GITHUB_STEP_SUMMARY") or os.devnull, "a") as fh:
-            fh.write("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + f"\n{why}\n")
-    except OSError:
-        pass
+    _summary("### jig: not fully proven\n\n" + "".join(f"- {w}\n" for w in words) + f"\n{why}\n")
 
 
 def main(argv: list[str]) -> int:
@@ -111,8 +117,15 @@ def main(argv: list[str]) -> int:
         return 1 if rule else 0
     progress = Progress(sys.stderr, f"jig {a.cmd}: ")  # stdout keeps only the result line
     gaps: list[Block] = []
+    lost: list[str] = []
 
     def name_gaps() -> None:  # --turn still fails on them: its exit code says whether the work is proven
+        if lost:  # a note, never a gap: only a reader can tell a changed behaviour from a weakened test
+            more = f" and {len(lost) - 10} more" if len(lost) > 10 else ""
+            progress.note(f"existing tests that lost lines, for the reviewer to read: {', '.join(lost[:10])}{more}")
+            if a.pr:
+                _summary(f"### jig: tests to look at\n\n{len(lost)} existing test file{'s' * (len(lost) > 1)} lost lines or "
+                         f"went away. The job log names {'the first 10' if len(lost) > 10 else 'them'}.\n\n")
         for g in gaps:
             progress.note(f"{'BLOCK' if a.turn else 'GAP'} {g.code} ({REASONS[g.code]}): {g.detail}")
     try:
@@ -130,6 +143,7 @@ def main(argv: list[str]) -> int:
         else:
             ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") and a.pr else None)
             strict = a.strict or hook._no_user()
+            lost += lost_tests(".", ref)  # before the check runs the PR's test command, which could change what git says
             check(".", "turn" if a.turn else "pr", ref, progress, None if strict else gaps)
             name_gaps()
             if not a.turn:

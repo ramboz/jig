@@ -43,6 +43,8 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
 
 - Make the smallest change that fixes the root cause. Do not refactor or reformat.
 - Run the whole test suite. Fix what you broke.
+- A test that both passes and fails on the same code is a bug. Do not rerun it until it passes, and do not add
+  a sleep or a retry. Find the cause, or tell the owner if it is not part of this work.
 
 ## 3a. Pattern sweep (optional, bounded)
 
@@ -69,7 +71,9 @@ the first trigger.
     changes nothing but test files (conftest, fixtures) and the defect is in them: teeth copies
     them onto the base, so the new test passes there. Record that fix under the slice whose tests
     it restores (`Jig-Spec`), not `Jig-Bug`; keep a bug note that says why, and give the reviewer
-    the red by assertion you saw with the new test and the old test files.
+    the red by assertion you saw with the new test and the old test files. If the test failed only
+    sometimes, run it many times with the old test files and many times with the new ones, and give the reviewer
+    both counts: failures out of runs.
   - `TEETH_COLLECTION_ERROR`: the test breaks on an import or syntax error on the base.
     Make it fail by assertion. One exception, in `jig check --pr` only: when the fix commit (the
     one carrying `Jig-Bug`) changes code, and only test files and code the PR base does not have,
@@ -85,8 +89,12 @@ the first trigger.
 
 - If the user has not said whether they want a review now, ask first. If they do not, record the other lines in step 6.
 - Start a fresh read-only reviewer subagent. Give it the report, the diff
-  (`git diff <base>..HEAD`) and nothing else from this conversation. Ask: does the test
-  prove the reported bug, is the fix the root cause, anything unrelated changed?
+  (`git diff <base>..HEAD`), the evidence step 4 asks for if any, and nothing else from this
+  conversation. Ask: does the test prove the reported bug, is the fix the root cause, anything
+  unrelated changed? Can the report be read two ways, where the code and its test chose one?
+  Name both readings: a `fail`, unless the report settles which one is meant. For each existing
+  test changed, deleted or skipped, what did it check that nothing checks now? A loss the
+  report does not call for is a `fail`.
   Reply format: `pass` or `fail`, then reasons.
 - If it says `fail`, fix and go back to step 3. Do not argue the verdict away.
 - On `pass`, take the tree id: `git rev-parse 'HEAD^{tree}'`.
@@ -120,5 +128,7 @@ When the specs and bugs live in a **workspace** repo and the code elsewhere (spe
 ## Rules
 
 - Never edit `docs/conventions.md`, never force-push, never put secrets in files.
+- Do not weaken, delete or skip an existing test to get the fix through. When the report changes the behaviour a
+  test checks, change the test and say so in the commit message.
 - Do not weaken or rewrite the test to force a red or make `teeth` pass. If you cannot get proof, stop and say
   what is missing instead of claiming the bug is fixed.

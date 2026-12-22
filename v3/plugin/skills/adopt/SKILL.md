@@ -24,6 +24,10 @@ from jig's repo. Paths below are relative to it.
 3. Copy `ci/CODEOWNERS.example` to `.github/CODEOWNERS`. Ask the owner for their
    GitHub handle (or team) and replace every `@OWNER`. Change the plugin path line to
    `JIG_PLUGIN` if it differs.
+4. Ask the owner whether the repo has a folder of acceptance or end-to-end tests. If so,
+   add a line for it to `.github/CODEOWNERS` (the template has one commented out), so
+   changing what "it works" means needs their review. If not, add nothing. Tell a solo
+   owner that their admin merge (section 2) skips that review.
 
 Ask the owner whether CI should refuse gaps, such as a missing review, or only warn about them. It warns
 by default; to refuse them, add `--strict` after `check --pr` in the workflow. A committed secret, or a

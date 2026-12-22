@@ -269,6 +269,36 @@ def check(repo: str, mode: str = "pr", base_ref: str | None = None, progress: Pr
         raise noted(b) from b
 
 
+def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
+    """The base's test files that this branch deleted, took a line from, or moved to where no test is looked for (spec 156-02)."""
+    try:
+        start = resolve_base(repo, base_ref)
+    except NoBase:
+        return []
+    for tip in gitx.base_branch(repo, base_tip(repo, base_ref)):  # what a merge of the base branch brought in is not this work's
+        fork = git(repo, "merge-base", "HEAD", tip)
+        if fork and git(repo, "merge-base", "--is-ancestor", start, fork) is not None:
+            start = fork
+        elif fork:  # the base is a commit of this branch: compare with git's own merge of the two; before 2.38 with the base
+            start = (gitx.remerge(repo, start, fork) or (start,))[0]
+    diff = ("diff-tree", "-r", "-M", "--ignore-submodules=none")  # unlike `diff`, it reads no diff.* setting of the user's
+    deleted = set(names(repo, *diff, "--name-only", "--diff-filter=D", start, "HEAD") or ())
+    found, rows = [], iter(names(repo, *diff, "--numstat", start, "HEAD") or ())
+    for row in rows:
+        _, gone, path = row.split("\t", 2)
+        old, new = (path, path) if path else (next(rows), next(rows))  # a rename: its two paths follow
+        if not teeth.TEST_FILE_RE.search(old):
+            continue
+        if gone == "-":  # binary, no lines to count: compare the content, where None is a file the start does not have
+            was = git(repo, "rev-parse", "--verify", "-q", f"{start}:{old}")
+            gone = "0" if was in (None, git(repo, "rev-parse", "--verify", "-q", f"HEAD:{new}")) else "all"
+        if new in deleted:
+            found.append(f"{old} (deleted)")
+        elif gone != "0" or not teeth.TEST_FILE_RE.search(new):
+            found.append(old if old == new else f"{old} (moved to {new})")
+    return found
+
+
 def _this_repo(repo: str) -> str:
     """This repo as host/owner/name, lowercased: GITHUB_REPOSITORY on GITHUB_SERVER_URL's host, else the origin URL."""
     gh, scheme = os.environ.get("GITHUB_REPOSITORY"), re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
