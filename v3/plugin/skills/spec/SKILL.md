@@ -47,6 +47,10 @@ or `done` (built and reviewed). Only the `build` skill sets `done`.
    Each item is one observable behaviour that a test can check ("1. `--limit 0` prints
    nothing and exits 0"). Include the awkward cases: empty input, bad input, existing
    behaviour that must not change.
+   An item with a limit, a range, a rounding or a format gives example inputs with their
+   outputs; for a limit, the value at it and the next one past it: "Over $100 gets 10% off:
+   a $100 order costs $100, a $100.01 order costs $90.01". Without them, an agent can misread
+   the words and write a test that agrees with the misreading.
 6. In plan mode (Claude, Copilot, Codex), present the spec as the plan and write the files
    only once the owner approves it. Only the owner's own approval counts, not an
    autopilot or coordinator auto-approval.

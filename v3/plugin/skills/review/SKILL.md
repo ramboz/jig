@@ -36,6 +36,11 @@ Check, in order:
 4. Existing behaviour broken. Run the test suite yourself.
 5. For a fix: the test's failure on the base is the reported symptom, not an error in
    the test, and the edge cases the report names are covered.
+6. Criteria that can be read two ways, where the code and its test chose one. Name both
+   readings. A blocker, unless the spec or the report settles which is meant.
+7. Each test that existed on the base and was changed, deleted or skipped: what did it
+   check that nothing checks now? A loss the slice or the report does not call for is a
+   blocker.
 Reply with one line first: `pass` or `fail`. Then findings, each tagged blocker or nit
 with file:line. `pass` means no blockers. Be specific; do not praise.
 ```
