@@ -15,7 +15,8 @@ whether the failure is the reported symptom.
 2. When `jig teeth` succeeds, stderr shows the end of the base leg's failure, so the red can be compared with the report. stdout
    still holds only the `Jig-Teeth:` line.
 3. `jig check` shows no test output for a proof that holds.
-4. "The end" is the last 20 lines that are not blank, each cut at 200 characters. It holds stdout and stderr, as the leg read them.
+4. "The end" is the last 20 lines of each stream that are not blank, each cut at 200 characters: stdout first, then stderr.
+   (Changed after the slice was done, with the owner's approval: B-teeth-output-hides-failure.)
 5. A leg stopped by the time limit says so and shows what it printed until then. A command that could not start says that, and so does a run that
    printed nothing.
 6. Each line is escaped and prefixed as other notes are, so test output cannot start a GitHub Actions command.
