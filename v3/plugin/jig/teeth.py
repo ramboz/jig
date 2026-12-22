@@ -50,8 +50,9 @@ class Leg(str):
         return leg
 
 
-def _end(text: str) -> list[str]:
-    return [f"| {ln[:200]}" for ln in text.splitlines() if ln.strip()][-20:]
+def _end(*streams: str) -> list[str]:
+    """The last lines of each: one tail of both would show 20 lines of warnings and not the failure."""
+    return [f"| {ln}" for text in streams for ln in [ln[:200] for ln in text.splitlines() if ln.strip()][-20:]]
 
 
 def run_leg(cwd: Path, argv: list[str]) -> Leg:
@@ -61,10 +62,9 @@ def run_leg(cwd: Path, argv: list[str]) -> Leg:
     except OSError as e:
         return Leg("env", [f"the command could not start: {e}"])
     except subprocess.TimeoutExpired as e:  # its output is bytes, also in text mode, or None
-        text = "".join(o.decode("utf-8", "replace") if isinstance(o, bytes) else o or "" for o in (e.stdout, e.stderr))
-        return Leg("env", [*_end(text), f"stopped by the time limit of {LEG_TIMEOUT} seconds"])
-    text = r.stdout + r.stderr
-    return Leg(_kind(text, r.returncode), _end(text))
+        streams = (o.decode("utf-8", "replace") if isinstance(o, bytes) else o or "" for o in (e.stdout, e.stderr))
+        return Leg("env", [*_end(*streams), f"stopped by the time limit of {LEG_TIMEOUT} seconds"])
+    return Leg(_kind(r.stdout + r.stderr, r.returncode), _end(r.stdout, r.stderr))
 
 
 def _kind(text: str, returncode: int) -> str:
