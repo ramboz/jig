@@ -15,26 +15,30 @@ The templates live in jig's source repo under `v3/ci/`, next to the plugin direc
 (`<plugin dir>/../ci/`). If the plugin was installed without them, fetch that folder
 from jig's repo. Paths below are relative to it.
 
-1. Make sure the plugin directory is committed in the repo (CI runs the checker from
-   the PR base, so it must exist there). Note its path as `JIG_PLUGIN`.
-2. Copy `ci/jig-check.yml` to `.github/workflows/jig-check.yml` and set
-   `env.JIG_PLUGIN` to that path. Add the install step for the project's test
-   dependencies where the file says so (`jig check` runs the test command named in a
-   `Jig-Teeth` trailer).
+1. Ask the owner which CI job they want. Either one becomes `.github/workflows/jig-check.yml`:
+   - **The shared action** (recommended), `ci/jig-check-action.yml`. It needs that one file, and no
+     plugin directory in the repo. Ask whether they also control ramboz/jig. If not, replace
+     `v3-beta` with the full 40-character commit sha of the latest v3 release tag (one that has
+     `v3/ci/check/`): whoever can push to `v3-beta` controls the check.
+   - **A committed plugin**, `ci/jig-check.yml`. It needs that file and the plugin directory
+     committed in the repo, because CI runs the checker from the PR base. Set `env.JIG_PLUGIN`
+     to the directory's path.
+2. Add the install step for the project's test dependencies where the file says so
+   (`jig check` runs the test command named in a `Jig-Teeth` trailer).
 3. Copy `ci/CODEOWNERS.example` to `.github/CODEOWNERS`. Ask the owner for their
-   GitHub handle (or team) and replace every `@OWNER`. Change the plugin path line to
-   `JIG_PLUGIN` if it differs.
+   GitHub handle (or team) and replace every `@OWNER`. Set the plugin path line to
+   `JIG_PLUGIN`, or remove it with the action.
 4. Ask the owner whether the repo has a folder of acceptance or end-to-end tests. If so,
    add a line for it to `.github/CODEOWNERS` (the template has one commented out), so
    changing what "it works" means needs their review. If not, add nothing. Tell a solo
    owner that their admin merge (section 2) skips that review.
 
 Ask the owner whether CI should refuse gaps, such as a missing review, or only warn about them. It warns
-by default; to refuse them, add `--strict` after `check --pr` in the workflow. A committed secret, or a
-test or review claim shown to be false, fails either way.
+by default; to refuse them, set `strict: true` on the action, or add `--strict` after `check --pr` in the
+committed-plugin job. A committed secret, or a test or review claim shown to be false, fails either way.
 
-If the old specs cannot be mapped yet (section 3), leave the `jig lint` step out, with a comment saying
-what it waits for, and open an issue for it.
+If the old specs cannot be mapped yet (section 3), set `lint: false` on the action, or leave the
+`jig lint` step out of the committed-plugin job. Add a comment saying what it waits for, and open an issue for it.
 
 Do not change the other lines: they protect the files a PR could edit to weaken its
 own gate.
@@ -51,9 +55,9 @@ On the protected branch:
 4. Squash merge: any "Default commit message" works; `jig check` reads the trailers
    before merge. `COMMIT_MESSAGES` keeps them in history (advice, ADR-0084).
 
-Say plainly: **the first adoption PR needs an owner override.** CI looks for the
-checker at the PR base, and the base has none yet, so `jig-check` fails closed. A solo
-owner also cannot approve their own PR; merge with an admin override
+With a committed plugin, say plainly: **the first adoption PR needs an owner override.** CI
+looks for the checker at the PR base, and the base has none yet, so `jig-check` fails
+closed. The action has no such gap. With either, a solo owner cannot approve their own PR; merge with an admin override
 (`gh pr merge --squash --admin`). Admins can skip the check and review unless
 "Include administrators" is on, and until the settings are on nothing is enforced.
 See `ci/README.md` for the details.
@@ -92,7 +96,8 @@ and reviewed: a `done` flip in a PR must carry `Jig-Spec` and `Jig-Review` trail
 
 ## 4. Verify
 
-Run `<jig> lint`; it exits 0 with no findings. Commit the workflow, CODEOWNERS and plugin with
+Run `<jig> lint`; it exits 0 with no findings. Commit the workflow, CODEOWNERS and any plugin directory with
 `Jig-Trivial: sets jig up, asked for by the owner` as the last paragraph, and other code apart
-from them. Then run `<jig> check --turn`. CI still fails: it has no base copy of the plugin. Open the adoption PR
-and ask the owner to merge it with the override. Later PRs use the normal trailers.
+from them. Then run `<jig> check --turn`. Open the adoption PR.
+With the action, `jig-check` must pass on it. With a committed plugin it fails, for want of a base
+copy: ask the owner to merge it with the override. Later PRs use the normal trailers.
