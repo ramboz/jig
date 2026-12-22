@@ -101,6 +101,12 @@ branch brought in is left out; in a session that is the default branch, so after
 For the same reason, work committed on the default branch itself is no longer named once it is pushed there.
 **It misses a test weakened only by added lines**, such as a skip marker or an early return.
 
+## What the test printed
+
+When `jig teeth` or `jig check` reports that the test is not green on HEAD, hit an import error, matched no tests or could not
+run, stderr shows the last 20 lines of what it printed there (spec 156). `jig teeth` also shows them for the base when the proof
+holds: compare that failure with the bug report before you use the trailer.
+
 ## Machine-readable output
 
 For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--json`.
