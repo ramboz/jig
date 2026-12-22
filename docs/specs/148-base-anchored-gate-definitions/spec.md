@@ -57,25 +57,32 @@ The job exits 1 on any protected-path hit and takes no approval input
 check and forbids bypass, admins included (`governance.py:287-290`). Armed as
 documented, no PR that touches a protected path can merge, approved or not.
 The owner decided on 2026-12-21 that the check becomes informational and Code
-Owner review is the control (D2).
+Owner review is the control (D2). Once the check is not a control, point 1's
+self-judging copy no longer decides a merge, so D2 keeps `on: pull_request`
+and closes only point 1's rename hole.
 
 ## Decisions
 
 - **D1 — A gate's definition comes from the base ref the change targets**
   (ADR-0082). "Definition" means the data and job that decide pass/fail: the
-  protected-path list and governance job, the `review.*` config and the in-repo
-  rubric it names, and (later) spec 127's review rules. `scaffold.json`, which
-  holds `protected_paths` and the `review` block, joins
-  `governance.PROTECTED_PATHS` (owner, 2026-12-21; 148-02).
-- **D2 — Out-of-band (GitHub): `pull_request_target`, diff only, informational.**
-  The scaffolded job runs from the base branch, reads the PR's changed paths as
-  data, and never checks out, runs, or installs PR content. Least-privilege
-  token, no secrets, pinned by a static test. It reports protected-path changes
+  `review.*` config and the in-repo rubric it names, and (later) spec 127's
+  review rules. After D2 the governance report decides nothing, so it is not
+  one; the out-of-band gate is Code Owner review, whose `CODEOWNERS` GitHub
+  reads from the base (G2). `scaffold.json`, which holds `protected_paths` and
+  the `review` block, joins `governance.PROTECTED_PATHS` (owner, 2026-12-21;
+  148-02).
+- **D2 — Out-of-band (GitHub): `on: pull_request`, renames counted,
+  informational.** The scaffolded job keeps its trigger, so it runs the PR's
+  own copy (G0), and its diff gains `--no-renames`. It holds `contents: read`
+  and no secrets, pinned by a static test. It reports protected-path changes
   and exits 0; it is not a required status check. "Require review from Code
   Owners" with bypass forbidden is the merge control (owner decision,
-  2026-12-21; recorded as an ADR-0051 amendment). Base-anchoring keeps the
-  report honest: the PR cannot edit the list or the job that reports on it.
-  148-02 is bug 049's fix.
+  2026-12-21; recorded as an ADR-0051 amendment). A PR can rewrite its own
+  report, but only by editing `.github/workflows/**`, an owned path, which
+  draws a Code Owner review request from the base (G8). `pull_request_target`
+  is rejected: it puts the base token and secrets in reach of PR code for
+  little gain (ADR-0082 Option H, owner 2026-12-21). 148-02 is bug 049's
+  fix.
 - **D3 — In-band (jig helpers): read from base, warn, never refuse.** A local
   helper runs inside the agent's trust boundary (ADR-0011), so the honest ceiling
   is to apply the base definition and make a modification visible. Turning the
@@ -91,10 +98,13 @@ Owner review is the control (D2).
 `docs/decisions/**`" entry in `docs/refinement-todo.md` is untouched — see
 ADR-0082). Binding review evidence to a commit (spec 149). Off / observe /
 enforce modes (spec 125). The review-rules file itself (spec 127, which reuses
-148-03's read path). An approval-aware required check (ADR-0082 Option G).
-Protecting the gate code under `.claude/skills/**` in in-repo mode: the
-governance doc names plugin mode as the fix instead (148-02 AC8; ADR-0082 open
-questions, resolved 2026-12-21). A job for non-GitHub forges.
+148-03's read path). An approval-aware required check (ADR-0082 Option G). A
+base-side `pull_request_target` report (ADR-0082 Option H). Protecting the
+project's verify skill: that waits until a consumer scores work with it
+(owner, 2026-12-21; ADR-0082 point 2). Protecting the gate code under
+`.claude/skills/**` in in-repo mode: the governance doc names plugin mode as
+the fix instead (148-02 AC8; ADR-0082 open questions, resolved 2026-12-21). A
+job for non-GitHub forges.
 
 ## Assumptions
 
@@ -111,27 +121,23 @@ questions, resolved 2026-12-21). A job for non-GitHub forges.
   (`resolve_target`), and hook libs may import `_common`
   (`hooks/scripts/lib/entry_gate.py`).
 - **Unverified GitHub behaviour (docs egress-blocked, again on 2026-12-21;
-  probe in 148-02's DoR):**
+  probe in 148-02's DoR; G1 and G3–G5 were `pull_request_target` behaviour and
+  went with ADR-0082 Option H):**
   - **G0** — for `pull_request`, GitHub runs the workflow file as it is in the
-    PR (its merge commit). Overview point 1 rests on this.
-  - **G1** — a `pull_request_target` workflow runs the file from the base side
-    and its result shows on the PR against the head commit. (Since D2 it no
-    longer needs to be selectable as a required check.)
+    PR (its merge commit). Overview point 1 rests on this, and so does the
+    upgrade path: the PR that brings the reporting job runs it, so a
+    `jig-governance` check an adopter already requires passes on that PR.
   - **G2** — GitHub reads `CODEOWNERS` from the PR's base branch. Load-bearing
     since D2: Code Owner review is the merge control.
-  - **G3** — a PR that switches the trigger from `pull_request` to
-    `pull_request_target` runs neither variant on itself, so it gets no
-    report, and a `jig-governance` check an adopter already made required
-    stays pending on that one PR.
-  - **G4** — `refs/pull/<n>/head` (fork PRs included) is fetchable by a job
-    holding only `contents: read`.
-  - **G5** — for a PR targeting a non-default branch, which branch's copy of a
-    `pull_request_target` workflow runs (base or default) is unknown.
   - **G6** — GitHub requests Code Owner review for a PR that renames or deletes
     a file out of an owned path (it matches the old path). If not, a rename out
     of a protected path shows only in the report.
   - **G7** — `::warning::` lines from a job holding only `contents: read` show
     as annotations on the PR's check.
+  - **G8** — GitHub requests review from the owners in the base `CODEOWNERS`
+    on any PR that touches an owned path (once it is out of draft), whether or
+    not "Require review from Code Owners" is on, and never requests the PR's
+    own author. D2's case for keeping `on: pull_request` rests on it.
 - **Unverified, jig-specific:** turning on the in-boundary nudge in jig (148-01
   AC3) may be noisy, because jig edits `docs/decisions/**` on most specs. If it
   is, that is a finding about the nudge's wording for every adopter, recorded in
@@ -146,18 +152,17 @@ SPIDR axes: **Paths** (out-of-band CI vs in-band helper) and **Interfaces**
   writes, rendered by `governance.py`, drift-tested, and widened by jig's CI
   threshold files. No behaviour change for adopters beyond `--owner` and
   `--extra-path` CLI flags.
-- **148-02 (Paths — out-of-band):** the scaffolded `jig-governance` check is
-  run from the base branch's job and list, counts renames, never runs PR
-  content, and reports instead of blocking, with an arming checklist that no
-  longer requires it (bug 049's fix). `scaffold.json` joins
+- **148-02 (Paths — out-of-band):** the scaffolded `jig-governance` check
+  keeps `on: pull_request`, counts renames, and reports instead of blocking,
+  with an arming checklist that no longer requires it (bug 049's fix). `scaffold.json` joins
   `PROTECTED_PATHS`. Re-renders jig's copy, so it depends on 148-01.
 - **148-03 (Paths — in-band):** `review.py` reads `review.*` config from the
   base ref and warns when the branch modifies it, through a shared `_common`
   seam spec 127 reuses. Independent of 148-01/02.
 
 **Anti-horizontal-phasing.** 148-01 alone puts jig's own PRs under the same
-signal adopters get. 148-02 alone makes an adopter's report impossible to
-silence from the PR it reports on, and lets a repo armed as documented merge an
+signal adopters get. 148-02 alone puts a rename out of a protected path in an
+adopter's report, and lets a repo armed as documented merge an
 owner-approved protected-path change (bug 049). 148-03 alone stops a branch
 from choosing its own reviewer
 rubric silently. None is an internal-only layer.
@@ -165,5 +170,5 @@ rubric silently. None is an internal-only layer.
 ## Slices
 
 - [148-01 — dogfood-governance-plane](slice-01-dogfood-governance-plane.md) — jig's own `CODEOWNERS`, `jig-governance.yml`, `docs/governance.md` and `protected_paths` (plus its CI threshold files), rendered by `governance.py` and drift-tested.
-- [148-02 — base-judged-governance-check](slice-02-base-judged-governance-check.md) — `pull_request_target` diff-only informational job, rename-aware, least-privilege, statically pinned; arming checklist without the required check (bug 049); `scaffold.json` protected; embedded-matcher parity test.
+- [148-02 — base-judged-governance-check](slice-02-base-judged-governance-check.md) — `on: pull_request` informational job, rename-aware (`--no-renames`), least-privilege, statically pinned; arming checklist without the required check (bug 049); `scaffold.json` protected; embedded-matcher parity test.
 - [148-03 — review-config-from-base](slice-03-review-config-from-base.md) — `review.*` config read from the base ref through a shared `_common` seam, with a warning when the branch modifies it.

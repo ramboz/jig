@@ -13,7 +13,7 @@ Proposed (2026-11-21)
 
 ## Context
 
-Review verdicts bind to the bytes they judged, and every slice and bug records how it was verified when it reaches DONE, `none` included.
+Review verdicts bind to the deliverable bytes on disk when they are recorded, and every slice and bug records how it was verified when it reaches DONE, `none` included.
 
 [R-002](../research/R-002-claude-code-verification-assessment.md) reads the
 Claude Code team's verification post against jig. Two of its practices are the
@@ -134,8 +134,11 @@ working-tree bytes, plus the HEAD commit.
   uncommitted edits. The commit still tells a person where to look.
 - **Cons:** The record must list its deliverables. Files the lifecycle edits
   (the slice file, the review records) must be left out or every record looks
-  stale. A `pass` recorded after "fix the nits, then record" shows as stale,
-  which is accurate but new.
+  stale. When the digest is taken decides what it covers. jig's order is
+  "address findings, then record" (`skills/spec-workflow/SKILL.md:719-727`),
+  so a digest taken when the prompt is built calls nearly every addressed
+  finding stale; one taken at `record-review` includes those fixes, which no
+  reviewer read.
 
 ### Home
 
@@ -216,20 +219,27 @@ any slice.
 
 **I-4 for identity, H-7 for home.**
 
-1. **Review records bind to content.** The prompt builders that take
-   deliverable paths capture the HEAD commit, the deliverable list and their
-   digest when the prompt is built, which is the moment closest to what the
-   reviewer reads. `record-review` writes `reviewed_commit`,
-   `deliverable_digest` and `deliverables` into the record. The digest is
-   spec 118's shape over working-tree bytes. The slice's own `spec.md` and
-   slice file and anything under `reviews/` are excluded, because the
-   lifecycle edits them. ADR-0014's required fields and §3 gate rule are
-   unchanged; a record without the new fields is **unbound**.
+1. **Review records bind to content, taken when the verdict is recorded.**
+   `record-review` takes no deliverable paths (its arguments,
+   `skills/independent-review/review.py:2740-2820`), so the prompt builders
+   that take them save the deliverable list in a sidecar when the prompt is
+   built. When `record-review` writes the record (`review.py:2344`), it reads
+   that list, hashes those files as they are on disk then, reads HEAD, and
+   writes `reviewed_commit`, `deliverable_digest` and `deliverables`. It
+   already consumes the candidates sidecar at the same point
+   (`review.py:895`). The digest is spec 118's shape. Recording time is the
+   owner's choice (Open question 7): fixes made after the reviewer answers
+   and before the record (jig's documented order) stay fresh. The slice's own
+   `spec.md` and slice file and anything under `reviews/` are excluded,
+   because the lifecycle edits them. ADR-0014's required fields and §3 gate
+   rule are unchanged; a record without the new fields is **unbound**.
 2. **Freshness is reported, not gated.** Each bound record is `fresh` or
    `stale`; a stale one names `git diff <reviewed_commit> -- <deliverables>` as
    the way to see what changed. `check-reviews`, `workflow.py transition`,
-   `land.py prepare` and the PR body show it; no exit code changes. Making it
-   block is a mode decision for [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md)
+   `land.py prepare` and the PR body show it; no exit code changes, and
+   freshness never removes a stamp token: a pass that is stale at DONE
+   stamps `review (stale)` (decision 4). Making freshness block is a mode
+   decision for [ADR-0070](./adr-0070-gate-modes-off-observe-enforce.md)
    (observe, then enforce). This ADR adds no env var or mode switch, and the
    refinement entry's trigger still decides whether hard gating is warranted.
    **Each slice is judged at its own DONE.** The DONE transition checks the
@@ -238,6 +248,20 @@ any slice.
    a later slice on the same branch edits a shared file, the earlier slice is
    not reported stale in the PR body or the stamp; the edit is the later
    slice's, and its own record covers it. `check-reviews` stays the live view.
+   **What `fresh` and `stale` say.** `fresh` means no deliverable byte changed
+   after the verdict was recorded. It does not mean a reviewer read every
+   byte: a fix made between the reviewer's answer and the record is inside
+   the digest, and only the deviation log says so (spec 122-01 deviation 2:
+   "Added after those verdicts and before recording them",
+   `docs/specs/122-arch-pass-escalation-and-rounds/slice-01-escalate-stops-the-slice.md:124-125`).
+   `stale` means a deliverable changed after the record, typically a fix made
+   during reconciliation (122-01 deviations 3 and 8, `:134-139`, `:178-180`).
+   It names the pass, and the diff hint shows the change, plus any edit that
+   was already uncommitted when the verdict was recorded (`reviewed_commit` is
+   HEAD, not the tree). It does not say whether the change matters, or
+   whether a later pass read it: 122-01's reconciliation reviewer read those
+   changes (`docs/specs/122-arch-pass-escalation-and-rounds/reviews/slice-01-reconciliation.md:17`),
+   and its earlier records would still read stale.
 3. **Landing evidence is rendered, never asserted.** The PR body's Test plan
    derives each row from evidence: the test run with the commit it ran on, one
    row per required review pass, the verification scenario's outcomes. What
@@ -245,7 +269,8 @@ any slice.
    several slices or bugs, the body also lists each one's DONE record.
 4. **Every slice and bug carries a stamp from its DONE transition, and `none`
    is a value.** The vocabulary is closed:
-   `Verified-by: tests | review | scenario | verify | none`. `none` stands
+   `Verified-by: tests | review | scenario | verify | none`, comma-separated.
+   `review` alone takes one qualifier, written `review (stale)`. `none` stands
    alone; `verify` is reserved for the verify skill
    ([ADR-0073](./adr-0073-repo-verify-skill-contract.md)) and not emitted until
    that defines its evidence. `Verified-at: <sha>` names HEAD at the DONE
@@ -261,7 +286,11 @@ any slice.
    - **Tokens.** `tests` when spec 129-01's recorded full run is `green` for
      the current code identity at DONE; until 129-01 is built there is no such
      record and the stamp says `tests: NOT RECORDED`. `review` when every
-     required pass clears and none is stale. `scenario` when the slice's
+     required pass clears and none is stale; `review (stale)` when every
+     required pass clears and at least one is stale at DONE, so a routine
+     post-review fix keeps the evidence and shows that the code moved after
+     it. Only a missing or non-`pass` required pass withholds the token;
+     freshness never does. `scenario` when the slice's
      verification scenario passes (149-01's rule; bug records have none). A
      gate bypass the transition honoured is named in the record.
    - **land.py writes no stamp and makes no commit.** It renders the records.
@@ -322,8 +351,13 @@ any slice.
 **Becomes harder:**
 - Every DONE adds one small file, staged for the commit that carries the
   status change. Left out of that commit, the query shows `DONE, no record`.
-- "Fix the nits, then record" now shows the record as stale. The flag stays,
-  as information (Open question 1).
+- A deliverable edited after its verdict is recorded, usually a
+  reconciliation fix, makes that slice's stamp `review (stale)`. The
+  qualifier is information; re-running and re-recording the pass clears it
+  (Open questions 1 and 7).
+- A fix made after the reviewer answers and before the record is covered by
+  the digest without being reviewed. Only the deviation log shows it
+  (Open question 8).
 - Earning `tests` takes a full run after the last edit outside the specs tree,
   so a doc fix made during reconciliation, with no run after it, leaves
   `tests` out.
@@ -375,18 +409,45 @@ any slice.
   content, so it survives them, and the query reads each first-parent commit
   against its first parent, which treats squash, merge and fast-forward
   commits alike.
-- **The reviewer reads the deliverables soon after the prompt is built.** An
-  edit between prompt build and the reviewer's read would be missed.
+- **A pass that is stale at DONE is common, but not the rule (sampled on
+  spec 122, the case the round-2 frame review cited).** All three of its
+  slices changed deliverables after a pass returned (122-01 deviation 2;
+  122-02 and 122-03 deviation 4), so a prompt-time digest would have marked
+  all three stale and withheld `review` from each. 122-01 and 122-02 log
+  theirs as made before the record
+  (`slice-01-escalate-stops-the-slice.md:124-125`,
+  `slice-02-arch-round-carry-over.md:130-131`), which the record-time digest
+  keeps fresh; 122-03 doesn't say. Only 122-01 logs code changed after its
+  records, across six reconciliation rounds (`reviewed_at` 2026-11-18T03:37Z
+  on its compliance, craft and arch records, 2026-11-19T00:33Z on
+  reconciliation; `reviews/slice-01-reconciliation.md:13`), so one of three would
+  read `review (stale)`. Three slices is a small sample; kill criterion 1
+  measures the rate. The review also cites bug fixes (bugs 004, 014, 017,
+  019, 039, 042); bug review records stay unbound (spec 149 Non-goals), so
+  freshness never touches a bug's `review` token.
+- **Fixes made before the record are the findings being addressed.** The
+  digest covers whatever is on disk when the verdict is recorded, so `fresh`
+  vouches for those fixes unread. jig's procedure expects them to be the
+  findings (`skills/spec-workflow/SKILL.md:719-720`). In spec 122 they are:
+  each change 122-02 and 122-03 log after their passes matches a recorded
+  finding (`docs/specs/122-arch-pass-escalation-and-rounds/reviews/slice-02-compliance.md:16-19`,
+  `reviews/slice-02-craft.md:19-25`, `reviews/slice-03-compliance.md:16-22`,
+  `reviews/slice-03-craft.md:19-22`), and 122-01's answers what its
+  reviewers noted (`slice-01-escalate-stops-the-slice.md:122-125`). Probed
+  on spec 122 only; Open question 8 asks whether the record should show it.
 - **ADR-0070 will offer a mode that an existing report-only check can be
   registered under.** ADR-0070 is Proposed and spec 125 is drafted (DRAFT),
   not built.
 
 ## Kill criteria
 
-- Most bound records show `stale` in normal use (noisy deliverable lists, or
-  the record-after-fix habit persists), or most DONE records leave `tests` out
-  as stale. Then move the capture point or narrow the digest before anything
-  enforces it.
+- **`review (stale)` is the norm.** Over the first release after 149-03
+  lands, more than half of the DONE records that earn `review` read
+  `review (stale)` in `land.py stamps` (deliverable lists too wide, or code
+  routinely changed after the records), or more than half leave `tests` out
+  as stale. Then the qualifier tells a reader nothing. Narrow the deliverable
+  list, or have reconciliation fixes re-run the pass they touch, before
+  anything enforces freshness.
 - **Nothing writes stamps.** Over the first release after 149-03 lands, more
   than one in ten first-parent commits that move a slice or bug to DONE show
   `DONE, no record` in `land.py stamps` (statuses edited by hand, a record
@@ -409,6 +470,8 @@ any slice.
    nits-only fix acceptable?
    **Resolved (owner, 2026-12-21):** accept the stale flag; it is information
    only. The authoring rule does not change.
+   Question 7 moves the digest to the record, so a nits-only fix made before
+   recording no longer raises the flag.
 2. Amend an unpushed branch tip instead of adding a landing commit? It
    avoids the extra commit but rewrites history whenever the tip is already
    pushed.
@@ -437,3 +500,18 @@ any slice.
    identity leaves out only the specs tree, so a bug's own edits under
    `<docs>/bugs/` make a green run stale before its DONE. Should it leave
    those out too?
+7. Where is the digest taken, and does a pass that is stale at DONE withhold
+   the `review` token? With the digest taken at prompt build, every finding
+   addressed before the record made it stale, so most reviewed slices would
+   have lost `review` and, with `tests` not recorded, been stamped `none`
+   (round-2 frame review).
+   **Resolved (owner, 2026-12-21):** take the digest when the verdict is
+   recorded (`review.py record-review`), not when the prompt is built. At
+   DONE, when a deliverable has changed since, keep the token as
+   `review (stale)` instead of dropping it, so routine post-review fixes
+   don't erase the evidence. This supersedes question 1's answer in part: a
+   fix made before the record no longer shows as stale.
+8. Should the sidecar also keep a digest taken when the prompt is built, so
+   a record can say that deliverables changed between the prompt and the
+   record (fixes no reviewer read)? It would be a second digest per record;
+   today only the deviation log says so.

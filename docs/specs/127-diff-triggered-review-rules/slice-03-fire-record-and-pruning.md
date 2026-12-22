@@ -20,13 +20,15 @@ arch_review: true
 **Goal:** every craft and `bug-review` verdict records which rules the reviewer
 was shown. `memory-sync`'s routine reports, per rule, how often it was shown
 and how often it produced a finding. It proposes removing a rule whose paths
-or provenance are gone, and revising one whose class recurred while it was
-active. A quiet rule is never proposed for removal. Nothing is removed
+or provenance are gone, and revising one whose class recurred in code added
+while it was active. A recurrence in code older than the rule is listed as a
+sweep miss. A quiet rule is never proposed for removal. Nothing is removed
 without a reviewed edit.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
-§6; extends the [ADR-0014](../../decisions/adr-0014-review-evidence-model.md)
-§2 verdict schema with one optional field.
+§6; spec 127 D7; extends the
+[ADR-0014](../../decisions/adr-0014-review-evidence-model.md) §2 verdict
+schema with one optional field.
 
 **DoR:**
 - ⬜ 127-01 is DONE (selection function, `[rule:<id>]` tag instruction).
@@ -37,10 +39,12 @@ without a reviewed edit.
   (`skills/_common/review_evidence.py:249-262`, `:988-1001`).
 - ✅ Findings already carry bracket tags that the shared parser reads
   (`_TAGGED_ENTRY_RE`, `review_evidence.py:506`).
-- ⬜ Check whether spec 149-02 (prompt-time `reviewed_commit` + deliverables
-  digest) has landed; AC1 rides its capture if so.
+- ⬜ Check whether spec 149-02 (a prompt-time sidecar holding the deliverable
+  list; `reviewed_commit` and the digest are taken at `record-review`) has
+  landed; AC1 rides its sidecar if so.
 - ⬜ Check whether spec 126-01's `introduced_by:` bug field has landed; AC3's
-  shown-and-missed split reads it if so, and reports `unknown` otherwise.
+  split (sweep miss, shown and missed, not shown) reads it if so, and
+  reports `unknown` otherwise.
 - ⬜ 127-02 is DONE (AC4 lists recurrences while active: a bug carrying an
   active rule's id, diagnosed on or after its `Added` date).
 
@@ -55,29 +59,37 @@ without a reviewed edit.
      AC3: no base resolves, or not a git repository).
 
    When the cap cut rules, it also stamps `review_rules_overflow: <id>, …`.
-   If spec 149-02's prompt-time capture exists when this slice is built, the
-   ids are captured there when the prompt is built and stamped from it,
+   If spec 149-02's prompt-time sidecar exists when this slice is built, the
+   ids are saved in it when the prompt is built and stamped from it,
    instead of being recomputed. Other passes get no field. Records without the field still parse and still
    clear the gate exactly as today (`verdict_clears` unchanged).
 2. **The report counts shown and cited.** `memory.py rules-report` reads the
    working-tree `review-rules.md` and every slice and bug verdict record. For
    each active rule it prints: `Added`, distinct occurrences, times shown, times
    cited (a `[rule:<id>]` tag on a `SPECIFIC ISSUES` entry of a record that
-   showed it), the last date shown (from `reviewed_at`), its `Probe` line, and
-   its recurrences while active from 127-02's listing. It also prints the
-   promotable candidates from that listing, and two totals across all rules:
-   shown-and-missed recurrences (AC3) and citations. Those two totals are
-   ADR-0072's kill criterion 2.
+   showed it), the last date shown (from `reviewed_at`), its `Sweep` and
+   `Probe` lines, and its recurrences while active from 127-02's listing. Under
+   each rule it lists every citation as the record's path and the cited
+   entry's first line. It also prints the promotable candidates from that
+   listing, and two totals across all rules: shown-and-missed recurrences
+   (AC3) and citations. Those two totals are ADR-0072's kill criterion 2. The
+   citation list is what the owner reads for its kill criterion 5.
 3. **It proposes removals and revisions with a reason.**
    - **Remove** when none of the rule's `Paths` globs matches a file in
      `git ls-files`, or a provenance `bug NNN` record or `learning "…"`
      heading no longer exists.
-   - **Revise** when the rule has a recurrence while active. For each such
-     bug, when its `introduced_by:` names a slice or bug whose craft or
-     `bug-review` record lists the rule in `review_rules:`, the reason reads
-     `shown and missed`. When that record exists without the rule, it reads
-     `not shown (trigger missed)`. Otherwise it reads `introducing review
-     unknown`.
+   - **Revise** when the rule has a recurrence while active whose defect does
+     not predate the rule. For each recurrence, read the bug's
+     `introduced_by:`:
+     - **Predates the rule:** it names a slice or bug whose craft or
+       `bug-review` record has `reviewed_at` before the rule's `Added`, or a
+       commit whose commit date is before `Added`. The report lists the bug
+       under the rule as `sweep miss (predates rule)` and makes no Revise
+       proposal for it. It is not counted as shown and missed.
+     - It names a slice or bug whose record lists the rule in
+       `review_rules:`: the reason reads `shown and missed`.
+     - That record exists without the rule: `not shown (trigger missed)`.
+     - Otherwise: `introducing review unknown`.
    - Low shown or cited counts are printed but are never a reason: a working
      rule and an ignored one both go uncited (ADR-0072 §6).
 
@@ -108,7 +120,9 @@ without a reviewed edit.
 - A recurrence whose `introduced_by:` names a change with no craft or
   `bug-review` record: `introducing review unknown`, and not counted as
   shown and missed.
-
+- A recurrence whose introducing review is dated before the rule's `Added`
+  (the defect was in the code when the rule was swept): `sweep miss
+  (predates rule)`, no Revise proposal.
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
 - [ ] Implementer test coverage exercises each AC with at least one
@@ -139,8 +153,8 @@ from the count.
 
 **Anti-horizontal-phasing check:** after this slice, the end-of-session
 `memory-sync` run tells the developer which review rules point at files or
-records that no longer exist, and which classes got through while their rule
-was active, with a reason for each. The rules file stays small without anyone
+records that no longer exist, which classes got through in code added while
+their rule was active, and which the sweep missed, with a reason for each. The rules file stays small without anyone
 auditing it by hand.
 
 ### Deviation log (after reconciliation)

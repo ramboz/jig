@@ -76,11 +76,14 @@ and are untouched.
   `--release --reason` (`workflow.py:5908-5915`). They are written with the
   status change, so they are committed with it, reach every clone and
   worktree, and are named in the reconciliation and bug-review prompts.
-  `gate-stats` counts them from the records; no sink event is written for
-  them. Hook gates and the CLI sites that change no slice or bug record
-  (`new`, `adr.py accept`, `land.py`) use the 078 sink, which stays local,
-  gitignored and content-free. Their evidence is one checkout's, reason codes
-  only (ADR-0070 §1).
+  `gate-stats` counts them from the records, parsing only each line's prefix;
+  the diagnostics after it are free text, so a gate can add to them later
+  without a second format. Whether a line was a false positive is judged in
+  the slice's deviation log (or the bug record), which `gate-stats --gate`
+  points to. No sink event is written for them. Hook gates and the CLI sites
+  that change no slice or bug record (`new`, `adr.py accept`, `land.py`) use
+  the 078 sink, which stays local, gitignored and content-free. Their
+  evidence is one checkout's: reason codes and at most a path (ADR-0070 §1).
 - **D4 — Anti-stuck release is not sliced.** ADR-0070 §6 specifies it and
   explains why none of the ten gates should use it. It is built with its
   first consumer, which no current draft proposes (see Sibling specs).
@@ -140,8 +143,9 @@ existing review passes; pulling in an extra pass or a person stays open
 owns the three-round cap, the escalate-to-a-person counterpart of the
 anti-stuck valve, and 129-01 registers a new `tests-before-review` gate on
 this resolver: the one drafted gate that needs `observe` now. Under D5 it
-ships `off` and jig runs it in `observe`; 129-01's draft still says its
-default is `observe` and must follow D5 before it leaves DRAFT. PR #230's
+ships `off` and jig runs it in `observe` (129-01 AC4, AC8). Its `stale`
+result names the changed paths (129-01 AC9), and 125-02's verification
+scenario uses that case, so 125-02 lands after 129-01. PR #230's
 rule `advisory` / `enforced` states map onto `observe` / `enforce`
 (ADR-0070, open question 2); its per-rule fire counts and 125-02's per-gate
 counts both extend `gate-stats` and should share one table shape.
@@ -179,10 +183,12 @@ counts both extend `gate-stats` and should share one table shape.
   reconciliation prompt sends the reviewer to the slice file
   (`skills/independent-review/review.py:1782-1786`) and the bug-review prompt
   to the bug record (`:1080-1084`), though neither names a gate log yet
-  (125-01 AC7, 125-03 AC8). Not yet probed: that one observe-log line is
-  enough to judge a false positive from a fresh clone; 125-02's verification
-  scenario checks it. Sink events reach no one outside their checkout
-  (spec 078, `docs/specs/078-gate-bypass-telemetry/spec.md:39-42`).
+  (125-01 AC7, 125-03 AC8). Not yet probed: that a record line, with the
+  deviation-log accounting it points to, lets a reader in a fresh clone tell
+  a false positive from a true one. 125-02's verification scenario checks it
+  on a 129-01 `stale` caused by a `README.md`-only edit next to one caused by
+  a source edit (ADR-0070, Assumptions). Sink events reach no one outside
+  their checkout (spec 078, `docs/specs/078-gate-bypass-telemetry/spec.md:39-42`).
 
 ## Decomposition
 
@@ -193,8 +199,10 @@ SPIDR, three vertical slices:
   would-block note, and find the would-block on the slice record, where the
   reconciliation prompt points; refusals say why.
 - **125-02 (Data):** recorded refusals (`gate_blocked`), the `gate-stats`
-  report for false-positive review (record lines plus this checkout's sink),
-  and the written per-project promotion rule.
+  report for false-positive review (record lines plus this checkout's sink,
+  each record line pointing to its accounting), and the written per-project
+  promotion rule. Lands after 129-01, whose `stale` result its verification
+  scenario uses.
 - **125-03 (Paths):** the other nine gates on the resolver (CLI and hook
   paths), plus the reasoned `--override` on lifecycle transitions.
 

@@ -47,12 +47,14 @@ nothing).
 **Acceptance Criteria:**
 
 1. **One renderer, closed vocabulary.** A `_common` module derives the tokens
-   (rules below) and renders `Verified-by: <tokens>` (order: `tests`,
-   `review`, `scenario`, then a reserved `verify` slot — `verify` is added by
-   128-03; `none` alone), `Verified-at: <full sha>`, and, when given,
-   `Verification-note: <one line>`. It also parses them back, from a record's
-   frontmatter or from message lines. An unknown token, or `none` combined
-   with another token, is a parse error that names the token.
+   (rules below) and renders `Verified-by: <tokens>`, comma-separated (order:
+   `tests`, `review` or `review (stale)`, `scenario`, then a reserved `verify`
+   slot — `verify` is added by 128-03; `none` alone), `Verified-at: <full
+   sha>`, and, when given, `Verification-note: <one line>`. It also parses
+   them back, from a record's frontmatter or from message lines. An unknown
+   token, a qualifier on any token but `review` or any qualifier but
+   `(stale)`, or `none` combined with another token, is a parse error that
+   names the token.
 2. **The slice's DONE transition writes the record.** After
    `workflow.py transition <spec> <slice> DONE` writes the status, it writes
    `<spec_dir>/verification/slice-NN-done.md` and runs
@@ -129,8 +131,8 @@ nothing).
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | `tests` token | DONE transition | 129-01's predicate returns `green` for the current code identity | present | A full run saw this code | AC1, AC2 |
 | BR-2 | `tests` token | DONE transition | `red`, `stale`, `missing`, `no-runner` or `unknown`, or 129-01 not built | absent; the record names the result (`not-recorded` without 129-01) | Not evidence for this code | AC1, AC2 |
-| BR-3 | `review` token | DONE transition | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` (a bug's required passes, for a bug) clears and none is `stale` (149-02) | present | Review evidence matches the code at DONE | AC1, AC2, AC3 |
-| BR-4 | `review` token | DONE transition | a required pass is missing, not `pass`, or `stale` | absent | A skipped or stale review shows in history | AC1, AC2 |
+| BR-3 | `review` token | DONE transition | every pass in `required_passes("REVIEWED", flags)` plus `reconciliation` (a bug's required passes, for a bug) clears | `review` when none is `stale` (149-02); `review (stale)` when any is, and `review_freshness` names it | The review happened and passed; `(stale)` says the code moved after it (ADR-0083 open question 7) | AC1, AC2, AC3 |
+| BR-4 | `review` token | DONE transition | a required pass is missing or not `pass` | absent | A skipped or failed review shows in history; staleness alone never withholds the token | AC1, AC2 |
 | BR-5 | `review` token | DONE transition | required records clear but are unbound (recorded before 149-02, or a bug's) | present; the record marks them unbound | Same as today's gate (ADR-0083 open question 5) | AC1, AC3 |
 | BR-6 | `scenario` token | slice DONE transition | at least one parsed step and every step `pass` (149-01 AC4) | present | Runtime evidence was recorded | AC1 |
 | BR-7 | `verify` token | — | any | not emitted by this slice; accepted by the parser | ADR-0073 point 5 defines what earns it (a scenario `Produced via:` the verify skill, every step `pass`, revision equal to `Verified-at`); 128-03 adds the rule to this renderer | AC1 |
@@ -157,6 +159,11 @@ nothing).
 - A release-bot commit with no stamp shows `unstamped`.
 - `JIG_REVIEW_EVIDENCE_GATE=0` with no review records: `Verified-by: none`,
   and `gate_bypassed` names the variable.
+- Compliance and craft records fresh, arch record stale at DONE:
+  `Verified-by: review (stale)`, `review_freshness` names `arch`, and
+  `land.py stamps --unverified` does not list the commit.
+- `Verified-by: tests (stale)` and `Verified-by: review (old)` are parse
+  errors that name the token.
 - A record write that fails (read-only directory) warns; the slice is still
   DONE, and the query later shows `DONE, no record`.
 - Staged, unrelated changes are still staged after the transition, and

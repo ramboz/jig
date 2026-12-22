@@ -42,10 +42,14 @@ Context):
 - **D1 — Render, don't assert.** Every Test plan row comes from evidence or
   says `NOT RUN` / `NOT RECORDED`.
 - **D2 — Bind reviews to content.** Records carry `reviewed_commit` (where to
-  look) and a digest of the deliverables (what decides freshness), captured
-  when the prompt is built. Spec 118's worked example is the digest shape.
+  look) and a digest of the deliverables (what decides freshness). The prompt
+  builder saves the deliverable list; `record-review` takes the digest and
+  HEAD when it writes the record (ADR-0083 open question 7). Spec 118's worked
+  example is the digest shape.
 - **D3 — Report staleness; don't gate it here.** Enforcement is spec 125's
-  observe/enforce modes. This spec adds no env var or mode switch.
+  observe/enforce modes. This spec adds no env var or mode switch. A pass
+  that is stale at DONE stamps `review (stale)`; freshness never removes the
+  token.
 - **D4 — Stamp every slice and bug at DONE, `none` included.**
   `workflow.py transition … DONE` and `bug.py transition … DONE` write an
   in-tree record and stage it. `land.py` writes no stamp and makes no commit:
@@ -116,9 +120,12 @@ which is compatible.
   on the squash shape returns only `Co-authored-by` (git 2.43).
 - **A4 — record-review can't recover deliverables from `prompt_source`
   (grounded).** It is free text, abbreviated in practice (`… <6
-  deliverables>` in spec 122's records). A prompt-time sidecar is needed; the
-  candidates sidecar is the precedent (`skills/_common/candidate_sidecar.py`,
-  consumed at `skills/independent-review/review.py:895`).
+  deliverables>` in spec 122's records), and `record-review` takes no
+  deliverable paths (`skills/independent-review/review.py:2740-2820`). A
+  prompt-time sidecar carrying the list is needed; `record-review` hashes the
+  listed files when it writes the record (`review.py:2344`). The candidates
+  sidecar is the precedent (`skills/_common/candidate_sidecar.py`, consumed
+  at `review.py:895`).
 - **A5 — anything under `reviews/` named `slice-NN-*.md` is read as a verdict
   (grounded).** `review.py:2379-2383` globs that pattern, so the DONE record
   lives in `verification/`, the per-spec evidence directory spec 118 uses.
@@ -137,6 +144,13 @@ which is compatible.
   built).** 149-03's `tests` token reads 129-01's `.jig/last-test-run.json`
   through its predicate (129-01 AC1–3). Without it every DONE record says
   `tests: NOT RECORDED`.
+- **A9 — deliverables change after a pass in normal work (grounded on
+  spec 122).** All three of its slices changed deliverables after a pass
+  returned; 122-01 before recording (deviation 2) and again during
+  reconciliation, after its records (deviations 3 and 8). So the digest is
+  taken at `record-review`, and a pass that is stale at DONE keeps the token
+  as `review (stale)`. The rate is a kill criterion in ADR-0083, not probed
+  beyond spec 122.
 
 ## Decomposition
 
@@ -148,7 +162,7 @@ build order:
   make.
 - **149-02 (Data):** review records bind to the deliverables they judged, and
   stale ones are reported before landing. Comes before the stamp so the
-  `review` token never counts stale evidence.
+  stamp can mark stale review evidence as `review (stale)`.
 - **149-03 (Interfaces):** each slice and bug writes a stamp at DONE, `none`
   included; the PR body lists the records a branch carries; `land.py stamps`
   lists unverified commits.

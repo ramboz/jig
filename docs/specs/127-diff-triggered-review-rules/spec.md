@@ -30,15 +30,18 @@ This spec builds that loop on surfaces jig already has:
 
 - **127-01:** a structured `docs/memory/review-rules.md`. The craft (slice) and
   `bug-review` (bug) prompts carry the rules whose trigger matches the diff,
-  read from the base ref, at most 10, each with its provenance. jig's own file
-  starts with three seed rules from its bug history.
+  read from the base ref, at most 10, each with its provenance. A rule is
+  swept once over today's code when it is added. jig's own file starts with
+  three seed rules from its bug history, each swept and probed.
 - **127-02:** a bug record can carry a rule candidate in its `## Learning`
   section. `memory-sync` promotes a candidate to an active rule once it has two
-  occurrences, and the change lands in a code-owner-reviewed PR.
+  occurrences and has been swept, and the change lands in a
+  code-owner-reviewed PR.
 - **127-03:** each review record says which rules were shown, and
   `memory-sync` reports rules whose paths are gone (remove) or whose class
-  recurred while they were active (revise). A rule is never proposed for
-  removal for being quiet.
+  recurred in code added while they were active (revise). A recurrence in code
+  older than the rule is a sweep miss, not a reason to revise. A rule is never
+  proposed for removal for being quiet.
 
 **Decisions (ADR-0072 §1–§7, summarized):**
 
@@ -69,17 +72,28 @@ This spec builds that loop on surfaces jig already has:
   becomes a governance protected path.
 - **D5 — no new pass, no new gate.** Rules ride existing passes and do not
   change the verdict rule (ADR-0014 §3) or which passes run.
-- **D6 — paths first.** `Paths` is required and `Diff` only narrows it. Of
-  jig's 42 DONE bugs, 27 are path-only, 7 left a line a regex can match, and 8
-  are not visible in any diff (ADR-0072 Context). Injection orders
-  `Diff`-matched rules first.
+- **D6 — paths first, written for the class.** `Paths` is required and `Diff`
+  only narrows it. Of jig's 42 DONE bugs, 27 are path-only, 7 left a line a
+  regex can match, and 8 are not visible in any diff (ADR-0072 Context).
+  Injection orders `Diff`-matched rules first. Globs name where the class can
+  occur, not only the incidents' files: 039 → 042 crossed directories, so the
+  seed rule uses `skills/**/*.py` narrowed by its `Diff` (ADR-0072 §2).
 - **D7 — pruning reads events, not silence.** A rule is proposed for removal
   only when its paths or provenance are gone, and for revision when its class
-  recurs while it is active. Citation counts are shown but never a reason: a
-  working rule and an ignored one both go uncited.
+  recurs in code added while it is active. A recurrence whose introducing
+  change predates the rule is listed as a sweep miss instead. Citation counts
+  are shown but never a reason: a working rule and an ignored one both go
+  uncited.
 - **D8 — conventions win.** A rule may not contradict `docs/conventions.md`.
   Such a rule is not promoted, and the injected section tells the reviewer to
   apply the convention and report the conflict (ADR-0072 §7).
+- **D9 — a new rule is swept once.** When a rule is added, its trigger runs
+  once over the tracked files, every line counted as added. The promoter
+  answers the check against each hit and records `<n> hits, <k> defects` on
+  the rule's `Sweep` line. It is not a standing gate and never runs at review.
+  In each of the three recurrences behind the seed rules, the later defect was
+  already in the code or came in with the first fix (ADR-0072 Context), so
+  injection alone would have caught none of them.
 
 ### What this spec does not claim
 
@@ -107,7 +121,8 @@ This spec builds that loop on surfaces jig already has:
     ADR-0072's kill test. Nothing here depends on it. The probe is not 126-01's
     detectability call: that is a person's judgment of whether a reader of a
     recall case's diff could find the defect at all; the probe asks whether a
-    reviewer shown a rule's check raises it.
+    reviewer shown a rule's check raises it, and whether one not shown it
+    does too.
   - [Spec 149](../149-commit-bound-verification-evidence/spec.md)-02 captures
     the reviewed commit and a deliverables digest when the prompt is built.
     When that capture exists, 127-03 records the shown rule ids there, at
@@ -161,21 +176,33 @@ This spec builds that loop on surfaces jig already has:
 
   127-01's AC3 is written to that contract. If 148-03 changes it, AC3
   follows.
-- **A9 — reviewers apply injected checks (not grounded).** This includes
-  reviews where a richer craft skill "supersedes the baseline buckets"
-  (`review.py:1005`, `:1171`). ADR-0072 §6's applied-check probe tests it, and
-  its kill criterion 1 reads the result.
+- **A9 — reviewers apply injected checks, and need them (not grounded).**
+  This includes reviews where a richer craft skill "supersedes the baseline
+  buckets" (`review.py:1005`, `:1171`). ADR-0072 §6's applied-check probe
+  tests it, reviewing the defective diff with and without the rule, and its
+  kill criterion 1 reads the result.
 - **A10 — enough repeats exist (grounded, probed 2026-12-21).** jig's 42 DONE
   bugs hold three diff-visible recurrences: 039 → 042 (line-visible), 018 →
   022 → 023 and 028 → 046 (path-only). ADR-0072 Context lists the sort and
-  its sources.
+  its sources. In all three, the later defect was already in the code or came
+  in with the first fix; none arrived in a diff reviewed after the class was
+  known.
 - **A11 — closed bug records stay closed (grounded).** Editing a DONE record
   needs owner approval (ADR-0010, spec 102; spec 126 D1 makes the same call).
   Candidate blocks therefore come from bugs still in flight, and historic
   lessons become rules by hand-writing an active entry (127-01).
-- **A12 — a shown rule stops the next instance (not grounded).** History
-  cannot show it: each later defect already existed when the earlier one was
-  fixed. ADR-0072's kill criterion 2 watches it in live use.
+- **A12 — a class's next instance comes in a later diff (not grounded;
+  history leans against it).** None of A10's three did. ADR-0072's kill
+  criterion 5 stops injection if a year of live use brings no rule-cited
+  finding on code the reviewed change added. Kill criterion 2 watches shown
+  rules that miss.
+- **A13 — one read of a sweep's hits finds the live instances (not
+  grounded).** The seed sweeps are short: `gate-keyed-on-target-state` lists
+  20 lines in 4 files with `skills/**/*.py` and `new_status\s*==`, and
+  `scaffold-ignores-runtime-state` lists one 23-entry file (probed
+  2026-12-21). A path-only rule's hits are whole files. 127-01 AC9 runs the
+  three seed sweeps; 127-02's DoR reads them before promotion requires a
+  sweep; 127-03 lists later sweep misses.
 
 ## Decomposition
 
@@ -190,8 +217,10 @@ SPIDR, along the path a rule travels:
 - **Rules (127-03):** the fire record and the pruning rules that keep the file
   small.
 - **Spike:** none. Whether a reviewer acts on a shown rule is tested by
-  ADR-0072 §6's applied-check probe (127-01 AC9 runs it for the seed rules).
-  Whether rules stop recurrences is watched in live use by 127-03's report.
+  ADR-0072 §6's applied-check probe, and whether one read of a sweep finds
+  live instances by the seed sweeps (127-01 AC9 runs both for the seed rules).
+  Whether rules catch anything on later diffs is watched in live use by
+  127-03's report.
 
 **Anti-horizontal-phasing.** Each slice changes something a user sees:
 
@@ -201,6 +230,6 @@ SPIDR, along the path a rule travels:
 
 ## Slices
 
-- [127-01 — rules-reach-the-reviewer](slice-01-rules-reach-the-reviewer.md) — structured `review-rules.md` + lint + template, base-ref read, diff selection (`Paths` required, `Diff` narrows), capped injection into craft / `bug-review` with provenance, jig's three seed rules with probe results.
-- [127-02 — bug-candidates-and-promotion](slice-02-bug-candidates-and-promotion.md) — optional candidate block on the bug →DONE edge, `memory.py` candidate listing and promotion at two occurrences.
-- [127-03 — fire-record-and-pruning](slice-03-fire-record-and-pruning.md) — `review_rules:` stamp on verdict records, per-rule shown/cited report, remove (dead paths or provenance) and revise (recurrence while active) proposals in the `memory-sync` routine.
+- [127-01 — rules-reach-the-reviewer](slice-01-rules-reach-the-reviewer.md) — structured `review-rules.md` + lint + template, base-ref read, diff selection (`Paths` required, `Diff` narrows), capped injection into craft / `bug-review` with provenance, `rules-sweep`, jig's three seed rules with sweep and probe results.
+- [127-02 — bug-candidates-and-promotion](slice-02-bug-candidates-and-promotion.md) — optional candidate block on the bug →DONE edge, `memory.py` candidate listing and promotion at two occurrences after a sweep.
+- [127-03 — fire-record-and-pruning](slice-03-fire-record-and-pruning.md) — `review_rules:` stamp on verdict records, per-rule shown/cited report with each citation listed, remove (dead paths or provenance) and revise (recurrence in code added while active; older code is a sweep miss) proposals in the `memory-sync` routine.

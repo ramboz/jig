@@ -42,7 +42,7 @@ hence `arch_review`.
 
 **Assumptions:** None beyond the spec's. The base is the base branch's tip, not
 the merge base: the definition that will judge the change at merge is the one
-that applies (the same choice as `pull_request_target` in 148-02).
+that applies (as GitHub reads `CODEOWNERS` from the base branch, spec G2).
 
 **Acceptance Criteria:**
 

@@ -238,10 +238,9 @@ assumption ADR-0082 probes), is the "owner approval" §1 names. Where the text
 above says the CI job blocks or enforces, or lists "require status checks"
 among the arming settings (Option B Cons, §1, Assumptions), read it with this
 change. The Kill criteria's self-reference still holds: the workflow file is a
-protected path, so a PR that edits it needs Code Owner review. The decision,
-and the move of the job to the base branch, is
-[ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Proposed), built by
-spec 148-02. Until 148-02 ships, the scaffolded checklist still carries step 2;
+protected path, so a PR that edits it needs Code Owner review. The decision
+is [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Proposed), built
+by spec 148-02. Until 148-02 ships, the scaffolded checklist still carries step 2;
 do not arm that step. Original prose preserved above.
 
 - Link: [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)

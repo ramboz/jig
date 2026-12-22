@@ -19,36 +19,41 @@ use_cases: [UC-7, UC-8]
 > moves past DRAFT.
 
 jig edits its reviewer prompts often (`skills/independent-review/review.py`)
-and has never measured what those edits do to the defects reviewers catch.
-This spec builds a **recall eval**: replay jig's code-reviewing passes
-against the repo as it stood when a past defect landed, and count how often
-each pass finds that defect. Recall is the share of known defects a pass
-finds. The corpus holds only defects that escaped review, so this is
-marginal recall on escapes: a lower bound on what a pass is worth, not its
-full value (ADR-0071, Consequences). A control set of clean merged slices
-measures over-flagging, i.e. how often a pass raises a blocker on work that
-was fine.
+and has never checked what those edits do to the defects reviewers catch.
+This spec builds a **case-by-case regression replay**: replay each of
+jig's code-reviewing passes, under its current prompt, against the tree a
+known defect was in, and record whether it caught that defect and how far
+it got. Comparing two results of a pass lists the cases a prompt change
+lost or gained. Cases come from two sources (ADR-0071 rule 1): defects that
+escaped review (DONE bugs), and findings a pass or a maintainer caught at
+an earlier review round. At the size this corpus reaches, the answers are
+per case. Counts print as `k/n` and are not a rate, and the eval does not
+claim to tell whether a change catches more or fewer defects overall
+(ADR-0071, Kill criteria). A control set of clean merged slices shows
+over-flagging, i.e. whether a pass raises a blocker on work that was fine.
 
 The design follows the Claude Code team's "review the reviewers" practice
-(R-002 item 12): one-sentence answer keys, only findings that describe the
-bug get credit, merged and stable changes as an over-flagging control, a
-tuning set kept apart from a fixed test set, and recall measured per stage
-so a pipeline that loses bugs it found shows up.
+(R-002 item 12): reverts and maintainer rejections before merge as
+sources, one-sentence answer keys, only findings that describe the bug get
+credit, merged and stable changes as an over-flagging control, a tuning
+set kept apart from a fixed test set, and results per stage so a pipeline
+that loses bugs it found shows up.
 
 It is **dev-time tooling for the jig repo**, not a lifecycle feature. The live
 run calls a model under the developer's own auth and never runs in CI. It adds
 no review pass and no gate (ADR-0055). It is not a servo↔jig boundary
-(ADR-0022 stays PARKED). Its numbers inform reviewer-prompt changes and
-measure the passes; they do not cut or add passes ("measure, don't cut",
-ADR-0071 rule 7).
+(ADR-0022 stays PARKED). Its per-case results inform reviewer-prompt
+changes; they do not cut or add passes ("measure, don't cut", ADR-0071
+rule 7).
 
 ## Decisions
 
 - **D1 — Backfill lives in the case file, not in closed bug records.** The
   DONE bug records (42 on 2026-12-21) are closed. Editing them needs owner
   approval (spec 102 / ADR-0010), so the facts each case needs (introducing
-  change, landing mode, base and case commits, answer key, detectability
-  call, split) go in `evals/reviewer-recall/cases.json`.
+  change or earlier round, landing mode, base and case commits, answer key,
+  detectability call and confidence, split) go in
+  `evals/reviewer-recall/cases.json`. No verdict file is edited either.
 - **D2 — One forward-capture field on bug records: `introduced_by:`.** It is
   optional, blank by default and never gated. It records what the closure
   inventory's history search (`bug.py:279`, ADR-0037) already looks for. The
@@ -71,17 +76,22 @@ ADR-0071 rule 7).
 
   A drop from found to blocking means the reviewer saw the bug and called
   it a nit.
-- **D5 — A person makes a detectability call on every bug case.** At
-  confirmation, before any replay, the person marks the case `detectable`
-  (a reader holding the base and case trees plus the slice's spec, or for a
-  bug fix its bug record, could find the defect) or names the class that
-  puts it out of reach: `cross-slice`, `spec-level` or
-  `latent-environment`. The call carries a one-sentence reason. Only
-  `detectable` test cases count toward ADR-0071's power floor and the
-  headline recall; every group is reported on its own line (ADR-0071
-  rule 1). Naming the introducing change does not make a defect visible in
-  it: bug 014's scope was chosen by its spec, bug 018's contract was widened
-  by a later slice, bug 040 rested on one checkout per repo (`docs/bugs/`
+- **D5 — A person makes a detectability call, with a confidence, on every
+  case.** At confirmation, before any replay, the person marks the case
+  `detectable` (a reader holding the base and case trees plus the slice's
+  spec, or for a bug fix its bug record, could find the defect) or names
+  the class that puts it out of reach: `cross-slice`, `spec-level` or
+  `latent-environment`. The call carries a one-sentence reason and a
+  confidence, `high` or `low`. An earlier-round catch's call rests on a
+  past find by a reviewer who had no answer key, so it is as blind as a
+  call can be. An escape's call cannot be blind: the caller must know the
+  defect, so they mark `low` when it looks visible only once named. Only
+  `high` `detectable` test cases count toward ADR-0071's build gate and the
+  headline. Every count is printed with and without `low` calls and per
+  source, and every group is reported on its own line (ADR-0071 rule 1).
+  Naming the introducing change does not make a defect visible in it: bug
+  014's scope was chosen by its spec, bug 018's contract was widened by a
+  later slice, bug 040 rested on one checkout per repo (`docs/bugs/`
   records 014:150-159, 018:82-89, 040:101-105).
 - **D6 — The base is the pre-landing `main` tip, found per landing mode.**
   A squash or merge landing's base is the case commit's first parent. A
@@ -90,6 +100,19 @@ ADR-0071 rule 7).
   the branch's previous commit; the base is the `main` tip the branch
   started from, proposed by the extractor (126-01 AC2) and confirmed by a
   person.
+- **D7 — Two case sources; the second counts only once confirmed.**
+  *Escapes* are DONE bugs with an identifiable introducing change (D1, D6).
+  *Earlier-round catches* are findings in a code-review verdict file
+  (compliance, craft, arch, code-health, bug-review) that once held a
+  non-`pass` verdict and later `pass`, read from `main` history or PR head
+  refs (`refs/pull/*/head`; ADR-0014 §4 keeps prior verdicts in git
+  history), plus maintainer rejections before merge, entered by hand with
+  the PR and the commit they reviewed. An earlier-round case's
+  `case_commit` is the tree that round reviewed: the extractor proposes the
+  recording commit's first parent (126-01 AC8), and a person confirms the
+  finding's defect is visible there before the case counts toward the
+  gate. Only findings that name a defect join. The split is keyed by round,
+  so findings from one round stay together.
 
 ## Assumptions
 
@@ -106,16 +129,21 @@ ADR-0071 rule 7).
   `git merge-base main HEAD` (`_TEST_QUALITY_BASE_BRANCH`, `review.py:449`,
   `:514`, `:588`). The scratch repo therefore puts the base tree on `main`
   and the case tree on `HEAD`, and the builders need no change.
-- **A3 — the bug corpus (grounded counts, estimated eligibility).** 49
-  records: 42 DONE, 6 REPORTED, 1 RESOLVED_ON_MAIN (`docs/bugs/README.md`,
-  2026-12-21). All DONE records have a multi-paragraph `## Root cause`. None
-  has a one-sentence cause or a structured introducing-change field. About
-  fifteen name the change in prose, e.g. bug 036 → `dc8d453`, bug 039 →
-  `31cbcb4e`, bug 040 → spec 080-02, bug 042 → slice 064-03 (`bcc4cc2b`),
-  bug 010 → bug 003's fix. The estimated eligible pool is 15–25 before the
-  detectability call (D5); how many are `detectable` is unknown. 126-01
-  counts them. If the `detectable` test count is below the ADR-0071 floor,
-  126-02 does not start.
+- **A3 — the corpus (grounded counts, estimated eligibility).** Escapes: 49
+  bug records, 42 DONE, 6 REPORTED, 1 RESOLVED_ON_MAIN
+  (`docs/bugs/README.md`, 2026-12-21). All DONE records have a
+  multi-paragraph `## Root cause`. None has a one-sentence cause or a
+  structured introducing-change field. About fifteen name the change in
+  prose, e.g. bug 036 → `dc8d453`, bug 039 → `31cbcb4e`, bug 040 → spec
+  080-02, bug 042 → slice 064-03 (`bcc4cc2b`), bug 010 → bug 003's fix. The
+  estimated eligible pool is 15–25 before the detectability call (D5).
+  Earlier-round catches (probed 2026-12-21 over all 254 merged PRs, ADR-0071
+  Context): six code-review verdict files once held `needs-changes` (bugs
+  011 and 018, 122-02 arch, 123-01 compliance); four have a recoverable
+  tree, holding about nine blocking findings. Maintainer rejections on
+  GitHub: one changes-requested review (#90) and unsorted PR comments. How
+  many cases are `high` `detectable` is unknown. 126-01 counts them. If the
+  count is below ADR-0071's build gate, 126-02 does not start.
 - **A4 — host CLI behaviour (unverified, load-bearing).** `claude -p` can
   confine a run to Read/Glob/Grep, keep user-global config, plugins and
   hooks out, pin a model, and report usage and cost as JSON. The precedent
@@ -125,21 +153,29 @@ ADR-0071 rule 7).
   host packages (`find hosts -name skill_routing.py` finds nothing), so the
   harness reaches no adopter. The `introduced_by:` template line is the only
   shipped change.
+- **A6 — an earlier round's tree can be rebuilt (partly probed).** For four
+  of the six rounds found, the recording commit's first parent looks like
+  the reviewed tree (122-02's `f2f237e` on `d28bd16`; bug 018's `ed058a9`
+  on `f0a5be4`, the commit its record names). Bug 011's verdicts landed
+  with the code they reviewed (`72b82f5`), so no tree holds that state.
+  126-01 AC8 has a person confirm each proposed tree; unconfirmed rounds
+  are not cases.
 
 ## Decomposition
 
 SPIDR, mainly along **Data → Interfaces**:
 
-- **126-01 (Data):** the case corpus with detectability calls, controls
-  and a frozen split, plus `introduced_by:` capture. It answers on its own
-  the first question: are there enough detectable cases to measure?
-  (ADR-0071 corpus kill criterion.)
-- **126-02 (Interfaces):** the dev-time replay harness and judge. One command
-  gives `k/n` recall by stage and the control flag rate for chosen passes.
-- **126-03 (Rules):** the persisted per-pass report (marginal recall on
-  escaped defects against cost and flag rate, as-configured vs all-on,
-  tuning vs test) and the advisory re-score nudge when a prompt drifts from
-  its last result.
+- **126-01 (Data):** the case corpus from both sources, with detectability
+  calls and confidences, controls and a frozen split, plus `introduced_by:`
+  capture. It answers on its own the first question: are there enough
+  cases to be worth building a replay harness? (ADR-0071 build gate.)
+- **126-02 (Interfaces):** the dev-time replay harness and judge. One
+  command gives, for chosen passes, the stage each case reached, `k/n`
+  counts per source and detectability group, and the controls flagged.
+- **126-03 (Rules):** the persisted per-pass report (per-case catches and
+  the cases lost or gained since the previous result, cost and flagged
+  controls, as-configured vs all-on, tuning vs test) and the advisory
+  re-score nudge when a prompt drifts from its last result.
 
 **Spike axis considered and not split out.** A4 is the main unknown. It
 is a probe in 126-02's DoR rather than its own slice, because the probe
@@ -156,12 +192,14 @@ set is servo spec 048 / ADR-0053.
 
 ## Slices
 
-- [126-01 — case-corpus](slice-01-case-corpus.md) — bug cases with
-  detectability calls + size-matched controls + frozen tuning/test split in
+- [126-01 — case-corpus](slice-01-case-corpus.md) — escapes and
+  earlier-round catches with detectability calls and confidences +
+  size-matched controls + frozen tuning/test split in
   `evals/reviewer-recall/`; `introduced_by:` on new bug records.
 - [126-02 — replay-harness](slice-02-replay-harness.md) — dev-time replay of
-  each code-reviewing pass at the case commit, judge + human audit, `k/n`
-  recall by stage and detectability group, and control flag rate.
+  each code-reviewing pass at the case commit, judge + human audit, the
+  stage each case reached, `k/n` counts by source and detectability group,
+  and flagged controls.
 - [126-03 — per-pass-report](slice-03-per-pass-report.md) — persisted
-  per-pass results with a prompt fingerprint, comparison report, and an
-  advisory re-score nudge.
+  per-pass results with a prompt fingerprint, lost and gained cases between
+  results, comparison report, and an advisory re-score nudge.

@@ -18,9 +18,9 @@ arch_review: true
 ## Slice 149-02 — review-freshness
 
 **Goal:** a slice's review verdict records say which commit and which
-deliverable bytes the reviewer was shown, and jig reports a `pass` whose
-deliverables have changed since, at the transition, in `check-reviews`, and
-before landing. It reports; it does not block.
+deliverable bytes were on disk when the verdict was recorded, and jig reports
+a `pass` whose deliverables have changed since, at the transition, in
+`check-reviews`, and before landing. It reports; it does not block.
 
 **Decision:** spec 149 D2 + D3 / ADR-0083 decisions 1–2. Extends ADR-0014 §2
 with optional fields; §3 and §4 are unchanged.
@@ -29,7 +29,9 @@ with optional fields; §3 and §4 are unchanged.
 - ✅ Every prompt builder that reviews code already receives the deliverable
   paths: `implementation`, `pr-review`, `arch-review`, `code-health`,
   `design-review` (`skills/independent-review/review.py:43-50`).
-- ✅ A prompt-time sidecar consumed by `record-review` has a precedent:
+- ✅ `record-review` takes no deliverable paths
+  (`review.py:2740-2820`), so the list has to come from the prompt builder.
+  A prompt-time sidecar consumed by `record-review` has a precedent:
   `_common/candidate_sidecar.py` (written by `candidates`, consumed at
   `review.py:895`, gitignored at `.gitignore:47-51`).
 - ✅ The digest shape exists in spec 118's worked example:
@@ -40,13 +42,14 @@ with optional fields; §3 and §4 are unchanged.
 
 **Acceptance Criteria:**
 
-1. **Prompt builders capture the subject.** `review.py implementation`,
+1. **Prompt builders save the deliverable list.** `review.py implementation`,
    `pr-review`, `arch-review`, `code-health` and `design-review` each write
-   `<spec_dir>/reviews/.subject/slice-NN-<pass>.json` holding the HEAD commit
-   (empty outside git), the sorted repo-relative deliverable paths, the
-   excluded paths, the digest and a `created_at`. Re-running a builder
-   overwrites it. The prompt text is unchanged. The `.subject/` directory is
-   gitignored the same way `.candidates/` is.
+   `<spec_dir>/reviews/.subject/slice-NN-<pass>.json` holding the sorted
+   repo-relative deliverable paths, the excluded paths and a `created_at`. It
+   holds no digest and no commit; those are taken when the verdict is
+   recorded (AC3). Re-running a builder overwrites it. The prompt text is
+   unchanged. The `.subject/` directory is gitignored the same way
+   `.candidates/` is.
 2. **One digest function.** A `_common` helper computes the digest:
    `sha256:` over the sorted JSON manifest of each deliverable file's
    working-tree SHA-256. A directory expands to the regular files under it;
@@ -54,9 +57,11 @@ with optional fields; §3 and §4 are unchanged.
    file, and anything under `reviews/`, are excluded and listed as excluded.
    Two calls on unchanged bytes give the same digest; changing one byte in
    one deliverable changes it.
-3. **`record-review` stamps and consumes.** Recording a slice verdict reads
-   the matching sidecar, adds `reviewed_commit`, `deliverable_digest` and
-   `deliverables` (block list) to the frontmatter, then deletes the sidecar.
+3. **`record-review` digests and consumes.** Recording a slice verdict reads
+   the deliverable list from the matching sidecar, computes AC2's digest over
+   those paths as they are on disk at that moment, reads HEAD (empty outside
+   git), adds `reviewed_commit`, `deliverable_digest` and `deliverables`
+   (block list) to the frontmatter, then deletes the sidecar.
    With no sidecar it writes `reviewed_commit` (HEAD now) and
    `deliverable_digest: unbound`, and prints a one-line note that this record
    can't be checked for staleness. `REQUIRED_FIELDS`
@@ -92,9 +97,10 @@ with optional fields; §3 and §4 are unchanged.
    pass and re-record it.
 
 **Edge cases to cover explicitly:**
-- Fixing nits after the prompt was built and recording afterwards gives a
-  stale record. That is the intended signal (ADR-0083 open question 1,
-  resolved: the flag stays, as information).
+- Fixing nits after the reviewer answers and recording afterwards gives a
+  fresh record: the digest is taken at record time (ADR-0083 open
+  question 7). Editing a deliverable after the record, such as a
+  reconciliation fix, gives a stale one.
 - A renamed deliverable shows as `absent`, so the record is stale.
 - The slice file listed as a deliverable is excluded, so ticking DoD boxes or
   a status change never makes a record stale.

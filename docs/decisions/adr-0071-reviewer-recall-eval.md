@@ -5,7 +5,7 @@ last_verified: 2026-12-21
 frame_review: true
 ---
 
-# ADR-0071: Reviewers are measured offline against jig's own bug history
+# ADR-0071: Reviewer prompts are replayed offline against jig's own past defects
 
 ## Status
 
@@ -13,24 +13,29 @@ Proposed (2026-11-21)
 
 ## Context
 
-jig's reviewer prompts are edited often and never measured. Nothing records
-whether a prompt change made the reviewer catch more real defects, fewer, or
-the same number, or how often a pass raises a blocker on work that was fine.
+jig's reviewer prompts are edited often and never checked against known
+defects. Nothing records which past defects a reviewer prompt catches,
+whether a prompt change lost one it used to catch, or how often a pass
+raises a blocker on work that was fine.
 
 **What the post says.** The Claude Code team's verification post, read in
 [R-002](../research/R-002-claude-code-verification-assessment.md) (item 12),
-reviews its reviewers. For each past incident or revert it rebuilds the repo
-at review time, writes a one-sentence answer key, and credits only findings
-that describe that bug. It uses merged, stable changes as an over-flagging
-control and keeps a tuning set apart from a fixed test set. It measures recall
-separately for raw findings, after verification, and in the final review, "so
-you can see a pipeline losing bugs it found." It tags findings by importance
-and tunes recall until the next gain would be overfitting. Item 8 adds:
-"Adding a second, more expensive, reviewer on top of the primary one is often
-a worse approach than tuning the primary." Tuning needs a measurement.
-Item 13 adds a step before a miss is acted on: replay several bug finders
-against the incident, and treat it as detectable only if at least two find
-it (`docs/research/R-002-claude-code-verification-assessment.md:110-111`).
+reviews its reviewers. It tracks reverts, maintainer rejections before
+merge, and a size-matched clean control
+(`docs/research/R-002-claude-code-verification-assessment.md:98-99`). For
+each past incident or revert it rebuilds the repo at review time, writes a
+one-sentence answer key, and credits only findings that describe that bug.
+It uses merged, stable changes as an over-flagging control and keeps a
+tuning set apart from a fixed test set. It measures recall separately for
+raw findings, after verification, and in the final review, "so you can see
+a pipeline losing bugs it found." It tags findings by importance and tunes
+recall until the next gain would be overfitting. Item 8 adds: "Adding a
+second, more expensive, reviewer on top of the primary one is often a worse
+approach than tuning the primary." Tuning needs something to check a
+change against. Item 13 adds a step before a miss is acted on: replay
+several bug finders against the incident, and treat it as detectable only
+if at least two find it
+(`docs/research/R-002-claude-code-verification-assessment.md:110-111`).
 
 **What jig runs today.** A slice can face up to seven review passes:
 compliance and craft always at `REVIEWED`, plus arch, code-health,
@@ -74,11 +79,35 @@ purpose, bug 018's is a later slice widening another slice's contract, and
 bug 040's is a per-checkout assumption that held until hosts made a
 worktree per session (`docs/bugs/` records 014:150-159, 018:82-89,
 040:101-105). The repo also holds 612 recorded verdict files under
-`docs/specs/*/reviews/`. They cannot stand in for a
-measurement. Each is overwritten in place per round
-([ADR-0014](./adr-0014-review-evidence-model.md) §4). Of the 30 that record
-`applied_skill:`, only 7 used jig's baseline prompt (`none`). So they
-describe past pipelines, not the prompts jig ships now.
+`docs/specs/*/reviews/`. Scored as they stand, they cannot test today's
+prompts: of the 30 that record `applied_skill:`, only 7 used jig's baseline
+prompt (`none`), so they describe past pipelines. Each is overwritten in
+place per round, but prior verdicts live in git history
+([ADR-0014](./adr-0014-review-evidence-model.md) §4,
+`docs/decisions/adr-0014-review-evidence-model.md:212-214`). So a finding
+an earlier round raised can be recovered and replayed as a case.
+
+**Earlier review rounds (probed 2026-12-21).** The probe read the commits
+of all 254 merged PRs through GitHub's REST API (`pulls/N/commits`, then
+each commit's patch). The remote still serves PR head refs
+(`git ls-remote origin 'refs/pull/*/head'` lists 276). 134 of the 254 PRs
+have one commit, so any earlier round they had was never committed. In the
+other 120, six code-review verdict files once held `needs-changes` and
+later `pass`: bug 011's bug-review and craft (#117), bug 018's bug-review
+and craft (#150), 122-02's arch (#252) and 123-01's compliance (#258).
+Eight frame-critique files and one reconciliation file also once held
+`needs-changes`; those passes are out of scope (rule 3). For four of the
+six, the recording commit's first parent looks like the tree that round
+reviewed: 122-02's `f2f237e` sits on its implementation commit `d28bd16`,
+and bug 018's `ed058a9` on `f0a5be4`, the commit its record says it
+reviewed. Bug 011's two verdicts landed in one commit with the code they
+reviewed and its fixes (`72b82f5`, whose parent holds only the bug
+record), so that tree was never committed. The four hold about nine
+blocking findings (more with nits), before anyone picks the ones that name
+a defect. Maintainer rejections are thinner on GitHub: one
+changes-requested review (#90), whose numbered findings were re-checked at
+named commits, and 60 PR comments from non-bot accounts on 35 PRs, not yet
+sorted. This second source is real but small.
 
 **Constraints.** The eval adds no review pass and no gate
 ([ADR-0055](./adr-0055-leanness-lens-folds-into-existing-passes.md)). It adds
@@ -94,31 +123,39 @@ Any servo↔jig evaluation boundary stays parked
 ### Option A: Status quo — judge reviewer changes by reading them
 - **Pros:** Zero cost; no corpus to maintain; dogfooding still surfaces
   egregious misses as bugs.
-- **Cons:** A prompt change that loses recall is invisible until a bug ships
-  and someone traces it back. Whether a pass is worth its cost is a matter of
-  opinion. "Tune the primary" has nothing to tune against.
+- **Cons:** A prompt change that loses a catch is invisible until a bug
+  ships and someone traces it back. Whether a pass is worth its cost is a
+  matter of opinion. "Tune the primary" has nothing to check a change
+  against.
 
-### Option B: Offline replay against jig's own bug history (recommended)
-Build a case corpus from DONE bugs whose defect was introduced by an
-identifiable slice or bug fix, each with a one-sentence answer key and a
-person's call on whether a reviewer could have seen the defect, plus a
-size-matched control set of clean merged slices, split once into a tuning
-set and a fixed test set. A dev-time harness replays each code-reviewing
-pass's *current* baseline prompt against the repo as it stood when the
-defect landed. A separate judge holding the answer key credits matching
-findings, and a person audits every credit. The report gives per-pass,
-per-stage recall for each detectability group and a flag rate on controls.
-- **Pros:** Measures jig's real misses, not imagined ones. Shows from data
-  how many escaped defects each pass would catch, and at what cost and flag
-  rate. Re-scoring is per pass, so the cost of a run scales with what
-  changed. It reuses the review envelope jig already parses and the
-  `claude -p` precedent, and adds no gate or pass.
-- **Cons:** The corpus is small, so results come with wide intervals (see
-  Kill criteria). Building cases means backfilling which change introduced
-  each defect, plus answer keys and detectability calls. Every run spends
-  model calls and needs a person to audit credits. The corpus holds only
-  escapes, so it cannot see what a pass catches before merge (see
-  Consequences). Landed trees carry review-round fixes, so "review time" can
+### Option B: Offline case-by-case replay against jig's own past defects (recommended)
+Build a case corpus from two sources: DONE bugs whose defect was introduced
+by an identifiable slice or bug fix (escapes), and findings that a pass or
+a maintainer caught at an earlier review round (earlier-round catches).
+Each case has a one-sentence answer key and a person's call, with a
+confidence, on whether a reviewer could have seen the defect. Add a
+size-matched control set of clean merged slices, and split once into a
+tuning set and a fixed test set. A dev-time harness replays each
+code-reviewing pass's *current* baseline prompt against the tree the
+defect was in. A separate judge holding the answer key credits matching
+findings, and a person audits every credit. The report says, per case and
+pass, whether the replay caught the defect and how far it got, which cases
+a prompt change lost or gained, and which controls it flagged.
+- **Pros:** Uses jig's real defects, not imagined ones. Tells a prompt
+  author, case by case, which known defects today's prompt catches and
+  whether their change lost one it used to catch. Earlier-round catches are
+  defects the pipeline did catch, so losing one shows directly. Re-scoring
+  is per pass, so the cost of a run scales with what changed. It reuses the
+  review envelope jig already parses and the `claude -p` precedent, and
+  adds no gate or pass.
+- **Cons:** The corpus is small, so the answers are per case. It cannot
+  say whether a change catches more or fewer defects overall (see Kill
+  criteria). Building cases means backfilling which change introduced each
+  escape, finding each earlier round's tree, and writing answer keys and
+  detectability calls. Every run spends model calls and needs a person to
+  audit credits. Earlier rounds survive only when they were committed on a
+  branch with more than one commit, so that source is small (Context).
+  Landed trees carry review-round fixes, so an escape's "review time" can
   only be approximated (see Assumptions).
 
 ### Option C: Synthetic seeded-defect benchmark
@@ -131,31 +168,36 @@ measure how many each pass finds.
   (`evals/README.md`, "Self-authored cases"). Mutants are mostly local and
   syntactic. jig's real defects are mostly contract and omission defects:
   bug 014's claim scope, bug 023's host resolved from the wrong variable,
-  bug 039's missing back-edge. Good scores on mutants would not show recall
+  bug 039's missing back-edge. Good scores on mutants would not show catches
   on those. Many such defects do not show in one change either, which is
   why Option B asks a person whether each case is detectable (rule 1).
 
 ### Option D: Score the historical verdict records instead of replaying
-Run the judge over the 612 recorded verdicts and ask whether the review at
-the time mentioned the defect.
+Run the judge over the 612 recorded verdicts, and their earlier rounds in
+git history, and ask whether the review at the time mentioned the defect.
 - **Pros:** No reviewer model calls; shows directly whether the real pipeline
   lost a bug it saw.
 - **Cons:** It cannot evaluate a prompt change, which is the question that
-  matters. Records are overwritten per round, so earlier rounds are lost.
-  Most records predate today's prompts or applied a user-installed skill.
-  Noted as a possible one-off sanity check (Open questions), not the
-  mechanism.
+  matters. Most records predate today's prompts or applied a user-installed
+  skill.
+- **Reconsidered (2026-12-21).** An earlier draft also said earlier rounds
+  are lost. They are not: ADR-0014 §4 keeps them in git history
+  (`docs/decisions/adr-0014-review-evidence-model.md:212-214`), and the
+  probe in Context found some. As the mechanism, D stays rejected for the
+  reason above. Its records feed Option B instead: each finding an earlier
+  round caught becomes a case (rule 1, earlier-round catches), replayed
+  under today's prompt at the tree that round reviewed.
 
 ### Option E: Add a reviewer, or cut passes, on judgment
 - **Pros:** Immediate.
 - **Cons:** The post's own finding (item 8) and ADR-0055 argue against
-  stacking reviewers. Cutting a pass without recall data trades a known cost
+  stacking reviewers. Cutting a pass without replay data trades a known cost
   for an unknown loss. Rejected.
 
 ### Option F: Option B, but run in CI on every reviewer-prompt change
 - **Pros:** No one has to remember to re-score.
 - **Cons:** It needs a model credential in CI and spends tokens on every
-  push. Model output varies, so a recall floor would be a flaky gate. It
+  push. Model output varies, so a floor on catches would be a flaky gate. It
   becomes a new gate, which ADR-0055 rules out. Kept as an open question once
   noise is measured; not now.
 
@@ -164,9 +206,10 @@ the time mentioned the defect.
 **Option B**, with these rules:
 
 1. **Corpus.** A committed case file under `evals/reviewer-recall/` lists
-   bug cases and control cases. A bug case is a DONE bug whose defect was
-   introduced by a slice or a bug fix that can be identified. Each bug case
-   records:
+   cases from two sources, plus control cases.
+
+   **Escapes.** A DONE bug whose defect was introduced by a slice or a bug
+   fix that can be identified. Each escape records:
    - **Where the change landed.** The case commit is the first commit on
      `main` whose tree has the introducing slice, or bug record, at `DONE`.
      The base is the `main` tip just before the change landed, found from
@@ -179,39 +222,72 @@ the time mentioned the defect.
      extractor proposes the last commit before the slice's work started and
      a person confirms it.
    - **A one-sentence answer key and a split.**
-   - **A detectability call.** At confirmation, before any replay, a person
-     marks the case `detectable` when a reader holding the base and case
-     trees plus the slice's spec (for a bug fix, its bug record) could find
-     the defect, as most local-code defects are. Otherwise they name the
-     class that puts it out of reach: `cross-slice` (it shows only against
-     another slice's code or contract that the change does not touch),
-     `spec-level` (the spec asked for the behaviour), or
-     `latent-environment` (it rests on a condition the trees do not show,
-     such as one checkout per repo in bug 040, or no project scaffolded
-     before the feature in bug 012). Each call carries a one-sentence
-     reason. Only the `detectable` group counts toward the power floor
-     (Kill criteria) and the headline recall, and only it is tuned against.
-     The other groups are still replayed and reported on their own lines:
-     their numbers check the calls. R-002 item 13 decides detectability by
-     replay instead; that needs the harness, which is not built until the
-     detectable count clears the floor.
+
+   **Earlier-round catches.** A finding a code-review pass raised under a
+   non-`pass` verdict, in a verdict file a later round cleared to `pass`,
+   read from git history (ADR-0014 §4) on `main` or a PR's head ref. A
+   maintainer rejection before merge (R-002 item 12) also counts; a person
+   enters it by hand with the PR and the commit it reviewed. The case
+   commit is the tree that round reviewed. For a verdict file, the
+   extractor proposes the recording commit's first parent, and a person
+   confirms the finding's defect is visible in it. When no commit holds
+   that tree, as with bug 011's verdicts, the finding is not a case. The
+   base is the `main` tip the branch started from (proposed as the merge
+   base with `main`). The answer key restates the finding in one
+   sentence. Only findings that name a defect join; a wording or style nit
+   does not. This source is probed before it is relied on: a case from it
+   counts toward the build gate (Kill criteria) only once a person has
+   confirmed its tree this way, and 126-01 reports the source on its own
+   line.
+
+   **Every case gets a detectability call** at confirmation, before any
+   replay. A person marks the case `detectable` when a reader holding the
+   base and case trees plus the slice's spec (for a bug fix, its bug
+   record) could find the defect, as most local-code defects are.
+   Otherwise they name the class that puts it out of reach: `cross-slice`
+   (it shows only against another slice's code or contract that the change
+   does not touch), `spec-level` (the spec asked for the behaviour), or
+   `latent-environment` (it rests on a condition the trees do not show,
+   such as one checkout per repo in bug 040, or no project scaffolded
+   before the feature in bug 012). Each call carries a one-sentence reason
+   and a confidence, `high` or `low`.
+   - **Blind where it can be.** An earlier-round catch's call rests on a
+     past find: a reviewer with no answer key found the defect in those
+     trees. That is as blind as the call can be, so the case is
+     `detectable` with `high` confidence unless the find leaned on
+     something a read-only reader lacks, such as a command the reviewer
+     ran. An escape's call cannot be
+     blind, because the caller must know the defect to judge whether a
+     reader could see it, and hindsight pushes toward `detectable`. The
+     caller marks `low` when the defect looks visible only once it is
+     named.
+   - **Counted both ways.** Every count of the `detectable` group is
+     printed with and without `low` calls, and per source. Only `high`
+     `detectable` cases count toward the build gate (Kill criteria) and the
+     headline, and only they are tuned against. The other groups are still
+     replayed and reported on their own lines: their results check the
+     calls, in one direction. R-002 item 13 decides detectability by replay
+     instead (at least two of three finders); that needs the harness, which
+     is not built until the count clears the gate.
 
    Controls are DONE slices that have been on `main` long enough to count
    as stable, that no bug names as the source of its defect, and that match
-   a bug case's diff size. Their base follows the same landing rule. The
-   split is assigned once by a stated deterministic rule. The test set is
-   versioned and frozen, detectability calls included. New cases join the
-   tuning set until someone deliberately bumps the test-set version.
+   a case's diff size. Their base follows the same landing rule. The split
+   is assigned once by a stated deterministic rule, keyed so that the
+   findings of one round land in the same split. The test set is versioned
+   and frozen, detectability calls and confidences included. New cases join
+   the tuning set until someone deliberately bumps the test-set version.
 2. **Where case facts live.** New bug records gain one optional frontmatter
    field, `introduced_by:`, filled at diagnosis when the history search
    finds the change. It is never gated. Legacy DONE records are **not**
    edited. Their backfill lives in the case file, because amending closed
-   records needs owner approval (spec 102). Answer keys and detectability
-   calls live only in the case file. They are eval data with no use inside
-   an adopter's bug lifecycle.
+   records needs owner approval (spec 102). Answer keys, detectability
+   calls and earlier-round cases live only in the case file; no verdict
+   file is edited. They are eval data with no use inside an adopter's bug
+   lifecycle.
 3. **Replay.** A repo-only dev script replays the current baseline prompt of
    each pass that reviews a code deliverable: compliance, craft, arch,
-   code-health, and bug-review for cases introduced by a bug fix. It runs
+   code-health, and bug-review for cases whose change is a bug fix. It runs
    against a scratch repo that holds only the case's base and case trees,
    with review artifacts stripped. The reviewer runs read-only. The model is
    pinned and recorded. Frame-critique, design-review and owner-review are
@@ -221,16 +297,20 @@ the time mentioned the defect.
 4. **Matching.** A separate, tool-less judge call gets the answer key and the
    findings. It does not know which pass or prompt version produced them. It
    must quote any finding it credits. On the test set a person confirms every
-   credit, so recall is never inflated by the judge. A person also labels a
+   credit, so no catch rests on the judge alone. A person also labels a
    seeded sample of uncredited findings to estimate how many the judge
    missed. Labels are cached, so a later run reuses them.
-5. **Metrics.** Per pass, recall at three stages: **found** (any credited
-   finding), **blocking** (credited and tagged `[blocker]`, or under a
-   non-`pass` verdict for the untagged passes), and **stopped** (blocking
-   and the verdict withholds `pass`). Alongside: the flag rate on controls,
-   cases only that pass caught, and host-reported cost. Recall is given per
-   detectability group, `detectable` first. Every figure is printed as
-   `k/n`; a percentage appears only when `n ≥ 10`.
+5. **Report, per case.** For each case and pass, the report gives the
+   stage the replay reached: **found** (any credited finding), **blocking**
+   (credited and tagged `[blocker]`, or under a non-`pass` verdict for the
+   untagged passes), **stopped** (blocking and the verdict withholds
+   `pass`), or `missed` or `inconclusive`. Comparing two results of a pass
+   lists the cases each one lost and gained. Alongside: which controls each
+   pass flagged, cases only that pass caught, and host-reported cost.
+   Totals are counts (`k/n`) per source and detectability group, `high`
+   `detectable` first. They are never printed as percentages or with
+   intervals: at the size this corpus reaches they count cases, they do not
+   estimate a rate (Kill criteria).
 6. **Re-score nudge.** Each result records a fingerprint of the prompt it
    scored. When a pass's current prompt fingerprint differs from its latest
    result, an advisory notice says so. It never blocks.
@@ -244,19 +324,23 @@ the time mentioned the defect.
    servo↔jig contract. Apart from the `introduced_by:` field, nothing ships
    to adopters.
 
-**Why B.** It is the only option that measures the prompts jig ships against
-defects jig actually had, which is what "tune the primary" needs. The small
-corpus is the real risk. The kill criteria turn that risk into a stop rule,
-and 126-01 counts the detectable cases before any harness is built or any
-model call is made.
+**Why B.** It is the only option that replays the prompts jig ships against
+defects jig actually had. At this corpus size that gives answers per case,
+not a rate: which known defects a prompt change still catches and which it
+lost. That regression check is the first thing "tune the primary" needs.
+B does not claim to rank two prompts statistically. The small corpus is
+still the real risk. 126-01 counts the cases from both sources before any
+harness is built or any model call is made, and the build gate (Kill
+criteria) stops the work if there are too few to be worth it.
 
 ### Relationship to other decisions
 
 - **Extends [ADR-0014](./adr-0014-review-evidence-model.md)** — reads the
   same `VERDICT / SPECIFIC ISSUES` envelope and the ADR-0014 §3 rule that
-  only `pass` clears. Changes no gate, record shape or stage map.
+  only `pass` clears, and reads §4's git-history trail for earlier-round
+  cases. Changes no gate, record shape or stage map.
 - **Consistent with [ADR-0055](./adr-0055-leanness-lens-folds-into-existing-passes.md)**
-  — no new pass, lens or gate; it measures the existing passes.
+  — no new pass, lens or gate; it replays the existing passes.
 - **Complements [ADR-0037](./adr-0037-bug-fix-repository-closure-evidence.md)**
   — `introduced_by:` records the result of the "Relevant history inspected"
   search the closure inventory already asks for. No closure gate changes.
@@ -281,16 +365,18 @@ model call is made.
   applies the same idea, re-scoring on definition change against a frozen
   labelled set, to servo's judges. No code is shared; both borrow the
   human-label audit shape of servo's `judge_audit` (servo spec 008-06).
-  Open PR #230 (convention-rule ids) would make per-rule recall possible,
+  Open PR #230 (convention-rule ids) would make per-rule results possible,
   but this ADR does not depend on it.
 
 ## Consequences
 
 **Becomes easier:**
-- A reviewer-prompt change can be judged by what it catches and what it
-  over-flags on the fixed test set, not by how it reads.
-- "How many escaped defects would the arch pass catch, at what cost and
-  flag rate?" gets a `k/n` answer. So does "would the arch pass have caught
+- A reviewer-prompt change can be checked case by case on the fixed test
+  set: which known defects it still catches and stops, which it lost, and
+  which clean controls it now flags. It cannot show that the change catches
+  more or fewer defects overall (Kill criteria).
+- "Which known defects does the arch pass catch, and at what cost?" gets a
+  list of cases and a `k/n` count. So does "would the arch pass have caught
   this if the slice had set the flag?" (126-03's as-configured vs all-on
   view).
 - R-002's open cost question gets an answer: the developer who changes a
@@ -302,42 +388,62 @@ model call is made.
 
 **Becomes harder:**
 - Each new bug needs an `introduced_by:` at diagnosis and, to join the
-  corpus, an answer key and a detectability call in the case file. A
-  changed call on a test case needs a test-set version bump, like a changed
-  key.
+  corpus, an answer key and a detectability call with a confidence in the
+  case file. An earlier-round catch also needs its reviewed tree confirmed.
+  A changed call or confidence on a test case needs a test-set version
+  bump, like a changed key.
 - Every scored test-set run needs a person to audit the judge's credits.
 - Model or judge changes break comparability. A result compares only with
   results from the same model id, judge fingerprint and test-set version.
-- Small-N numbers invite over-reading. The report's `k/n` rule and the
-  measure-don't-cut rule exist to resist that.
-- **Known residual: survivorship.** The corpus holds only defects that
-  escaped every pass that ran at the time. A defect a pass caught before
-  merge never became a bug record, so the eval cannot see it. What it
-  measures is marginal recall on escaped defects: a lower bound on what a
-  pass is worth, not its full value. "Which passes earn their cost" stays
-  partly a judgment, and rule 7 keeps a pass from being cut on that lower
-  bound.
+- Counts invite over-reading as rates. The report prints no percentages
+  (rule 5), and rule 7 keeps a pass from being cut on its counts.
+- **Known residual: survivorship (narrowed).** Escapes are defects that
+  every pass at the time missed. Earlier-round catches add defects a pass
+  caught before merge, so the eval can see a prompt change lose a catch
+  the pipeline used to make. But only rounds committed on a branch with
+  more than one commit survive, and the probe found few (Context). Most
+  pre-merge catches stay invisible. "Which passes earn their cost" stays
+  partly a judgment, and rule 7 keeps a pass from being cut on these
+  counts.
 
 ## Assumptions
 
 <!-- Spec 064-02 / ADR-0020 §1–§2 — grounding-by-probe (risk-gated). -->
 
-- **Corpus size (unverified, load-bearing).** Of 42 DONE bugs, about
-  fifteen name the change that introduced them today. The rest need
-  blame-based backfill. Some are drift against external host contracts that
-  no review-time diff could show (e.g. bug 035, a Copilot marketplace
-  descriptor jig never had). Estimated eligible pool: 15–25 before the
-  detectability call. How many of those are `detectable` is unknown, and
-  the floor counts only those. 126-01 counts them before any harness is
-  built.
-- **Review time can be approximated (unverified).** PR landings in the
-  probed window are squash commits (one parent, titles end `(#NNN)`; the
-  clones probed are shallow, so older landings were not checked). Direct
-  landings keep the branch's commits (rule 1), so the base is found per
-  case rather than always taken as the first parent. Either way the case
-  state is the landed tree with that slice's review artifacts removed.
-  Review-round fixes stay in it. That is acceptable, because the defect
-  survived every round.
+- **Corpus size (partly probed, load-bearing).** Escapes: of 42 DONE
+  bugs, about fifteen name the change that introduced them today. The rest
+  need blame-based backfill. Some are drift against external host contracts
+  that no review-time diff could show (e.g. bug 035, a Copilot marketplace
+  descriptor jig never had). Estimated eligible escapes: 15–25 before the
+  detectability call. Earlier-round catches: the probe in Context found four
+  recoverable code-review rounds holding about nine blocking findings, plus
+  one maintainer review and unsorted PR comments. The second source adds
+  cases but leaves the corpus in the tens. How many cases are `high`
+  `detectable` is unknown, and the gate counts only those. 126-01 counts
+  them before any harness is built.
+- **An escape's review time can be approximated (unverified).** PR
+  landings in the probed window are squash commits (one parent, titles end
+  `(#NNN)`; the clones probed are shallow, so older landings were not
+  checked). Direct landings keep the branch's commits (rule 1), so the base
+  is found per case rather than always taken as the first parent. Either
+  way the case state is the landed tree with that slice's review artifacts
+  removed. Review-round fixes stay in it. That is acceptable, because the
+  defect survived every round.
+- **An earlier round's tree can be rebuilt (partly probed).** For four of
+  the six code-review rounds found, the recording commit's first parent
+  looks like the reviewed tree (Context). That holds only when the verdict
+  landed in a commit after the code it reviewed. Where it landed with that
+  code, as bug 011's did, there is no tree to replay. A person confirms
+  that each proposed tree shows the finding's defect before the case counts
+  (rule 1). If none can be confirmed, this source adds nothing and the gate
+  counts escapes only.
+- **A caller notices their own hindsight (unverified).** The `low` mark
+  depends on the caller seeing when a defect looks visible only once it is
+  named, and hindsight makes that hard. If few escape calls are marked
+  `low`, the with-and-without counts will match and say little. So 126-01's
+  summary also prints the gate count per source: a gate cleared only by
+  escape calls shows as such, and earlier-round catches rest on a past find,
+  not on a call.
 - **The current builders accept old trees (unverified).** Today's
   `review.py` must build prompts against specs as they stood at the case
   commit, including pre-spec-018 embedded slices, which `_slice_source`
@@ -350,30 +456,33 @@ model call is made.
 - **Host-reported cost is available (unverified).** `claude -p` JSON output
   carries usage and cost per run, so cost can be summed without a price
   table.
-- **Low training contamination (unverified).** jig's bug records are public.
-  A model that has seen them could "find" a bug it remembers. See Kill
-  criteria.
+- **Low training contamination (unverified).** jig's bug records and
+  verdict files are public. A model that has seen them could "find" a bug
+  it remembers. See Kill criteria.
 
 ## Kill criteria
 
-- **Corpus too small to measure.** If fewer than **10 `detectable`
-  test-set bug cases** survive eligibility (about 15 `detectable` in total
-  at the planned 1:2 tuning:test split), shelve the numeric eval. Cases in
-  the other groups do not count toward this floor. At n = 10 and 50%
-  recall, the 95% Wilson interval is 0.24–0.76, one case moves recall by
-  10 points, and a paired comparison needs about 6 of 6 discordant cases in
-  one direction before a sign test reaches p < 0.05. That is an anecdote
-  set, not a metric. Keep the corpus as a qualitative replay set and
-  revisit when the bug board grows. Absolute recall becomes useful (±~20
-  points) at about 20 `detectable` test cases.
+- **Too few cases to be worth building.** If fewer than **10 `high`
+  `detectable` test-set cases** survive, from both sources together (about
+  15 in total at the planned 1:2 tuning:test split), do not build 126-02 or
+  126-03. Other groups and `low` calls do not count toward this gate. The
+  10 is a judgment of when a replay harness is worth its build and upkeep,
+  not the output of a power calculation, and clearing it does not make the
+  eval a metric. At n = 10 and half the cases caught, the 95% Wilson
+  interval is 0.24–0.76, one case moves the count by 10 points, and a
+  paired comparison needs about 6 of 6 discordant cases in one direction
+  before a sign test reaches p < 0.05. At 20 cases the interval is still
+  about ±20 points. Above the gate the eval answers per case (rule 5).
+  Below it, keep the case file as a list to replay by hand, and revisit
+  when the bug board or the earlier-round source grows.
 - **The judge cannot be trusted.** If, on two consecutive audited runs, the
   sampled miss rate of uncredited findings exceeds 0.2 (servo 008-06's
   provisional pass-miss-rate floor), fall back to full human labelling or
   shelve.
 - **Noise swamps signal.** If repeated runs of one prompt on one model
-  differ, on the `detectable` group, by as much as the prompt changes being
-  compared, the eval cannot tell changes apart. Stop and re-plan (repeats,
-  or a different matcher).
+  flip as many `high` `detectable` cases between caught and missed as the
+  prompt change being checked loses or gains, a lost case cannot be told
+  from noise. Stop and re-plan (repeats, or a different matcher).
 - **Nobody runs it.** If the re-score nudge stays unanswered across three
   consecutive prompt changes to the same pass, the cost is higher than the
   owner will pay. Demote the nudge and record why.
@@ -385,14 +494,14 @@ model call is made.
 
 ## Open questions
 
-- **Repeats.** One run per case keeps cost down. Is that enough to compare
-  two prompts, or does a decision-grade run need three per case? Settle it
-  after 126-02 measures run-to-run noise on the tuning set.
+- **Repeats.** One run per case keeps cost down. Is that enough to tell a
+  lost case from noise, or does a regression check need three runs per
+  case? Settle it after 126-02 measures run-to-run noise on the tuning set.
 
   **Resolved (owner, 2026-12-21):** decide after 126-02 measures run-to-run
   noise, as drafted.
 - **Split rule.** A hash split is unbiased in time. A chronological split
-  (test = most recent bugs) resists contamination and matches the forward
+  (test = most recent cases) resists contamination and matches the forward
   question. The draft uses the hash rule; revisit if the contamination kill
   criterion fires.
 
@@ -401,16 +510,44 @@ model call is made.
   the recorded verdicts of the corpus's own cases would show whether the
   real pipeline saw and lost any of them. Is that worth one judge run as a
   baseline?
+
+  **Resolved (owner, 2026-12-21):** reconsider Option D in light of the
+  earlier-round source. Its records become cases (rule 1, earlier-round
+  catches) instead of a one-off judge run; see Option D, Reconsidered.
 - **Frame-critique.** When should cases whose defect sits in a spec or ADR,
   not in code (bug 026's grounding rule scoped in ADR-0020 is one), become
   frame-critique cases? Proposed trigger: 10 such cases. The `spec-level`
-  group (rule 1) now gives the count.
+  group (rule 1) now gives the count. The earlier-round probe also found
+  eight frame-critique files that once held `needs-changes` (Context), a
+  second possible source.
 - **Overall.** Is the direction accepted, and on what condition?
 
   **Resolved (owner, 2026-12-21):** accepted on condition that 126-01
   counts the usable (`detectable`) cases before any harness is built; if
   the count misses the floor, the corpus kill criterion applies.
+- **Purpose.** Is the eval a recall metric that judges prompt changes
+  statistically, or a case-by-case regression replay?
+
+  **Resolved (owner, 2026-12-21):** a case-by-case regression replay: for
+  each case, did the reviewer under a given prompt catch it, and did a
+  prompt change lose a case it used to catch. Drop the claim that the
+  corpus can tell whether a change caught more or fewer overall; the
+  n ≥ 10 floor is at most a worth-building gate, stated honestly. Add
+  earlier-round catches (needs-changes verdicts in git history, maintainer
+  rejections before merge) as a second source, probed before it is relied
+  on, and reconsider Option D in that light. Make the detectability call
+  blind to the answer key where feasible; otherwise record confidence and
+  report counts with and without low-confidence calls. This keeps the
+  "Overall" condition: the count it names is now the build gate's count of
+  `high` `detectable` cases from both sources (Kill criteria).
 - **Replaying the other groups.** Cases not marked `detectable` are
-  replayed so their numbers can check the calls and flag contamination
+  replayed so their results can check the calls and flag contamination
   (rule 1). They cost model calls but add nothing to the headline. Replay
   them on every run, or only on test-set runs?
+- **Rejections given in a session.** Most owner direction reaches jig in a
+  session, not in a PR review (Context: one changes-requested review on
+  GitHub). Should a rejection that a slice's deviation log records, with
+  the commit it applied to, count as a maintainer rejection?
+- **Settling `low` calls by replay.** Once 126-02 exists, should a `low`
+  escape call be settled by R-002 item 13's test (at least two of three
+  finders), and is that worth its model calls?

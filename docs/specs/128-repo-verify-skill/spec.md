@@ -61,10 +61,10 @@ ADR-0083's `Verified-by: verify` token, and 128-03 adds the rule to 149's
 renderer, which emits it. No seeding of
 existing projects — they copy the template by hand until a `migrate` step is
 asked for (ADR-0073 Open questions). No per-case input for servo (ADR-0073
-Open questions). No change to how protected definitions are read or checked
-(ADR-0082's scope); 128-01 only adds the skill's two paths to the list
-(ADR-0073 point 8). No Codex or Copilot run of jig's own verify journey in
-128-02 (Claude plugin mode first).
+Open questions). No protected-path entry for the skill: agents keep it
+current, and protection is revisited when a consumer scores work with it
+(ADR-0073 Open questions). No Codex or Copilot run of jig's own verify
+journey in 128-02 (Claude plugin mode first).
 
 ## Assumptions
 
@@ -113,7 +113,7 @@ Open questions). No change to how protected definitions are read or checked
 its own observable result:
 
 - **128-01 (Interfaces):** the contract reaches users — scaffold-init writes a
-  host-neutral, never-overwritten, protected stub, jig's commit-bearing flows
+  host-neutral, never-overwritten stub, jig's commit-bearing flows
   and the primer point at it, and discovery treats it as the project's own
   skill.
 - **128-02 (Paths):** jig's own happy path — a filled verify skill whose

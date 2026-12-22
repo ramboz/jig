@@ -21,13 +21,19 @@ arch_review: true
 trigger a diff can match and one check — typically when the diagnosis finds an
 earlier bug of the same class. `memory-sync` lists candidates with
 their occurrence counts and turns a candidate into an active rule once it has
-two occurrences. The reviewer takes no part in either step.
+two occurrences and has been swept over today's code. The reviewer takes no
+part in any of these steps.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
-§3, §6 and §7; spec 127 D1, D4 and D8.
+§3, §6 and §7; spec 127 D1, D4, D6, D8 and D9.
 
 **DoR:**
-- ⬜ 127-01 is DONE (file contract, lint, shared parser).
+- ⬜ 127-01 is DONE (file contract, lint, shared parser, `rules-sweep`).
+- ⬜ The three seed sweeps (127-01 AC9) are read: each hit list could be
+  answered in one sitting, and the deviation log says what they found. If one
+  could not, narrow that rule's globs or add a `Diff`, and revisit ADR-0072
+  §2's class-glob guidance before this slice makes a sweep part of every
+  promotion (spec A13).
 - ✅ The bug record template comes from `_record_text`, whose `## Learning`
   section is emitted at `skills/bug-fix/bug.py:303`.
 - ✅ The `→ DONE` checks run in `transition_bug` (`bug.py:1023-1040`): review
@@ -65,15 +71,23 @@ two occurrences. The reviewer takes no part in either step.
    - whether the blocks disagree on Paths, Diff or Check.
 
    It exits `0`; the listing is advisory.
-5. **Promotion writes an active rule only at the bar.** `memory.py
-   rules-promote <id>` appends an active entry to the working-tree
-   `review-rules.md`, with provenance merged from every block with that id and
-   `Added` set to today. It refuses, with exit `1` and a reason, when:
+5. **Promotion writes an active rule only at the bar, after a sweep.**
+   - `memory.py rules-sweep <id>` (127-01 AC4) also takes a candidate id. It
+     sweeps the trigger that promotion would write (`--from <bug>` picks one
+     when the blocks disagree).
+   - `memory.py rules-promote <id> --sweep-defects <k>` appends an active
+     entry to the working-tree `review-rules.md`, with provenance merged from
+     every block with that id, `Added` set to today, and `Sweep: <today> <n>
+     hits, <k> defects`, where `<n>` is the sweep's hit count recomputed at
+     promotion.
+
+   It refuses, with exit `1` and a reason, when:
    - the id has fewer than two distinct occurrences;
    - the id is already active (the listing reports it as a recurrence; the
      owner adds the new bug to the rule's provenance by hand, or revises the
      rule);
-   - the blocks disagree and `--from <bug>` was not given to pick one.
+   - the blocks disagree and `--from <bug>` was not given to pick one;
+   - `--sweep-defects` is missing or not a non-negative integer.
 
    The written file passes `rules-lint`. The command prints that the change
    lands through a PR reviewed by the file's code owner (127-01 AC8).
@@ -81,16 +95,22 @@ two occurrences. The reviewer takes no part in either step.
    - `bug-fix/SKILL.md` step 5 describes the optional block. Write it when
      the diagnosis finds an earlier bug of the same class (name it in
      `Seen in:`), or when the class matches an active rule (use that rule's
-     id), and the miss sits in a path a diff touches. Otherwise leave the
-     lesson as prose.
+     id), and the miss sits in a path a diff touches. Write `Paths` for where
+     the class can occur, not only the files this bug touched (spec D6).
+     Otherwise leave the lesson as prose.
    - `memory-sync/SKILL.md` describes the promotion step:
      - Judge whether the occurrences are really the same pattern.
      - Merge differently named candidates by hand with `--from`.
      - Check the rule against `docs/conventions.md`; one that contradicts a
        convention is not promoted (ADR-0072 §7).
+     - Run `rules-sweep <id>`, answer the check against each hit, and file
+       each real defect as a bug or fix it in the promotion PR. Pass the
+       number found as `--sweep-defects` and name them in the PR. The sweep
+       runs once; it is not repeated at review (spec D9).
      - In the jig repo, run the applied-check probe and add its `Probe` line
-       before proposing the rule (ADR-0072 §6). This is not spec 126-01's
-       detectability call on a recall case.
+       before proposing the rule (ADR-0072 §6): the defective diff with and
+       without the rule, and one clean edit with it. This is not spec
+       126-01's detectability call on a recall case.
      - The reviewer subagent never runs these commands.
 
 **Edge cases to cover explicitly:**
@@ -101,6 +121,10 @@ two occurrences. The reviewer takes no part in either step.
 - A non-`DONE` bug's block is not listed (it can still fail its DONE check).
 - A bug that carries an active rule's id but was diagnosed before the rule's
   `Added` date is an occurrence, not a recurrence while active.
+- `rules-sweep` on a candidate id whose blocks disagree, without `--from`:
+  refused with the same reason as `rules-promote`.
+- A sweep with zero hits: `rules-promote … --sweep-defects 0` writes
+  `0 hits, 0 defects`, and the entry passes `rules-lint`.
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -132,8 +156,9 @@ from the count.
 
 **Anti-horizontal-phasing check:** after this slice, a developer closing a bug
 can leave a diff-readable rule candidate. The second bug with the same pattern
-makes it promotable with one `memory-sync` command, and from then on 127-01
-asks every matching review about it.
+makes it promotable: one sweep of today's code for the class, then one
+`memory-sync` command. From then on 127-01 asks every matching review about
+it.
 
 ### Deviation log (after reconciliation)
 

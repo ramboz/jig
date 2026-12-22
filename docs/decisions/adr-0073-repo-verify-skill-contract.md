@@ -192,10 +192,12 @@ strong as the post's commit gate, which stays unowned (point 5).
    skill exists in either project folder, and never overwrites or updates it —
    not on `--force` re-scaffold, not on `migrate copy-machinery`. jig ships the
    stub as a template, never as a loadable skill in any host package, and it
-   is not in `scaffold._TIER_SKILLS`. Until the owner fills it in, the stub
+   is not in `scaffold._TIER_SKILLS`. Until it is filled in, the stub
    tells the agent to report runtime verification as `not-run`. Because a
    written stub is never updated, its shape is fixed only after 128-01's
-   use-before-commit probe (Assumptions).
+   use-before-commit probe (Assumptions). The project's agents fill it in and
+   keep it current like any other project file (128-03 AC2); it is not a
+   governance-protected path for now (Open questions).
 5. **Not a gate.** Nothing in jig refuses a transition, review or commit
    because the skill is missing, unfilled or failing. Spec 118's scenario and
    compliance block may name it as the way evidence was produced
@@ -216,6 +218,12 @@ strong as the post's commit gate, which stays unowned (point 5).
    scenario produced any other way earns ADR-0083's `scenario` token, not
    `verify`. Slice 128-03 adds the rule to spec 149's renderer, which already
    reads scenario outcomes; spec 128 adds no parser.
+   **What an edit to the skill can change.** The skill is not protected
+   (point 4), so one change can edit the skill and the scenario it produced
+   and still earn `verify` (R-002 mechanism 9). That is acceptable while the
+   stamp is a record, not a gate (ADR-0083 point 6), and nothing scores or
+   gates work with the skill yet. When something does, protection is
+   revisited (Open questions).
 6. **Discovery:** the stub is a genuine project skill, not a jig baseline.
    ADR-0040 D2's rule is unchanged (`jig-` prefix = jig baseline); the module
    docstring's "every skill a scaffold writes is `jig-` prefixed" is corrected
@@ -224,14 +232,6 @@ strong as the post's commit gate, which stays unowned (point 5).
    command scaffolds a throwaway project from the working tree and drives
    jig's real helpers through a slice's lifecycle — what "run the app" means
    for a plugin.
-8. **Protected as a check definition.** A change that edits the skill can
-   change the check that judges it (R-002 mechanism 9). So
-   `.claude/skills/verify/**` and `.agents/skills/verify/**` join
-   `governance.PROTECTED_PATHS` (`skills/scaffold-init/governance.py:60-67`);
-   a `dir/**` glob also matches the bare folder, so a folder link is covered
-   (`governance.py:88-92`). The skill then falls under the scaffolded
-   CODEOWNERS, the governance check and the in-session protected-path nudge.
-   How protected definitions are read and checked is ADR-0082's.
 
 **Relationship to existing decisions.** Spec 118's closed record is not
 amended ([ADR-0010](./adr-0010-amendment-scope-records-vs-live-prose.md),
@@ -244,10 +244,14 @@ superseded (point 6). [ADR-0011](./adr-0011-spec-gate-model.md)'s
 deliberateness posture is unchanged (point 5). ADR-0083 (Proposed) is a
 consumer: this ADR fills the one value it left open, and changes nothing else
 in it. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) owns how a check
-definition is read and checked; its point 2 lets other checks opt in
-(`adr-0082:163-164`), and point 8 opts this skill in by protected path only.
-No jig helper reads the skill, so ADR-0082's base-ref read has nothing to
-read here today.
+definition is read and checked; its point 2 lets other gates opt in "when they
+gain a project-editable definition". This ADR does not opt the skill in: no
+jig helper reads it, and nothing scores or gates work with it yet. R-002
+mechanism 9's remedy is to read the check from the base, never the change
+(`R-002:84-87`), and that is the shape protection takes when it is revisited
+(Open questions). servo spec 049 already leaves whether its gather reads the
+contract from the base to servo spec 045 (servo
+`docs/specs/049-verify-skill-candidate-gather/spec.md:55-66`).
 
 ## Consequences
 
@@ -260,6 +264,8 @@ read here today.
 - servo 049 has a command to call, and a documented `not-run` when a project
   has none.
 - jig itself gets checked by running jig, not only by its unit tests.
+- Agents keep the skill current as scenarios find new boot, drive or flaky
+  steps (128-03 AC2), with no owner-review step in the way.
 
 **Becomes harder:**
 - scaffold-init writes one file it never maintains; an owner who deletes it
@@ -268,9 +274,9 @@ read here today.
 - Multi-host projects link two folders by hand.
 - Existing projects get no stub automatically; they copy the template until a
   `migrate` step is asked for.
-- Every edit to the skill is a protected-path change (point 8): owner review
-  under the scaffolded CODEOWNERS and the in-session nudge, including the
-  updates 128-03 asks for when a scenario finds a new boot or drive step.
+- Until protection is revisited, a change can edit the skill that produced
+  its own `verify` evidence (point 5); review of that change is the only
+  check.
 - Three jig skill bodies (tdd-loop, slice-land, bug-fix) and both primer
   templates each carry one more sentence to keep true.
 - Whether the skill gets used before a commit is still not enforced by
@@ -346,10 +352,20 @@ read here today.
 - **Is the verify skill a protected check definition?** A change that edits
   the skill can change the check that judges it (R-002 mechanism 9). Belongs to
   ADR-0082's scope.
-  **Resolved (owner, 2026-12-21):** yes — its two project paths join the
-  protected paths (point 8); how protected definitions are read and checked
-  stays ADR-0082's. This replaces the earlier draft's "does not add it to
-  `governance.PROTECTED_PATHS`".
+  **Resolved (owner, 2026-12-21):** not protected for now — supersedes the
+  earlier answer; agents keep the skill current. Protection is revisited when
+  a consumer scores work with the verify skill (e.g. servo spec 049's
+  candidate gather), at which point it is read from the base.
+  Why (the round-2 frame review's option (a)): the earlier answer put both
+  project paths in `governance.PROTECTED_PATHS`. That puts every fill-in and
+  update under a don't-self-edit rule: the in-session nudge says a protected
+  change "should open an ADR/spec (surface-and-stop, spec 102), not a
+  self-edit" (`hooks/scripts/lib/protected_paths.py:117-123`), and the scaffolded
+  CODEOWNERS says "never a self-edit by the agent"
+  (`skills/scaffold-init/governance.py:153-154`). That works against agents
+  filling the stub and keeping it current, and it guards little today: the
+  skill is not a gate (point 5) and no jig helper reads it. Reading it from
+  the base once something judges with it allows edits (R-002 mechanism 9).
 - **Existing projects.** A `migrate` step that seeds the stub, mirroring
   `seed-decisions`, once someone asks.
 - **What field signal replaces the probe?** The probe is a few synthetic

@@ -66,12 +66,18 @@ make a keep/retire decision on a gate *from data*"
 **Who needs the middle step.** One drafted gate needs it now: spec 129-01's
 `tests-before-review` check registers on this ADR's resolver and wants to
 "learn the false-positive rate before refusing"
-(`docs/specs/129-verification-loop-hardening/slice-01-green-tests-before-review.md:64-68`,
-`:101`). Two more are candidates, neither ready.
+(`docs/specs/129-verification-loop-hardening/slice-01-green-tests-before-review.md:65-69`,
+`:123`). That demand is partly circular: 129-01 runs in observe because this
+ADR offers it (its rationale cites ADR-0070, `:123`), and R-002 rejects
+enforcing at once by pointing here
+(`docs/research/R-002-claude-code-verification-assessment.md:160-162`). So
+129-01 shows a gate that can use the middle step, not independent demand for
+it; kill criterion 1 tests whether its evidence is ever used. Two more are
+candidates, neither ready.
 [ADR-0083](./adr-0083-commit-bound-verification-evidence.md)'s review-freshness
 report leaves making it block to this ADR, but only once its refinement
 entry's incident trigger fires
-(`adr-0083-commit-bound-verification-evidence.md:229-235`). The post's commit
+(`adr-0083-commit-bound-verification-evidence.md:241-244`). The post's commit
 gate is proposed by no artifact
 (`docs/research/R-002-claude-code-verification-assessment.md:174-177`). The
 deferred `docs/decisions/**` hook is not a candidate: it is parked on
@@ -164,20 +170,44 @@ session, the next attempt passes.
      dated line in a `## Gate observe log` section on the slice or bug record
      the transition changes, next to the `## Gate override log` (§6). It names
      the gate, the target state, the mode and its source, and the diagnostics a
-     refusal would have printed (artifacts and states, never file content). It
-     is written with the status change, so it is committed with it, travels
-     with git to every clone and worktree, and is in front of the reconciliation
-     or bug-review reviewer, who reads the record. No sink event is written for
-     it.
+     refusal would have printed (artifacts, paths and states, never file
+     content). It is written with the status change, so it is committed with
+     it, travels with git to every clone and worktree, and is in front of the
+     reconciliation or bug-review reviewer, who reads the record. No sink event
+     is written for it. The line's prefix (date, gate, state, mode and source)
+     is what `gate-stats` parses; the diagnostics after it are free text that
+     `gate-stats` shows and never parses, so a gate can add to them without a
+     second format. 129-01 writes lines before 125-02's reader exists, so
+     125-01 fixes the prefix now.
    - Everywhere else (the two hook gates, and the CLI sites that change no
      slice or bug record: `workflow.py new`, `adr.py new`, `adr.py accept`,
      `land.py`) a would-block is a `gate_would_block` event in the 078 sink.
      That sink stays local, gitignored and content-free (spec 078). The limit
      is real: those events are seen only in the checkout that wrote them,
-     split across clones and worktrees, and carry a reason code rather than
-     what tripped the gate (a secret-scan would-block names the pattern, never
-     the match). Promoting a gate on that evidence rests on one maintainer's
+     split across clones and worktrees, and carry a reason code and at most a
+     path rather than what tripped the gate (a secret-scan would-block names
+     the pattern and the file, never the match; spec 078 rules out "the diff,
+     secret, or prompt content", `docs/specs/078-gate-bypass-telemetry/spec.md:39-42`,
+     not paths). Promoting a gate on that evidence rests on one maintainer's
      checkout and on reproducing each case by hand.
+
+   **Where a false positive is judged.** Not by `gate-stats`. The slice's
+   deviation log accounts for each observe-log line: a false positive (the
+   gate was wrong, and why) or a real gap (closed later, or why it stands).
+   The implementer writes it at reconciliation, usually in the session that
+   hit the would-block and still knows why, and the reconciliation reviewer
+   checks that no line is left out (125-01 AC7; for bugs, the bug record and
+   the bug-review pass, 125-03 AC8). `gate-stats --gate` lists each record
+   line with the record that holds its accounting (§5). This covers lines
+   written before the reconciliation review, as 129-01's `→ REVIEWED` lines
+   are; a line written at `→ RECONCILED` or `→ DONE` comes after that review,
+   so nobody checks its accounting. So that a later reader can check the
+   call, diagnostics carry the paths that tell a false positive from a true
+   one where that is cheap: 129-01's `stale` names the paths changed since
+   the green run (129-01 AC9), and a secret-scan event names the file.
+   129-01's `red` (a flaky test) and `missing` (the suite ran outside
+   `tdd.py`) have nothing that cheap; for them the accounting is the only
+   judgment.
 2. **One resolver, fixed precedence.** A shared `_common` helper resolves a
    named gate's mode: the gate's env var, then `scaffold.json`
    `gates.<name>.mode`, then the gate's default. Existing env vars keep their
@@ -219,7 +249,8 @@ session, the next attempt passes.
    question 1).
 5. **Promotion is a per-project decision, deliberate and recorded.**
    `gate-stats` reports blocked, would-block, bypassed and overridden counts
-   per gate and lists recent fires for false-positive review. It reads the
+   per gate and lists recent fires for false-positive review, each record
+   line with the record that holds its accounting (§1). It reads the
    record lines (§1, §6) from the project's slice and bug records, so every
    up-to-date clone shows the same numbers, and the sink events from this
    checkout only; each count says which it is. A project moves its own gates
@@ -294,9 +325,10 @@ review rules judged by a model; see Open questions.
 - A project adopting jig can run a gate in `observe` instead of turning it
   off, and still see what it would have caught: on its records for lifecycle
   gates, in its own checkout for hook gates.
-- `gate-stats` can answer keep/retire from data for the project it runs in:
-  fires versus bypasses. This meets the trigger of the "gate-bypass digest
-  denominator" entry.
+- `gate-stats` gives the data for a keep/retire call in the project it runs
+  in: fires versus bypasses, and for each recorded fire, where it was
+  judged. This meets the trigger of the "gate-bypass digest denominator"
+  entry.
 - Overriding a lifecycle gate leaves a written reason on the record, where
   the reconciliation reviewer sees it, instead of a reasonless session-wide
   env var.
@@ -313,10 +345,17 @@ review rules judged by a model; see Open questions.
   to `enforce`, today's behaviour, and that needs a test per hook.
 - The 078 sink carries three event types instead of one; readers must keep
   filtering by `event`. Lifecycle records gain two optional log sections, and
-  `gate-stats` reads them, so their line format is a contract.
+  `gate-stats` reads them, so each line's prefix is a contract. The
+  diagnostics after it are not, so a gate's diagnostics can grow (129-01's
+  `stale` paths) without `gate-stats` reading two formats (§1).
+- A false-positive call is only as good as the deviation-log accounting. The
+  reconciliation reviewer checks that each line is accounted for, not that
+  the call is right; the paths in the line are what let a later reader
+  check it.
 - A new gate does nothing for adopters until jig moves its default, and a
   gate left `off` with no decision is dead code.
-- Hook-gate observe evidence stays thin: one checkout, reason codes only (§1).
+- Hook-gate observe evidence stays thin: one checkout, reason codes and a
+  file path only, and no accounting (§1).
 - Observe on a lifecycle gate lets a slice advance without the evidence. The
   review-passed DoD box must not be auto-ticked in that case, or it stops
   meaning "a passing review exists".
@@ -350,10 +389,22 @@ review rules judged by a model; see Open questions.
     one path (Context). So hook-gate and record-less would-blocks reach no one
     outside the checkout that wrote them, and adopters' evidence never
     reaches jig.
-  - *Not yet probed:* that one observe-log line carries enough to judge a
-    false positive without the session that wrote it. 125-02's verification
-    scenario checks this from a fresh clone. If it fails, the line format
-    changes before any gate is promoted.
+  - *Not yet probed:* that a record line, with the accounting it points to,
+    lets a reader without the session that wrote it tell a false positive
+    from a true one. 125-02's verification scenario checks this from a fresh
+    clone on a real case: a 129-01 `stale` caused by a `README.md`-only edit,
+    next to a `stale` caused by a source edit. The step fails unless the
+    clone's two lines can be told apart. If it fails, that gate's diagnostics
+    change before it is promoted; the parsed prefix does not, so the lines
+    129-01 has already written still count (§1).
+- **New in this revision, not yet probed.** (a) The changed paths in
+  129-01's `stale` (129-01 AC9) separate a false positive from a true one;
+  125-02's scenario probes it (above). (b) The implementer accounts for each
+  line while the reason is still known, and gets the call right. The
+  reconciliation reviewer checks only that the accounting exists (125-01
+  AC7). A wrong call that promotes a gate shows up as a false positive under
+  `enforce`, which 125-02 AC5's demotion rule handles; no call at all is
+  kill criterion 1.
 - **Grounded, cross-repo:** servo's oracle-hook already blocks a stop once and
   lets the next through (`servo/skills/oracle-hook/SKILL.md:76`), the same
   shape as the anti-stuck valve.
@@ -373,14 +424,18 @@ review rules judged by a model; see Open questions.
 
 ## Kill criteria
 
-- Six months after 125-02 lands, jig's own history shows no gate run in
-  `observe`: no commit has set a gate to `observe` in jig's `scaffold.json`
-  (`git log -S '"observe"' -- scaffold.json` is empty) and no committed slice
-  or bug record has a `## Gate observe log`
-  (`git grep -l '^## Gate observe log' -- docs/specs docs/bugs` is empty).
-  Then the modes are dead weight; collapse back to on/off and keep only the
-  fire counts. Adopters' use is not counted, because jig cannot see it; an
-  adopter who reports using `observe` keeps the modes.
+- Six months after 129-01 lands (or six months after 125-01, if 129-01 has
+  not landed by then), no decision promotes, demotes or retires a gate citing
+  an observe window: no entry in `docs/decisions/lightweight-decisions.md`,
+  ADR or spec records one (§5, 125-02 AC5). Then the evidence is not being
+  used; collapse back to on/off and keep only the fire counts. Setting
+  `observe` in config does not count, because 129-01 AC8 does that by design.
+  Why six months: at least 13 slices reached `DONE` in the three months to
+  2026-12-21 (`git log` over `docs/specs/*/slice-*.md`), so six months gives
+  129-01 about 26 `→ REVIEWED` transitions to check, enough for one call
+  either way; a longer window lets a quiet off stand longer. Adopters'
+  decisions are not counted, because jig cannot see them; an adopter who
+  reports a decision made from an observe window keeps the modes.
 - `observe` is found left on a gate in a real project for weeks with unread
   would-block events, acting as a quiet `off`. Then add an expiry to
   `observe` config, or drop `observe` from the config surface and keep it
@@ -424,3 +479,7 @@ review rules judged by a model; see Open questions.
    verdict leaves a committed trace? This revision keeps it in the local sink,
    in line with question 4's transition-only scope; the missing verdict file
    under `docs/decisions/reviews/` is the only committed sign.
+7. Should the deviation-log accounting mark each line with a fixed word
+   (`false positive` / `real`) so `gate-stats --gate` can count false
+   positives, not only point to where they are judged? This revision keeps
+   it a pointer: a second parsed format is a second contract (§1).

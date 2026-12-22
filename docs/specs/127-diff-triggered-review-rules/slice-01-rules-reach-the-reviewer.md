@@ -21,11 +21,11 @@ arch_review: true
 When a slice's or a bug's diff matches a rule's trigger, the craft or
 `bug-review` prompt asks the reviewer that rule's check and says which
 incidents it comes from. The rules are read from the base ref, so the change
-under review cannot edit them.
+under review cannot edit them. A new rule is swept once over today's code.
 
 **Decision:** [ADR-0072](../../decisions/adr-0072-diff-triggered-review-rules.md)
-§1, §2, §4, §5, §6 (seed rules, probe) and §7 (conventions win); spec 127
-D2–D6 and D8.
+§1, §2, §4, §5, §6 (seed rules, sweep, probe) and §7 (conventions win); spec
+127 D2–D6, D8 and D9.
 
 **DoR:**
 - ⬜ ADR-0072 is Accepted.
@@ -45,8 +45,8 @@ D2–D6 and D8.
 
 1. **The file contract is parsed and linted.** A new leaf module
    `skills/_common/review_rules.py` parses `<memory>/review-rules.md` into
-   entries `{id, paths, diff, check, provenance, added, probe}` and ignores fenced
-   code blocks and the header blockquote. `python3 skills/memory-sync/memory.py
+   entries `{id, paths, diff, check, provenance, added, sweep, probe}` and
+   ignores fenced code blocks and the header blockquote. `python3 skills/memory-sync/memory.py
    rules-lint` exits `0` on a valid file. It exits `1` and names the id and line
    for each problem:
    - a duplicate or non-kebab-case id;
@@ -56,8 +56,10 @@ D2–D6 and D8.
    - fewer than two distinct occurrence refs (`bug NNN`, `PR #N`, `spec NNN-NN`)
      in `Provenance` — `learning "…"` refs do not count;
    - a missing or non-ISO `Added` date;
+   - a missing `Sweep` line, or one that does not read
+     `<ISO date> <n> hits, <k> defects`;
    - a `Probe` line, when present, that does not read
-     `<ISO date> raised <k>/<n>, clean flagged <j>/<m>`.
+     `<ISO date> raised <k>/<n>, without rule <b>/<n>, clean flagged <j>/<m>`.
 2. **It is scaffolded.** `templates/docs/memory/review-rules.md.template`
    renders a file with a blockquote header that explains the format (example
    in a fenced block, no `##` instructional headings) and zero rules. A fresh
@@ -90,6 +92,13 @@ D2–D6 and D8.
 
    An entry the parser cannot use is skipped and named in the prompt; the
    review is not blocked by it.
+
+   **The sweep uses the same matcher.** `python3 skills/memory-sync/memory.py
+   rules-sweep <id>` runs one active rule's trigger over every tracked file in
+   the working tree, counting each line as added. It prints each hit
+   (`path:line: text` for a `Diff` rule, `path` for a path-only rule) and the
+   hit count, and exits `0`. It reads the rule from the working-tree file,
+   writes nothing, and never runs inside a review.
 5. **Matched rules are injected, capped, with provenance.** When at least one
    rule matches, the craft prompt (slices) and the `bug-review` prompt (bugs)
    gain a `## Review rules matched by this diff` section. It lists each rule's
@@ -128,15 +137,24 @@ D2–D6 and D8.
    Context lists: `gate-keyed-on-target-state` (bugs 039, 042),
    `copy-machinery-reads-project-values` (bugs 018, 022, 023) and
    `scaffold-ignores-runtime-state` (bugs 028, 046). The first and third use
-   the text in ADR-0072 §2. The file passes `rules-lint`. The compliance
-   review confirms that no seed rule contradicts `docs/conventions.md`
-   (ADR-0072 §7). Each seed rule carries a `Probe` line
-   from one applied-check run (ADR-0072 §6): one diff that re-adds the
-   incident's defect and one clean edit, both matching the trigger, reviewed
-   through this slice's craft prompt. A test pins that a fixture diff adding
-   `if new_status == "X":` to `skills/bug-fix/bug.py` selects
-   `gate-keyed-on-target-state`, and that a `.gitignore` edit selects
-   `scaffold-ignores-runtime-state`.
+   the text in ADR-0072 §2. The second's globs name where the class can
+   occur, not only the files bugs 018, 022 and 023 touched. The file passes
+   `rules-lint`. The compliance review confirms that no seed rule contradicts
+   `docs/conventions.md` (ADR-0072 §7). Each seed rule carries:
+   - a `Sweep` line from one `rules-sweep` run, after someone has answered
+     the check against each hit and filed a bug for each real defect found
+     (the bug ids go in the slice's deviation log);
+   - a `Probe` line from one applied-check probe (ADR-0072 §6), reviewed
+     through this slice's craft prompt: one diff that re-adds the incident's
+     defect, reviewed with the rule and again without it, and one clean edit
+     with the rule, all matching the trigger.
+
+   A test pins that a fixture diff adding `if new_status == "X":` to
+   `skills/bug-fix/bug.py` selects `gate-keyed-on-target-state`, and that a
+   `.gitignore` edit selects `scaffold-ignores-runtime-state`. A test pins
+   that `rules-sweep gate-keyed-on-target-state` on a fixture tree lists an
+   existing `new_status == "X"` line in a `.py` file under `skills/` outside
+   `bug-fix/` and `spec-workflow/`.
 
 **Edge cases to cover explicitly:**
 - A slice whose diff edits `review-rules.md` itself: selection uses the base
@@ -152,6 +170,10 @@ D2–D6 and D8.
 - An embedded `## Slice` section with no slice file: selection still runs on
   the project diff.
 - `resolve_base` resolves no ref: AC3's unavailable line, with no crash.
+- `rules-sweep` skips untracked and ignored files, and a `Diff` rule's sweep
+  does not list a line in a file outside the rule's `Paths`.
+- `rules-sweep` with an id that names no active rule exits `1` and names the
+  id (127-02 AC5 later lets it take a candidate id too).
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -206,4 +228,5 @@ whether coverage and rationales are honest.
 | Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `updated` | _TBD — new memory template; check primer mentions of the memory layer._ |
 | `docs/inbox.md` | `updated` | _TBD — note on `memory/correction-must-be-read-at-invocation` that the review skill now pulls rules at invocation; the entry stays open for other skills._ |
 | `docs/memory/**` | `updated` | _TBD — `review-rules.md` created with the three seed rules (AC9)._ |
+| `docs/bugs/` | `updated` | _TBD — one bug record per real defect the seed sweeps find (AC9); `no-op` if none._ |
 | `docs/decisions/README.md` / ADR index | `no-op` | _TBD at close._ |

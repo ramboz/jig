@@ -46,11 +46,14 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    the scaffold's runtime-state ignore block
    (`skills/scaffold-init/scaffold.py:3455` and neighbours) and jig's own
    `.gitignore`.
-2. **Code identity.** `HEAD` plus a sha256 over `git diff HEAD --binary` and
-   the paths and contents of untracked, non-ignored files, leaving out the
-   specs record tree (`project_layout.specs_dir`,
+2. **Code identity.** A sha256 over the sorted list of every tracked or
+   untracked, non-ignored file with its git blob id as on disk, leaving out
+   the specs record tree (`project_layout.specs_dir`,
    `skills/_common/project_layout.py:144`), so that recording verdicts and the
-   review flow's own slice edits do not make a green run stale. This is
+   review flow's own slice edits do not make a green run stale. It depends on
+   content only, not on `HEAD`: committing after a green run, with no content
+   change, keeps the run green (test, commit, then review is jig's usual
+   order). The record also keeps `HEAD` for AC9. This is
    129-01's own working-tree digest, not 149-02's deliverable-manifest helper:
    it identifies the tree a test run saw, not a set of named deliverables
    (spec A2).
@@ -90,9 +93,24 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    `gates.tests-before-review.mode: observe`; a test pins that the shipped
    default stays `off` and that jig's config resolves to `observe` with source
    `config`.
+9. **`stale` names what changed.** The run record (AC1) also keeps each path
+   that differs from `HEAD` when the run starts (tracked, or untracked and
+   not ignored; the specs tree left out as in AC2), with a sha256 of its
+   content. A `stale` result
+   computes the same list now against the recorded `HEAD` and names the paths
+   added, removed or changed between the two lists, sorted, at most ten plus
+   `+N more`; if the recorded `HEAD` cannot be read it says
+   `changed paths unknown`. The `would block` note, the observe-log line and
+   the refusal carry the paths, never content; the `review.py implementation`
+   sink event keeps the result code only (spec 078). This is how a reader of
+   the line tells a docs-only `stale` from a source one (ADR-0070 §1). Tested:
+   a green full run, then an edit to `README.md` only, gives `stale` naming
+   `README.md` and nothing else; a further edit to a source file adds that
+   file.
 
 **Edge cases to cover explicitly:**
 - Green full run, then a source edit: `stale`.
+- Green full run, then a commit of exactly those changes: still `green`.
 - Green full run, then `record-review` writes verdicts under the spec's
   `reviews/`: still `green`.
 - A targeted green run after a full red run: still `red`.
@@ -106,7 +124,7 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | Build compliance prompt / `→ REVIEWED` | Orchestrator | Result `green` or `no-runner` | Proceeds, silent | Nothing cheap is left to run | 3, 5 |
-| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line at `transition`, sink event at `review.py` | Learn the false-positive rate before refusing (ADR-0070) | 5 |
+| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line at `transition`, sink event at `review.py` | Learn the false-positive rate before refusing (ADR-0070) | 5, 9 |
 | BR-3 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix | Cheap checks before paid review | 6 |
 | BR-4 | Same | Orchestrator | `unknown` | Proceeds; one note | A check that could not run is not evidence of red (land.py precedent) | 3, 5 |
 
@@ -140,8 +158,9 @@ from the count.
 
 **Anti-horizontal-phasing check:** after this slice, an agent that asks for a
 compliance review without a green run of the current code sees a one-line
-`would block` note naming the fix, and `gate-stats` shows how often that
-happens before anyone decides to enforce it.
+`would block` note naming the fix and, for `stale`, the changed paths. The
+observe-log lines pile up on jig's slice records; spec 125-02's `gate-stats`
+reads them later, before anyone decides to enforce the gate.
 
 ### Deviation log (after reconciliation)
 

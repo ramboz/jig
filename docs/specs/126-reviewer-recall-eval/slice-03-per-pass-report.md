@@ -18,10 +18,12 @@ frame_review: true
 ## Slice 126-03 — per-pass-report
 
 **Goal:** every audited run leaves a per-pass result tied to a fingerprint
-of the prompt it scored. One report compares the passes: which defects only
-one pass catches, what a flag left off costs, how tuning and test compare,
-and the cost per run. An advisory notice says when a pass's prompt has
-changed since its last result.
+of the prompt it scored. The result lists the cases the pass lost or gained
+since the result it replaced. One report compares the passes: which cases
+a prompt change lost or gained, which defects only one pass catches, what a
+flag left off costs, how tuning and test compare, and the cost per run. An
+advisory notice says when a pass's prompt has changed since its last
+result.
 
 **Decision:** ADR-0071 rules 5–7. The report shows numbers and never
 recommends cutting a pass.
@@ -54,37 +56,47 @@ recommends cutting a pass.
    same pass and split replaces it; git keeps the history. The file holds:
    - **identity:** the prompt and judge fingerprints, the model id, the
      eval checkout commit, `test_set_version`, and `repeats`;
-   - **numbers:** stage `k/n` per detectability group, control-flag `k/n`,
-     the inconclusive count, the bug ids only this pass caught, and the
-     summed host-reported tokens and cost;
+   - **numbers:** the stage each case reached, stage `k/n` per source and
+     detectability group (with and without `low` calls), the flagged
+     controls and their `k/n`, the inconclusive count, the case ids only
+     this pass caught, and the summed host-reported tokens and cost;
+   - **change:** when the run replaces a result with the same model id,
+     judge fingerprint and `test_set_version`, the replaced prompt
+     fingerprint and two lists. `lost` holds the cases that reached a later
+     stage in the replaced result than in this one (e.g. `stopped` →
+     `found` or `missed`), and `gained` the reverse. Controls newly flagged
+     or cleared are listed the same way;
    - **audit:** the audit state, the sampled judge miss rate, and the date.
 
    A test-set run that is still `unaudited` writes no result. It stays under
    `.jig/`.
 3. **The report compares passes like with like.** `reviewer_recall.py report`
-   prints one table over the test-set results, with one row per pass:
-   - found, blocking and stopped as `k/n` on the `detectable` group;
+   prints each pass's `lost` and `gained` cases first, then one table over
+   the test-set results, with one row per pass:
+   - found, blocking and stopped as `k/n` on the `high` `detectable` group;
    - the control-flag `k/n`;
    - unique catches;
    - mean cost per run;
    - fingerprint status, `current` or `stale`.
 
-   A second table gives the other detectability groups' stage `k/n`, one
-   row per pass. Below the tables it prints two pipeline lines, both on the
-   `detectable` group:
-   - **as-configured** recall counts a case as stopped when a pass the
-     slice's flags would have run stopped it;
-   - **all-on** recall counts a case as stopped when any replayed pass did.
+   A second table gives, one row per pass, the stage `k/n` of the other
+   detectability groups and of `detectable` cases with `low` confidence.
+   Below the tables it prints two
+   pipeline lines, both on the `high` `detectable` group:
+   - **as-configured** counts a case as stopped when a pass the slice's
+     flags would have run stopped it;
+   - **all-on** counts a case as stopped when any replayed pass did.
 
-   It then lists the bug ids caught all-on but not as-configured as
+   It then lists the case ids caught all-on but not as-configured as
    "missed because a flag was off". Results that differ in model id, judge
    fingerprint or `test_set_version` go into separate tables and are never
    mixed.
 4. **Tuning and test sit side by side.** When both splits have a result for
    a pass under the same prompt fingerprint, the report prints tuning and
-   test `stopped` recall on the `detectable` group next to each other, and
-   the gap between them. It
-   gives no verdict on overfitting; the gap is for the person tuning.
+   test `stopped` `k/n` on the `high` `detectable` group next to each other.
+   It gives no verdict on overfitting. A change that gains tuning cases
+   while losing test cases shows in the AC2 lists; reading it is for the
+   person tuning.
 5. **A changed prompt gets an advisory re-score nudge.**
    `reviewer_recall.py fingerprint --check` compares each pass's current
    fingerprint with `results/test/<pass>.json`. For each mismatch it prints
@@ -106,7 +118,11 @@ recommends cutting a pass.
   in `--check`.
 - A pass with no applicable cases prints `0/0`, with no percentage. This can
   happen to bug-review when no test case came from a bug fix.
-- Results from two models print as two tables.
+- Results from two models print as two tables, and neither is diffed
+  against the other.
+- A pass's first result has no `lost` or `gained` lists.
+- A lost case marked `unstable` under repeats (126-02 AC6) is listed with
+  that mark, so a flip is not read as a regression.
 
 **Sibling hook, not a dependency.** If spec 125 (off / observe / enforce)
 lands, AC5's re-score notice can register as an observe-mode check instead
@@ -146,11 +162,12 @@ from the count.
       add or update its row in the Skills table.
 
 **Anti-horizontal-phasing check:** after this slice the owner can answer
-"how many escaped defects does each pass catch, at what cost and flag
-rate?" and "did my prompt edit help?" from one report. The corpus holds
-only escapes, so the first answer is a lower bound on a pass's worth
-(ADR-0071, Consequences). Any edit to a reviewer prompt shows up as a stale result until
-someone re-scores it.
+"which known defects does each pass catch, at what cost, and which clean
+work does it flag?" and "did my prompt edit lose a case it used to catch?"
+from one report. It does not answer "does my edit catch more overall?" at
+this corpus size (ADR-0071, Kill criteria), and most pre-merge catches stay
+outside the corpus (ADR-0071, Consequences). Any edit to a reviewer prompt
+shows up as a stale result until someone re-scores it.
 
 ### Deviation log (after reconciliation)
 

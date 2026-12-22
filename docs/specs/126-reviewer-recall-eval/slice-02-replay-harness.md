@@ -21,17 +21,19 @@ arch_review: true
 **Goal:** one dev-time command replays each selected code-reviewing pass,
 using today's baseline prompt, against each case's state at review time. A
 blind judge credits findings against the answer key, and a person audits
-the credits on the test set. The command prints `k/n` recall at each stage,
-per detectability group, and the control flag rate.
+the credits on the test set. The command prints, per case and pass, the
+stage the replay reached, plus `k/n` counts per source and detectability
+group and the controls each pass flagged.
 
 **Decision:** spec 126 D3 (replayed passes, baseline prompt only), D4
-(stages) and D5 (detectability groups). ADR-0071 rules 3–5 and 8.
+(stages), D5 (detectability groups and confidence) and D7 (two sources).
+ADR-0071 rules 3–5 and 8.
 
 **DoR:**
-- ⬜ 126-01 DONE, and `reviewer_recall.py extract` reports `power: ok`,
-  counting `detectable` test cases only. Below the floor this slice does not
-  start (ADR-0071 kill criterion; the owner's condition for accepting
-  ADR-0071).
+- ⬜ 126-01 DONE, and `reviewer_recall.py extract` reports `gate: build`,
+  counting `high` `detectable` test cases only. Below the gate this slice
+  does not start (ADR-0071 kill criterion; the owner's condition for
+  accepting ADR-0071).
 - ⬜ Spec A4 probed and the flags recorded in this slice. A headless host run
   in a scratch directory must:
   - (a) be limited to Read/Glob/Grep;
@@ -41,7 +43,7 @@ per detectability group, and the control flag rate.
 
   If (a) or (b) fails, stop: the replay would not be a faithful reviewer run.
 
-**Assumptions:** spec A1, A2, A4.
+**Assumptions:** spec A1, A2, A4, A6.
 
 **Acceptance Criteria:**
 
@@ -54,8 +56,9 @@ per detectability group, and the control flag rate.
 
    Both commits have any `review.*_skill` config stripped, so the base read
    and the working tree both give today's baseline prompts. Commit 2 also has
-   the review-time artifacts stripped:
-   - the case slice's `reviews/slice-NN-*.md`, or for a bug case its
+   the review-time artifacts of the case's slice or bug (for a round case,
+   its `subject`) stripped:
+   - the slice's `reviews/slice-NN-*.md`, or for a bug its
      `docs/bugs/reviews/` records;
    - the slice file's text from `### Deviation log` on;
    - the slice's `status:` reset to `IN_PROGRESS` (`FIXING` for a bug), with
@@ -73,7 +76,8 @@ per detectability group, and the control flag rate.
      linter resolves. Otherwise it gets the builder's no-summary prompt
      (`review.py:1302`). Which one it got is recorded.
    - **Applicability:** compliance, craft, arch and code-health run on every
-     slice case; bug-review runs on `bug-NNN` cases only. Each run records
+     case whose change is a slice; bug-review runs on cases whose change is
+     a bug fix (`introduced_by` or `subject` is `bug-NNN`). Each run records
      the review flags the slice set at `case_commit`, for 126-03's
      as-configured view.
    - **Build failure:** a case the builder cannot build is recorded as
@@ -86,18 +90,19 @@ per detectability group, and the control flag rate.
    An unparseable envelope, a timeout or an auth failure is reported as
    `inconclusive`, never as a miss. This is the same rule
    `orchestrator_selection_probe.py` follows.
-4. **The judge credits only findings that describe the bug.** Each bug-case
-   run gets one tool-less judge call. The judge receives the answer key and
-   the run's numbered `SPECIFIC ISSUES` entries. It does not see the pass
-   name, prompt, verdict, split or detectability group. For each entry it
+4. **The judge credits only findings that describe the bug.** Each run on a
+   bug or round case gets one tool-less judge call. The judge receives the
+   answer key and the run's numbered `SPECIFIC ISSUES` entries. It does not
+   see the pass name, prompt, verdict, split, source, detectability group
+   or confidence. For each entry it
    returns `credited` and a verbatim quote. A credit whose quote is not a
    substring of the entry is dropped and counted as a judge error. Controls
    get no judge call: a control is flagged if it has any `[blocker]` entry
    or a non-`pass` verdict.
 5. **A human audit bounds the judge on the test set.**
    `reviewer_recall.py audit <run-id>` shows every judge-credited entry that
-   has no cached label, plus a seeded sample of up to 20 uncredited
-   bug-case entries. The person answers yes or no to each.
+   has no cached label, plus a seeded sample of up to 20 uncredited entries
+   from bug and round cases. The person answers yes or no to each.
    - **Storage:** labels go to `evals/reviewer-recall/labels.json`, keyed by
      sha256 of the answer key plus the entry text, with the entry text
      stored alongside. A human label overrides the judge, and later runs
@@ -105,16 +110,21 @@ per detectability group, and the control flag rate.
    - **Result states:** a test-set result stays `unaudited` until every
      credit is labelled. The audit prints the sampled judge miss rate. Above
      0.2 the result is marked `unverified` (ADR-0071 kill criterion).
-6. **Scoring prints `k/n` by stage.** For each pass, `run` prints:
-   - `found`, `blocking` and `stopped` as `k/n` over applicable bug cases
-     (spec D4), one line per detectability group with `detectable` first
-     (spec D5), and a percentage only when that group's `n ≥ 10`;
-   - the control flag rate as `k/n`;
+6. **Scoring prints a per-case table and counts.** For each pass, `run`
+   prints:
+   - one row per applicable case: its id, source, detectability group,
+     confidence, and the stage it reached (`found`, `blocking`, `stopped`,
+     `missed` or `inconclusive`, spec D4);
+   - `found`, `blocking` and `stopped` as `k/n`, per source and per
+     detectability group, `high` `detectable` first, then the same with
+     `low` calls included (spec D5). No percentage is printed at any `n`;
+   - the flagged controls, by id, and their count as `k/n`;
    - the inconclusive count, the split and the audit state;
    - the summed host-reported tokens and cost.
 
    `audit` prints the same once it finishes. `--repeats K` (default 1) runs
-   each case K times and reports the fraction of runs that hit, per case.
+   each case K times and reports, per case, the fraction of runs that hit.
+   A case that hits in some repeats and not others is marked `unstable`.
 7. **Cost is planned before it is spent.** `run --plan` prints the number of
    reviewer runs (cases × applicable passes × repeats) and judge calls, and
    makes no model call. `run` refuses to start when the planned total
@@ -129,9 +139,10 @@ per detectability group, and the control flag rate.
    replays the craft and bug-review passes — the prompts 127-01 changes —
    twice per case: once with `<memory>/review-rules.md` removed from both
    commits, and once with `<file>` written into both, so 127-01 reads it at
-   the base. It prints each stage's `k/n` and the control flag rate for both
-   arms, and the recall difference. A rule whose provenance cites the case's
-   own bug is dropped from that case's rules arm, and the drop is counted.
+   the base. It prints each stage's `k/n` and the flagged controls for both
+   arms, and the cases each arm caught that the other did not. A rule whose
+   provenance cites the case's own bug is dropped from that case's rules
+   arm, and the drop is counted.
    `--plan` counts both arms. For ADR-0072 this is a secondary signal: its
    first kill criterion reads spec 127's applied-check probe. Until 127-01
    lands, `--rules` is not offered.
@@ -165,7 +176,7 @@ and the run id._
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |------|----|----------|----------|---------|----------|
 | 1 | AC7 | `--plan` prints 8 reviewer runs + 4 judge calls (2 bug cases + 2 controls, 2 passes), no model call | _TBD_ | not-run | _run log_ |
-| 2 | AC1–AC4, AC6 | `k/n` lines per pass and detectability group, cost summed, envelopes under `.jig/reviewer-recall/runs/` | _TBD_ | not-run | _run dir_ |
+| 2 | AC1–AC4, AC6 | a per-case row and `k/n` lines per pass, source and detectability group, cost summed, envelopes under `.jig/reviewer-recall/runs/` | _TBD_ | not-run | _run dir_ |
 | 3 | AC5 | audit lists every credit; labels written; result state printed | _TBD_ | not-run | `labels.json` diff |
 
 **DoD:**
@@ -198,9 +209,9 @@ from the count.
       spec).
 
 **Anti-horizontal-phasing check:** after this slice a developer changing a
-reviewer prompt runs one command and sees, on the fixed test set, how many
-known defects each pass finds, flags as blocking, and stops on, and how
-often it flags clean work.
+reviewer prompt runs one command and sees, on the fixed test set, which
+known defects each pass finds, flags as blocking, and stops on, and which
+clean controls it flags.
 
 ### Deviation log (after reconciliation)
 

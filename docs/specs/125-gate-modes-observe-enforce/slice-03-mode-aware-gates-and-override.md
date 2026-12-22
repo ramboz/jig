@@ -76,8 +76,10 @@ tested in-repo.
    `gates.secret-scan.mode`.
    - The approval vars keep working and resolve as `off` (source `env`).
    - `observe`: exit 0 with no output, and a `gate_would_block` event naming
-     the rule only (for secret-scan the pattern name, never the value). The
-     event stays in this checkout's sink; a hook writes to no record
+     the rule and, for secret-scan, the pattern name and the file path the
+     hook already prints on a block (`jig-secret-scan.sh:190-193`), never the
+     value. The path is what tells a test fixture from a real file. The event
+     stays in this checkout's sink; a hook writes to no record
      (ADR-0070 §1).
    - Both hooks still evaluate their cheap match when approved, so a
      `gate_bypassed` event is written only when the approval actually let a
@@ -115,8 +117,9 @@ tested in-repo.
    record's `## Gate observe log` and `## Gate override log` in "What to
    read" when present, and `review.py reconciliation` adds the slice's
    `## Gate override log` to what 125-01 AC7 names. Each asks the reviewer to
-   check that every line is accounted for (fixed later, or the reason it
-   stands is written down). With neither section the prompts are unchanged.
+   check that every line is accounted for: an observe-log line as a false
+   positive or a real gap, as 125-01 AC7 says; an override-log line by its
+   reason. With neither section the prompts are unchanged.
 
 **Edge cases to cover explicitly:**
 - `JIG_CROSSREF_GATE=observe` with `--reopen`: `--reopen` wins (no check run),
@@ -126,6 +129,8 @@ tested in-repo.
 - Two `--override` flags for two different gates on one transition: both
   logged.
 - Secret-scan approved and the content has no match: no event.
+- Secret-scan in `observe` on a write to a test fixture with a fake key: the
+  event names the pattern and the fixture's path, not the key.
 - Conventions gate in `observe` editing `docs/conventions.md`: edit allowed,
   one event, nothing printed.
 - A `bug.py transition → FIXING` in `observe` where the regression test passes

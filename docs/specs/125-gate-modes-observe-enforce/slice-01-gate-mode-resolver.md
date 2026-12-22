@@ -85,7 +85,11 @@ mode was set.
        `- <date> — <gate> would block at → <STATE> (<mode> via <source>): <diagnostics>`
        to a `## Gate observe log` section on the slice or bug record (created
        if absent), in the same write as the status change. The diagnostics
-       name artifacts and states, never file content. No sink event.
+       name artifacts, paths and states, never file content. No sink event.
+       The prefix up to `): ` is the format 125-02 parses; the diagnostics
+       are free text it shows and never parses, so a gate may add to them
+       (129-01 AC9 adds changed paths) without a format change. A test pins
+       that a line whose diagnostics contain `): ` and ` — ` is written whole.
      - ADR `accept`, which changes no slice or bug record, appends a
        `gate_would_block` event to the 078 sink (gate, reason codes, spec
        ref, `mode_source`, timestamp; no file content).
@@ -105,14 +109,17 @@ mode was set.
 6. **The docs say it.** `docs/workflow.md`, `skills/spec-workflow/SKILL.md`
    and `templates/docs/workflow.md.template` describe the three modes, the
    precedence, that `=0` still means off, that observe skips the DoD tick and
-   writes the `## Gate observe log`, and that new gates ship `off`. Live
-   prose is corrected inline (ADR-0010).
+   writes the `## Gate observe log`, that the deviation log accounts for each
+   of its lines (AC7), and that new gates ship `off`. Live prose is corrected
+   inline (ADR-0010).
 7. **The reconciliation reviewer is sent to the log.** When the slice record
    has a `## Gate observe log`, `review.py reconciliation` names it in "What
    to read" next to the deviation log and sweep, and asks the reviewer to
-   check that each line is accounted for in the deviation log: the gap was
-   closed later, or the reason it stands is written down. With no such
-   section the prompt is unchanged.
+   check that each line is accounted for in the deviation log as either a
+   false positive (the gate was wrong, and why) or a real gap (closed later,
+   or why it stands). This accounting is where a false positive is judged
+   (ADR-0070 §1): the implementer writes it while the reason is still known.
+   With no such section the prompt is unchanged.
 
 **Edge cases to cover explicitly:**
 - `JIG_REVIEW_EVIDENCE_GATE=OFF` (case) and `" 0 "` (whitespace) resolve to

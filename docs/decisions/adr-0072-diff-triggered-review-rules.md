@@ -61,7 +61,8 @@ are `DONE`. Each was sorted by what a diff could show of its defect, from its
 sections name the file and often quote the line, so the sort did not need the
 introducing commit, which only about fifteen records name
 ([ADR-0071](adr-0071-reviewer-recall-eval.md):62-70). That gap limits the eval
-and §6's shown-and-missed count, not trigger writing.
+and how §6 splits recurrences (sweep miss, shown and missed, not shown), not
+trigger writing.
 
 - **Line-visible (7):** the change added a line a regex can pick out inside a
   path. Bugs 005, 015, 017, 024, 027, 039, 042. Example: 039 and 042 both
@@ -102,11 +103,30 @@ Same-file clusters are mostly different defects: 003 → 010 in `tdd.py`'s
 `_build_command`, 031 → 037 in orient's `--fetch` path, 045 and 046 in
 `review.py`'s `_substrate_lines`, 034 → 036 in `scaffold.py`'s Copilot paths, and
 014, 031, 037, 038 and 042 across `workflow.py`. A rule carries one check, so
-a file cluster is a recurrence only where the check repeats. In each
-recurrence above, the later defect already existed when the earlier one was
-fixed (042's gate landed in slice 064-03, months before 039 was reported,
-`042-…:152-156`). History shows that the classes recur and that a trigger
-selects them. It cannot show that a rule would have stopped the second one.
+a file cluster is a recurrence only where the check repeats.
+
+**In the three diff-visible recurrences, no later defect arrived in a diff
+reviewed after its class was known.** Each was already in the code, or came
+in with the first fix:
+
+- 042's gate landed in slice 064-03 on 2026-06-08 (`042-…:152-156`), four
+  months before 039 was diagnosed (`039-…:7`).
+- 022's defaulted `docs_root` predates 018's fix: spec 084 added it
+  (`022-…:116-120`). 023's defect came in with 018's own part-two fix, PR #150
+  (`023-…:201-206`). All three were diagnosed on 2026-07-30, so no rule could
+  have existed first.
+- 046's `.candidates/` ignore line came from slice 096-03, whose craft review
+  is dated 2026-07-29 (`docs/specs/096-richer-skill-discovery/reviews/slice-03-craft.md:6`),
+  three days before 028 was diagnosed (`028-…:7`).
+
+So a check that reads only later diffs would have caught none of the three.
+The step that missed 042 was the search at the first fix. 039's closure
+inventory searched for its own instance, `new_status == "FIXING"`
+(`039-…:96-97`), not the class. This history is evidence for sweeping today's
+code once when a rule is added (§6). It is evidence against injection as the
+main payoff: 0 of 3 recurrences took that path. It also does not show that a
+trigger selects the class. Globs fitted to the incidents' files select those
+incidents by construction, so §2 writes globs for the class instead.
 
 **Constraints this decision must keep.**
 
@@ -190,7 +210,9 @@ what the rules are and who may change them (see Recommended Decision §7).
   prompt, so an ignored rule fails silently unless something tests it (§6's
   applied-check probe, and recurrences while a rule is active). A bar of two
   occurrences means a one-off incident never becomes a rule. 8 of 42 DONE bugs
-  are not visible in any diff; rules do not reach them.
+  are not visible in any diff; rules do not reach them. Injection reaches only
+  code a later diff adds, and none of Context's three recurrences came that
+  way, so a rule pays first through the sweep when it is added (§6).
 
 ### Option E: Fold incident rules into `docs/conventions.md` (PR #230's tagged rules)
 - **Pros:** One rule home with one id scheme. PR #230 would already render the
@@ -211,12 +233,15 @@ what the rules are and who may change them (see Recommended Decision §7).
 
 ## Recommended Decision
 
-**Option D.** The bug-history sort in Context shapes four parts of it:
+**Option D.** The bug history in Context shapes five parts of it:
 
 - **Paths carry most rules (§2).** `Paths` is required and `Diff` only
   narrows, because 27 of the 42 bugs are path-only and the 7 line-visible
   ones each sit in a known path too. The regex grammar and the
   both-must-match rule shrink to "a regex narrows a path rule".
+- **A new rule is swept over today's code once (§6).** In each of the three
+  recurrences the later defect was already in the code, or came in with the
+  first fix, so injection alone would have caught none of them.
 - **Candidates are written on the later bug (§3).** In both named recurrences
   the second bug's diagnosis recognised the first (042 → 039, 023 → 018). The
   first bug's author cannot know a class will recur.
@@ -236,26 +261,32 @@ what the rules are and who may change them (see Recommended Decision §7).
    ```markdown
    ## gate-keyed-on-target-state
 
-   - **Paths:** `skills/bug-fix/bug.py`, `skills/spec-workflow/workflow.py`
+   - **Paths:** `skills/**/*.py`
    - **Diff:** `new_status\s*==`
-   - **Check:** Does a new transition gate fire on the target state alone, so another edge can enter or skip that state ungated?
+   - **Check:** Does a transition gate fire on the target state alone, so another edge can enter or skip that state ungated?
    - **Provenance:** bug 039; bug 042; learning "Bug 042: a gate keyed on a target state guards one door, not the room"
    - **Added:** 2026-12-21
 
    ## scaffold-ignores-runtime-state
 
    - **Paths:** `.gitignore`
-   - **Check:** Does a new ignore line cover per-checkout state that scaffolded projects also write, and if so is it in `scaffold.py`'s `_GITIGNORE_RUNTIME_PATTERNS`?
+   - **Check:** Does an ignore line cover per-checkout state that scaffolded projects also write, and if so is it in `scaffold.py`'s `_GITIGNORE_RUNTIME_PATTERNS`?
    - **Provenance:** bug 028; bug 046; learning "Bug 028: a list the source repo maintains for itself won't reach generated projects unless the generator emits it"
    - **Added:** 2026-12-21
    ```
+
+   Each seed also gets the `Sweep` and `Probe` lines below when 127-01 runs
+   them. The checks do not say "new", so the same question works on the
+   sweep's existing lines and on a diff.
 
    The first matches the line that introduced each defect: `new_status == "FIXING"` in
    `bug.py` (`docs/bugs/039-reviewed-fixing-back-edge-rejected.md:52-54`) and
    `if new_status == "READY_FOR_REVIEW":` in `workflow.py` (`042-…:152-156`).
    The second fires on the change that added the `.candidates/` ignore line
    (`.gitignore:47-51`, spec 096-03), which is where bug 046's scaffold gap
-   came from.
+   came from. Swept today, the first lists 20 lines in 4 files: 11 in
+   `workflow.py`, 5 in `bug.py`, 2 in `adr.py` and 2 in `test_workflow.py`.
+   The second lists one file of 23 entries (probed 2026-12-21).
 
    - `id`: a kebab-case slug, unique in the file. Slugs, not numbers, so two
      branches adding rules do not collide on a counter.
@@ -265,27 +296,37 @@ what the rules are and who may change them (see Recommended Decision §7).
      that must match an added line in a file the globs match. The trigger is
      readable from a diff by construction, because it can only test paths and
      added lines.
+   - **Globs name the class, not the incidents' files.** 039 and 042 sat in
+     two directories. 042's closure inventory names a third gate site in
+     `adr.py` (`042-…:139-141`), and ADR-0023 plans a third `transition`
+     (`adr-0023-lifecycle-family-spine.md:151-152`). A list of the incidents'
+     files would miss the next one. Where a class glob is wide, a `Diff`
+     narrows it. The regex keys on the name both incidents used, so a gate
+     written another way needs its own rule.
    - `Check`: one question, at most 200 characters.
    - `Provenance`: at least **two distinct occurrences** (`bug NNN`, `PR #N`,
      `spec NNN-NN`), plus optional `learning "<heading>"` references that point
      the reviewer to the full lesson. Learning references do not count toward
      the two.
    - `Added`: an ISO date.
+   - `Sweep`: the result of §6's promotion sweep, as
+     `<date> <n> hits, <k> defects`. Required.
    - `Probe` (optional): the result of §6's applied-check probe, as
-     `<date> raised <k>/<n>, clean flagged <j>/<m>`.
+     `<date> raised <k>/<n>, without rule <b>/<n>, clean flagged <j>/<m>`.
 
    A lint in `memory.py` enforces this contract. The occurrence bar is part of
    the file contract, so it holds however a rule got there.
 
    **How a path-only rule differs from Option C.** Both scope a check by where
    the change lands. A rule's trigger is an explicit glob list, so it can name
-   one file (`.gitignore`) or files in two directories (`bug.py` and
-   `workflow.py`), and a `Diff` can narrow it. A rule is one question with its
+   one file (`.gitignore`) or a class across directories (`skills/**/*.py`),
+   and a `Diff` can narrow it. A rule is one question with its
    incidents and the two-occurrence bar, not guidance for a whole area. All
    rules sit in one memory-layer file that is read from the base, linted and
    pruned in one place, and `scaffold-init` writes nothing into source
    directories. Option C's costs came from the directory-per-file shape, not
-   from path scoping.
+   from path scoping. A glob list fitted to the incidents' files would bring
+   back Option C's cross-directory cost, which is why globs name the class.
 3. **Candidates live where the evidence is.** A bug record's `## Learning`
    section may carry an optional `**Review rule candidate:**` block with the
    same fields (id, Paths, optional Diff, Check) plus `Seen in:` references to
@@ -340,23 +381,40 @@ what the rules are and who may change them (see Recommended Decision §7).
      occurrences, and promotes a candidate into an active entry only when it
      meets the two-occurrence bar and lints clean. A candidate whose id is
      already active is listed as a recurrence of that rule, not promoted.
+   - **Promotion sweep.** When a rule is added, by promotion or as a seed,
+     `memory.py rules-sweep <id>` runs its trigger once over the tracked
+     files, counting every line as added. It lists the hits: each matching
+     line for a `Diff` rule, each matching file for a path-only one. The
+     promoter answers the check against each hit and files each real defect
+     as a bug, or fixes it in the same PR. The result goes on the rule's
+     `Sweep` line, and `rules-promote` will not write a rule without one. The
+     sweep runs once per rule. It is not a standing gate and never runs at
+     review. In Context's recurrences it is the step that could have found
+     042's gate and 046's ignore line, which sat in the code for months.
+     023's defect came in with 018's own fix, which only that fix's review
+     could see.
    - **Applied-check probe (jig repo).** Before a rule is promoted in jig, and
-     once for each seed rule, the promoter runs the reviewer on two diffs that
-     match the rule's trigger: one that re-adds the incident's defect to the
-     current code, and one clean edit (for `gate-keyed-on-target-state`, the
-     fixed edge-keyed gate at `bug.py:916`). The result goes on the rule's
-     `Probe` line. This tests the load-bearing assumption that a reviewer acts
-     on a check it is shown (Assumptions; kill criterion 1). It runs by hand
-     until spec 126's harness can script it, and adopters need not run it. It
-     replaces the post's three disproving agents: the structural bar, the
-     probe and human approval do the same job without a new adversarial pass
-     (ADR-0055, ADR-0056).
+     once for each seed rule, the promoter runs the reviewer three times on
+     diffs that match the rule's trigger. One diff re-adds the incident's
+     defect to the current code; it is reviewed with the rule shown and again
+     without it. The third run is a clean edit with the rule shown (for
+     `gate-keyed-on-target-state`, the fixed edge-keyed gate at `bug.py:916`).
+     The result goes on the rule's `Probe` line. This tests the load-bearing
+     assumption that a reviewer acts on a check it is shown, and that it would
+     not have raised the defect anyway (Assumptions; kill criterion 1). It
+     does not test whether the class's next instance will come in a diff at
+     all: the probe makes that diff itself, and in Context none did. Kill
+     criterion 5 reads that. The probe runs by hand until spec 126's harness
+     can script it, and adopters need not run it. It replaces the post's
+     three disproving agents: the structural bar, the probe and human
+     approval do the same job without a new adversarial pass (ADR-0055,
+     ADR-0056).
      - It is not ADR-0071's detectability call. That call is a person's
        judgment, made when a recall case is confirmed in spec 126-01, of
        whether a reader of the diff could find the defect at all (`detectable`,
        or `cross-slice` / `spec-level` / `latent-environment`). The probe asks
        a narrower question: whether a reviewer who is *shown* a rule's check
-       raises it.
+       raises it, and whether one who is not shown it does too.
      - It is not ADR-0071's eval either. Rules come from the same bugs as that
        eval's cases. Barring frozen test-set bugs from rule provenance would
        cost a two-bug rule its bar about eight times in nine when both bugs
@@ -371,7 +429,8 @@ what the rules are and who may change them (see Recommended Decision §7).
      spec 102). jig's own file starts with the three diff-visible recurrences
      in Context: `gate-keyed-on-target-state` (039, 042),
      `copy-machinery-reads-project-values` (018, 022, 023) and
-     `scaffold-ignores-runtime-state` (028, 046).
+     `scaffold-ignores-runtime-state` (028, 046). Each is swept and probed
+     when it is written.
    - `record-review` stamps each craft and `bug-review` verdict with
      `review_rules:` (the ids shown, `none`, or `unavailable (<reason>)`). Like
      ADR-0083's stance, `none` is a recorded value. When ADR-0083's prompt-time
@@ -379,18 +438,23 @@ what the rules are and who may change them (see Recommended Decision §7).
      is built. This extends the ADR-0014 §2 verdict schema with one optional
      field, the way `substrate:` did.
    - `memory.py` reports, per rule, how often it was shown and cited, its
-     probe result and its recurrences. A citation shows a rule caught
-     something. No citation shows nothing: a rule that works and a rule that
-     is ignored both go uncited until a diff brings the class back. So the
-     report never proposes removal for being quiet. It proposes:
+     sweep and probe results and its recurrences. It lists each citation with
+     its record. A citation shows a rule caught something. No citation shows
+     nothing: a rule that works and a rule that is ignored both go uncited
+     until a diff brings the class back. So the report never proposes removal
+     for being quiet. It proposes:
      - **Remove** when none of the rule's globs matches a tracked file, or a
        provenance bug record or learning heading no longer exists.
-     - **Revise** when the class recurred while the rule was active, meaning a
-       bug diagnosed after the rule's `Added` date carries a candidate with the
-       rule's id (§3). If the bug names its introducing change (ADR-0071's
-       `introduced_by:`), the report says whether that change's review showed
-       the rule. *Shown and missed* points at the check; *not shown* points at
-       the trigger.
+     - **Revise** when the class recurred in code added while the rule was
+       active. A recurrence is a bug diagnosed after the rule's `Added` date
+       that carries a candidate with the rule's id (§3). The report reads the
+       bug's introducing change (ADR-0071's `introduced_by:`). If that
+       change's review or commit predates `Added`, the defect was in the code
+       when the rule was swept. The report lists it as a *sweep miss* and
+       proposes no revision, because neither the check nor the trigger had a
+       chance. Otherwise it says whether that change's review showed the
+       rule. *Shown and missed* points at the check; *not shown* points at the
+       trigger. With no introducing change on record, it says so.
    - The `memory-sync` session-end routine puts the proposals in front of the
      owner, who keeps, rewords or removes each rule. Removal is a reviewed
      edit, and git history is the audit trail. Nothing is deleted
@@ -440,18 +504,21 @@ what the rules are and who may change them (see Recommended Decision §7).
   `learnings.md`.
 - Each check says why it exists, and the reviewer can open the linked learning
   for detail.
+- When a rule is added, its class is swept over today's code once. That is
+  where the later defects in Context's three recurrences were.
 - A rule whose paths are gone, or whose class got through while it was
   active, shows up in the session-end report, so pruning is a routine, not an
   archaeology project. A quiet rule is left alone.
 
 **Becomes harder:**
 - One more memory file, with a lint and a template to keep in step.
-- Bug authors who want a rule must name the paths a diff touches, plus a
-  regex when the defect leaves a line. Some lessons cannot be expressed that
-  way (8 of 42 DONE bugs), and those stay prose in `learnings.md`.
+- Bug authors who want a rule must name the paths where the class can occur,
+  plus a regex when the defect leaves a line. Some lessons cannot be expressed
+  that way (8 of 42 DONE bugs), and those stay prose in `learnings.md`.
 - A path-only rule on a large file is shown on most changes to it, and the
   reviewer has to answer it each time.
-- In jig, promoting a rule costs one probe run (two reviewer runs).
+- Promoting a rule costs one sweep: someone reads its hits once and acts on
+  any real defect. In jig it also costs one probe (three reviewer runs).
 - Promotion and removal now need code-owner review once governance is armed.
 - Prompt size grows by up to 10 rules on a matching diff. No rule matched means
   no change to the prompt.
@@ -474,40 +541,70 @@ what the rules are and who may change them (see Recommended Decision §7).
   against the merge base. If 148-03 changes that contract, §4 follows it.
 - **Unverified, load-bearing:** a reviewer applies injected checks, including
   under a richer user-installed craft skill whose rubric "supersedes the
-  baseline buckets" (`review.py:1005`, `:1171`). §6's applied-check probe
-  tests this; kill criterion 1 reads it.
+  baseline buckets" (`review.py:1005`, `:1171`), and would not raise the same
+  defect without them. §6's applied-check probe tests this with and without
+  the rule; kill criterion 1 reads it.
 - **Grounded:** jig's history holds classes that clear the two-occurrence
   bar: three diff-visible recurrences in 42 DONE bugs (Context). That is the
   base rate for kill criterion 3.
-- **Unverified:** a shown rule stops the next instance of its class. History
-  cannot show it, because each later defect already existed when the earlier
-  one was fixed (Context). Kill criterion 2 watches it in live use.
-- **A correction:** the frame review grouped verifiable recurrences by file
+- **Unverified, and history leans against it:** a class's next instance
+  comes in a later diff, where injection can see it. In Context's three
+  recurrences none did: each later defect was already in the code, or came
+  in with the first fix. Kill criterion 5 ends injection if a year of live use
+  shows no such catch. Kill criterion 2 watches the other failure, a shown
+  rule that misses.
+- **Unverified, new (the promotion sweep, §6):** a person who reads a rule's
+  hits once finds the class's live instances. The hit lists are short for
+  the seeds: 20 lines for `gate-keyed-on-target-state` with its class glob,
+  one 23-entry file for `scaffold-ignores-runtime-state` (§2, probed
+  2026-12-21). A path-only rule's hits are whole files, so its read is
+  longer. 127-01 runs the three seed sweeps. 127-02's DoR reads them before
+  the sweep becomes part of promotion. Afterwards, 127-03 lists each
+  recurrence that predates its rule as a sweep miss.
+- **Corrections:** the first frame review grouped verifiable recurrences by file
   (for example `workflow.py`: 014, 026, 031, 037, 038, 042). Those are mostly
   different defects, and 026's fix is in `skills/spec-workflow/SKILL.md`, not
   `workflow.py` (`docs/bugs/026-grounding-rule-misses-reconciliation.md:111-114`).
-  Only clusters where the check repeats are counted as recurrences.
+  Only clusters where the check repeats are counted as recurrences. The
+  second said each later defect was in the code when the first bug was
+  fixed. 023's came in with 018's own fix (`023-…:201-206`), so the sweep
+  does not reach it either (§6).
 - **Unverified, external:** Anthropic's Code Review reads `REVIEW.md` (R-002
   item 9), but its expected structure is not known here. That is one reason
   jig does not claim the filename.
 
 ## Kill criteria
 
-- **Reviewers do not apply shown checks.** Across active rules' `Probe` lines
-  (§6), the reviewer raised the rule on fewer than half of the diffs that
-  re-add the defect, or flagged clean diffs as often as defective ones. Then
-  stop injecting and keep the file as reference only.
+- **Reviewers do not apply shown checks, or do not need them.** Across
+  active rules' `Probe` lines (§6), the reviewer raised the rule on fewer
+  than half of the diffs that re-add the defect, or flagged clean diffs as
+  often as defective ones, or raised the defect as often without the rule as
+  with it. Then stop injecting and keep the file as reference only. The
+  probe's defective diff is made for the test, so passing this does not show
+  that real instances come in diffs; kill criterion 5 reads that.
 - **Shown rules miss more than they catch.** Within a year of 127-03 landing,
   recurrences whose introducing review showed the rule (shown and missed,
   §6) outnumber findings raised from rules (`[rule:<id>]` citations). Then
   drop injection. Both counts record events, so a quiet file does not fire
-  this.
+  this. Sweep misses are not counted: the rule did not exist when those
+  defects came in.
 - No candidate reaches the two-occurrence bar within six months of 127-02
   landing. Then the harvest is dead weight; stop accepting candidate blocks.
   The 42 DONE bugs span about six months (2026-06-29 to 2026-12-08) and hold
   three diff-visible recurrences, so a dead harvest would be a real change.
 - Typical slices routinely hit the 10-rule cap. Then triggers are too broad,
   and the trigger grammar needs rethinking before more rules are added.
+- **Injection catches nothing the sweep could not.** Twelve months after
+  127-03 lands, at least three rules have each been active for six months,
+  and no `[rule:<id>]` finding has flagged a line its reviewed change added
+  and led to a fix in that change. Then stop injecting. Keep the promotion
+  sweep, which reaches the code that exists when a rule is added, and keep
+  the file as reference. Silence counts here and not in §6's pruning: one
+  quiet rule shows nothing, but a year with no forward catch across several
+  rules is the null result for injection itself. The owner reads the
+  citations in 127-03's report, which lists each with its record. Whether a
+  plain review would have raised the same finding is not in the records;
+  kill criterion 1's run without the rule is the check on that.
 
 ## Open questions
 
@@ -535,8 +632,13 @@ what the rules are and who may change them (see Recommended Decision §7).
   active.
 - For teams that also use Code Review, is an export of matched rules into a
   `REVIEW.md` worth offering?
-- A path-only rule on a large file is shown on most changes to it. If kill
-  criterion 4 fires, is a narrower trigger worth adding, such as matching the
-  enclosing function named in a diff hunk header?
-- Is one defective and one clean diff per rule enough for the probe, or does
-  it need repeat runs (ADR-0071's open question on repeats)?
+- A path-only rule on a large file is shown on most changes to it, and class
+  globs (§2) widen that further; today a `Diff` is the only narrowing. If
+  kill criterion 4 fires, is a narrower trigger worth adding, such as
+  matching the enclosing function named in a diff hunk header?
+- Is one run of each probe diff enough, or does the probe need repeat runs
+  (ADR-0071's open question on repeats)?
+- Should `bug-fix`'s closure inventory search for the class, not the
+  instance, at the first fix? 039's searched for `new_status == "FIXING"`
+  (`039-…:96-97`) and missed 042's gate. That is ADR-0037's surface. This
+  ADR's sweep runs only once a class has two occurrences.

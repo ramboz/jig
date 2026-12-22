@@ -49,8 +49,7 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
    project's `verify` skill as the first place to boot and drive the app for a
    scenario, and says to update the skill — not only the slice — when a
    scenario finds a new boot or drive step or a flaky step, so the know-how
-   lands in one place, and says that such an edit is a protected-path change
-   (ADR-0073 point 8).
+   lands in one place.
 3. **The compliance reviewer checks the link.** `_behavioral_verification_check_block`
    adds: when a scenario says it was produced via the `verify` skill, check
    the named path exists and that the recorded outcomes match the command's

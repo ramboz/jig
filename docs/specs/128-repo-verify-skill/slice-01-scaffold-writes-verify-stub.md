@@ -19,12 +19,11 @@ arch_review: true
 
 **Goal:** a freshly scaffolded project gets a `verify` skill stub in its host's
 project-skill folder, which jig's commit-bearing flows and the project's primer
-point the agent to before committing and which says `not-run` until the owner
-fills it in; jig never overwrites it, and a change to it is a protected-path
-change.
+point the agent to before committing and which says `not-run` until it is
+filled in; jig never overwrites it.
 
 **Decision:** [ADR-0073](../../decisions/adr-0073-repo-verify-skill-contract.md)
-points 1–4, 6 and 8.
+points 1–4 and 6.
 
 **DoR:**
 - ⬜ ADR-0073 Accepted.
@@ -113,15 +112,6 @@ points 1–4, 6 and 8.
    characters under Development Conventions, unless the DoR probe dropped it.
    No sentence names a host folder, so each holds on every host. A surface
    test pins each sentence; no helper's behaviour or exit code changes.
-9. **Protected path.** `governance.PROTECTED_PATHS`
-   (`skills/scaffold-init/governance.py:60-67`) gains
-   `.claude/skills/verify/**` and `.agents/skills/verify/**` (ADR-0073 point
-   8), so a scaffold mirrors them into `scaffold.json.protected_paths` and
-   renders them into CODEOWNERS and the governance workflow.
-   `governance.workflow_diff_verdict` lists a changed
-   `.claude/skills/verify/SKILL.md`, and a changed bare link path
-   `.agents/skills/verify`, among its matched paths. The existing governance
-   tests are updated for the new list; no other entry changes.
 
 **Edge cases to cover explicitly:**
 - `--docs-root .` (track-local adoption): the stub still goes under the
@@ -145,12 +135,11 @@ points 1–4, 6 and 8.
 | BR-3 | Run review discovery | Orchestrator | Stub present | Listed as `speculative`, never as a jig baseline | It is the project's skill, not a review skill | 6 |
 | BR-4 | Use the skill | Agent | Stub unfilled | Reports `not-run` | Not-run is not a pass (spec 118) | 2 |
 | BR-5 | Reach a commit or landing in tdd-loop, bug-fix or slice-land | Agent | Change affects what the app does | Pointed at the project's `verify` skill; absent or unfilled = `not-run`; nothing blocks | A description matches the task, not the commit step | 8 |
-| BR-6 | Change the skill | Developer | Governance plane scaffolded | Path matched as protected | The skill is a check definition (ADR-0073 point 8) | 9 |
 
 ### Verification scenario (optional)
 
 **Preconditions:** Python 3.9+, a temporary directory, the jig working tree;
-no network for steps 1–4 and 6. Step 5 needs a Claude Code session (and Codex
+no network for steps 1–4. Step 5 needs a Claude Code session (and Codex
 or Copilot CLI where available) with jig loaded from the working tree.
 
 **Invocation:** for each host in `claude`, `codex`, `copilot` and each mode
@@ -160,9 +149,9 @@ the DoR's use-before-commit probe on the shipped stub and pointers, read the
 same way (transcript or `.verify-ran`, never the agent's report).
 
 **Preserved behavior:** existing scaffold outputs are byte-identical apart from
-the new file, AC8's primer line and AC9's two protected-path entries (in
-`scaffold.json`, CODEOWNERS and the governance files);
-`verify_install.py --mode scaffold` still passes.
+the new file and AC8's primer line; `governance.PROTECTED_PATHS`, CODEOWNERS
+and the governance files are unchanged (the skill is not protected for now,
+ADR-0073 Open questions); `verify_install.py --mode scaffold` still passes.
 
 **Code revision / dirty-change identity:** _recorded at execution._
 
@@ -173,7 +162,6 @@ the new file, AC8's primer line and AC9's two protected-path entries (in
 | 3 | 6 | `review.py candidates pr_review …` lists `verify` as `[speculative]` | _at execution_ | _not-run_ | _at execution_ |
 | 4 | 5 | `build_host_packages.py --check` exits 0; no package has `verify/SKILL.md` | _at execution_ | _not-run_ | _at execution_ |
 | 5 | 8 | Probe re-run: per probed host, sessions out of 5 that use the skill before the commit; under 3 fires ADR-0073 kill criterion 3 | _at execution_ | _not-run_ | _session ids + `.verify-ran` / commit times_ |
-| 6 | 9 | `workflow_diff_verdict` on a diff touching the stub lists it as protected | _at execution_ | _not-run_ | _at execution_ |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
