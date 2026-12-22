@@ -182,9 +182,12 @@ class NoList(ProjectRepo):
         self.commit("chore: x", "Jig-Trivial: lists a project")
         self.g("commit", "-q", "--amend", "-m", "chore: x")
         self.refused("NO_SUBJECT", "work changed")
-        self.g("rm", "-q", "--cached", LIST)
-        self.g("commit", "-q", "--amend", "-m", "chore: x")
-        self.g("clean", "-q", "--force", LIST)
+
+    def test_listing_a_folder_first_exempts_no_later_commit(self):  # AC 6: a label on the list covers the list only
+        self.list({"lib": "lib"})
+        self.commit("chore: x", "Jig-Trivial: lists a project")
+        self.write("lib/specs/tool.py", "x = 1\n")
+        self.commit("feat: a tool")
         self.refused("NO_SUBJECT", "work changed")
 
     def test_a_list_that_cannot_be_read_is_refused(self):  # AC 7
@@ -404,6 +407,20 @@ class TwoProjects(ProjectRepo):
             with self.subTest(skill=skill):
                 self.assertIn(LIST, (V3 / f"plugin/skills/{skill}/SKILL.md").read_text())
         self.assertIn("scaffold.json", (V3 / "plugin/skills/adopt/SKILL.md").read_text())
+
+
+    def test_a_moved_project_among_several_shares_no_ids(self):  # AC 4
+        self.list({"one": "tracks/new", "two": "tracks/two"})
+        self.slice("tracks/new", 1, "done")
+        self.flip("tracks/one", "one/001-01", review=False)
+        self.refused("NO_SUBJECT", "one-old/001-01")
+        self.amend_trailers(["Jig-Spec: one/001-01,one-old/001-01", f"Jig-Review: pass tree:{self.tree()} opus covers:one/001-01,one-old/001-01"])
+        self.ok()
+
+    def test_docs_inside_a_project_do_not_hide_it(self):  # AC 1
+        self.write("tracks/one/docs/specs/009-x/spec.md", "---\nstatus: ready\n---\n")
+        self.assertIn("one/001-01", self.at("tracks/one", "status").stdout)
+        self.assertNotIn("009-x", self.at("tracks/one", "status").stdout)
 
 
 class NestedProject(ProjectRepo):
