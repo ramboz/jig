@@ -12,7 +12,7 @@ from pathlib import Path
 from . import gitx, teeth
 from .gitx import NoBase, base_note, base_tip, bug_commits, changed_files, git, names, read_pin, resolve_base, routine, trailer_values, trailers, unquote
 from .progress import QUIET, Progress
-from .projects import Projects, code_rule, to_check
+from .projects import Projects, code_rule, listed, to_check
 from .reasons import GAPS, Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
 from .spec import REPO, frontmatter, landed, log_flips, repos, status_at
@@ -309,6 +309,12 @@ def _this_repo(repo: str) -> str:
     return (head + sep + rest).rstrip("/").removesuffix(".git").rstrip("/").lower()
 
 
+def _near(unknown: set, ids) -> str:
+    """Where a project's name was left out of an id, or not needed: what to write instead."""
+    near = sorted(i for i in ids if i and i.rpartition("/")[2] in {u.rpartition("/")[2] for u in unknown})
+    return f"; write {' or '.join(near)}" if near else ""
+
+
 def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> set:
     """`unknown` when no workspace is set, else the empty set: each id names a workspace slice for this repo (spec 147)."""
     ws = os.environ.get("JIG_WORKSPACE") or git(repo, "config", "jig.workspace")
@@ -323,7 +329,11 @@ def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> se
     if not ref:
         progress.note(f"workspace {ws} is not a git checkout; Jig-Spec {', '.join(sorted(unknown))} accepted here unchecked")
         return set()
-    paths = {Projects(None).slice_id(p): p for p in names(ws, "ls-tree", "-r", "--full-tree", "--name-only", ref, "docs/specs") or ()}
+    try:
+        projects = Projects(listed(ws, ref))
+    except Block as b:
+        raise Block(b.code, f"in the workspace {ws}, {b.detail}") from b
+    paths = {projects.slice_id(p): p for p in names(ws, "ls-tree", "-r", "--full-tree", "--name-only", ref, *projects.specs()) or ()}
     this = _this_repo(repo)
     for sid in sorted(unknown & paths.keys()):
         rs = repos(frontmatter(git(ws, "cat-file", "blob", f"{ref}:{paths[sid]}") or "") or {}) or []
@@ -331,7 +341,8 @@ def _workspace_ids(repo: str, unknown: set, mode: str, progress: Progress) -> se
             raise Block("NO_SUBJECT", f"workspace slice {sid} names repos {', '.join(rs) or 'none: it is for the workspace only'}, "
                         f"not this repo ({this or 'unknown: no GITHUB_REPOSITORY and no origin remote'})")
     if unknown - paths.keys():
-        raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD or at the workspace's {ref}: {', '.join(sorted(unknown - paths.keys()))}. "
+        raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD or at the workspace's {ref}: {', '.join(sorted(unknown - paths.keys()))}"
+                    f"{_near(unknown - paths.keys(), paths)}. "
                     f"A slice not yet on the workspace's default branch is not found: merge it there, then fetch the workspace ({ws})")
     return set()
 
@@ -432,9 +443,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     try:
         unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
         if unknown:
-            near = {i for i in ids if i.rpartition("/")[2] in {u.rpartition("/")[2] for u in unknown}}  # the project left out, or not needed
-            raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}" + (
-                f"; write {' or '.join(sorted(near))}" if near else ""))
+            raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}{_near(unknown, ids)}")
     except Block as b:
         gap(b)
     todo = [i for i, b in enumerate(bugs) if b[2] is not None or not _routine_repeat(repo, bugs, i, is_code)]

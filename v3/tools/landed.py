@@ -5,7 +5,7 @@ Run in a workspace checkout before the PR that flips slices to `done` merges:
 
     python3 v3/tools/landed.py --base origin/main --clones ../clones
 
-For each slice that is `done` at HEAD and not at --base, and has a `repos:` line, every entry
+For each slice, in the root's `docs/specs/` or in a project `.jig/projects` lists (spec 157), that is `done` at HEAD and not at --base, and has a `repos:` line, every entry
 other than the workspace itself must be a git checkout at <clones>/<owner>/<name> that landed it
 (spec 150, ADR-0084): its default branch (`origin/HEAD`, else `HEAD`) has a commit whose closing
 trailers name the slice in `Jig-Spec`, or another ref in the clone (`refs/remotes/*`,
@@ -23,11 +23,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
 import subprocess
 import sys
 
-SLICE = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
+SLICE = re.compile(r"specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md")
 SEG = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"  # not all dots: never `..`
 REPO = re.compile(rf"(?:{SEG}/)?{SEG}/{SEG}")
 
@@ -52,6 +53,25 @@ def repos(fm: dict[str, str]) -> list[str]:
     raw = fm.get("repos", "")
     inner = raw[1:-1] if raw[:1] == "[" and raw[-1:] == "]" else raw
     return [x.strip() for x in inner.split(",") if x.strip()]
+
+
+def projects(ref: str) -> dict[str, str]:
+    """Folder -> id prefix of each jig project at `ref` (spec 157): `.jig/projects`, else the root's docs/ with bare ids."""
+    text = git(".", "show", f"{ref}:.jig/projects")
+    if text is None:
+        return {"docs/": ""}
+    rows = [ln.split() for ln in text.split("\n") if ln.strip() and not ln.strip().startswith("#")]
+    if not rows or any(len(r) != 2 for r in rows):  # never read a bad list as "nothing flipped"
+        raise ValueError(f"cannot read .jig/projects at {ref}: run `jig lint`")
+    return {"" if f in (".", "./") else posixpath.normpath(f) + "/": f"{n}/" if len(rows) > 1 else "" for n, f in rows}
+
+
+def slice_id(path: str, folders: dict[str, str]) -> str | None:
+    for folder, prefix in folders.items():
+        m = SLICE.fullmatch(path[len(folder):]) if path.startswith(folder) else None
+        if m:
+            return f"{prefix}{m.group(1)}-{m.group(2)}"
+    return None
 
 
 def this_repo(cwd: str) -> str:
@@ -164,16 +184,21 @@ def main(argv: list[str]) -> int:
             return 2
     me, missing, absent, cache = this_repo("."), [], [], {}
     landed: list[str] = []
-    listed = subprocess.run(["git", "-C", ".", "ls-tree", "-r", "-z", "--full-tree", "--name-only", "HEAD", "docs/specs"], capture_output=True)
+    listed = subprocess.run(["git", "-C", ".", "ls-tree", "-r", "-z", "--full-tree", "--name-only", "HEAD"], capture_output=True)
     if listed.returncode:  # never read a failed listing as "nothing flipped"
         print(f"cannot list the slices at HEAD: {os.fsdecode(listed.stderr).strip()}")
         return 2
-    flipped = []
+    try:  # the base's ids first: the code repos' trailers were checked against the workspace's default branch
+        now, was = projects("HEAD"), projects(a.base)
+    except ValueError as e:
+        print(e)
+        return 2
+    flipped, folders = [], {**now, **was}
     for path in sorted(p for p in os.fsdecode(listed.stdout).split("\0") if p):  # -z: a non-ASCII name unquoted, never missed
-        m = SLICE.match(path)
-        fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if m else {}
-        if m and fm.get("status") == "done" and frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") != "done":
-            flipped.append((f"{m.group(1)}-{m.group(2)}", fm))
+        sid = slice_id(path, folders)
+        fm = frontmatter(git(".", "cat-file", "blob", f"HEAD:{path}")) if sid else {}
+        if sid and fm.get("status") == "done" and frontmatter(git(".", "cat-file", "blob", f"{a.base}:{path}")).get("status") != "done":
+            flipped.append((sid, fm))
     wanted = {sid for sid, _ in flipped}
     for sid, fm in flipped:
         targets = [r for r in repos(fm) if not (REPO.fullmatch(r) and f"/{me}".endswith(f"/{r}"))]

@@ -195,6 +195,8 @@ For a **workspace** repo that holds the specs, ADRs and bugs, with the code in o
 - **A workspace that is set but is not a git checkout** blocks `WORKSPACE_MISSING` (overhead)
   in `jig check --pr --strict` and is a warning without `--strict`. `jig check --turn` notes it and accepts the ids
   unchecked. `v3/ci/jig-check.yml` has the commented checkout step, with a read-only token.
+- **A workspace may list projects** (spec 157): the ids are then the ones its list at that ref gives, `one/007-02` when it has
+  several, and the ids `landed.py` looks for are the ones from `--base`'s list, which the code repos were checked against.
 - **Code first, flip last.** The code repos merge first; the workspace PR that flips the slice
   to `done` merges last. `python3 v3/tools/landed.py --base origin/main --clones <dir>`, run in
   the workspace (a tool, not part of the plugin), exits 1 unless each repo a flipped slice
@@ -435,6 +437,7 @@ The shape is gauge's spend-record v1 (`schemas/spend-record-v1.schema.json`, ram
 | `project` | `owner/name`, or `null` when the host gave only a folder (join on `cwd`) |
 | `activity`, `activity_source` | cost.py's task, mapped to the schema's words; source `tag`, `subagent`, `skill`, `guess` or `none` |
 | `spec`, `slice`, `item_source` | from the ticket when it is a slice (`NNN-MM`) or spec (`NNN`); source `tag`, `trailer`, `file`, `request` or `none` |
+| `jig_project` | the ticket's project when the repo lists several in `.jig/projects` (`one` for `one/001-01`), else `null`; not in the schema, allowed as an extra field |
 | `release`, `run_id` | always `null` from cost.py (`run_id` reads a `jig tag run=` if one was given) |
 | `tags` | the `jig tag` pairs in force for the call |
 | `task` | cost.py's own task word (`build`, `debug`, `ship`, `docs`, ...) before mapping |
