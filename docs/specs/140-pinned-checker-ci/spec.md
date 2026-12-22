@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # Spec 140: projects follow a jig release channel
@@ -31,7 +31,7 @@ committed in the repo. ramboz/hopper wrote its own job instead.
 - Moving the owner's projects to the channel, and replacing the version checks in tools that call
   jig. Those are changes in their own repos, after slice 02.
 - Moving the channel from a workflow. The betas are tagged by hand, and so is this.
-- The channel after 3.0 (open question 1).
+- The channel after 3.0 (slice 137-07 AC 8).
 
 ## Integrity argument (to be checked by review)
 
@@ -47,10 +47,9 @@ committed in the repo. ramboz/hopper wrote its own job instead.
 - The first adoption PR no longer fails for want of a base copy, so it needs no owner override for
   that reason.
 
-## Open questions for the owner
+## Settled by the owner (2026-12-22)
 
-1. **3.0.** `v3-beta` ends before slice 137-05 renames the plugin. Proposed: a `v3` branch starts with
-   3.0.0, made in slice 137-07, which then needs one more criterion. That slice is
-   `ready`, so the change to it is the owner's call. After 3.0, release-please cuts the tags;
-   who moves `v3` then is decided there too.
-2. **The trial project.** Which project's CI tries a new tag before the channel moves? Proposed: hopper.
+1. **3.0.** `v3-beta` ends before slice 137-05 renames the plugin. A `v3` branch starts with
+   3.0.0, made in slice 137-07 (its AC 8), which also settles who moves it once release-please
+   cuts the tags.
+2. **The trial project.** hopper's CI tries a new tag before the channel moves.

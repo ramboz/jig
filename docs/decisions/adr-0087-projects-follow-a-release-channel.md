@@ -1,13 +1,13 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0087: projects follow a jig release channel; a version pin is the exception
 
 ## Status
 
-Proposed (2026-12-22). The owner agreed to a `v3-beta` channel that day. Two details came with the drafting and
-are theirs to confirm: the channel is a branch, and CI uses it through a shared action.
+Accepted by the owner (2026-12-22), including that the channel is a branch and that CI uses it
+through a shared action.
 
 Frame critique by a fresh reviewer (2026-12-22): framing sound. Because of it, this ADR now names the
 shared action, where the channel ends, and how it departs from ADR-0036.

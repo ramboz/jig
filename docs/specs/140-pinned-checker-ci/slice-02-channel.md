@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 ## Slice 140-02 — The `v3-beta` channel
@@ -15,7 +15,7 @@ what it may rely on.
 2. `v3/README.md`, "Develop", gives the release steps in order:
    1. Merge the version bump. Its notes have a section on what may block now that did not before.
    2. Tag the merge commit.
-   3. Try the tag: in the trial project, open a PR that sets the action's ref to the tag's commit
+   3. Try the tag: in hopper, open a PR that sets the action's ref to the tag's commit
       sha. It passes when `jig-check` is green, or red only for a rule the notes name. Close it
       without merging.
    4. Fast-forward `v3-beta` to the tag, with the exact command. It is not a force-push.

@@ -42,6 +42,10 @@ tells a v2 user what changed and how to upgrade (ADR-0086).
    pinned it.
 7. The release plan's status moves to `shipped`, and each release-check criterion is
    marked met with a pointer to its evidence.
+8. A branch `v3` points at `v3.0.0` and is protected as `v3-beta` is (slice 140-02 AC 1). The
+   README's install commands and the CI workflow that `adopt` writes name it, and the release
+   notes tell a project on `v3-beta` the one edit to make. The README says who or what moves
+   `v3` on each later release. (Added on 2026-12-22 with the owner's approval, ADR-0087.)
 
 **Check:** owner check. The slice stays `ready` until ACs 5 and 6 are done; `build` then
 marks it done.
