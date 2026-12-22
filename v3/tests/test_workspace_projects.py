@@ -172,7 +172,9 @@ class LandedByTrack(test_landed.Landed):
         self.g(self.ws, "checkout", "-q", "flip")
         self.list("one tracks/one\n")
         self.on("flip", one="done")
-        self.assertEqual(self.landed().stdout, "001-01: acme/app has no commit naming it\n")
+        r = self.landed()
+        self.assertEqual(r.stdout, "001-01: acme/app has no commit naming it\n")
+        self.assertIn("cannot read 1 line of .jig/projects at main", r.stderr)
 
     def test_a_folder_whose_name_starts_with_a_dot(self):
         self.list("one .tracks/one\nall .\n")

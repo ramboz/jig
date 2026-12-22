@@ -66,6 +66,9 @@ def projects(ref: str) -> dict[str, str]:
             ".", "rev-parse", "--verify", "-q", "HEAD:" + ("" if f == "." else f)) is None for _, f in good)):
         # never read a list that finds no slices as "nothing flipped"; one at the base may be what this branch repairs
         raise ValueError("cannot read .jig/projects at HEAD, or it names a folder that is not there: run `jig lint`")
+    if len(good) < len(rows):
+        n = len(rows) - len(good)
+        print(f"cannot read {n} line{'s' * (n > 1)} of .jig/projects at {ref}: flips in a project only named there are not seen", file=sys.stderr)
     return {"" if f == "." else f"{f}/": f"{n}/" if len(rows) > 1 else "" for n, f in good}
 
 
