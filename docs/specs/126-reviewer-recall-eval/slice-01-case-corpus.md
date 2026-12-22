@@ -61,7 +61,8 @@ call and confidence), D6 (pre-landing base) and D7 (two case sources).
      slice, or bug record, at `DONE`; for a bare SHA, that commit),
      `landing` (`squash` | `merge` | `direct`), `base_commit` (the `main`
      tip before the change landed, spec D6), `answer_key`, `detectability`
-     (`detectable` | `cross-slice` | `spec-level` | `latent-environment`),
+     (`detectable` | `diff-only` | `cross-slice` | `spec-level` |
+     `latent-environment`),
      `detectability_reason`, `confidence` (`high` | `low`) and `split`
      (`tuning` | `test`);
    - `round_cases[]` (earlier-round catches, spec D7), each with `id`,
@@ -91,7 +92,7 @@ call and confidence), D6 (pre-landing base) and D7 (two case sources).
      bug case whose `introduced_by` names a slice or bug;
    - an answer key or `detectability_reason` that is more than one sentence
      or over 300 characters;
-   - a `detectability` value outside the four above, or a `confidence`
+   - a `detectability` value outside the five above, or a `confidence`
      outside `high` | `low`;
    - a `verdict` round case whose `verdict_file` at `verdict_commit` does
      not hold a non-`pass` verdict, or does not contain the `finding` quote;

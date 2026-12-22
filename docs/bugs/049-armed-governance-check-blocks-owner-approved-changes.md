@@ -63,7 +63,10 @@ Read from the scaffolded files; no forge needed:
 Fix direction decided by the owner on 2026-12-21 (ADR-0082): the governance
 check becomes informational (it reports protected-path changes but is not a
 required status check), and Code Owner review is the control. That changes
-ADR-0051's arming checklist step 2; see ADR-0051 `## Amendments`. Spec
+ADR-0051's arming checklist step 2; see ADR-0051 `## Amendments`. On
+2026-12-22 the owner added a fourth arming step, "Dismiss stale pull request
+approvals when new commits are pushed", so a later push cannot ride on an
+earlier approval. Spec
 148-02 owns the fix: it renders the reporting job and the new checklist, and
 its DoR runs the scratch-repo probe above.
 

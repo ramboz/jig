@@ -23,11 +23,12 @@ using today's baseline prompt, against each case's state at review time. A
 blind judge credits findings against the answer key, and a person audits
 the credits on the test set. The command prints, per case and pass, the
 stage the replay reached, plus `k/n` counts per source and detectability
-group and the controls each pass flagged.
+group and the controls each pass flagged. A second command measures, once,
+how much a replay varies between runs, which 126-03's diff depends on.
 
 **Decision:** spec 126 D3 (replayed passes, baseline prompt only), D4
 (stages), D5 (detectability groups and confidence) and D7 (two sources).
-ADR-0071 rules 3–5 and 8.
+ADR-0071 rules 3–6 and 8, and its "Noise swamps signal" kill criterion.
 
 **DoR:**
 - ⬜ 126-01 DONE, and `reviewer_recall.py extract` reports `gate: build`,
@@ -36,14 +37,19 @@ ADR-0071 rules 3–5 and 8.
   accepting ADR-0071).
 - ⬜ Spec A4 probed and the flags recorded in this slice. A headless host run
   in a scratch directory must:
-  - (a) be limited to Read/Glob/Grep;
+  - (a) run on a given system prompt, limited to Read/Glob/Grep;
   - (b) leave out user-global config, plugins and hooks;
   - (c) run on a pinned model;
   - (d) report usage and cost as JSON.
 
   If (a) or (b) fails, stop: the replay would not be a faithful reviewer run.
+  Project config is not probed; AC1 strips it.
+- ⬜ Hand-replay pilot: 3–5 `high` `detectable` tuning cases, 3 runs each,
+  through today's `review.py` prompt and a reviewer subagent on a worktree
+  at `case_commit`. Fewer than 3 cases caught at least once: stop, keep the
+  case file as a hand-replay list (ADR-0071 "Too few cases").
 
-**Assumptions:** spec A1, A2, A4, A6.
+**Assumptions:** spec A1, A2, A4, A6, A7.
 
 **Acceptance Criteria:**
 
@@ -55,9 +61,11 @@ ADR-0071 rules 3–5 and 8.
    - commit 2 is `case_commit`'s tree, on `HEAD`, with a neutral message.
 
    Both commits have any `review.*_skill` config stripped, so the base read
-   and the working tree both give today's baseline prompts. Commit 2 also has
-   the review-time artifacts of the case's slice or bug (for a round case,
-   its `subject`) stripped:
+   and the working tree both give today's baseline prompts. Both also have
+   `.claude/` removed, so the case tree's project hooks and agent
+   registrations never load (spec A4). Commit 2 also has the review-time
+   artifacts of the case's slice or bug (for a round case, its `subject`)
+   stripped:
    - the slice's `reviews/slice-NN-*.md`, or for a bug its
      `docs/bugs/reviews/` records;
    - the slice file's text from `### Deviation log` on;
@@ -65,8 +73,9 @@ ADR-0071 rules 3–5 and 8.
      its DoD boxes unticked.
 
    Observable: a test inspects a built repo. It has exactly two commits and
-   none of the stripped artifacts, `git merge-base main HEAD` returns
-   commit 1 (spec A2), and `origin/main` resolves to commit 1.
+   none of the stripped artifacts (no `.claude/` in either commit),
+   `git merge-base main HEAD` returns commit 1 (spec A2), and `origin/main`
+   resolves to commit 1.
 2. **Prompts are today's baseline, built by today's code.** The harness
    imports the eval checkout's `review.py` builders and calls them on the
    scratch repo with `richer_skill=None` and `non_interactive=True`. The
@@ -82,10 +91,13 @@ ADR-0071 rules 3–5 and 8.
      as-configured view.
    - **Build failure:** a case the builder cannot build is recorded as
      `inconclusive (build: <error>)`, never as a miss.
-3. **Reviewer runs are read-only and recorded.** Each (case, pass, repeat)
-   is one headless run with the scratch repo as its working directory,
-   Read/Glob/Grep as its only tools, and the model from the required
-   `--model` flag. The raw envelope and the host-reported usage go to
+3. **Reviewer runs get the live reviewer's channel and are recorded.** Each
+   (case, pass, repeat) is one headless run with the scratch repo as its
+   working directory and the model from the required `--model` flag. The
+   eval checkout's `agents/reviewer.md`, the file 126-03 AC1 fingerprints,
+   gives the run its system prompt (the body) and its only tools (its
+   `tools:`, Read/Glob/Grep). The built prompt is the run's one message;
+   the run gets no diff. The raw envelope and the host-reported usage go to
    `.jig/reviewer-recall/runs/<run-id>/`, which is added to `.gitignore`.
    An unparseable envelope, a timeout or an auth failure is reported as
    `inconclusive`, never as a miss. This is the same rule
@@ -123,8 +135,11 @@ ADR-0071 rules 3–5 and 8.
    - the summed host-reported tokens and cost.
 
    `audit` prints the same once it finishes. `--repeats K` (default 1) runs
-   each case K times and reports, per case, the fraction of runs that hit.
-   A case that hits in some repeats and not others is marked `unstable`.
+   each case K times. A case's stage is then the highest stage that more
+   than half of its conclusive runs reached (`missed` if none), and its
+   row adds the fraction of runs that caught it (`found` or later). A case
+   whose runs disagree on caught vs missed is marked `unstable`. A control
+   is flagged when more than half of its runs flag it.
 7. **Cost is planned before it is spent.** `run --plan` prints the number of
    reviewer runs (cases × applicable passes × repeats) and judge calls, and
    makes no model call. `run` refuses to start when the planned total
@@ -132,23 +147,42 @@ ADR-0071 rules 3–5 and 8.
    cost are summed from what the host reports for each run. The script has
    no price table (spec 056).
 8. **Nothing calls a model in CI.** No CI step and no `run_tests.py` test
-   makes a model call. `scripts/test_reviewer_recall.py` covers AC1–AC7 with
-   injected reviewer and judge runners, the
+   makes a model call. `scripts/test_reviewer_recall.py` covers AC1–AC7 and
+   AC10 with injected reviewer and judge runners, the
    `orchestrator_selection_probe.py` pattern.
-9. **Optional rules arm (only once 127-01 lands).** `run --rules <file>`
-   replays the craft and bug-review passes — the prompts 127-01 changes —
-   twice per case: once with `<memory>/review-rules.md` removed from both
-   commits, and once with `<file>` written into both, so 127-01 reads it at
-   the base. It prints each stage's `k/n` and the flagged controls for both
-   arms, and the cases each arm caught that the other did not. A rule whose
-   provenance cites the case's own bug is dropped from that case's rules
-   arm, and the drop is counted.
-   `--plan` counts both arms. For ADR-0072 this is a secondary signal: its
-   first kill criterion reads spec 127's applied-check probe. Until 127-01
-   lands, `--rules` is not offered.
+9. **No rules arm while 127-01 is DEFERRED.** ADR-0072 deferred spec 127's
+   review-rules loop (127-01 to 127-03), so `run` offers no `--rules`
+   option. If 127-01 re-opens through its resolution trigger, an arm that
+   replays craft and bug-review with and without the rules file is
+   specified then, against the re-opened slice.
+10. **Run-to-run noise is measured before 126-03 builds on it.**
+    `reviewer_recall.py noise --model <id>` runs every tuning case and
+    control through each applicable pass with `--repeats 3` (`--repeats K`
+    raises it), under `run`'s `--plan` and `--max-runs` rules. It writes
+    `evals/reviewer-recall/noise.json` with the model id, the eval checkout
+    commit and K, and for each pass:
+    - per stage (`found`, `blocking`, `stopped`), the ids of the cases
+      that reached it in some runs and not others, with `k/n`, overall and
+      for the `high` `detectable` group;
+    - the ids of the controls flagged in some runs and not others;
+    - `kill`: true when, of the pass's `high` `detectable` tuning cases
+      caught in at least one run, more than a third split at `found`, or
+      fewer than three were caught at all (ADR-0071, Noise swamps signal);
+    - `repeats`: 1 when no case split at `found` and no control split,
+      else K.
+
+    It also lists the `high` `detectable` tuning cases that no pass caught
+    in any run, as re-call candidates (spec D5).
+
+    Observable: with an injected runner that alternates its answer on one
+    case, that case is listed as split and `repeats` is 3; with a constant
+    runner nothing splits and `repeats` is 1; with a runner that never
+    catches, every case is a re-call candidate and `kill` is true.
 
 **Edge cases to cover explicitly:**
-- An inconclusive run is excluded from `n`, never counted as a miss.
+- An inconclusive run is excluded from `n`, never counted as a miss. With
+  repeats it drops out of that case's runs; a case with no conclusive run
+  is inconclusive.
 - A judge credit with a forged or paraphrased quote is dropped.
 - A cached human `no` overrides a judge credit, and a cached `yes`
   overrides a judge miss.
@@ -156,6 +190,8 @@ ADR-0071 rules 3–5 and 8.
   flagged. That verdict contradicts the tag, and the run is noted.
 - A pre-spec-018 case whose slice is an embedded `## Slice` section builds
   through `_slice_source`, or is inconclusive. It never crashes the run.
+- A case whose own change edited a file under `.claude/` is
+  `inconclusive (host config)`, never a miss: AC1 strips that file.
 
 ### Verification scenario
 
@@ -165,7 +201,8 @@ secrets in fixtures.
 **Invocation:** `python3 scripts/reviewer_recall.py run --split tuning
 --pass compliance --pass craft --limit 2 --model <id>`, then `audit` on the
 printed run id. `--limit 2` selects 2 bug cases and their 2 matched
-controls.
+controls. Then `noise --plan --model <id>` and `noise --model <id>` on the
+full tuning set.
 
 **Preserved behavior:** `python3 scripts/run_tests.py` stays model-free, and
 `skill_routing.py` and the CI workflow are unchanged.
@@ -178,6 +215,7 @@ and the run id._
 | 1 | AC7 | `--plan` prints 8 reviewer runs + 4 judge calls (2 bug cases + 2 controls, 2 passes), no model call | _TBD_ | not-run | _run log_ |
 | 2 | AC1–AC4, AC6 | a per-case row and `k/n` lines per pass, source and detectability group, cost summed, envelopes under `.jig/reviewer-recall/runs/` | _TBD_ | not-run | _run dir_ |
 | 3 | AC5 | audit lists every credit; labels written; result state printed | _TBD_ | not-run | `labels.json` diff |
+| 4 | AC10 | `noise.json` written with split ids, `kill` and `repeats` per pass; committed | _TBD_ | not-run | `noise.json` |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

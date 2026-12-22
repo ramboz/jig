@@ -78,7 +78,7 @@ tested in-repo.
    - `observe`: exit 0 with no output, and a `gate_would_block` event naming
      the rule and, for secret-scan, the pattern name and the file path the
      hook already prints on a block (`jig-secret-scan.sh:190-193`), never the
-     value. The path is what tells a test fixture from a real file. The event
+     value. The path is context for reproducing the case by hand. The event
      stays in this checkout's sink; a hook writes to no record
      (ADR-0070 §1).
    - Both hooks still evaluate their cheap match when approved, so a
@@ -116,10 +116,8 @@ tested in-repo.
 8. **Reviewers are sent to both logs.** `review.py bug-review` names the bug
    record's `## Gate observe log` and `## Gate override log` in "What to
    read" when present, and `review.py reconciliation` adds the slice's
-   `## Gate override log` to what 125-01 AC7 names. Each asks the reviewer to
-   check that every line is accounted for: an observe-log line as a false
-   positive or a real gap, as 125-01 AC7 says; an override-log line by its
-   reason. With neither section the prompts are unchanged.
+   `## Gate override log` to what 125-01 AC7 names. With neither section
+   the prompts are unchanged.
 
 **Edge cases to cover explicitly:**
 - `JIG_CROSSREF_GATE=observe` with `--reopen`: `--reopen` wins (no check run),

@@ -125,7 +125,7 @@ machines. scaffold-init writes a stub once; from then on the project owns it.
   unprefixed scaffolded skill changes the discovery invariant's wording and
   shows up in review candidate lists. Relies on each host loading a SKILL.md
   with one extra frontmatter key (an assumption, below). A description is
-  matched against the task, not against the mid-task step of committing, so on
+  matched against the task ("add a filter"), not the step of committing, so on
   its own it may not get the skill used before a commit — C's con again. A stub
   nobody fills in is noise.
 
@@ -166,28 +166,53 @@ strong as the post's commit gate, which stays unowned (point 5).
    smoke-test or run the app, and when a slice's verification scenario needs
    runtime evidence. The description avoids review-category phrases, so
    discovery tiers it `speculative` for every review category.
-   **Pointers, not only the description.** A description is matched against
-   the task ("add a filter"), not the step of committing, so jig also points
-   at the skill where its own flows reach a commit or a landing: tdd-loop
-   after green, bug-fix before the fix is committed, slice-land before
-   `prepare`. Each says in one sentence to run the project's `verify` skill
-   when the change affects what the app does, and that an absent or unfilled
-   skill means `not-run` and blocks nothing. The scaffolded primer gets one line saying
-   the same, unless 128-01's probe shows it adds nothing over the description
-   (a primer line costs context every turn). Skill bodies load only when
-   used, so the flow pointers cost no standing context.
+   **Pointers, not only the description** (Option D's cons): jig also points
+   at the skill where its own flows reach a commit, before DONE: tdd-loop
+   after green, bug-fix before the fix is committed, and spec-workflow's
+   closing steps just before `transition … DONE`, the last step where a run
+   can still earn point 5's `verify` token (ADR-0083 §4 writes the stamp at
+   DONE) and a `verify: fail` can still send the slice back to `IN_PROGRESS`.
+   slice-land, whose flow starts after DONE
+   (`skills/slice-land/SKILL.md:202-205`), gets none. Each says in one
+   sentence to run the project's `verify` skill when the change affects what
+   the app does, and that an absent or unfilled skill means `not-run` and
+   blocks nothing. The scaffolded primer gets one line saying the same, unless
+   128-01's probe shows it adds nothing over the description (a primer line
+   costs context every turn).
 3. **Machine entry point (optional):** frontmatter `verify-command:` holds one
    command line, split the way `.jig/test-command` is (`shlex.split`,
-   `tdd.py:413`), run from the repository root. Its exit contract is the
-   custom test command's ([ADR-0068](./adr-0068-no-per-framework-runner-adapters.md)
-   point 2; `tdd.py:49-52`): `0` = pass, `1` = the check ran and failed, any
-   other status = could not run (spec 118's `environment-error`). `2` is the
-   status a command should use on purpose for "could not run". The stub's
-   comment notes that GNU `make` exits 2 when a recipe fails (ADR-0068
-   Consequences, `adr-0068:191-193`), so a `make` target needs a wrapper that
-   exits 1 only when the check ran and failed. stdout and stderr are the
-   evidence. Absent or empty means `not-run`, never pass. A consumer must not pass extra arguments
-   unless a later revision of this contract says how (see Open questions).
+   `tdd.py:413`), run from the repository root. It runs unattended, because
+   servo scores with no agent present (servo
+   `docs/decisions/adr-0032-design-eval-capture-providers.md:187-190`): it
+   boots and tears down what it needs itself, uses no prompt, agent or MCP
+   tool, and exits on its own within minutes; a run a consumer stops at its
+   time limit (servo 049-01 AC2: 180 s) could not run. The body's Drive steps
+   may use the agent's tools; the command may not. Its result is a line on
+   stdout, not the exit status: the last stdout line that starts `verify:`.
+   `verify: pass` with exit `0` is a pass; `verify: fail` is read as a check
+   that ran and failed, whatever the exit status; anything else — no such line,
+   another value, or `verify: pass` with a non-zero exit — means the check
+   could not run (spec 118's `environment-error`). stdout and stderr are the
+   evidence. Absent or empty means `not-run`, never pass. A consumer must not
+   pass extra arguments unless a later revision of this contract says how
+   (see Open questions).
+   **Why a line, and where ADR-0068's ambiguity remains.**
+   [ADR-0068](./adr-0068-no-per-framework-runner-adapters.md) keeps exit `1`
+   as red although a crash also exits 1, because runners use it and a marker
+   line would need a wrapper around each (`adr-0068:140-145`). A
+   verify-command is a project script, so it can print the line: one doing
+   its own checks prints none when it crashes, and `make`'s exit 2 on a
+   failed recipe needs no wrapper. The commonest script, though, wraps a
+   runner (Playwright, Cypress, jest; spec 118 says to reuse them,
+   `skills/spec-workflow/SKILL.md:377-388`) that exits 1 for a failed test
+   and its own crash alike. So the stub tells it to check what it can first
+   (the app boots, a health check passes, the browser or tool is present) and
+   exit with no result line if not. After that, a crash inside the runner
+   still prints `verify: fail`, and the line cannot tell it from a failed
+   check. servo 049-01 AC3 scores it 0.0. That is acceptable after the
+   pre-check: it fails closed (a 0.0 can stop a gate, never pass one), if
+   servo keeps the run's output with the score so its loop is not sent after
+   a silent zero (servo `docs/decisions/adr-0005-eval-oracle-component.md:128`).
 4. **Ownership:** scaffold-init writes the stub once, only when no `verify`
    skill exists in either project folder, and never overwrites or updates it —
    not on `--force` re-scaffold, not on `migrate copy-machinery`. jig ships the
@@ -212,18 +237,21 @@ strong as the post's commit gate, which stays unowned (point 5).
    [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) §4 reserves
    `Verified-by: verify` for this ADR to define. It is earned by a slice
    verification scenario whose `Produced via:` line names the `verify` skill,
-   with every step `pass` and a code revision equal to the commit the stamp
-   names. The rule reads only the slice's own evidence, so it holds wherever
-   ADR-0083 writes the stamp, as long as every slice passes that point. A
-   scenario produced any other way earns ADR-0083's `scenario` token, not
-   `verify`. Slice 128-03 adds the rule to spec 149's renderer, which already
-   reads scenario outcomes; spec 128 adds no parser.
+   with every step `pass` and a recorded revision equal to the commit
+   `Verified-at` names. That means "run on the same base", not "run on the
+   final code": `Verified-at` is HEAD at DONE (ADR-0083 §4) and jig's work is
+   committed with its DONE (ADR-0083 option H-7's pros), so an edit after the
+   run, such as a review fix, still earns the token; a run on an older base
+   does not. The scenario's dirty-change identity is not compared, because
+   spec 118's template leaves its shape to prose
+   (`templates/docs/specs/slice-template.md:76-78`). A scenario produced any
+   other way earns ADR-0083's `scenario` token, not `verify`. Slice 128-03
+   adds the rule to spec 149's renderer, which already reads scenarios.
    **What an edit to the skill can change.** The skill is not protected
    (point 4), so one change can edit the skill and the scenario it produced
    and still earn `verify` (R-002 mechanism 9). That is acceptable while the
    stamp is a record, not a gate (ADR-0083 point 6), and nothing scores or
-   gates work with the skill yet. When something does, protection is
-   revisited (Open questions).
+   gates work with the skill (Open questions).
 6. **Discovery:** the stub is a genuine project skill, not a jig baseline.
    ADR-0040 D2's rule is unchanged (`jig-` prefix = jig baseline); the module
    docstring's "every skill a scaffold writes is `jig-` prefixed" is corrected
@@ -246,12 +274,10 @@ consumer: this ADR fills the one value it left open, and changes nothing else
 in it. [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) owns how a check
 definition is read and checked; its point 2 lets other gates opt in "when they
 gain a project-editable definition". This ADR does not opt the skill in: no
-jig helper reads it, and nothing scores or gates work with it yet. R-002
-mechanism 9's remedy is to read the check from the base, never the change
-(`R-002:84-87`), and that is the shape protection takes when it is revisited
-(Open questions). servo spec 049 already leaves whether its gather reads the
-contract from the base to servo spec 045 (servo
-`docs/specs/049-verify-skill-candidate-gather/spec.md:55-66`).
+jig helper reads it, and nothing scores or gates work with it yet. When
+protection is revisited it takes R-002 mechanism 9's shape, a read from the
+base, never the change (`R-002:84-87`), which servo spec 049 leaves to servo
+spec 045 (servo `docs/specs/049-verify-skill-candidate-gather/spec.md:55-66`).
 
 ## Consequences
 
@@ -272,15 +298,17 @@ contract from the base to servo spec 045 (servo
   gets it back on a `--force` re-scaffold.
 - Review candidate lists show `verify` as a speculative candidate.
 - Multi-host projects link two folders by hand.
+- A verify-command must run unattended, check what it can before calling a
+  runner, and end by printing a result line; one that only sets an exit
+  status, or waits on the agent or a prompt, reads as could-not-run, and a
+  crash inside a wrapped runner still reads as `fail` (point 3).
 - Existing projects get no stub automatically; they copy the template until a
   `migrate` step is asked for.
 - Until protection is revisited, a change can edit the skill that produced
   its own `verify` evidence (point 5); review of that change is the only
   check.
-- Three jig skill bodies (tdd-loop, slice-land, bug-fix) and both primer
+- Three jig skill bodies (tdd-loop, bug-fix, spec-workflow) and both primer
   templates each carry one more sentence to keep true.
-- Whether the skill gets used before a commit is still not enforced by
-  anything; that rests on the unowned commit gate (point 5).
 
 ## Assumptions
 
@@ -296,18 +324,26 @@ contract from the base to servo spec 045 (servo
   and jig's pointers (point 2) say to.** Reported by the post for Claude Code,
   where it may rest on the commit gate this ADR leaves out (Context); not
   probed for any host. Because point 4 makes a wrong stub permanent in
-  adopting projects, 128-01 runs a use-before-commit probe before building
-  the stub: a throwaway project with a filled stub and an "implement and
-  commit" task, with use read from the session trace or the filesystem,
-  never from the agent's own report (`docs/memory/learnings.md:247-281`).
+  adopting projects, 128-01 runs a use-before-commit probe ahead of the stub:
+  a task that names the change but not the commit (asked for in a later
+  turn), in plain sessions and through tdd-loop, so the description gets no
+  cue and point 2's pointers are exercised. Use is read from the session
+  trace or the filesystem, never from the agent's report
+  (`docs/memory/learnings.md:247-281`).
+- **Scripts follow the stub's comment, and crashes past its pre-check are
+  rare.** A catch-all that prints `verify: fail` on any error, or a runner
+  wrapper with no pre-check, brings ADR-0068's ambiguity back for every
+  environment failure. A script that never prints a result line, or leans on
+  an app the agent already booted, fails safe (could-not-run). A crash inside
+  a runner after the pre-check still reads `fail` (point 3). 128-01's
+  wrapped-runner fixture and 128-02's journey exercise the result rule; kill
+  criterion 4 fires on a misclassified run or a common residual.
 - **servo 049 can work with a whole-app command** (no per-case input). servo
-  spec 049 is drafted, and its slice 049-01 needs exactly point 3: one
-  no-argument `verify-command:`, looked up in `.claude/skills/verify/` then
-  `.agents/skills/verify/`, with exit `1` read as the app's check failing and
-  any other non-zero exit as an environment error. Not yet built, so still
-  unverified in use. A served-app, URL or per-case input contract (what servo
-  design-eval would need) is out of scope for this ADR and stays an open
-  question.
+  049-01 is drafted to point 3: one no-argument `verify-command:` from the two
+  project folders, `verify: fail` scored as a failed check and every
+  could-not-run an `EnvError`. Not yet built, so still unverified in use, and
+  for a `verify: fail` it keeps only the result line and exit code (049-01
+  AC3), not the output point 3 needs.
 
 ## Kill criteria
 
@@ -319,16 +355,20 @@ contract from the base to servo spec 045 (servo
   (Option C) and keep the skill for the prose.
 - Agents on a host don't use the filled skill before committing. Signal:
   128-01's use-before-commit probe, run before the build and re-run on the
-  shipped stub and pointers (128-01 verification scenario), both recorded in
-  that slice. Threshold: fewer than 3 of 5 sessions on a host use the skill
-  before their commit. Then the skill is the wrong carrier on that host:
-  revisit B or C there, or take the result to whoever picks up the commit
-  gate. The `verify` stamp is not this signal; it counts scenarios, not
-  pre-commit runs.
-- servo 049-01 cannot work with point 3 as written (one no-argument
-  `verify-command:` from the two project folders; exit `1` a failed check,
-  other non-zero an environment error), and closing the gap needs input that
-  no opt-in extension can express without every project implementing it.
+  shipped stub and pointers (128-01 verification scenario). Threshold:
+  on a host, the plain sessions (best arm) or the sessions run through
+  tdd-loop fall under 3 of 5 using the skill before their commit. Then the
+  skill is the wrong carrier on that host: revisit B or C there, or take the
+  result to whoever picks up the commit gate.
+- Point 3 misclassifies runs, or servo 049-01 cannot work with it. Signal:
+  128-01's wrapped-runner fixture, 128-02's journey (missing `git`, a crash,
+  the mutations), and servo 049-01's tests and first real runs. From a
+  command that follows the stub's comment, one could-not-run its pre-check
+  covers read as `fail`, one failed check read as could-not-run, or more than
+  2 of servo's first 10 `verify: fail` rows whose kept output shows a runner
+  crash: fix point 3 and the stub before more projects adopt it (point 4
+  never updates a written stub). servo fails it when closing its gap needs
+  input no opt-in extension can express without every project implementing it.
 
 ## Open questions
 
@@ -356,16 +396,10 @@ contract from the base to servo spec 045 (servo
   earlier answer; agents keep the skill current. Protection is revisited when
   a consumer scores work with the verify skill (e.g. servo spec 049's
   candidate gather), at which point it is read from the base.
-  Why (the round-2 frame review's option (a)): the earlier answer put both
-  project paths in `governance.PROTECTED_PATHS`. That puts every fill-in and
-  update under a don't-self-edit rule: the in-session nudge says a protected
-  change "should open an ADR/spec (surface-and-stop, spec 102), not a
-  self-edit" (`hooks/scripts/lib/protected_paths.py:117-123`), and the scaffolded
-  CODEOWNERS says "never a self-edit by the agent"
-  (`skills/scaffold-init/governance.py:153-154`). That works against agents
-  filling the stub and keeping it current, and it guards little today: the
-  skill is not a gate (point 5) and no jig helper reads it. Reading it from
-  the base once something judges with it allows edits (R-002 mechanism 9).
+  Why: protection puts every fill-in and update under a don't-self-edit rule
+  (`hooks/scripts/lib/protected_paths.py:117-123`,
+  `skills/scaffold-init/governance.py:153-154`), and it guards little while
+  the skill is not a gate (point 5) and no jig helper reads it.
 - **Existing projects.** A `migrate` step that seeds the stub, mirroring
   `seed-decisions`, once someone asks.
 - **What field signal replaces the probe?** The probe is a few synthetic

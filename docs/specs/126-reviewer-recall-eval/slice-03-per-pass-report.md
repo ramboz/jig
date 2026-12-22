@@ -29,12 +29,14 @@ result.
 recommends cutting a pass.
 
 **DoR:**
-- ⬜ 126-02 DONE, with at least one audited test-set run for compliance and
-  craft.
+- ⬜ 126-02 DONE, with `noise.json` committed (126-02 AC10) and ADR-0071's
+  "Noise swamps signal" kill criterion not fired for compliance or craft.
+- ⬜ At least one audited test-set run for compliance and craft, each at
+  the `repeats` its `noise.json` entry sets.
 - ⬜ A pinned fingerprint fixture (a minimal spec, slice and bug record) is
   agreed for `evals/reviewer-recall/fixture/`.
 
-**Assumptions:** None beyond spec A1–A2.
+**Assumptions:** spec A1–A2 and A7.
 
 **Acceptance Criteria:**
 
@@ -61,11 +63,14 @@ recommends cutting a pass.
      controls and their `k/n`, the inconclusive count, the case ids only
      this pass caught, and the summed host-reported tokens and cost;
    - **change:** when the run replaces a result with the same model id,
-     judge fingerprint and `test_set_version`, the replaced prompt
-     fingerprint and two lists. `lost` holds the cases that reached a later
-     stage in the replaced result than in this one (e.g. `stopped` →
-     `found` or `missed`), and `gained` the reverse. Controls newly flagged
-     or cleared are listed the same way;
+     judge fingerprint and `test_set_version`, and `noise.json` has an
+     entry for that pass and model with `kill` false: the replaced prompt
+     fingerprint and two lists. `lost` holds the cases the replaced result
+     caught (`found` or later) and this one missed, and `gained` the
+     reverse. A move among `found`, `blocking` and `stopped` is not listed
+     (spec D4). A listed case whose runs disagreed in either result is
+     marked `unstable`. Controls newly flagged or cleared are listed the
+     same way;
    - **audit:** the audit state, the sampled judge miss rate, and the date.
 
    A test-set run that is still `unaudited` writes no result. It stays under
@@ -88,9 +93,10 @@ recommends cutting a pass.
    - **all-on** counts a case as stopped when any replayed pass did.
 
    It then lists the case ids caught all-on but not as-configured as
-   "missed because a flag was off". Results that differ in model id, judge
-   fingerprint or `test_set_version` go into separate tables and are never
-   mixed.
+   "missed because a flag was off", and, as re-call candidates (spec D5),
+   the `high` `detectable` cases that no pass caught in any run of its
+   result. Results that differ in model id, judge fingerprint or
+   `test_set_version` go into separate tables and are never mixed.
 4. **Tuning and test sit side by side.** When both splits have a result for
    a pass under the same prompt fingerprint, the report prints tuning and
    test `stopped` `k/n` on the `high` `detectable` group next to each other.
@@ -101,7 +107,8 @@ recommends cutting a pass.
    `reviewer_recall.py fingerprint --check` compares each pass's current
    fingerprint with `results/test/<pass>.json`. For each mismatch it prints
    `reviewer prompt for <pass> changed since its last recall result (<date>);
-   re-score: reviewer_recall.py run --split test --pass <pass> --model <id>`.
+   re-score: reviewer_recall.py run --split test --pass <pass> --repeats <K>
+   --model <id>`, with `<K>` and `<id>` from that pass's `noise.json` entry.
    A judge-fingerprint mismatch gets its own line. The command always exits
    0. A CI step runs it as a non-failing annotation, so it never blocks a
    merge.
@@ -121,14 +128,16 @@ recommends cutting a pass.
 - Results from two models print as two tables, and neither is diffed
   against the other.
 - A pass's first result has no `lost` or `gained` lists.
-- A lost case marked `unstable` under repeats (126-02 AC6) is listed with
-  that mark, so a flip is not read as a regression.
+- A pass with no `noise.json` entry for its model, or with `kill` true,
+  gets no `lost` or `gained` lists, and the report says which.
+- A case that moves from `stopped` to `found` is not in `lost`; its
+  per-case row shows the move.
 
 **Sibling hook, not a dependency.** If spec 125 (off / observe / enforce)
 lands, AC5's re-score notice can register as an observe-mode check instead
-of a bare annotation. That is its host if it needs one, not a spec 127 review
-rule: it would not meet 127's two-occurrence bar, and rules address
-reviewers, not developers. This slice does not need it.
+of a bare annotation. That is its host if it needs one; spec 127's review
+rules (DEFERRED) address reviewers, not developers. This slice does not need
+it.
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

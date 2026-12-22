@@ -111,8 +111,9 @@ project, and none to jig.
   (grounded in its draft, not built).** 125-01's resolver lives at
   `skills/_common/gate_mode.py` with a registry of name, env var, default mode
   and rule; observe prints one `would block` note and writes a
-  `## Gate observe log` line on the slice record at a transition, or a
-  `gate_would_block` sink event elsewhere. If 125's final shape differs, 129-01 adapts at
+  `## Gate observe log` line on the slice record at a transition and at
+  129-01's `review.py implementation` check, or a `gate_would_block` sink
+  event elsewhere. If 125's final shape differs, 129-01 adapts at
   READY_FOR_REVIEW.
 - **A4 — verdict records tolerate an extra frontmatter field (grounded).**
   Only the fields in `REQUIRED_FIELDS` are checked

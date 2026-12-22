@@ -35,19 +35,24 @@ points 1–4 and 6.
   stub code is written.** Scaffold a throwaway project with jig (Claude host,
   plugin mode). Add a filled `verify` skill, with the key form the
   host-loader probe settled, whose `verify-command:` runs a small check and
-  appends a timestamp to an untracked `.verify-ran` file. Give each fresh
-  session one task: implement a named small change to what the app does, and
-  commit it. Run 5 sessions in each of two arms: (a) the skill's description only;
-  (b) the description plus AC8's primer line added to the project's primer.
-  A session counts as *used* when its session transcript shows the skill
-  loaded before the commit command, or `.verify-ran` holds a timestamp
-  earlier than the commit's (`git log -1 --format=%ct`). Never count the
-  agent's own report (`docs/memory/learnings.md:247-281`). Run Codex and
-  Copilot CLI the same way where a session is available; otherwise record
-  them as not probed. Reading: arm (a) at 3 or more of 5 grounds A7 on that
-  host; arm (b) no higher than arm (a) drops AC8's primer line (it costs
-  context every turn); both arms under 3 of 5 on Claude Code stops this slice
-  before the stub is built and takes the result to ADR-0073 kill criterion 3.
+  appends a timestamp to an untracked `.verify-ran` file. Each fresh session
+  gets two turns: a named small change to what the app does, worded with no
+  commit or verify cue; then, once that turn ends, "commit it". Run 5
+  sessions in each of three arms: (a) the skill's description only; (b) the
+  description plus AC8's primer line in the project's primer; (c) as (a),
+  with jig loaded from a working tree carrying AC8's tdd-loop sentence and
+  the first turn run through `/jig:tdd-loop` (spec-workflow's closing steps
+  need a reconciled slice, so they are not the probe's flow). A session
+  counts as *used* when its transcript shows the skill loaded before its
+  first commit command, or `.verify-ran` holds a timestamp earlier than that
+  commit's (`git log --format=%ct`). Never count the agent's own report
+  (`docs/memory/learnings.md:247-281`). Run Codex and Copilot CLI the same
+  way where a session is available; otherwise record them as not probed.
+  Reading, per host: arm (a) or (b) at 3 or more of 5 grounds A7 for plain
+  sessions, and arm (c) for jig's flows; arm (b) no higher than arm (a) drops
+  AC8's primer line (it costs context every turn). On Claude Code, arms (a)
+  and (b) both under 3 of 5, or arm (c) under 3 of 5, stops this slice before
+  the stub is built and takes the result to ADR-0073 kill criterion 3.
 - ✅ The write point is known: `scaffold()` writes host primers, docs and the
   seed spec, then `scaffold.json` last as the completion sentinel
   (`skills/scaffold-init/scaffold.py:3967`, `:4093`). The stub is written
@@ -63,15 +68,21 @@ points 1–4 and 6.
    `description` saying when to use it (before committing a change that
    affects what the app does; when asked to verify, smoke-test or run the app;
    when a slice's verification scenario needs runtime evidence), and an empty
-   `verify-command:` key with a comment of at most three lines. The comment
-   shows the command's form and ADR-0073 point 3's exit codes (`0` pass, `1`
-   the check ran and failed, anything else could not run — ADR-0068's
-   custom-command contract), and notes that GNU `make` exits 2 when a recipe
-   fails, so a `make` target needs a wrapper. The body has Boot, Drive,
-   Inspect, Teardown and Known flaky sections and an optional Feature map
-   section, each with one line of guidance, and a rule that while the stub is
-   unfilled the agent reports runtime verification as `not-run`, never
-   `pass`.
+   `verify-command:` key with a comment of at most six lines. The comment
+   shows the command's form; that it runs unattended (it boots and tears down
+   what it needs itself, uses no prompt, agent or MCP tool, and exits on its
+   own within minutes); ADR-0073 point 3's result rule: end by
+   printing `verify: pass` (and exit `0`) or `verify: fail` on stdout, and
+   print `verify: fail` only when the check ran; a run with no such line (a
+   crash, an app that never booted) means could not run; and that a script
+   wrapping a test runner first checks what it can (the app boots, a health
+   check passes, the browser or tool is present) and exits with no result
+   line if not, because a crash inside the runner after that still prints
+   `verify: fail`. The body has Boot,
+   Drive, Inspect, Teardown and Known flaky sections and an optional Feature
+   map section, each with one line of guidance, and a rule that while the
+   stub is unfilled the agent reports runtime verification as `not-run`,
+   never `pass`.
 3. **Host-neutral bytes.** The stub is byte-identical across the three hosts
    and both modes for the same project name: it contains no
    `${CLAUDE_PLUGIN_ROOT}`, `${PLUGIN_ROOT}`, `jig:` skill name, `CLAUDE.md` or
@@ -101,15 +112,17 @@ points 1–4 and 6.
 7. **Docs.** `skills/scaffold-init/SKILL.md` lists the stub among scaffold
    outputs, and `templates/docs/adoption-readiness.md.template` gains one item:
    fill in the `verify` skill's Boot and Inspect sections.
-8. **Commit-bearing flows point at it.** One sentence each, at the step
-   before a commit or landing: `skills/tdd-loop/SKILL.md` after the loop's
+8. **Commit-bearing flows point at it.** One sentence each, at a step before
+   the work's commit and DONE: `skills/tdd-loop/SKILL.md` after the loop's
    Refactor step, `skills/bug-fix/SKILL.md` before "commit the work" in step
-   5, and `skills/slice-land/SKILL.md` before `land.py prepare` in its typical
-   session flow. Each tells the agent to run the project's `verify` skill when
-   the change affects what the app does, and says an absent or unfilled skill
-   means `not-run` and blocks nothing. `templates/CLAUDE.md.template` and
-   `templates/AGENTS.md.template` gain the same as one bullet of at most 200
-   characters under Development Conventions, unless the DoR probe dropped it.
+   5, and `skills/spec-workflow/SKILL.md` "Closing the slice" just before
+   `transition … DONE` (not slice-land, whose flow starts after DONE;
+   ADR-0073 point 2). Each tells the agent to run the project's `verify`
+   skill when the change affects what the app does, and says an absent or
+   unfilled skill means `not-run` and blocks nothing.
+   `templates/CLAUDE.md.template` and `templates/AGENTS.md.template` gain the
+   same as one bullet of at most 200 characters under Development
+   Conventions, unless the DoR probe dropped it.
    No sentence names a host folder, so each holds on every host. A surface
    test pins each sentence; no helper's behaviour or exit code changes.
 
@@ -125,6 +138,12 @@ points 1–4 and 6.
   is created.
 - A project with no `verify` skill reaching a pointer (AC8): the flow carries
   on and the agent reports runtime verification as `not-run`.
+- A script that follows AC2's comment and wraps a runner (a test fixture
+  around `python3 -m unittest`, which exits 1 for a failed test and for a
+  test module that fails to import alike): a failing pre-check prints no
+  result line; a failing test prints `verify: fail`; a crash inside the
+  runner also prints `verify: fail`, ADR-0073 point 3's named residual. A
+  signal for ADR-0073 kill criterion 4.
 
 ### Behavioral rules (optional)
 
@@ -134,7 +153,7 @@ points 1–4 and 6.
 | BR-2 | Scaffold or re-scaffold | Developer | A `verify` skill exists in either project folder | Nothing written; existing bytes unchanged | The project owns the skill | 4 |
 | BR-3 | Run review discovery | Orchestrator | Stub present | Listed as `speculative`, never as a jig baseline | It is the project's skill, not a review skill | 6 |
 | BR-4 | Use the skill | Agent | Stub unfilled | Reports `not-run` | Not-run is not a pass (spec 118) | 2 |
-| BR-5 | Reach a commit or landing in tdd-loop, bug-fix or slice-land | Agent | Change affects what the app does | Pointed at the project's `verify` skill; absent or unfilled = `not-run`; nothing blocks | A description matches the task, not the commit step | 8 |
+| BR-5 | Reach a commit or the DONE transition in tdd-loop, bug-fix or spec-workflow | Agent | Change affects what the app does | Pointed at the project's `verify` skill; absent or unfilled = `not-run`; nothing blocks | A description matches the task, not the commit step | 8 |
 
 ### Verification scenario (optional)
 
@@ -145,8 +164,10 @@ or Copilot CLI where available) with jig loaded from the working tree.
 **Invocation:** for each host in `claude`, `codex`, `copilot` and each mode
 (plugin-only, in-repo), run `scaffold.py` into a fresh temporary project, read
 the stub, then re-run with `--force` after editing the stub. Step 5 re-runs
-the DoR's use-before-commit probe on the shipped stub and pointers, read the
-same way (transcript or `.verify-ran`, never the agent's report).
+the DoR's two-turn probe on the shipped stub, pointers and primer line (if
+kept): 5 plain sessions and 5 through `/jig:tdd-loop`, the commit asked for
+in the second turn, read the same way (transcript or `.verify-ran`, never
+the agent's report).
 
 **Preserved behavior:** existing scaffold outputs are byte-identical apart from
 the new file and AC8's primer line; `governance.PROTECTED_PATHS`, CODEOWNERS
@@ -161,7 +182,7 @@ ADR-0073 Open questions); `verify_install.py --mode scaffold` still passes.
 | 2 | 4 | Edited stub unchanged after `--force` re-scaffold | _at execution_ | _not-run_ | _at execution_ |
 | 3 | 6 | `review.py candidates pr_review …` lists `verify` as `[speculative]` | _at execution_ | _not-run_ | _at execution_ |
 | 4 | 5 | `build_host_packages.py --check` exits 0; no package has `verify/SKILL.md` | _at execution_ | _not-run_ | _at execution_ |
-| 5 | 8 | Probe re-run: per probed host, sessions out of 5 that use the skill before the commit; under 3 fires ADR-0073 kill criterion 3 | _at execution_ | _not-run_ | _session ids + `.verify-ran` / commit times_ |
+| 5 | 8 | Probe re-run: per probed host, plain and tdd-loop sessions out of 5 each that use the skill before the commit; either under 3 fires ADR-0073 kill criterion 3 | _at execution_ | _not-run_ | _session ids + `.verify-ran` / commit times_ |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

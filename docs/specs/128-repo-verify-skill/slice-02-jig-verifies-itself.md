@@ -44,11 +44,12 @@ temporary project.
 
 1. **One journey command.** `python3 scripts/verify_app.py` runs from the
    repository root against the working tree, prints one line per step with its
-   outcome (`pass` / `fail` / `not-run` / `environment-error`), ends with a
-   JSON summary carrying the code revision and a digest of uncommitted
-   changes, and exits `0` (all pass), `1` (any fail) or `2` (environment
-   error, e.g. `git` missing) — ADR-0073 point 3's contract, with `2` as the
-   deliberate could-not-run status (ADR-0068 point 2).
+   outcome (`pass` / `fail` / `not-run` / `environment-error`), then a JSON
+   summary carrying the code revision and a digest of uncommitted changes,
+   then ADR-0073 point 3's result line: `verify: pass` and exit `0` when every
+   step passes, `verify: fail` and exit `1` when any step fails. When a step
+   could not run (e.g. `git` missing) or the journey itself crashes, it prints
+   no result line and exits non-zero.
 2. **Boot and drive.** The journey scaffolds a temporary project (Claude host,
    plugin mode), initialises git in it, gives it a `.jig/test-command` running
    one stdlib `unittest` test, reserves a spec with `workflow.py new
@@ -79,11 +80,14 @@ temporary project.
    `build_host_packages.py --check` passes unchanged.
 6. **Capable of failing.** Breaking a lifecycle helper — making `transition`
    skip the `REVIEWED` evidence check, or making `status-board` drop a row —
-   turns the journey red; both mutations are witnessed and recorded in the
-   deviation log.
+   turns the journey red (`verify: fail`); both mutations are witnessed and
+   recorded in the deviation log.
 
 **Edge cases to cover explicitly:**
-- `git` absent or unusable: exit 2 with `environment-error`, not `fail`.
+- `git` absent or unusable: `environment-error` and no result line, not
+  `verify: fail`.
+- An unexpected exception inside the journey (injected in a test): no result
+  line, so a consumer reads could-not-run, not `verify: fail`.
 - A dirty working tree: the summary's digest changes; the journey still runs
   against the working tree, not `HEAD`.
 - The temporary project is removed on success, failure and interrupt.
@@ -104,7 +108,7 @@ summary at execution._
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |------|----|----------|----------|---------|----------|
-| 1 | 1–3 | Every step `pass`; exit 0 | _at execution_ | _not-run_ | _saved JSON summary_ |
+| 1 | 1–3 | Every step `pass`; `verify: pass`, exit 0 | _at execution_ | _not-run_ | _saved JSON summary_ |
 | 2 | 4 | Under 60 s; three runs agree | _at execution_ | _not-run_ | _timings_ |
 | 3 | 6 | Each mutation turns the journey red | _at execution_ | _not-run_ | _deviation log_ |
 

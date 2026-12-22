@@ -20,8 +20,10 @@ arch_review: true
 **Goal:** when `review.py` builds or records a craft, arch or code-health pass
 on a branch, it reads the `review.*` config from the base ref, and tells both
 the orchestrator and the reviewer when the branch modifies that config or the
-in-repo rubric it names. The read goes through one `_common` seam that spec 127
-(diff-triggered review rules) reuses for its rules file.
+in-repo rubric the pass applies, whether the config, a bare-name lookup or the
+orchestrator's `--richer-skill` pick chose it. The read goes through one
+`_common` seam that spec 127 (diff-triggered review rules) reuses for its rules
+file.
 
 **Decision:** spec 148 D3 / ADR-0082: apply the base definition and warn; never
 refuse. A new `_common` module and a changed read path for `review_config`,
@@ -32,13 +34,21 @@ hence `arch_review`.
 - ✅ Every `review.*` read goes through `review_config._raw_review_block`
   (`skills/_common/review_config.py:79-105`), consumed by
   `_resolve_richer_for_pass`, `_substrate_lines` and the prompt subcommands in
-  `skills/independent-review/review.py` (`:813`, `:850-861`, `:2249`).
+  `skills/independent-review/review.py` (`:828`, `:883-891`, `:2543`).
 - ✅ Spec 103's integration-base rule exists (`hooks/scripts/lib/git_freshness.py:117`,
   `resolve_target`: a non-own `@{upstream}`, else `origin/main`, else
   `origin/master`); hook libs may import `_common`
   (`hooks/scripts/lib/entry_gate.py`).
 - ✅ `cross_ref_state._show` already reads a file at a ref with
   `git show <ref>:<path>` (`skills/_common/cross_ref_state.py:115-117`).
+- ✅ The applied rubric's path is in hand where the prompt is built:
+  `_resolve_richer_for_pass` returns the configured resolution, else the
+  validated pick's SKILL.md path (`review.py:815-835`), which the builders hand
+  to the reviewer (`:997-1003`). Candidates come from the working tree's skill
+  roots (`skills/_common/skill_discovery.py:54-74`, `:390-410`); a bare name
+  resolves project scope first (`review_config.py:117-120`, `:134-136`).
+  scaffold-init writes no `review` block and jig's `scaffold.json` has none, so
+  the pick is the default path.
 
 **Assumptions:** None beyond the spec's. The base is the base branch's tip, not
 the merge base: the definition that will judge the change at merge is the one
@@ -64,13 +74,23 @@ that applies (as GitHub reads `CODEOWNERS` from the base branch, spec G2).
    richer-skill resolver and the recorded `substrate:` all see the base value.
    A track-local project (ADR-0033, `scaffold.json` below the repository root)
    reads the right file.
-4. **A modification is visible.** When the branch changes the parsed `review`
-   block (not merely other keys in `scaffold.json`), or changes a file under a
-   configured rubric path that resolves inside the repository, the craft / arch /
-   code-health prompt builders (a) write one stderr line naming the paths and
-   (b) add a short block to the reviewer prompt: the branch modifies the review
-   configuration or rubric that judges it, the base definition was applied, and
-   the change is an in-scope finding. Exit codes are unchanged.
+4. **A modification is visible.** The craft / arch / code-health prompt
+   builders (a) write one stderr line naming the paths and (b) add a short
+   block to the reviewer prompt: the branch modifies the review configuration
+   or rubric that judges it, what was applied (the base `review` block; a
+   rubric file as it is in the working tree), and that the change is an
+   in-scope finding. They do so when `modified_on_branch` reports any of:
+   - a change to the parsed `review` block (not merely other keys in
+     `scaffold.json`);
+   - an added or changed file in the directory holding the SKILL.md the pass
+     applies, when that directory is inside the repository, whichever chose
+     it: the base config (an explicit path or a bare-name resolution) or the
+     validated `--richer-skill` pick;
+   - a changed or deleted file under a configured rubric path inside the
+     repository (a rubric that no longer resolves falls through to the pick,
+     else the baseline, `review.py:826-835`).
+   A pick the branch left alone, or a rubric outside the repository, gets no
+   notice. Exit codes are unchanged.
 5. **Honest fallbacks.** In a git repository with no resolvable base, or a
    `scaffold.json` absent at the base, the read uses the working tree and the
    stderr line says so once, with the reason. Outside a git repository behaviour
@@ -87,17 +107,23 @@ that applies (as GitHub reads `CODEOWNERS` from the base branch, spec G2).
 |------|-------------------|-------|--------------------|---------|-----------|----|
 | BR-1 | resolve `review.<category>_skill` | `review.py` | base resolves; branch leaves the `review` block alone | base value; no notice | the merged config is the team's policy (ADR-0040 D1) | AC3 |
 | BR-2 | same | `review.py` | branch edits the `review` block | base value; stderr notice + prompt block | a change cannot pick its own judge | AC3, AC4 |
-| BR-3 | same | `review.py` | branch adds a `review` block absent at base | baseline (no config); notice says it applies after merge | same as BR-2 | AC4 |
-| BR-4 | same | `review.py` | base names an in-repo rubric the branch edits or deletes | base value; notice names the rubric paths | the reviewer still reads the working-tree file, so say so | AC4 |
+| BR-3 | same | `review.py` | branch adds a `review` block absent at base | no base config, so ADR-0040 D3's next step: the validated `--richer-skill` pick, else baseline; notice says the block applies after merge | same as BR-2; a pick the branch added is BR-8 | AC4 |
+| BR-4 | same | `review.py` | base config names an in-repo rubric the branch edits or deletes, or a bare name that now resolves to a project-scope skill the branch added (shadowing a user-scope one) | base value, resolved as today; notice names the rubric paths | the reviewer still reads the working-tree file, so say so | AC4 |
 | BR-5 | same | `review.py` | git repo, no base ref | working tree; one fallback notice | fail open, never silent | AC5 |
 | BR-6 | same | `review.py` | not a git repo | working tree; no notice | nothing to anchor to; today's behaviour | AC5 |
 | BR-7 | same | operator | `JIG_BASE_DEFINITIONS=0` | working tree; bypass recorded | a deliberate local experiment | AC6 |
+| BR-8 | same | `review.py` | no base config; the validated pick is an in-repo skill the branch added or changed | the pick; notice names its paths | a branch-added candidate must not judge its own change silently | AC4 |
+| BR-9 | same | `review.py` | no base config; the pick is a skill the branch left alone, or outside the repository | the pick; no notice | the pick is the orchestrator's (ADR-0040 D3), recorded in `substrate:` (`review.py:850-868`) | AC4 |
 
 **Edge cases to cover explicitly:**
 - Uncommitted edits to the `review` block while on the base branch itself:
   BR-2 applies (the working tree is the change).
 - A bare-name config that resolves to a user-scope skill outside the
-  repository: no rubric-path check (BR-4 does not apply).
+  repository: no notice. If the branch adds a project-scope skill of that name,
+  resolution lands on it (project scope first) and BR-4's notice fires;
+  resolution itself is unchanged (ADR-0082 open questions).
+- BR-3, then a `--richer-skill` pick of the skill the branch's own block
+  names: BR-8 if the branch added or changed that skill, else BR-9.
 - A `scaffold.json` change to `installed_tiers` only: no notice.
 - Detached `HEAD`: `resolve_base` falls through to `origin/main` /
   `origin/master`, as spec 103's rule does.
@@ -126,10 +152,10 @@ that applies (as GitHub reads `CODEOWNERS` from the base branch, spec G2).
       Notes column receives any load-bearing per-slice invariant.
 - [ ] Primer hygiene per spec 025-01 rule (only if this slice closes the spec).
 
-**Anti-horizontal-phasing check:** after this slice, a branch that repoints
-or edits its own review rubric is reviewed with the base branch's rubric
-choice, and both the orchestrator and the reviewer are told the branch tried
-to change it.
+**Anti-horizontal-phasing check:** after this slice, a branch that edits its
+`review` block is reviewed with the base branch's config, and when the rubric a
+pass applies (configured, bare-name resolved or picked) is a skill the branch
+added or changed, both the orchestrator and the reviewer are told.
 
 ### Deviation log (after reconciliation)
 

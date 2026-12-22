@@ -66,9 +66,9 @@ make a keep/retire decision on a gate *from data*"
 **Who needs the middle step.** One drafted gate needs it now: spec 129-01's
 `tests-before-review` check registers on this ADR's resolver and wants to
 "learn the false-positive rate before refusing"
-(`docs/specs/129-verification-loop-hardening/slice-01-green-tests-before-review.md:65-69`,
-`:123`). That demand is partly circular: 129-01 runs in observe because this
-ADR offers it (its rationale cites ADR-0070, `:123`), and R-002 rejects
+(`docs/specs/129-verification-loop-hardening/slice-01-green-tests-before-review.md:81-85`,
+`:168`). That demand is partly circular: 129-01 runs in observe because this
+ADR offers it (its rationale cites ADR-0070, `:168`), and R-002 rejects
 enforcing at once by pointing here
 (`docs/research/R-002-claude-code-verification-assessment.md:160-162`). So
 129-01 shows a gate that can use the middle step, not independent demand for
@@ -161,26 +161,32 @@ session, the next attempt passes.
      is stopped. CLI gates print a one-line `would block` note; hook gates
      stay silent to the agent.
    - `enforce`: the check runs; a violation is refused (today's behaviour) and
-     recorded as `gate_blocked`.
+     recorded as `gate_blocked` (129-01's gate writes a record line, below).
 
    **Where a would-block is recorded.** Observe is only useful if its
    evidence reaches whoever decides promotion (§5), so the record goes where
    that person reads:
-   - At `workflow.py transition` and `bug.py transition`, a would-block is a
-     dated line in a `## Gate observe log` section on the slice or bug record
-     the transition changes, next to the `## Gate override log` (§6). It names
-     the gate, the target state, the mode and its source, and the diagnostics a
-     refusal would have printed (artifacts, paths and states, never file
-     content). It is written with the status change, so it is committed with
-     it, travels with git to every clone and worktree, and is in front of the
-     reconciliation or bug-review reviewer, who reads the record. No sink event
-     is written for it. The line's prefix (date, gate, state, mode and source)
-     is what `gate-stats` parses; the diagnostics after it are free text that
-     `gate-stats` shows and never parses, so a gate can add to them without a
-     second format. 129-01 writes lines before 125-02's reader exists, so
-     125-01 fixes the prefix now.
-   - Everywhere else (the two hook gates, and the CLI sites that change no
-     slice or bug record: `workflow.py new`, `adr.py new`, `adr.py accept`,
+   - At `workflow.py transition`, `bug.py transition` and `review.py
+     implementation` (129-01's first check, before the compliance prompt), a
+     would-block is a dated line in a `## Gate observe log` section on the
+     slice or bug record, next to the `## Gate override log` (§6). It names
+     the gate, the site (the target state, or `implementation`), the mode and
+     its source, and the diagnostics a refusal would have printed (artifacts,
+     paths and states, never file content). A transition writes it with the
+     status change; `review.py implementation` writes it before printing the
+     prompt, as `review.py owner-review` already stamps the slice
+     (`skills/independent-review/review.py:2240-2253`), and the slice is
+     outside 129-01's code identity (129-01 AC2), so the write cannot make
+     the run stale. Either way the line is committed with the next status
+     change, travels with git to every clone and worktree, and is in front of
+     the reconciliation or bug-review reviewer, who reads the record. No sink
+     event is written for it. `gate-stats` parses only the line's prefix
+     (date, gate, site, mode, source, and 129-01's code identity) and the
+     sub-bullet below; the diagnostics are free text, so a gate can add to
+     them without a second format. 129-01 writes lines before 125-02 reads
+     them, so 125-01 fixes both now.
+   - Everywhere else (the two hook gates, and the CLI sites with no slice or
+     bug record to write: `workflow.py new`, `adr.py new`, `adr.py accept`,
      `land.py`) a would-block is a `gate_would_block` event in the 078 sink.
      That sink stays local, gitignored and content-free (spec 078). The limit
      is real: those events are seen only in the checkout that wrote them,
@@ -191,23 +197,51 @@ session, the next attempt passes.
      not paths). Promoting a gate on that evidence rests on one maintainer's
      checkout and on reproducing each case by hand.
 
-   **Where a false positive is judged.** Not by `gate-stats`. The slice's
-   deviation log accounts for each observe-log line: a false positive (the
-   gate was wrong, and why) or a real gap (closed later, or why it stands).
-   The implementer writes it at reconciliation, usually in the session that
-   hit the would-block and still knows why, and the reconciliation reviewer
-   checks that no line is left out (125-01 AC7; for bugs, the bug record and
-   the bug-review pass, 125-03 AC8). `gate-stats --gate` lists each record
-   line with the record that holds its accounting (§5). This covers lines
-   written before the reconciliation review, as 129-01's `→ REVIEWED` lines
-   are; a line written at `→ RECONCILED` or `→ DONE` comes after that review,
-   so nobody checks its accounting. So that a later reader can check the
-   call, diagnostics carry the paths that tell a false positive from a true
-   one where that is cheap: 129-01's `stale` names the paths changed since
-   the green run (129-01 AC9), and a secret-scan event names the file.
-   129-01's `red` (a flaky test) and `missing` (the suite ran outside
-   `tdd.py`) have nothing that cheap; for them the accounting is the only
-   judgment.
+   **Observe changes what an agent does.** Nobody is stopped, but jig's
+   operator is usually an agent, and it does what a CLI note says. So a CLI
+   would-block, true or false, costs the fix the note names: for 129-01 in
+   jig, a full suite run (5,065 tests in about 500 s,
+   `docs/specs/118-behavioral-verification-pilot/verification/checks.md:14`).
+   That is no more than `enforce` would cost. It is acceptable for an
+   opt-in trial because the line is written before the agent acts: the
+   record holds every 129-01 would-block, not what is left after the note,
+   and a fix after the note shows as a line at the earlier site with none
+   at the later one, its word computed like any other (below). A silent
+   CLI observe, as the hooks have, would record the same first-site lines
+   and give up the cheap fix, so the note stays. The post's "ensure no one
+   is impacted" holds only for the hook gates.
+
+   **Where a false positive is counted.** Only where a later fact settles
+   it: today, 129-01's gate. The paths on a `stale` line (129-01 AC9) do
+   not settle it, because jig's suite reads its docs and a docs-only edit
+   can turn it red: `scripts/test_readme_status_current.py:30` reads
+   `README.md`, `scripts/test_workflow_contract.py:34-38` reads
+   `docs/workflow.md` and three `SKILL.md` files, and about two dozen of the
+   44 `scripts/test_*.py` read a tracked `.md` file. A green full run does.
+   So each 129-01 line carries the code identity the check saw (129-01
+   AC2), and each 129-01 refusal in `enforce` is a `blocked` line too,
+   instead of a sink event. The run record lists recent green runs but is
+   local and gitignored (129-01 AC1), so each later 129-01 check on the
+   slice copies the answer under each open line, `- green at <id>`: the
+   line's own identity if a green run of it is listed, else the current one
+   if the check is `green` (129-01 AC5). `gate-stats` computes the word:
+   the same identity is `false positive` (that code was green; the stop
+   caught nothing), a different one `caught` (the code changed before the
+   suite went green), no sub-bullet `open`. Nobody types it, and every
+   clone computes the same word. Limits: a change made for another reason
+   before the first green run also counts as `caught`, so `caught` is a
+   ceiling and `false positive` a floor (Assumptions (a)); and in `observe`
+   a `→ REVIEWED` line stays `open` unless the slice is checked again (in
+   `enforce` the retry checks it).
+
+   No other gate gets the word. Review-evidence and the four bug gates
+   check that a required step was done (a review, a diagnosis, a main
+   recheck, a closure inventory, a red-then-green regression test); when it
+   was not, the stop is right by definition, whatever the step later finds.
+   Start-collision and cross-ref can stop wrongly (a dead session's claim),
+   but nothing on the record settles which. For these `gate-stats` gives
+   fires beside overrides and bypasses, and promotion or relaxing stays the
+   owner's judgement on those counts (§5).
 2. **One resolver, fixed precedence.** A shared `_common` helper resolves a
    named gate's mode: the gate's env var, then `scaffold.json`
    `gates.<name>.mode`, then the gate's default. Existing env vars keep their
@@ -220,11 +254,12 @@ session, the next attempt passes.
 3. **Defaults keep today; new gates ship `off`.** All ten gates default to
    `enforce`, except bug-diagnose, which keeps its current tier split (refuse
    on `gnarly`, warn on `standard`; `bug.py:894-903`). That warning stays a
-   printed warning plus a sink event; only a gate resolved to `observe` writes
-   record lines, so the defaults change no record. A gate added after this
-   ADR ships with default `off` unless its spec argues for `enforce` from day
-   one (a security floor gate might). `observe` is never a shipped default; a
-   project opts into it by env var or config. Why `off`:
+   printed warning plus a sink event; only a gate resolved to `observe`, or
+   129-01's in `enforce` (§1), writes record lines, so the defaults change no
+   record. A gate added after this ADR ships with default `off` unless its
+   spec argues for `enforce` from day one (a security floor gate might).
+   `observe` is never a shipped default; a project opts into it by env var or
+   config. Why `off`:
    - Shipped `observe` would run a trial every adopter did not choose: notes
      on their commands and lines in their records, for a decision about jig's
      default that rests on jig's data anyway (§5), because adopters' records
@@ -249,11 +284,11 @@ session, the next attempt passes.
    question 1).
 5. **Promotion is a per-project decision, deliberate and recorded.**
    `gate-stats` reports blocked, would-block, bypassed and overridden counts
-   per gate and lists recent fires for false-positive review, each record
-   line with the record that holds its accounting (§1). It reads the
-   record lines (§1, §6) from the project's slice and bug records, so every
-   up-to-date clone shows the same numbers, and the sink events from this
-   checkout only; each count says which it is. A project moves its own gates
+   per gate and lists recent fires for false-positive review, with 129-01's
+   computed words and their counts (§1). It reads the record lines (§1, §6)
+   from the project's slice and bug records, so every up-to-date clone shows
+   the same numbers, and the sink events from this checkout only; each count
+   says which it is. A project moves its own gates
    between modes by its own config change, recorded as a lightweight decision
    that cites the window it looked at. jig's shipped defaults are jig's
    decision: a new gate's default moves `off → enforce`, or an existing
@@ -275,13 +310,11 @@ session, the next attempt passes.
      Only for session-scoped gates whose refusal means "a step was skipped"
      and whose pass-through is itself recorded (for example, a
      verification stamp of `none`). All ten current gates declare it off (see
-     Option D). It is built with its first consumer.
-     [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) records
-     verification stamps (`none` included) and leaves blocking on them to
-     this ADR; this ADR adds no commit or landing gate either (no new gate).
-     If one is proposed, it registers on the resolver with §3's default and
-     is the natural first user of this valve. R-002 lists that gate as
-     unowned, so this consumer is speculative today.
+     Option D). It is built with its first consumer, naturally a commit or
+     landing gate on [ADR-0083](./adr-0083-commit-bound-verification-evidence.md)'s
+     verification stamps, whose blocking ADR-0083 leaves to this ADR. This
+     ADR adds no such gate, and R-002 lists it as unowned, so the consumer
+     is speculative; if one is proposed, it registers with §3's default.
 7. **Scope.** Modes apply to gates that can refuse. Nudges keep their
    opt-outs and nothing else. Host permission floors (Claude
    `permissions.deny`, Copilot's `jig-permissions-floor` hook) are not jig
@@ -309,26 +342,23 @@ write boundary stays ADR-0060's decision. [ADR-0082](./adr-0082-base-anchored-ga
 §2 lets other gates opt in to base-ref reads "when they gain a
 project-editable definition". The `gates` block is one, so it is read through
 that seam once spec 148 builds it, and from the working tree (with
-`mode_source` recorded) until then. PR #230's
-convention-rule `advisory` / `enforced` states are the same posture applied to
-review rules judged by a model; see Open questions.
+`mode_source` recorded) until then. PR #230's rule states are the same
+posture for model-judged rules (Open question 2).
 
 ## Consequences
 
 **Becomes easier:**
 - A new gate can be trialled in `observe` on jig, with each lifecycle
   would-block written on the record it concerns, and its shipped default
-  moved from that evidence. 129-01 is the first; ADR-0083's freshness report
-  and the deferred items (CI consumption of `check-reviews`, code-staleness
-  gating, the `docs/decisions/**` hook) get the same first step if their own
-  triggers fire.
+  moved from that evidence. 129-01 is the first; the candidates in Context
+  and spec 125's deferred items follow if their own triggers fire.
 - A project adopting jig can run a gate in `observe` instead of turning it
   off, and still see what it would have caught: on its records for lifecycle
   gates, in its own checkout for hook gates.
 - `gate-stats` gives the data for a keep/retire call in the project it runs
-  in: fires versus bypasses, and for each recorded fire, where it was
-  judged. This meets the trigger of the "gate-bypass digest denominator"
-  entry.
+  in: fires versus bypasses and, for 129-01's gate, how many fires a later
+  green run showed were `caught` or `false positive`. This meets the
+  trigger of the "gate-bypass digest denominator" entry.
 - Overriding a lifecycle gate leaves a written reason on the record, where
   the reconciliation reviewer sees it, instead of a reasonless session-wide
   env var.
@@ -345,17 +375,12 @@ review rules judged by a model; see Open questions.
   to `enforce`, today's behaviour, and that needs a test per hook.
 - The 078 sink carries three event types instead of one; readers must keep
   filtering by `event`. Lifecycle records gain two optional log sections, and
-  `gate-stats` reads them, so each line's prefix is a contract. The
-  diagnostics after it are not, so a gate's diagnostics can grow (129-01's
-  `stale` paths) without `gate-stats` reading two formats (§1).
-- A false-positive call is only as good as the deviation-log accounting. The
-  reconciliation reviewer checks that each line is accounted for, not that
-  the call is right; the paths in the line are what let a later reader
-  check it.
+  `gate-stats` reads them, so each line's prefix and the `green at`
+  sub-bullet are a contract; the diagnostics are not (§1).
+- Only 129-01's gate gets a computed split, and it leans toward `caught`
+  (§1). For every other gate, keep/retire is a judgement on counts.
 - A new gate does nothing for adopters until jig moves its default, and a
   gate left `off` with no decision is dead code.
-- Hook-gate observe evidence stays thin: one checkout, reason codes and a
-  file path only, and no accounting (§1).
 - Observe on a lifecycle gate lets a slice advance without the evidence. The
   review-passed DoD box must not be auto-ticked in that case, or it stops
   meaning "a passing review exists".
@@ -379,32 +404,29 @@ review rules judged by a model; see Open questions.
     records, and those logs are committed in practice:
     `git grep -c '^## Already tried' -- docs/bugs` finds 49 bug records and
     `'^## Release log'` finds four (`skills/bug-fix/bug.py:499-504`,
-    `:830-837`). The reconciliation
-    prompt tells the reviewer to read the slice file
-    (`skills/independent-review/review.py:1782-1786`), and the bug-review
-    prompt the bug record (`review.py:1080-1084`). Neither prompt names a
-    gate log today; 125-01 and 125-03 add that, so the line is read, not only
-    present.
-  - *Probe, sink:* gitignored, one per checkout, content-free, and read from
-    one path (Context). So hook-gate and record-less would-blocks reach no one
-    outside the checkout that wrote them, and adopters' evidence never
-    reaches jig.
-  - *Not yet probed:* that a record line, with the accounting it points to,
-    lets a reader without the session that wrote it tell a false positive
-    from a true one. 125-02's verification scenario checks this from a fresh
-    clone on a real case: a 129-01 `stale` caused by a `README.md`-only edit,
-    next to a `stale` caused by a source edit. The step fails unless the
-    clone's two lines can be told apart. If it fails, that gate's diagnostics
-    change before it is promoted; the parsed prefix does not, so the lines
-    129-01 has already written still count (§1).
-- **New in this revision, not yet probed.** (a) The changed paths in
-  129-01's `stale` (129-01 AC9) separate a false positive from a true one;
-  125-02's scenario probes it (above). (b) The implementer accounts for each
-  line while the reason is still known, and gets the call right. The
-  reconciliation reviewer checks only that the accounting exists (125-01
-  AC7). A wrong call that promotes a gate shows up as a false positive under
-  `enforce`, which 125-02 AC5's demotion rule handles; no call at all is
-  kill criterion 1.
+    `:830-837`). The reconciliation prompt tells the reviewer to read the
+    slice file (`skills/independent-review/review.py:1782-1786`), and the
+    bug-review prompt the bug record (`review.py:1080-1084`). Neither prompt
+    names a gate log today; 125-01 and 125-03 add that, so the line is read,
+    not only present.
+  - *Probe, sink:* gitignored, one per checkout, content-free, read from one
+    path (Context): hook-gate and record-less would-blocks reach no one
+    outside the checkout that wrote them, and adopters' never reach jig.
+  - *Narrowed (2026-12-22):* a line does not tell a false positive from a
+    true one; for 129-01 the identities on it do (§1). 125-02's scenario
+    checks, from a fresh clone of a fixture whose suite reads `README.md` as
+    jig's does, that two `stale` lines naming only `README.md` come out
+    `false positive` (green at the same identity) and `caught` (red, then
+    fixed).
+- **Not yet probed, beyond the above.** (a) An agent runs the suite when the
+  note or refusal says to, before it edits on. One that edits first turns a
+  false positive into `caught`, so the split leans toward promotion (§1).
+  Under `enforce` the agent cannot go on until the suite is green, so the
+  lean should be smaller there; kill criterion 4 compares the two. No lines
+  at all is kill criterion 1. (b) A line written at `review.py
+  implementation`, and the `green at` under it, reach the commit and leave
+  129-01's result unchanged (§1); 129-01's edge cases and 125-02's scenario
+  check both.
 - **Grounded, cross-repo:** servo's oracle-hook already blocks a stop once and
   lets the next through (`servo/skills/oracle-hook/SKILL.md:76`), the same
   shape as the anti-stuck valve.
@@ -432,10 +454,11 @@ review rules judged by a model; see Open questions.
   `observe` in config does not count, because 129-01 AC8 does that by design.
   Why six months: at least 13 slices reached `DONE` in the three months to
   2026-12-21 (`git log` over `docs/specs/*/slice-*.md`), so six months gives
-  129-01 about 26 `→ REVIEWED` transitions to check, enough for one call
-  either way; a longer window lets a quiet off stand longer. Adopters'
-  decisions are not counted, because jig cannot see them; an adopter who
-  reports a decision made from an observe window keeps the modes.
+  129-01 about 26 slices to check, each at its compliance prompt and at
+  `→ REVIEWED`, enough for one call either way; a longer window lets a quiet
+  off stand longer. Adopters' decisions are not counted, because jig cannot
+  see them; an adopter who reports a decision made from an observe window
+  keeps the modes.
 - `observe` is found left on a gate in a real project for weeks with unread
   would-block events, acting as a quiet `off`. Then add an expiry to
   `observe` config, or drop `observe` from the config surface and keep it
@@ -443,6 +466,10 @@ review rules judged by a model; see Open questions.
 - The shared resolver causes a hook gate to block falsely or allow silently in
   practice. Then revert the hook gates to inline checks and keep modes for CLI
   gates only.
+- 129-01's gate, promoted on its computed counts, is demoted within six
+  months because its `false positive` lines under `enforce` outweigh its
+  `caught` (125-02 AC5). Then `observe` did not predict `enforce`: promotion
+  stops citing the split and rests on cases reproduced by hand.
 
 ## Open questions
 
@@ -471,15 +498,22 @@ review rules judged by a model; see Open questions.
    commands, where a record exists to hold the reason.
    **Resolved (owner, 2026-12-21):** limited to the two lifecycle
    `transition` commands, as drafted. Observe-log lines (§1) follow the same
-   scope.
+   scope. This revision supersedes that second sentence in one place:
+   `review.py implementation` also writes observe-log lines, on the slice it
+   builds the prompt for (§1). `--override` stays transition-only.
 5. Should `observe` in config carry a `since:` date so `gate-stats` can flag a
    gate that has been observed for longer than a set window?
 6. Should `adr.py accept` in `observe` write its would-block into the ADR it
    accepts, so a frame-flagged ADR accepted without its frame-critique
-   verdict leaves a committed trace? This revision keeps it in the local sink,
-   in line with question 4's transition-only scope; the missing verdict file
-   under `docs/decisions/reviews/` is the only committed sign.
-7. Should the deviation-log accounting mark each line with a fixed word
-   (`false positive` / `real`) so `gate-stats --gate` can count false
-   positives, not only point to where they are judged? This revision keeps
-   it a pointer: a second parsed format is a second contract (§1).
+   verdict leaves a committed trace? This revision keeps it in the local sink
+   (§1); the missing verdict file under `docs/decisions/reviews/` is the
+   only committed sign.
+7. Should the accounting mark each line with a fixed word so `gate-stats
+   --gate` can count false positives, not only point to where they are
+   judged?
+   **Answered by this revision (2026-12-22; not an owner answer):** a word
+   computed from code identities, not typed, and only for 129-01's gate
+   (§1). This supersedes round 5's answer, a typed word under every gate's
+   lines, which nothing checked and which evidence gates cannot use.
+8. Should `→ RECONCILED` also resolve 129-01's open lines, so an `observe`
+   line at `→ REVIEWED` does not stay `open` (§1; 129-01 AC4 says no)?

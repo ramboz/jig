@@ -20,7 +20,8 @@ arch_review: true
 **Goal:** a slice's review verdict records say which commit and which
 deliverable bytes were on disk when the verdict was recorded, and jig reports
 a `pass` whose deliverables have changed since, at the transition, in
-`check-reviews`, and before landing. It reports; it does not block.
+`check-reviews`, and in `land.py prepare`. It reports; it does not block. A
+record vouches for the paths its list names, nothing else.
 
 **Decision:** spec 149 D2 + D3 / ADR-0083 decisions 1–2. Extends ADR-0014 §2
 with optional fields; §3 and §4 are unchanged.
@@ -38,6 +39,9 @@ with optional fields; §3 and §4 are unchanged.
   `sha256(json.dumps({path: sha256(bytes)}, sort_keys=True))`
   (`skills/spec-workflow/worked-example-behavioral-verification.md:50-60`).
 - ✅ 149-01 renders one PR-body row per required pass (AC3 there).
+- ✅ A squash leaves `reviewed_commit` off `main`; the remote keeps only
+  `refs/pull/N/head`, not fetched by default (spec A10). So AC3 stores a hash
+  per file and AC4 offers the diff only when the commit resolves.
 - ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
@@ -61,7 +65,9 @@ with optional fields; §3 and §4 are unchanged.
    the deliverable list from the matching sidecar, computes AC2's digest over
    those paths as they are on disk at that moment, reads HEAD (empty outside
    git), adds `reviewed_commit`, `deliverable_digest` and `deliverables`
-   (block list) to the frontmatter, then deletes the sidecar.
+   (a block map from each path to its SHA-256 or `absent`, AC2's manifest) to
+   the frontmatter, then deletes the sidecar. Hashing the manifest gives
+   `deliverable_digest`.
    With no sidecar it writes `reviewed_commit` (HEAD now) and
    `deliverable_digest: unbound`, and prints a one-line note that this record
    can't be checked for staleness. `REQUIRED_FIELDS`
@@ -69,19 +75,23 @@ with optional fields; §3 and §4 are unchanged.
    parses and clears as before.
 4. **Freshness is one function.** `review_evidence` exposes a freshness check
    that returns `fresh`, `stale` or `unbound` for a record by recomputing the
-   digest over its recorded `deliverables`. A stale result includes
-   `git diff <reviewed_commit> -- <deliverables>` as the way to see what
-   changed. Records without the new fields, and the `reconciliation` record
-   (its prompt takes no deliverables), are `unbound`.
+   digest over its recorded `deliverables`. A stale result names the paths
+   whose hash changed, and adds `git diff <reviewed_commit> -- <paths>` only
+   when `git cat-file -e <reviewed_commit>` succeeds. Records without the new
+   fields, and the `reconciliation` record (its prompt takes no
+   deliverables), are `unbound`. Only recorded `deliverables` count: a
+   changed file the list left out leaves the record `fresh` (spec A11;
+   149-03 reports it as `unlisted`).
 5. **Reported everywhere evidence is read, never blocking.**
-   - `check-reviews` prints `[stale] <pass>: deliverables changed since review
-     at <short sha> — <diff hint>` on stderr; its exit code is unchanged.
+   - `check-reviews` prints `[stale] <pass>: <paths> changed since review
+     at <short sha>`, plus the diff hint when there is one, on stderr; its
+     exit code is unchanged.
    - `workflow.py transition` to `REVIEWED`, `RECONCILED` or `DONE` prints the
      same notice and proceeds when the evidence otherwise clears.
    - `land.py prepare` adds a readiness row: `[x] Review freshness: N bound
      records fresh`, or `[?] Review freshness: <pass> stale (…)`, plus a count
      of unbound records. It is never a blocker. Once 149-03 writes DONE
-     records, this row reads the slice's record instead of recomputing.
+     records, this row follows 149-03 AC5 for a slice that has one.
    - 149-01's PR-body review row appends `— stale since review at <sha>` to a
      stale pass.
    Unbound records print nothing at a transition.
@@ -93,8 +103,8 @@ with optional fields; §3 and §4 are unchanged.
 7. **Docs match.** `skills/independent-review/SKILL.md` (the "Code-staleness
    … deliberately NOT checked" sentence, `:444-446`) and the stale-but-passing
    comment in `review.py` (`:1882-1887`) describe the report-only check.
-   `spec-workflow/SKILL.md` says what to do with a stale notice: re-run the
-   pass and re-record it.
+   `spec-workflow/SKILL.md` says what to do with a stale notice (re-run the
+   pass and re-record it) and that `fresh` covers the listed paths only.
 
 **Edge cases to cover explicitly:**
 - Fixing nits after the reviewer answers and recording afterwards gives a
@@ -105,7 +115,11 @@ with optional fields; §3 and §4 are unchanged.
 - The slice file listed as a deliverable is excluded, so ticking DoD boxes or
   a status change never makes a record stale.
 - Outside a git repo, `reviewed_commit` is empty and the digest still works.
+- A stale record whose `reviewed_commit` isn't in the clone (a squashed,
+  deleted branch) names the changed paths and gives no diff hint.
 - A rebase that leaves the deliverable bytes unchanged keeps the record fresh.
+- A file the slice changed but the list left out (the 116-01 test-file
+  shape): editing it after the record leaves the record `fresh`.
 
 **Enforcement is not here.** Making `stale` block is spec 125's call, under
 its observe-then-enforce modes (ADR-0070). This slice adds no env var and no
@@ -146,9 +160,9 @@ from the count.
 - [ ] Primer hygiene per spec 025-01 rule: if this slice closes the spec,
       compress the Active-specs entry; otherwise leave it.
 
-**Anti-horizontal-phasing check:** after this slice, a reviewer's `pass` that
-no longer matches the code is flagged at the next transition and before
-landing, so nobody lands it believing it was reviewed.
+**Anti-horizontal-phasing check:** after this slice, a reviewer's `pass` whose
+listed files no longer match the code is flagged at the next transition, in
+`check-reviews` and in `land.py prepare`.
 
 ### Deviation log (after reconciliation)
 

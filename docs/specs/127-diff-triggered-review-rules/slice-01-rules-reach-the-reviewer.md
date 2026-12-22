@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DEFERRED
 dependencies: [adr-0072, adr-0082, 148-03]
 last_verified: 2026-11-21
 kind: feature
@@ -17,6 +17,15 @@ arch_review: true
 
 ## Slice 127-01 — rules-reach-the-reviewer
 
+**Resolution trigger:** (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT.
+
+> **Parked 2026-12-22.** ADR-0072 now defers the review-rules loop and decides only the
+> first-fix class search (127-04). The ADR sections, kill criteria and spec D/A items
+> this slice cites are from the earlier draft in git history (spec 127, "Deferred").
+> The text below is kept as drafted, except the first DoR item. Before re-opening, settle how a
+> path-only rule's globs name a class without matching most diffs: AC9's
+> `copy-machinery-reads-project-values` was never written.
+
 **Goal:** a project has one structured, linted `docs/memory/review-rules.md`.
 When a slice's or a bug's diff matches a rule's trigger, the craft or
 `bug-review` prompt asks the reviewer that rule's check and says which
@@ -28,7 +37,7 @@ under review cannot edit them. A new rule is swept once over today's code.
 127 D2–D6, D8 and D9.
 
 **DoR:**
-- ⬜ ADR-0072 is Accepted.
+- ⬜ An Accepted ADR decides the review-rules loop (ADR-0072 defers it).
 - ⬜ Spec 148-03's `_common` seam (`resolve_base`, `read_at_base`,
   `modified_on_branch`) is DONE, and its contract matches spec A8. If it
   differs, reword AC3 and AC4 to the real contract before

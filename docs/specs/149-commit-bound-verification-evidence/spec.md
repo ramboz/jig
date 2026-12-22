@@ -42,20 +42,28 @@ Context):
 - **D1 — Render, don't assert.** Every Test plan row comes from evidence or
   says `NOT RUN` / `NOT RECORDED`.
 - **D2 — Bind reviews to content.** Records carry `reviewed_commit` (where to
-  look) and a digest of the deliverables (what decides freshness). The prompt
-  builder saves the deliverable list; `record-review` takes the digest and
-  HEAD when it writes the record (ADR-0083 open question 7). Spec 118's worked
-  example is the digest shape.
+  look, while it resolves) and each deliverable's hash with their digest
+  (what decides freshness, and which paths changed). The prompt builder saves
+  the deliverable list; `record-review` takes the hashes and HEAD when it
+  writes the record (ADR-0083 open question 7). Spec 118's worked example is
+  the digest shape. `fresh` covers the listed paths only; the list is typed
+  by hand and can leave out the slice's own files (A11).
 - **D3 — Report staleness; don't gate it here.** Enforcement is spec 125's
   observe/enforce modes. This spec adds no env var or mode switch. A pass
   that is stale at DONE stamps `review (stale)`; freshness never removes the
-  token.
+  token. Land time (`land.py prepare` and the PR body when slice-land is run,
+  else `land.py stamps` after the merge) recomputes: a path changed after
+  DONE is covered only by a later DONE record on the branch that lists it
+  with its current hash, else it is reported `changed after DONE` (ADR-0083
+  decision 2).
 - **D4 — Stamp every slice and bug at DONE, `none` included.**
   `workflow.py transition … DONE` and `bug.py transition … DONE` write an
   in-tree record and stage it. `land.py` writes no stamp and makes no commit:
   it lists the records a branch carries in the PR body, and `land.py stamps`
   queries them read-only. Hand `Verified-by:` lines still stamp a commit
-  outside any slice (ADR-0083 option H-7).
+  outside any slice (ADR-0083 option H-7). Beside a slice's stamp,
+  `unlisted:` names the paths the branch changed outside the specs tree that
+  no bound record lists; it is reported, never gated (ADR-0083 decision 2).
 
 ### Relation to deferred work
 
@@ -151,6 +159,22 @@ which is compatible.
   taken at `record-review`, and a pass that is stale at DONE keeps the token
   as `review (stale)`. The rate is a kill criterion in ADR-0083, not probed
   beyond spec 122.
+- **A10 — branches change after DONE, and branch SHAs leave `main`
+  (grounded).** 7 of the 9 slice PRs have commits after their last DONE
+  flip; 2 edit a slice's code (lint fixes), 2 merge `main`; in spec 116 a
+  later slice's own reviewed edit to an earlier slice's file was missing
+  from its list (A11). Merged branches are deleted, and the remote keeps only
+  `refs/pull/N/head`, which a clone doesn't fetch by default (ADR-0083
+  Context). So land time recomputes freshness, and records keep a hash per
+  deliverable rather than relying on `reviewed_commit` to show what changed.
+- **A11 — hand-typed deliverable lists often leave out the slice's own files
+  (grounded).** Of 28 compliance records with full-path lists, 10 could be
+  matched to their PR's commits before DONE; 5 of those leave out a skill,
+  code or test file the slice changed (041-02, 085-01, 116-01, 116-02, 121-02), 3 of them
+  one the review records or sweep show was reviewed. 15 of the 28 also leave
+  out docs outside the specs tree and 5 leave out `hosts/` copies (ADR-0083
+  Assumptions). So `fresh` covers listed paths only, and 149-03 reports the
+  rest as `unlisted`.
 
 ## Decomposition
 
@@ -161,11 +185,12 @@ build order:
   alone: the next PR opened with slice-land stops claiming checks it didn't
   make.
 - **149-02 (Data):** review records bind to the deliverables they judged, and
-  stale ones are reported before landing. Comes before the stamp so the
+  stale ones are reported at the transitions, in `check-reviews` and in
+  `land.py prepare`. Comes before the stamp so the
   stamp can mark stale review evidence as `review (stale)`.
 - **149-03 (Interfaces):** each slice and bug writes a stamp at DONE, `none`
-  included; the PR body lists the records a branch carries; `land.py stamps`
-  lists unverified commits.
+  included, with the paths no bound record lists; the PR body lists the
+  records a branch carries; `land.py stamps` lists unverified commits.
 
 No spike: every surface involved was probed (Assumptions), including how work
 reaches `main` (A7). Per-commit trailers, git notes, a land-time record and a

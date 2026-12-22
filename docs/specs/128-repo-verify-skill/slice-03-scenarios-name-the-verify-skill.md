@@ -42,7 +42,7 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 
 1. **The scenario says where its evidence came from.** The slice template's
    Verification scenario section gains an optional `**Produced via:**` line:
-   "`verify` skill (`<path>`, `verify-command` exit code)" or "other:
+   "`verify` skill (`<path>`, `verify-command` result line)" or "other:
    `<tool>` — `<why not the verify skill>`". The section stays optional, and
    a missing line alone is not a blocker (spec 118 BR-3).
 2. **Authoring points at the skill.** spec-workflow step 5c names the
@@ -53,8 +53,8 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 3. **The compliance reviewer checks the link.** `_behavioral_verification_check_block`
    adds: when a scenario says it was produced via the `verify` skill, check
    the named path exists and that the recorded outcomes match the command's
-   exit code (`0` pass, `1` fail, any other status environment-error —
-   ADR-0073 point 3, after ADR-0068); when the project has
+   result line (`verify: pass` with exit `0` pass, `verify: fail` fail,
+   anything else environment-error — ADR-0073 point 3); when the project has
    a `verify` skill and a runtime scenario did not use it, note it without
    blocking. The block, with its marker, stays at or under 1,400 characters;
    the craft, frame, reconciliation and design-review prompts are unchanged
@@ -67,10 +67,11 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
    ADR-0073 point 5's rule: it emits `verify` when the slice's verification
    scenario has a `Produced via:` line naming the `verify` skill, at least one
    parsed step, every step `pass`, and a `Code revision / dirty-change
-   identity:` revision equal to the commit `Verified-at` names. 149-01 AC4
-   deliberately skips the scenario's revision; this slice adds that check for
-   the `verify` value only, so the Test plan row and BR-6's `scenario` token
-   are unchanged. `verify` takes the slot 149-03 AC1 reserves after
+   identity:` revision equal to the commit `Verified-at` names — the same
+   base, not the final code; the dirty-change part is not compared (ADR-0073
+   point 5). 149-01 AC4 deliberately skips the scenario's revision; this
+   slice adds that check for the `verify` value only, so the Test plan row
+   and BR-6's `scenario` token are unchanged. `verify` takes the slot 149-03 AC1 reserves after
    `scenario` (`tests`, `review`, `scenario`, `verify`; `none` alone). The
    rule reuses the renderer's existing scenario reading; no new parser.
 
@@ -88,11 +89,11 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match exit code | Evidence has a source a reader can re-run | 3 |
+| BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match the result line | Evidence has a source a reader can re-run | 3 |
 | BR-2 | Review a scenario | Compliance reviewer | Project has a `verify` skill; scenario used another tool | Note, not a blocker | Keep the know-how in one place without adding a gate | 3 |
 | BR-3 | Review a slice | Compliance reviewer | No scenario, or no `Produced via` line | No blocker for absence alone | Spec 118 BR-3 stands | 1, 3 |
 | BR-4 | Render the stamp | 149-03 stamp renderer | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |
-| BR-5 | Render the stamp | 149-03 stamp renderer | Produced another way, a step not `pass`, or revision missing or different | No `verify` token | Only fresh evidence from the skill earns it | 5 |
+| BR-5 | Render the stamp | 149-03 stamp renderer | Produced another way, a step not `pass`, or revision missing or different | No `verify` token | Only a passing run from the skill, on the same base, earns it | 5 |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -124,8 +125,8 @@ from the count.
 **Anti-horizontal-phasing check:** after this slice, an author writing a
 verification scenario is sent to the project's `verify` skill, the
 compliance reviewer can tell whether the evidence came from it, and a slice
-whose fresh scenario came from it is stamped `verify`, wherever ADR-0083
-writes the stamp.
+whose passing scenario came from it, on the same base, is stamped `verify`,
+wherever ADR-0083 writes the stamp.
 
 ### Deviation log (after reconciliation)
 

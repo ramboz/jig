@@ -19,9 +19,9 @@ kind: feature
 **Goal:** a maintainer can see, per gate, how often it refused, would have
 refused, and was bypassed, with each count marked as coming from the
 project's records (the same in every clone) or this checkout's sink; list the
-recent fires, each record line with the record that judges it, to check them
-for false positives; and follow a written
-per-project rule to move a gate from `observe` to `enforce` (or back).
+recent fires, with 129-01's computed word for each of its lines, to check
+them for false positives; and follow a written per-project rule to move a
+gate from `observe` to `enforce` (or back).
 
 **Decision:** [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md)
 §1 (where would-blocks are recorded), §3, §5; spec 125 D3, D5. Resolves the
@@ -32,8 +32,10 @@ from data"*).
 **DoR:**
 - ⬜ ADR-0070 Accepted; 125-01 `DONE` (the resolver, `gate_would_block` and
   the `## Gate observe log` line exist).
-- ⬜ 129-01 `DONE`: the verification scenario's false-positive case is its
-  `stale` result with changed paths (129-01 AC9).
+- ⬜ 129-01 `DONE`: the verification scenario uses its check at
+  `review.py implementation` and `→ REVIEWED`, its `stale` result with
+  changed paths (129-01 AC9), its `missing` result, and its `code` and
+  `green at` writes (129-01 AC5, AC6).
 - ✅ Events append to `.claude/skill-usage.jsonl` through
   `_common/gate_telemetry.py:24-52` (fail-open, content-free).
 - ✅ `workflow.py gate-stats` reads that file, filters on `event`, windows by
@@ -51,34 +53,42 @@ from data"*).
 1. **Refusals are recorded.** Every refusal by a resolver-backed gate in
    `enforce` appends a `gate_blocked` event with the same fields as
    `gate_would_block` (gate, reason codes, spec ref, `mode_source`,
-   timestamp). Fail-open: a failed write never changes the refusal.
+   timestamp), except 129-01's, which is a `blocked` line on the slice
+   record instead (129-01 AC6). Fail-open: a failed write never changes the
+   refusal.
 2. **`gate-stats` counts fires.** For every registered gate, and any other
    gate name seen in the window, it prints `blocked`, `would-block` and
    `bypassed` counts plus the gate's current mode and source for this
    project (from the resolver, so a gate with no events still shows its
-   mode, and a default-`off` gate shows `off (default)`). `would-block` is
-   two numbers: `record`, the dated `## Gate observe log` lines in the
-   project's slice and bug records (windowed by their date), and `local`,
-   the `gate_would_block` events in this checkout's sink. `blocked` and
-   `bypassed` come from the sink and are `local`. Pre-125 `gate_bypassed`
-   rows count as `bypassed`; unknown event types, malformed sink lines and
-   malformed record lines are skipped, as today. Only a record line's prefix
-   is parsed (125-01 AC3); its diagnostics are kept as text.
+   mode, and a default-`off` gate shows `off (default)`). `blocked` and
+   `would-block` are each two numbers: `record`, the dated
+   `## Gate observe log` lines in the project's slice and bug records
+   (windowed by their date), and `local`, the `gate_blocked` and
+   `gate_would_block` events in this checkout's sink. `bypassed` comes from
+   the sink and is `local`. Pre-125 `gate_bypassed` rows count as
+   `bypassed`; unknown event types, malformed sink lines and malformed
+   record lines are skipped, as today. Only a record line's prefix and its
+   `green at` sub-bullet (125-01 AC3) are parsed; its diagnostics are kept
+   as text.
 3. **A false-positive view.** `gate-stats --gate <name>` lists that gate's
    most recent `gate_blocked` and `gate_would_block` events and observe-log
    lines, newest first, capped at 20: date or timestamp, source (`record`
-   with the record's path, or `local`), event, spec ref, the diagnostics
-   (record) or reason codes (local), and the mode source. Each `record` line
-   also says where it is judged: that slice's deviation log, or the bug
-   record (125-01 AC7, 125-03 AC8); a `local` line says it has no accounting.
+   with the record's path and site, or `local`), event, spec ref, the diagnostics
+   (record) or reason codes (local), and the mode source. For
+   `tests-before-review` each `record` line also shows its word, computed
+   from the line's `code` and its `green at` sub-bullet: the same identity
+   is `false positive`, a different one `caught`, none `open` (ADR-0070
+   §1); the view ends with the count of each over the window. Other gates'
+   lines show no word, and the view says they are counted, not judged.
    Read-only, exit 0, including for an unknown gate name (which says so).
 4. **An honest legend.** The legend replaces the "no denominator" caveat
    (`workflow.py:3553-3558`): `blocked` + `would-block` are fires,
    `bypassed` is the escape being used, and a gate with zero fires "did not
    fire in the window", which is not a verdict that it is useless. It says
    that `record` counts travel with git and `local` counts are this
-   checkout's only, with reason codes and no content (spec 078), and that a
-   false positive is judged in the accounting a `record` line points to.
+   checkout's only, with reason codes and no content (spec 078), and that
+   129-01's words are computed from code identities, with `caught` a ceiling
+   and `false positive` a floor (ADR-0070 §1).
 5. **A written promotion rule.** `docs/workflow.md` and
    `templates/docs/workflow.md.template` state it:
    - a new gate ships `off` unless its spec argues for `enforce`; a project
@@ -86,11 +96,18 @@ from data"*).
    - promotion is per project: a project promotes or demotes its own gates
      by its own config change;
    - promote to `enforce` after reviewing the gate's fires with
-     `gate-stats --gate` and the accounting each `record` line points to,
-     when every false positive found is fixed or accepted as a known
-     exception; if the fires are only `local`, the decision says it rests on
-     one checkout and on cases reproduced by hand;
-   - demote to `observe` when a false positive blocks real work;
+     `gate-stats --gate`. For `tests-before-review`: when its `caught` lines
+     are worth the stops its `false positive` lines cost, read as a ceiling
+     and a floor, and every false-positive cause the gate could avoid is
+     fixed or accepted as a known exception; the decision cites the
+     `false positive`, `caught` and `open` counts. Any other gate has no
+     split (ADR-0070 §1): the decision is the owner's judgement on its fire,
+     override and bypass counts, and says so. If the fires are only
+     `local`, it says it rests on one checkout and on cases reproduced by
+     hand;
+   - demote to `observe` when a stop blocks work its fix cannot clear, or,
+     for `tests-before-review`, when its `false positive` lines under
+     `enforce` outweigh its `caught`;
    - a change to a default jig ships rests on jig's own evidence (its
      records and its maintainer's checkout), and the decision says it is one
      project's data;
@@ -106,10 +123,13 @@ from data"*).
   were omitted.
 - Events and record lines older than `--days` are excluded from both the
   table and `--gate`.
-- A would-block written on a record is counted once: the transition sites
+- A would-block written on a record is counted once: the record sites
   write no sink event for it (125-01 AC3).
 - A record line that does not match the 125-01 format is skipped, not
   counted, and the run still exits 0.
+- A `tests-before-review` line with no `green at` sub-bullet, or one that
+  does not parse, shows and counts as `open`; a line with no `code` shows
+  no word.
 - A record line whose diagnostics contain `): ` or ` — ` is counted once and
   shown whole.
 - Two lines of one gate whose diagnostics differ in shape (one with changed
@@ -118,22 +138,30 @@ from data"*).
 
 ### Verification scenario
 
-**Preconditions:** a temp git project with a passing test suite that
-`tdd.py detect` finds and that never reads `README.md`; tracked `README.md`
-and `src/app.py`; `scaffold.json` setting `gates.tests-before-review.mode`
-and `gates.review-evidence.mode` to `observe`; two slices, A and B, each with
+**Preconditions:** a temp git project modeled on jig: tracked `README.md`
+and `src/app.py`, and a suite that `tdd.py detect` finds, with a test of
+`src/app.py` and a test that reads `README.md` and fails if it contains
+`TODO`, as `scripts/test_readme_status_current.py:30-37` fails on stale
+phrases in jig's `README.md`; `.jig/last-test-run.json` ignored and absent;
+`scaffold.json` setting `gates.tests-before-review.mode` and
+`gates.review-evidence.mode` to `observe`; slices A, B, C and D, each with
 its `REVIEWED`-stage verdicts recorded; and one frame-flagged Proposed ADR
-with no frame-critique verdict. This is a real false-positive case for
-129-01, not a synthetic one: a docs-only edit after a green run is `stale`
-though the tests would still pass.
+with no frame-critique verdict. A docs-only edit after a green run is
+`stale` whether or not the suite still passes, and a green run outside
+`tdd.py` is `missing`.
 
-**Invocation:** `tdd.py run .`, edit `README.md`,
-`workflow.py transition <spec> A REVIEWED`; `tdd.py run .`, edit
-`src/app.py`, `workflow.py transition <spec> B REVIEWED`;
-`adr.py accept <n>`; `git commit -am …`, then `git clone <tmp> <clone>`. In
-each of `<tmp>` and `<clone>`: `workflow.py gate-stats --project-dir <dir>`,
-then the same with `--gate tests-before-review` and with
-`--gate review-evidence`.
+**Invocation,** in this order (`impl <X>` is `review.py implementation
+<spec> <X> src/app.py`; `run` is `tdd.py run .`; `rev <X>` is
+`workflow.py transition <spec> <X> REVIEWED`): C: run the suite with its
+own runner, not `tdd.py`; `impl C`; `run` (green); `rev C`. A: add a line
+to `README.md`; `impl A`; `run` (green); `rev A`. D: add `TODO` to
+`README.md`; `impl D`; `run` (red); remove the `TODO`; `run` (green);
+`rev D`. B: edit `src/app.py`; `impl B`;
+`JIG_TESTS_BEFORE_REVIEW_GATE=enforce rev B` (refused). Nobody writes under
+any line. Then `adr.py accept <n>`; `git commit -am …`;
+`git clone <tmp> <clone>`. In each of `<tmp>` and `<clone>`:
+`workflow.py gate-stats --project-dir <dir>`, then the same with
+`--gate tests-before-review` and with `--gate review-evidence`.
 
 **Preserved behavior:** `gate-stats` on a project with no sink and no record
 lines still exits 0 with a "not found" message (today's `no gate-bypass data
@@ -143,10 +171,12 @@ counts and says the sink is absent.
 
 | Step | AC | Expected | Observed | Outcome | Evidence |
 |------|----|----------|----------|---------|----------|
-| 1 | AC2 | in `<tmp>`: `tests-before-review` row would-block `record` 2, `local` 0, mode `observe (config)`; `review-evidence` row `record` 0, `local` 1 | | not-run | |
-| 2 | AC3 | in `<tmp>`: two `tests-before-review` `record` lines, each naming its slice record, `→ REVIEWED` and `stale`, and pointing to that slice's deviation log; one `review-evidence` `local` line naming the ADR, with no accounting | | not-run | |
-| 3 | AC2, AC3 | in `<clone>`: the same `record` counts and lines; `review-evidence` `local` 0 (the sink did not travel) | | not-run | |
-| 4 | AC3 | probe (spec A6): from `<clone>` alone, A's line can be told from B's. A's names only `README.md`, which no test reads (a false positive); B's names `src/app.py` (a real gap). Fails if the two lines do not separate the cases, e.g. both read only `stale` | | not-run | |
+| 1 | AC1, AC2 | in `<tmp>`: `tests-before-review` row would-block `record` 4, blocked `record` 1, both `local` 0 (no `gate_blocked` event for B), mode `observe (config)`; `review-evidence` row would-block `record` 0, `local` 1 | | not-run | |
+| 2 | AC3 | in `<tmp>`: five `tests-before-review` `record` lines, each naming its slice record, site, result and computed word (C `implementation` `missing` `false positive`; A `implementation` `stale` `false positive`; D `implementation` `stale` `caught`; B `implementation` `stale` `open`; B `→ REVIEWED` `blocked` `stale` `open`), then the counts `false positive` 2, `caught` 1, `open` 2; one `review-evidence` `local` line naming the ADR, with no word | | not-run | |
+| 3 | AC2, AC3 | in `<clone>`: the same `record` counts, lines and words; `review-evidence` `local` 0 (the sink did not travel) | | not-run | |
+| 4 | AC3 | probe (spec A6): from `<clone>` alone, A's and D's lines both name only `README.md`, so the paths do not say which stop was needed; the identities do: A's green re-run was at its own identity, D's only after the fix. Fails if either line does not name `README.md`, or A is not `false positive` and D `caught` | | not-run | |
+| 5 | AC3 | probe (ADR-0070 §1, the note's fix): from `<clone>` alone, A has a line at `implementation` and none at `→ REVIEWED`, though A is `REVIEWED`. Fails if A has no line: the fix after the note hid the would-block | | not-run | |
+| 6 | AC3 | `missing` reaches the record: C's line is there, at `implementation`, `false positive`; the line alone does not say the suite ran outside `tdd.py`. Fails if C has no line | | not-run | |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

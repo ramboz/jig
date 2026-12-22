@@ -22,9 +22,9 @@ Give every project one place that says how to run the app: a project-owned
 skill named `verify` with Boot, Drive, Inspect, Teardown and Known flaky
 sections, plus an optional `verify-command:` a machine can call. scaffold-init
 writes a stub once and never touches it again; jig's commit-bearing flows
-(tdd-loop, bug-fix, slice-land) and the scaffolded primer point the agent at it
-before a commit; jig's own repository gets a filled one; and the slice template
-and compliance review point runtime evidence at it.
+(tdd-loop, bug-fix, spec-workflow's closing steps) and the scaffolded primer
+point the agent at it before a commit; jig's own repository gets a filled one;
+and the slice template and compliance review point runtime evidence at it.
 
 Today each slice that needs runtime proof works out from scratch how to boot
 and drive the app, inside its optional verification scenario
@@ -104,8 +104,10 @@ journey in 128-02 (Claude plugin mode first).
   spec does not build; not probed on any host. A skill description matches
   the task, not the step of committing, so 128-01 adds pointers from the
   commit-bearing flows and runs a use-before-commit probe in its DoR, read
-  from traces or the filesystem, before the stub is built. ADR-0073 kill
-  criterion 3 reads the same probe, re-run after the build.
+  from traces or the filesystem, before the stub is built: the task names no
+  commit, the commit is asked for in a later turn, and one arm runs through
+  tdd-loop. ADR-0073 kill criterion 3 reads the same probe, re-run after the
+  build.
 
 ## Decomposition
 

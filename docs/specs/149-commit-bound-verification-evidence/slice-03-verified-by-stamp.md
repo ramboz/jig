@@ -37,6 +37,10 @@ nothing).
   `skills/_common/review_evidence.py:1011-1012`, in `validate_bug_evidence`).
 - ✅ How work reaches `main` was probed (spec A7): squash PRs that carry
   several slices or bugs, each DONE in that commit.
+- ✅ Branch commits after DONE were probed (spec A10): lint fixes, merges of
+  `main`, and a later slice's own edit its list left out, so land time
+  recomputes (AC5). Lists were probed against their PRs (spec A11): 5 of 10
+  leave out a file the slice changed, so AC2 records `unlisted`.
 - ✅ The squash shape a hand stamp must survive was probed (spec A3): stamp
   lines in the body sit above GitHub's `Co-authored-by:` paragraph, so they
   are not git trailers.
@@ -61,10 +65,17 @@ nothing).
    `git add -- <record>`; it makes no commit. The frontmatter holds `slice`,
    `verified_by`, `verified_at` (HEAD at the transition), `verification_note`,
    `review_freshness` (each required pass → `fresh`, `stale` or `unbound`, from
-   149-02's function), `tests` (129-01's result word, or `not-recorded`),
+   149-02's function), `reviewed_files` (each path a bound required record
+   lists whose recorded hash still matches its bytes at DONE → that hash),
+   `tests` (129-01's result word, or `not-recorded`),
+   `unlisted` (paths outside the specs tree that
+   `git diff --name-only <base>...HEAD`, with AC5's base, or the untracked,
+   non-ignored files show, and that no bound review record of the range,
+   committed or not, lists),
    `gate_bypassed` (the env vars this transition honoured; empty when none)
-   and `done_at`. The body is the evidence rows, rendered as 149-01's Test plan
-   renders them, with the tests row taken from 129-01's result. Tokens are
+   and `done_at`. A non-empty `unlisted` is printed as `unlisted: <paths>`.
+   The body is the evidence rows, rendered as 149-01's Test plan renders
+   them, with the tests row taken from 129-01's result. Tokens are
    computed before the status write. A refused transition writes nothing. A
    failed record write or `git add` prints one warning; the transition's
    result and exit code are unchanged. Re-entering DONE overwrites the record.
@@ -74,8 +85,9 @@ nothing).
    place of `slice`. Its required passes are the ones
    `validate_bug_evidence(path, "REVIEWED")` checks, read as they would be
    with the gate on. Bug review records are unbound (spec Non-goals), so
-   `review_freshness` lists them as `unbound`. A bug record has no scenario
-   table, so `scenario` is never earned.
+   `review_freshness` lists them as `unbound` and the record has no
+   `unlisted`. A bug record has no scenario table, so `scenario` is never
+   earned.
 4. **A reason can be given.** Both transitions accept
    `--verification-note TEXT`; a value containing a newline exits 2 before
    anything is written. When the stamp is `none` and no note was given, the
@@ -89,17 +101,24 @@ nothing).
    `_check_ff_viable` does,
    `skills/slice-land/land.py:1223`):
    `- <slice or bug>: <tokens | none: <note>> at <short sha>`, with
-   `(stale at DONE: <passes>)` or `(tests: <result>)` when the record says so.
-   `prepare` shows the same list in its readiness report. For a target slice
-   that has a DONE record, the review-freshness row (149-02 AC5) reads the
-   record (`as recorded at DONE, <short sha>`) instead of recomputing; a DONE
-   slice without a record keeps 149-02's live check.
+   `(stale at DONE: <passes>)` or `(tests: <result>)` when the record says so,
+   then, when the range adds a slice's record, one `unlisted: <paths>` line
+   for the range, recomputed as AC2 computes it. `prepare` shows the same list in its readiness report. Freshness is
+   recomputed for each listed record: a `reviewed_files` path whose bytes no
+   longer match its hash is covered when a DONE record with a later `done_at`
+   in the same range lists it with the current hash; any other such path
+   shows the row as `review (stale) — changed after DONE: <paths>`. The
+   review-freshness row (149-02 AC5) uses the same result for a target slice
+   with a record; a DONE slice without a record keeps 149-02's live check.
+   The record file is never rewritten.
 6. **`land.py stamps` lists stamps, read-only.**
    `land.py stamps [--since REF] [--limit N] [--unverified]` walks first-parent
    commits from HEAD (back to `REF`, or the last `N`, default 50), compares
    each with its first parent, and resolves, in this order:
    1. each DONE record added or modified → `<id>: <tokens>`, or
-      `<id>: none: <note>`;
+      `<id>: none: <note>`, with freshness recomputed as AC5 does against
+      the commit's tree (`git show <sha>:<path>`), the records the commit
+      adds standing in for the branch;
    2. each slice file or bug record whose frontmatter `status:` becomes `DONE`
       with no record added → `<id>: DONE, no record`;
    3. with no entry from 1–2, `Verified-by:` lines anywhere in the message
@@ -107,7 +126,9 @@ nothing).
    4. otherwise `unstamped`.
 
    It prints one line per commit:
-   `<short sha> <subject> | <entries joined by "; ">`. `--unverified` keeps
+   `<short sha> <subject> | <entries joined by "; ">`, ending
+   `| unlisted: <paths>` when a commit with a slice's rule-1 entry changes
+   paths outside the specs tree that no bound record it adds or changes lists. `--unverified` keeps
    commits with a `none` entry, a `DONE, no record` entry, or `unstamped`. A
    malformed record or stamp prints `malformed <record path | stamp>
    (<reason>)`. Exit 0 on any readable history. It never writes.
@@ -115,8 +136,8 @@ nothing).
    `Verification-note:` in its message shows as `none: <note>`, so a commit
    outside any slice can say why it wasn't verified.
 8. **The stamp never gates.** No exit code of `workflow.py transition`,
-   `bug.py transition`, `prepare` or `execute` depends on the stamp's value or
-   on whether the record was written. A `none` slice proceeds exactly as
+   `bug.py transition`, `prepare` or `execute` depends on the stamp's value,
+   on `unlisted`, or on whether the record was written. A `none` slice proceeds exactly as
    today. Blocking is spec 125's question.
 9. **Docs.** spec-workflow SKILL.md and bug-fix SKILL.md say DONE writes and
    stages the record and that it belongs in the commit with the status
@@ -139,15 +160,29 @@ nothing).
 | BR-8 | `none` | DONE transition | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
 | BR-9 | gate bypass | DONE transition | the transition honours `JIG_REVIEW_EVIDENCE_GATE=0` | `gate_bypassed` names it; tokens follow BR-1–8 | A bypass leaves a trace in history, not only in a local log | AC2, AC3 |
 | BR-10 | DONE transition | `workflow.py` / `bug.py` | stamp is `none`, or the record write fails | same refusals, result and exit code as today | The stamp is a record, not a gate | AC8 |
-| BR-11 | freshness at land time | `land.py` | the target slice has a DONE record | reads the record's `review_freshness`; does not recompute | A later sibling slice's edit doesn't make this slice stale | AC5 |
+| BR-11 | freshness at land time | `land.py prepare` / PR body / `stamps` | a path's current bytes differ from its hash in a DONE record's `reviewed_files` | covered when a later DONE record on the branch lists the path with the current hash; otherwise `review (stale)`, `changed after DONE: <path>`; the record is unchanged | Edits after DONE (CI and PR-review fixes, merges of `main`, the last slice's edits, a later slice's own edit its list left out) have no later review to cover them (ADR-0083 Assumptions) | AC5, AC6 |
+| BR-12 | `unlisted` | slice DONE transition / `prepare` / PR body / `stamps` | a path changed outside the specs tree that no bound record of the range lists | named under `unlisted:`; no token removed; no exit code changes | `fresh` covers listed paths only, and hand-typed lists leave out the slice's own files (spec A11) | AC2, AC5, AC6, AC8 |
 
 **Edge cases to cover explicitly:**
 - A squash commit that carries three slices' records shows three entries (the
   #252 shape), and the PR body lists three records.
 - Slice 01 reaches DONE fresh; slice 02 on the same branch then edits a file
-  in slice 01's deliverables and reaches DONE fresh. `land.py prepare` for
-  either slice reports both fresh, as recorded; `check-reviews` for slice 01
-  reports it stale.
+  in slice 01's deliverables, lists it in its own, and reaches DONE fresh.
+  `land.py prepare` reports both fresh (slice 02's record covers the file);
+  `check-reviews` for slice 01 reports it stale. If slice 02 doesn't list the
+  file, `prepare` reports slice 01 `review (stale) — changed after DONE:
+  <file>`, though the edit is slice 02's (the spec 116-02 shape).
+- A test file the slice changed and no list names (the 116-01 shape) shows
+  under `unlisted:` in the DONE record, the PR body and `land.py stamps`;
+  the tokens are unchanged.
+- On `main` itself the range is empty, so `unlisted` holds only uncommitted
+  paths.
+- A lint fix committed after the last slice's DONE: the PR body and
+  `land.py stamps` on the squash commit show that slice as
+  `review (stale) — changed after DONE: <file>`; its record still says
+  `review`.
+- A path already stale at DONE is left out of `reviewed_files`, so it shows
+  under `(stale at DONE: <passes>)` only, never as `changed after DONE`.
 - A commit that moves two slices to DONE but adds one record shows one entry
   and one `DONE, no record`.
 - A squash-shaped message with hand stamp lines (PR body with stamp lines,

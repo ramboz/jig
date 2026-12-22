@@ -82,14 +82,21 @@ mode was set.
      note naming the diagnostics. Where the would-block is recorded depends
      on the site (ADR-0070 §1):
      - `transition` and bug evidence validation append
-       `- <date> — <gate> would block at → <STATE> (<mode> via <source>): <diagnostics>`
+       `- <date> — <gate> would block at <site> (<mode> via <source>): <diagnostics>`
        to a `## Gate observe log` section on the slice or bug record (created
-       if absent), in the same write as the status change. The diagnostics
+       if absent), in the same write as the status change. `<site>` is
+       `→ <STATE>`, or `implementation` for 129-01's check in `review.py
+       implementation`, which calls the same `_common` writer. The diagnostics
        name artifacts, paths and states, never file content. No sink event.
        The prefix up to `): ` is the format 125-02 parses; the diagnostics
        are free text it shows and never parses, so a gate may add to them
        (129-01 AC9 adds changed paths) without a format change. A test pins
        that a line whose diagnostics contain `): ` and ` — ` is written whole.
+       For 129-01 (AC5, AC6 there) the writer also takes a code identity,
+       written as `, code <id>` (12 hex digits) before `): `, writes
+       `blocked` in place of `would block` for a refusal, and writes a
+       sub-bullet `  - green at <id>` under a given line. Tests pin the
+       three forms, which 125-02 also parses; no other gate uses them.
      - ADR `accept`, which changes no slice or bug record, appends a
        `gate_would_block` event to the 078 sink (gate, reason codes, spec
        ref, `mode_source`, timestamp; no file content).
@@ -109,17 +116,14 @@ mode was set.
 6. **The docs say it.** `docs/workflow.md`, `skills/spec-workflow/SKILL.md`
    and `templates/docs/workflow.md.template` describe the three modes, the
    precedence, that `=0` still means off, that observe skips the DoD tick and
-   writes the `## Gate observe log`, that the deviation log accounts for each
-   of its lines (AC7), and that new gates ship `off`. Live prose is corrected
-   inline (ADR-0010).
-7. **The reconciliation reviewer is sent to the log.** When the slice record
-   has a `## Gate observe log`, `review.py reconciliation` names it in "What
-   to read" next to the deviation log and sweep, and asks the reviewer to
-   check that each line is accounted for in the deviation log as either a
-   false positive (the gate was wrong, and why) or a real gap (closed later,
-   or why it stands). This accounting is where a false positive is judged
-   (ADR-0070 §1): the implementer writes it while the reason is still known.
-   With no such section the prompt is unchanged.
+   writes the `## Gate observe log`, and that new gates ship `off`. Live
+   prose is corrected inline (ADR-0010).
+7. **The reviewer is sent to the log.** When the slice record has a
+   `## Gate observe log`, `review.py reconciliation` names it in "What to
+   read" next to the deviation log and sweep. With no such section the
+   prompt is unchanged. Nobody writes under a line by hand: 129-01's lines
+   are resolved by its own check (129-01 AC5), and other gates' lines are
+   counted, not judged (ADR-0070 §1).
 
 **Edge cases to cover explicitly:**
 - `JIG_REVIEW_EVIDENCE_GATE=OFF` (case) and `" 0 "` (whitespace) resolve to
@@ -132,6 +136,8 @@ mode was set.
   appends one observe-log line, writes no sink event, does not tick.
 - Two would-blocks on one slice at different transitions: two lines, in
   order, under one `## Gate observe log` heading.
+- A new line appended to a log whose last line has a `green at` sub-bullet:
+  the sub-bullet stays under its own line.
 - Observe at bug `→ REVIEWED` with a missing bug-review verdict: the line
   goes on the bug record.
 - A frame-review-flagged ADR accepted in observe without its frame-critique

@@ -28,8 +28,9 @@ This spec gives every gate that can refuse three modes through one shared
 resolver, records what each gate blocked or would have blocked, reports it
 for false-positive review, and lets a lifecycle transition pass one gate with
 a written reason kept on the record. A would-block at a lifecycle transition
-is written on the slice or bug record, so the evidence travels with git to
-whoever decides promotion. Defaults keep today's behaviour exactly; a new
+(or at 129-01's check before the compliance prompt) is written on the slice
+or bug record, so the evidence travels with git to whoever decides
+promotion. Defaults keep today's behaviour exactly; a new
 gate ships `off`, and a project opts into `observe`.
 It is a mechanism for existing and future gates, **not a new gate**
 ([ADR-0055](../../decisions/adr-0055-leanness-lens-folds-into-existing-passes.md)).
@@ -68,22 +69,28 @@ and are untouched.
 - **D2 — Observe is silent to the agent in hooks, one line in CLIs.** Hook
   gates record and exit 0 with no output ("ensure no one is impacted"). CLI
   gates print one `would block` note on stderr because the operator ran the
-  command and the note helps them fix the gap voluntarily.
+  command. An agent operator does what the note says, so a CLI would-block
+  costs the fix it names, false ones included; the record line is written
+  before the note, so the fix does not hide it (ADR-0070 §1).
 - **D3 — What a transition lets through lives on the record, not in
   telemetry.** The override reason (`## Gate override log`) and each
   lifecycle-gate would-block in `observe` (`## Gate observe log`) are dated
   lines on the slice or bug record the transition changes, mirroring
-  `--release --reason` (`workflow.py:5908-5915`). They are written with the
-  status change, so they are committed with it, reach every clone and
-  worktree, and are named in the reconciliation and bug-review prompts.
-  `gate-stats` counts them from the records, parsing only each line's prefix;
-  the diagnostics after it are free text, so a gate can add to them later
-  without a second format. Whether a line was a false positive is judged in
-  the slice's deviation log (or the bug record), which `gate-stats --gate`
-  points to. No sink event is written for them. Hook gates and the CLI sites
-  that change no slice or bug record (`new`, `adr.py accept`, `land.py`) use
-  the 078 sink, which stays local, gitignored and content-free. Their
-  evidence is one checkout's: reason codes and at most a path (ADR-0070 §1).
+  `--release --reason` (`workflow.py:5908-5915`); 129-01's check at
+  `review.py implementation` writes the same line on the slice before the
+  prompt prints. Each is in the record before the next status change, so it
+  is committed with it, reaches every clone and worktree, and is named in
+  the reconciliation and bug-review prompts.
+  `gate-stats` counts them from the records, parsing only each line's prefix
+  and the `green at` sub-bullet under it; the diagnostics are free text, so
+  a gate can add to them later without a second format. 129-01's lines, and
+  its refusals in `enforce`, carry its code identity, so `gate-stats`
+  computes `false positive`, `caught` or `open` for them; other gates' lines
+  are counted, not judged (ADR-0070 §1). No sink event is written for them.
+  Hook gates and the CLI sites that change no slice or bug record (`new`,
+  `adr.py accept`, `land.py`) use the 078 sink, which stays local, gitignored
+  and content-free. Their evidence is one checkout's: reason codes and at
+  most a path (ADR-0070 §1).
 - **D4 — Anti-stuck release is not sliced.** ADR-0070 §6 specifies it and
   explains why none of the ten gates should use it. It is built with its
   first consumer, which no current draft proposes (see Sibling specs).
@@ -145,7 +152,7 @@ anti-stuck valve, and 129-01 registers a new `tests-before-review` gate on
 this resolver: the one drafted gate that needs `observe` now. Under D5 it
 ships `off` and jig runs it in `observe` (129-01 AC4, AC8). Its `stale`
 result names the changed paths (129-01 AC9), and 125-02's verification
-scenario uses that case, so 125-02 lands after 129-01. PR #230's
+scenario uses its two check sites, so 125-02 lands after 129-01. PR #230's
 rule `advisory` / `enforced` states map onto `observe` / `enforce`
 (ADR-0070, open question 2); its per-rule fire counts and 125-02's per-gate
 counts both extend `gate-stats` and should share one table shape.
@@ -183,12 +190,15 @@ counts both extend `gate-stats` and should share one table shape.
   reconciliation prompt sends the reviewer to the slice file
   (`skills/independent-review/review.py:1782-1786`) and the bug-review prompt
   to the bug record (`:1080-1084`), though neither names a gate log yet
-  (125-01 AC7, 125-03 AC8). Not yet probed: that a record line, with the
-  deviation-log accounting it points to, lets a reader in a fresh clone tell
-  a false positive from a true one. 125-02's verification scenario checks it
-  on a 129-01 `stale` caused by a `README.md`-only edit next to one caused by
-  a source edit (ADR-0070, Assumptions). Sink events reach no one outside
-  their checkout (spec 078, `docs/specs/078-gate-bypass-telemetry/spec.md:39-42`).
+  (125-01 AC7, 125-03 AC8). A line does not tell a false positive from a
+  true one: in jig a docs-only edit can turn the suite red
+  (`scripts/test_readme_status_current.py:30` reads `README.md`), so the
+  changed paths are context only. For 129-01 the code identities on the
+  line do (ADR-0070 §1). 125-02's verification scenario checks, from a
+  fresh clone of a fixture whose suite reads `README.md`, that two `stale`
+  lines naming only `README.md` come out `false positive` and `caught`.
+  Sink events reach no one outside their checkout (spec 078,
+  `docs/specs/078-gate-bypass-telemetry/spec.md:39-42`).
 
 ## Decomposition
 
@@ -200,9 +210,9 @@ SPIDR, three vertical slices:
   reconciliation prompt points; refusals say why.
 - **125-02 (Data):** recorded refusals (`gate_blocked`), the `gate-stats`
   report for false-positive review (record lines plus this checkout's sink,
-  each record line pointing to its accounting), and the written per-project
-  promotion rule. Lands after 129-01, whose `stale` result its verification
-  scenario uses.
+  with 129-01's computed words counted), and the written per-project
+  promotion rule. Lands after 129-01, whose `stale` and
+  `missing` results its verification scenario uses.
 - **125-03 (Paths):** the other nine gates on the resolver (CLI and hook
   paths), plus the reasoned `--override` on lifecycle transitions.
 

@@ -84,7 +84,8 @@ blocks self-approval, ADR-0051 Context) — one more reason arming is out of sco
    is parked as one `memory.py add-inbox` entry that links ADR-0051's open
    question on solo maintainers and bug 049: until 148-02 re-renders it, jig's
    `docs/governance.md` carries the old checklist, whose step 2 (require the
-   `jig-governance` check) blocks every protected-path PR once armed.
+   `jig-governance` check) blocks every protected-path PR once armed, and
+   which lacks the stale-approval step (ADR-0082 G9).
 
 **Edge cases to cover explicitly:**
 - A handle with a team slug (`@org/team`) renders verbatim.

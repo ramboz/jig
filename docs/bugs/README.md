@@ -53,6 +53,8 @@
 | 047 | copilot-pretooluse-batched-payload | high | gnarly | DONE | yes | skills/scaffold-init/test_copilot_hook_adapter.py::EnforcingModeTests | copilot-hook-adapter-pretooluse-fix |  |  |
 | 048 | governance-check-misses-renames-out-of-protected-paths |  |  | REPORTED | no |  |  |  |  |
 | 049 | armed-governance-check-blocks-owner-approved-changes |  |  | REPORTED | no |  |  |  |  |
+| 050 | governance-check-runs-in-pr-controlled-workspace |  |  | REPORTED | no |  |  |  |  |
+| 051 | governance-check-misses-quoted-path-names |  |  | REPORTED | no |  |  |  |  |
 
 ## Terminal — closed (not fixed as bugs)
 

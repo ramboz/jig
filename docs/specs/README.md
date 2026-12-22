@@ -366,9 +366,10 @@
 | [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-01 — case-corpus | DRAFT |  |
 | [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-02 — replay-harness | DRAFT |  |
 | [126-reviewer-recall-eval](126-reviewer-recall-eval/spec.md) | 126-03 — per-pass-report | DRAFT |  |
-| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-01 — rules-reach-the-reviewer | DRAFT |  |
-| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | DRAFT |  |
-| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | DRAFT |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-01 — rules-reach-the-reviewer | DEFERRED |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | DEFERRED |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | DEFERRED |  |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-04 — first-fix-class-search | DEFERRED |  |
 | [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-01 — scaffold-writes-verify-stub | DRAFT |  |
 | [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-02 — jig-verifies-itself | DRAFT |  |
 | [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-03 — scenarios-name-the-verify-skill | DRAFT |  |
@@ -417,6 +418,10 @@
 | [098-lifecycle-entry-gate](098-lifecycle-entry-gate/spec.md) | 098-03 — edit-anchored capture stub (DEFERRED) |  |
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-06 — classd-advisory-fallback | Pick up once the incident-minimum (112-01..03) and Class-B |
 | [112-cross-ref-lifecycle-state](112-cross-ref-lifecycle-state/spec.md) | 112-07 — durable-landed-anchor | Pick up when (a) Class C (112-03) is demoted to advisory |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-01 — rules-reach-the-reviewer | (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT. |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT. |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT. |
+| [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-04 — first-fix-class-search | a later bug whose sibling site a fresh reviewer, not told of the later bug, flags from the first fix's record and its search hits (a blind replay ADR-0037 does not object to). Then ADR-0072 is revised and re-reviewed before this slice re-opens via DEFERRED → DRAFT. |
 
 ## Richer-skill selection audit (spec 096-05)
 

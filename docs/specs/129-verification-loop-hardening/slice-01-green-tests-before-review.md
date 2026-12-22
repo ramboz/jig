@@ -28,21 +28,28 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
 
 **DoR:**
 - ⬜ ADR-0070 Accepted and 125-01 DONE (resolver, registry, `would block`
-  note, `gate_would_block` event).
+  note, `## Gate observe log` writer).
 - ✅ The green-tests check today runs only at landing
   (`skills/slice-land/land.py:322-367`), and the compliance pass is the first
-  post-implementation prompt (`skills/spec-workflow/SKILL.md:490-494`,
+  post-implementation prompt (`skills/spec-workflow/SKILL.md:523-537`,
   `review.py implementation`).
 - ✅ `tdd.py run` records nothing (spec A1); a custom command's `{test}`
-  token is dropped on a full run (`skills/tdd-loop/tdd.py:392`).
+  token is dropped on a full run (`skills/tdd-loop/tdd.py:443`). In jig,
+  `tdd.py run .` runs `python3 scripts/run_tests.py` through the tracked
+  `.jig/test-command`, so it is jig's full suite; jig's contributor guide
+  names the direct command instead (`CONTRIBUTING.md:210-216`, `:303-307`).
+- ✅ `review.py` already writes the slice record when it builds an owner-review
+  ask (`owner_review_asked_at`, `skills/independent-review/review.py:2240-2253`).
 
 **Acceptance Criteria:**
 
 1. **A full run is recorded.** `tdd.py run <dir>` with no `--test` and no
    `--test-path`, where `<dir>` is the project root, writes
    `.jig/last-test-run.json` there: the exit code, the code identity captured
-   before the run started, and the finish time. A targeted run writes nothing.
-   A failed write never changes tdd.py's output or exit code. The path joins
+   before the run started, and the finish time, plus the identities of the
+   last 20 green full runs, carried over from the previous record (AC5 reads
+   them). A targeted run writes nothing. A failed write never changes
+   tdd.py's output or exit code. The path joins
    the scaffold's runtime-state ignore block
    (`skills/scaffold-init/scaffold.py:3455` and neighbours) and jig's own
    `.gitignore`.
@@ -50,7 +57,13 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    untracked, non-ignored file with its git blob id as on disk, leaving out
    the specs record tree (`project_layout.specs_dir`,
    `skills/_common/project_layout.py:144`), so that recording verdicts and the
-   review flow's own slice edits do not make a green run stale. It depends on
+   review flow's own slice edits do not make a green run stale, and the run
+   record `.jig/last-test-run.json` itself, which a project scaffolded before
+   129-01 does not ignore. The cost of leaving the specs tree out: a suite
+   that reads it can go red on a specs-only edit while the record still reads
+   `green` (jig's `scripts/test_board_integrity.py:94-98` fails on a stale
+   `docs/specs/README.md`); `land.py prepare`'s own full run
+   (`skills/slice-land/land.py:344-351`) is what catches that. It depends on
    content only, not on `HEAD`: committing after a green run, with no content
    change, keeps the run green (test, commit, then review is jig's usual
    order). The record also keeps `HEAD` for AC9. This is
@@ -64,7 +77,7 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    `tdd.py detect` finds no runner — a docs-only change, treated like
    land.py's `warn`); `unknown` (identity cannot be computed, e.g. not a git
    checkout, or the tdd helper cannot be located — treated like land.py's
-   `not_run`, `land.py:315-320`).
+   `not_run`, `skills/slice-land/land.py:344, 351`).
 4. **A registered gate at two points.** The gate is registered on 125-01's
    resolver as `tests-before-review`, env var `JIG_TESTS_BEFORE_REVIEW_GATE`,
    default `off`, rule "spec 129-01". `review.py implementation` calls it
@@ -72,20 +85,37 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    before the status write. No other prompt builder or transition calls it.
 5. **Observe (opt-in; jig's own setting).** For `red`, `stale` or `missing`,
    one `would block` note on stderr names the result and the fix
-   (`tdd.py run .`), and the command's output and exit code are unchanged. At
-   `workflow.py transition … REVIEWED` the would-block is a dated line in the
-   slice record's `## Gate observe log` (ADR-0070 §1); at
-   `review.py implementation`, which changes no record, it is a
-   `gate_would_block` sink event. `green` and `no-runner` are silent. `unknown` prints one
-   note and records no event.
+   (`tdd.py run .`), and the command's output and exit code are unchanged.
+   At both points the would-block is a dated line in the slice record's
+   `## Gate observe log`, written by 125-01's writer (ADR-0070 §1): at
+   `review.py implementation` before the prompt prints (site
+   `implementation`), at `transition` with the status change (site
+   `→ REVIEWED`). The line carries the current code identity (`, code <id>`,
+   125-01 AC3). No sink event. A failed write prints a warning and changes
+   neither the prompt nor the exit code. `green` and `no-runner` print
+   nothing. `unknown` prints one note and records nothing. **Earlier lines
+   are resolved** at both points, in `observe` and `enforce`: first, for
+   each line of this gate on the slice with no sub-bullet, the check writes
+   `  - green at <id>` under it, with the line's own identity if a green run
+   of it is listed (AC1), else the current identity if the result is
+   `green`; otherwise it leaves the line. 125-02 computes `false positive`,
+   `caught` or `open` from these (ADR-0070 §1). The slice is outside the
+   identity (AC2), so the write leaves the result unchanged.
 6. **Enforce and off.** In `enforce`, `review.py implementation` exits 2
    without printing a prompt, and `transition` refuses with 125-01's header
    line, the result and the fix; spec 125-03's reasoned `--override` passes a
-   single transition when it exists. In `off`, nothing is checked and a
-   `gate_bypassed` event is recorded (ADR-0070 §1).
+   single transition when it exists. Before refusing, either point writes a
+   `blocked` line with the code identity to the slice's
+   `## Gate observe log`, as AC5 does, and no `gate_blocked` sink event, so
+   `enforce` is counted as `observe` is (ADR-0070 §1, kill criterion 4). In
+   `off`, nothing is checked and a `gate_bypassed` event is recorded
+   (ADR-0070 §1).
 7. **Docs.** spec-workflow SKILL.md "After implementation" says to run the
-   full suite green before building the compliance prompt and names the gate
-   and its mode; tdd-loop SKILL.md says a full run is recorded and why;
+   full suite green with `tdd.py run .` before building the compliance
+   prompt and names the gate and its mode; jig's `CONTRIBUTING.md` names
+   `tdd.py run .` for the full run, since only it writes the record (a
+   direct `python3 scripts/run_tests.py` leaves the result `missing` or
+   `stale`); tdd-loop SKILL.md says a full run is recorded and why;
    slice-land SKILL.md says its own run stays the merge-time check;
    `docs/workflow.md` and `templates/docs/workflow.md.template` say the same
    in one line each.
@@ -101,9 +131,9 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
    added, removed or changed between the two lists, sorted, at most ten plus
    `+N more`; if the recorded `HEAD` cannot be read it says
    `changed paths unknown`. The `would block` note, the observe-log line and
-   the refusal carry the paths, never content; the `review.py implementation`
-   sink event keeps the result code only (spec 078). This is how a reader of
-   the line tells a docs-only `stale` from a source one (ADR-0070 §1). Tested:
+   the refusal carry the paths, never content. They are context, not the
+   verdict: jig's suite reads its docs, so a docs-only `stale` can still be
+   red; the identities settle it (ADR-0070 §1). Tested:
    a green full run, then an edit to `README.md` only, gives `stale` naming
    `README.md` and nothing else; a further edit to a source file adds that
    file.
@@ -118,14 +148,25 @@ set is unchanged unless the gate is later promoted (ADR-0070 §5).
   (identity is captured at the start).
 - Two worktrees of one repository: each has its own `.jig/` record, as with
   `.jig/spec-ref`.
+- Observe, `stale` at `review.py implementation`: the line is on the slice
+  before the prompt prints, and a `tdd.py run .` right after gives `green`
+  (the line is in the specs tree, left out by AC2).
+- A green full run outside `tdd.py` (in jig, `python3 scripts/run_tests.py`)
+  and no record: `missing`.
+- Observe, `stale` at `implementation`, then a green run, a source edit and
+  another green run before `→ REVIEWED`: the line gets `green at` its own
+  identity, not the later one.
+- Enforce, `stale` at `→ REVIEWED`: one `blocked` line, no sink event; after
+  a red run, a code fix and a green run, the retry passes and writes
+  `green at` the new identity under it.
 
 ### Behavioral rules (optional)
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | Build compliance prompt / `→ REVIEWED` | Orchestrator | Result `green` or `no-runner` | Proceeds, silent | Nothing cheap is left to run | 3, 5 |
-| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line at `transition`, sink event at `review.py` | Learn the false-positive rate before refusing (ADR-0070) | 5, 9 |
-| BR-3 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix | Cheap checks before paid review | 6 |
+| BR-1 | Build compliance prompt / `→ REVIEWED` | Orchestrator | Result `green` or `no-runner` | Proceeds, no note; resolves earlier lines | Nothing cheap is left to run | 3, 5 |
+| BR-2 | Same | Orchestrator | `red` / `stale` / `missing`, mode `observe` | Proceeds; one note; observe-log line with the code identity at both points | Learn the false-positive rate before refusing (ADR-0070) | 5, 9 |
+| BR-3 | Same | Orchestrator | `red` / `stale` / `missing`, mode `enforce` | Refused (exit 2) with result and fix; a `blocked` line | Cheap checks before paid review | 6 |
 | BR-4 | Same | Orchestrator | `unknown` | Proceeds; one note | A check that could not run is not evidence of red (land.py precedent) | 3, 5 |
 
 **DoD:**

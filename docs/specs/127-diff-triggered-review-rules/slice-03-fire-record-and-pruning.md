@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DEFERRED
 dependencies: [adr-0072, 127-01, 127-02]
 last_verified: 2026-11-21
 kind: feature
@@ -16,6 +16,13 @@ arch_review: true
      never assert an unverified claim as fact. -->
 
 ## Slice 127-03 — fire-record-and-pruning
+
+**Resolution trigger:** (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT.
+
+> **Parked 2026-12-22.** ADR-0072 now defers the review-rules loop and decides only the
+> first-fix class search (127-04). The ADR sections, kill criteria and spec D/A items
+> this slice cites are from the earlier draft in git history (spec 127, "Deferred").
+> The text below is kept as drafted.
 
 **Goal:** every craft and `bug-review` verdict records which rules the reviewer
 was shown. `memory-sync`'s routine reports, per rule, how often it was shown

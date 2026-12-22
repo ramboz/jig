@@ -231,16 +231,21 @@ can merge, owner-approved or not
 
 Owner-approved change (2026-12-21, spec 102): the `jig-governance` check is
 informational. It reports every protected path a PR touches and is not a
-required status check. The arming checklist drops step 2; the armed state is
-branch protection on, "Require review from Code Owners", and bypass forbidden.
-Code Owner review, which GitHub reads from the base branch's `CODEOWNERS` (an
-assumption ADR-0082 probes), is the "owner approval" §1 names. Where the text
-above says the CI job blocks or enforces, or lists "require status checks"
-among the arming settings (Option B Cons, §1, Assumptions), read it with this
-change. The Kill criteria's self-reference still holds: the workflow file is a
-protected path, so a PR that edits it needs Code Owner review. The decision
-is [ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Proposed), built
-by spec 148-02. Until 148-02 ships, the scaffolded checklist still carries step 2;
-do not arm that step. Original prose preserved above.
+required status check. The arming checklist drops step 2 and, owner-approved
+2026-12-22, gains "Dismiss stale pull request approvals when new commits are
+pushed": on GitHub's defaults an approval survives later pushes, so a PR
+approved for an ADR edit could take a workflow edit and still merge. The armed
+state is four steps: branch protection on, "Require review from Code Owners",
+stale approvals dismissed, and bypass forbidden. Code Owner review, which
+GitHub reads from the base branch's `CODEOWNERS` (assumptions ADR-0082
+probes), is the "owner approval" §1 names. Where the text above says the CI
+job blocks or enforces, or lists "require status checks" among the arming
+settings (Option B Cons, §1, Assumptions), read it with this change. The Kill
+criteria's self-reference still holds: the workflow file is a protected path,
+so a PR that edits it needs Code Owner review of that edit. The decision is
+[ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Proposed), built by
+spec 148-02. Until 148-02 ships, the scaffolded checklist still carries step 2
+and lacks the stale-approval step; arm the four steps above instead. Original
+prose preserved above.
 
 - Link: [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)
