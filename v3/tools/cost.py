@@ -25,6 +25,7 @@ v3/README.md has the measured accuracy.
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import json
 import locale
@@ -1040,7 +1041,8 @@ class Cache:
             code = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         except OSError:
             code = None
-        self.version = [code, sys.implementation.cache_tag, locale.getpreferredencoding(False)]
+        encoding = codecs.lookup(locale.getpreferredencoding(False)).name  # "utf-8" and "UTF-8" are one encoding
+        self.version = [code, sys.implementation.cache_tag, encoding]
 
     def session(self, reader, path: Path, seen: set) -> Session:
         """The session in this log, as `reader(path, seen)` gives it."""

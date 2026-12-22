@@ -41,7 +41,7 @@ def repos(fm: dict) -> list[str] | None:
 
 
 def status_at(repo: str, ref: str, path: str) -> str | None:
-    text = git(repo, "show", f"{ref}:{path}")
+    text = git(repo, "show", f"{ref}:{path}", "--")
     fm = frontmatter(text) if text is not None else None
     return fm.get("status") if fm else None
 
