@@ -61,9 +61,12 @@ def projects(ref: str) -> dict[str, str]:
     if text is None:
         return {"docs/": ""}
     rows = [ln.split() for ln in text.split("\n") if ln.strip() and not ln.strip().startswith("#")]
-    if not rows or any(len(r) != 2 for r in rows):  # never read a bad list as "nothing flipped"
-        raise ValueError(f"cannot read .jig/projects at {ref}: run `jig lint`")
-    return {"" if f in (".", "./") else posixpath.normpath(f) + "/": f"{n}/" if len(rows) > 1 else "" for n, f in rows}
+    good = [(r[0], posixpath.normpath(r[1])) for r in rows if len(r) == 2 and r[1][0] != "/" and ".." not in r[1].split("/")]
+    if ref == "HEAD" and (not rows or len(good) < len(rows) or any(posixpath.basename(f) == "specs" or git(
+            ".", "rev-parse", "--verify", "-q", "HEAD:" + ("" if f == "." else f)) is None for _, f in good)):
+        # never read a list that finds no slices as "nothing flipped"; one at the base may be what this branch repairs
+        raise ValueError("cannot read .jig/projects at HEAD, or it names a folder that is not there: run `jig lint`")
+    return {"" if f == "." else f"{f}/": f"{n}/" if len(rows) > 1 else "" for n, f in good}
 
 
 def slice_id(path: str, folders: dict[str, str]) -> str | None:

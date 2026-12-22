@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 
-from support import V3, Repo, jig, payload
+from support import UNATTENDED, V3, Repo, jig, payload
 from test_feature import SLICE
 from test_hooks import CLAUDE_WRITE
 from test_subfolder_writes import PATCH
@@ -192,8 +192,9 @@ class NoList(ProjectRepo):
 
     def test_a_list_that_cannot_be_read_is_refused(self):  # AC 7
         for text, words in {"one tracks/one x\n": "line 1", "one\n": "line 1", "# x\n\nOne tracks/one\n": "line 3", "a_b x\n": "a_b",
-                            "a x\na y\n": "line 2", "a x\nb x\n": "line 2", "a x\nb x/specs/y\n": "line 2", "a x/decisions\nb x\n": "line 2",
-                            "a /x\n": "/x", "a x/../../y\n": "..", "a ..\n": "..", "a specs\nb .\n": "line 2",
+                            "a x\na y\n": "line 2", "a x\nb x\n": "line 2", "a x\nb x/specs/y\n": "line 2", "a x/decisions/y\nb x\n": "line 2", "a x/specs\n": "line 1",
+                            "a decisions/\n": "line 1",
+                            "a /x\n": "/x", "a x/../../y\n": "..", "a ..\n": "..", "a specs/y\nb .\n": "line 2",
                             "": "no project", "# none\n": "no project"}.items():
             with self.subTest(text=text):
                 self.g("checkout", "-q", "-B", "fix", "main")
@@ -257,7 +258,7 @@ class TwoProjects(ProjectRepo):
 
     def test_a_bare_id_is_refused_with_the_full_ones(self):  # AC 2
         self.flip("tracks/one", "001-01")
-        self.refused("NO_SUBJECT", "one/001-01 or two/001-01", modes=(["--turn"],))
+        self.refused("NO_SUBJECT", "write one/001-01 or two/001-01")
 
     def test_a_slice_done_on_the_base_branch(self):
         self.flip("tracks/one", "one/001-01")
@@ -402,12 +403,39 @@ class TwoProjects(ProjectRepo):
         os.unlink(os.path.join(self.dir, "docs/releases/r1.md"))
         self.assertEqual(self.at("tracks/one", "lint").stdout, "\n")
 
+    def test_a_project_folder_named_docs_falls_back_too(self):  # AC 7
+        self.list({"odd": "tracks/docs"})
+        self.slice("tracks/docs")
+        self.write("tracks/docs/specs/001-a/spec.md", "---\nstatus: ready\nrelease: r1\n---\n")
+        self.write("docs/releases/r1.md", "x\n")
+        self.assertEqual(self.at("", "lint").stdout, "\n")
+
     def test_the_skills_say_where_files_go(self):  # AC 6
         for skill in ("spec", "build", "decide", "fix", "adopt"):
             with self.subTest(skill=skill):
                 self.assertIn(LIST, (V3 / f"plugin/skills/{skill}/SKILL.md").read_text())
         self.assertIn("scaffold.json", (V3 / "plugin/skills/adopt/SKILL.md").read_text())
 
+
+    def test_a_project_that_went_away_is_said(self):  # AC 4: nothing else shows a move to a folder nobody listed
+        self.g("mv", "tracks/one", "tracks/uno")
+        for how in ("listed", "dropped"):
+            with self.subTest(how=how):
+                self.commit("chore: move it", "Jig-Trivial: a move")
+                r = self.jig("check", "--turn")
+                self.assertIn("tracks/one", r.stderr)
+                self.list({"two": "tracks/two"})
+
+    def test_an_unattended_stop_sees_code_in_a_folder_the_branch_listed(self):  # AC 6
+        self.g("config", "jig.enforce", "true")
+        self.list({**self.projects, "lib": "lib"})
+        self.commit("chore: list it", "Jig-Trivial: a list")
+
+        def stop():
+            return self.jig("hook", "stop", stdin=payload(cwd=self.dir), env=UNATTENDED).stdout
+        self.assertEqual(stop(), "")
+        self.write("lib/specs/tool.py", "x = 1\n")
+        self.assertIn("UNCOMMITTED", stop())
 
     def test_a_moved_project_among_several_shares_no_ids(self):  # AC 4
         self.list({"one": "tracks/new", "two": "tracks/two"})

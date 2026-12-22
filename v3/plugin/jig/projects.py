@@ -35,7 +35,8 @@ def parse(text: str) -> tuple[dict[str, str], list[str]]:
         why = ("is not `<name> <folder>`" if not name else
                f"has the name {name!r}: use lowercase letters, digits and single `-`" if not NAME.fullmatch(name) else
                f"uses the name {name!r} again" if name in found else
-               f"has the folder {folder!r}: name it from the repo's top, with no `..`" if folder[0] == "/" or ".." in folder.split("/") else
+               f"has the folder {folder!r}: name the one that holds specs/, from the repo's top, with no `..`"
+               if folder[0] == "/" or ".." in folder.split("/") or posixpath.basename(path[:-1]) in ("specs", "decisions") else
                f"has the folder of project {clash!r}, or one inside the other's specs/ or decisions/" if clash else "")
         if why:
             bad.append(f"line {n} {why}")

@@ -161,8 +161,8 @@ cwv      docs/opportunities/cwv
 - **Only the listed projects count.** To keep using the root's `docs/specs/` too, list it: `main docs`. With no file, it is the one project.
 - **Ids.** With one project they stay `007-02`. With more, they are `<name>/007-02` in `Jig-Spec`, in `covers:` and in `jig status`.
   So listing a second project changes the first one's ids: reword the commits of branches still open.
-- **What `jig check` reads.** The list at HEAD, and the projects that only the base (or, with `--pr`, the base branch's tip) lists,
-  so a branch hides nothing by dropping one. Those keep their name as a prefix: `cwv/007-02`. A branch that replaces the root's
+- **What `jig check` reads.** The list at HEAD, and the projects that only the base (or, with `--pr` and a base ref, that branch's tip)
+  lists, so dropping one hides nothing in its folder. Those keep their name as a prefix: `cwv/007-02`. A branch that replaces the root's
   `docs/` finds that one under `docs/`. If a name is taken by another folder it gets `-old`.
 - A project's `specs/` and `decisions/` are documents once the base lists it, as `docs/` is. The rest of its folder is code by the usual rule.
 - The proof is per branch, not per project: a branch that touches two projects proves both.
@@ -171,7 +171,8 @@ cwv      docs/opportunities/cwv
 - The write hook protects each project's `conventions.md` too, and the session-start text names the projects. A spec's `release:`
   names a plan in its project's own `releases/` when that folder exists, else in `docs/releases/`.
 - A list that is empty or has a bad line blocks `PROJECTS_INVALID` (overhead), also without `--strict`, and `jig status` stops on it.
-- jig does not notice a project nobody listed. Protect the list with CODEOWNERS (`v3/ci/CODEOWNERS.example`).
+- jig does not notice a project nobody listed. Moving a project's folder without listing the new one takes it out of jig's sight:
+  `jig check` only notes that nothing is left in the old folder. Protect the list with CODEOWNERS (`v3/ci/CODEOWNERS.example`).
 
 ## Cross-repo work
 

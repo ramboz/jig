@@ -402,8 +402,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     tip = base_tip(repo, base_ref) if mode == "pr" else None
     projects, is_code = to_check(repo, base, tip), code_rule(repo, base, "HEAD")
     for folder in projects.folders.values():
-        if folder not in ("docs", ".") and not any(git(repo, "rev-parse", "--verify", "-q", f"{r}:{folder}") for r in ("HEAD", base)):
-            progress.note(f"nothing is committed in {folder}, which .jig/projects lists")
+        if folder not in ("docs", ".") and git(repo, "rev-parse", "--verify", "-q", f"HEAD:{folder}") is None:
+            progress.note(f"nothing is at HEAD in {folder}, which .jig/projects lists there or on the base. If it moved, list its new folder")
     loose = changed_files(repo, "HEAD") if mode == "turn" else []
     changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", base, "HEAD")
     if loose is None or changed is None:  # raised, never a gap: no answer is not "nothing changed"
@@ -436,10 +436,10 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         where = f" ({', '.join(bare[:5])})" if bare else ""
         gap(Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
                   "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)"))
+    ids = {projects.slice_id(p) for p in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()} - {None}
     unnamed = set(local_flips) - specs
     if unnamed:
-        gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}"))
-    ids = {projects.slice_id(p) for p in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()} - {None}
+        gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}{_near(specs - ids, ids)}"))
     try:
         unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
         if unknown:

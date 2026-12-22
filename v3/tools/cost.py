@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import functools
 import hashlib
 import json
 import locale
@@ -76,6 +77,7 @@ ITEM = re.compile(r"(?:([a-z0-9-]+)/)?(\d{3})(-\d{2})?")  # a spec or slice, wit
 PULL = re.compile(r"[\w-]\.[\w.-]+/[\w.-]+/[\w.-]+/pull/(\d+)")
 ITEM_PATH = re.compile(r"(?<![\w.-])specs/(\d{3})-[^/\s\"\\]+/slice-(\d{2})|docs/bugs/(\d{3})-")
 FOLDER = re.compile(r"[^\s\"'\\`=:,;(){}<>|&]*$")  # the path that ends where a match starts
+ESCAPE = re.compile(r"\\[nrt\"]")  # tool arguments are JSON text: `\n` right before a path is no part of it
 RECENT = 30  # file touches that say what a call was working on
 COMMIT = re.compile(r"\bgit(?: -[cC] \S+)* commit\b")
 TRAILER = re.compile(r"Jig-(?:Bug|Spec): *([\w./-]+(?: *, *[\w./-]+)*)")
@@ -312,6 +314,7 @@ def id_prefixes(folder: str) -> tuple[str, dict]:
     return LISTS[folder]
 
 
+@functools.lru_cache(maxsize=None)  # asked for every file of a span, again for each of its calls
 def item_of(raw: str | None, cwd: str) -> str | None:
     """The ticket a file or some prose names, by the projects the repo lists now; None for a slice file of no project."""
     folder, bar, item = (raw or "").rpartition("|")
@@ -319,7 +322,7 @@ def item_of(raw: str | None, cwd: str) -> str | None:
     places = dict.fromkeys((at, re.sub(r"/\.(?:claude/)?worktrees/[^/]+", "", at)))  # a worktree's folder is often gone
     if bar:
         found = (names.get(os.path.relpath(p, top)) for p in places for top, names in [id_prefixes(p)] if top)
-        prefix = next((x for x in found if x is not None), "" if folder.rstrip("/").split("/")[-1] == "docs" else None)
+        prefix = next((x for x in found if x is not None), "" if folder.endswith("docs/") else None)
         return None if prefix is None else prefix + item
     if raw and raw.startswith("?"):
         prefix, _, item = raw[1:].partition("/")
@@ -546,9 +549,10 @@ class Session:
         name = TOOLS.get(name, name)
         call.did |= acts(name, args)
         text = args_text(args)
-        for m in ITEM_PATH.finditer(text):
+        paths = ESCAPE.sub(" ", text) if "specs/" in text or "docs/bugs/" in text else ""
+        for m in ITEM_PATH.finditer(paths):
             spec, part, bug = m.groups()
-            folder = FOLDER.search(text[max(0, m.start() - 400) : m.start()]).group()
+            folder = FOLDER.search(paths[max(0, m.start() - 400) : m.start()]).group().lstrip("@*#![]")
             item = f"{folder}|{spec}-{part}" if spec else f"bug {bug}"  # `item_of` reads the folder at report time
             call.span.files.append((call.n, item, 3 if name in EDITS else 1))
         if name != "bash":

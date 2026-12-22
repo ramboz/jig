@@ -1,6 +1,7 @@
 """Slice 157-03: a workspace repo whose slices are in listed projects: `jig check` in a code repo, landed.py and cost.py."""
 import json
 import os
+import time
 import unittest
 from pathlib import Path
 
@@ -154,12 +155,35 @@ class LandedByTrack(test_landed.Landed):
                 self.assertEqual(self.landed().stdout, "one/001-01: acme/app has no commit naming it\n")
 
     def test_a_list_that_cannot_be_read(self):
-        self.list("one tracks/one\ntwo\n")
+        for text in ("one tracks/one\ntwo\n", "one /tracks/one\n", "one tracks/One\n", "one tracks/one/specs\n", "one x/../tracks/one\n"):
+            with self.subTest(text=text):
+                self.g(self.ws, "checkout", "-q", "main")
+                self.list(text)
+                self.on("main", one="ready")
+                self.on("flip", one="done")
+                r = self.landed()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(".jig/projects", r.stdout)
+
+
+    def test_a_bad_list_at_the_base_can_be_repaired(self):
+        self.list("one .tracks/one\ntwo\n")
         self.on("main", one="ready")
+        self.g(self.ws, "checkout", "-q", "flip")
+        self.list("one tracks/one\n")
         self.on("flip", one="done")
-        r = self.landed()
-        self.assertEqual(r.returncode, 2)
-        self.assertIn(".jig/projects", r.stdout)
+        self.assertEqual(self.landed().stdout, "001-01: acme/app has no commit naming it\n")
+
+    def test_a_folder_whose_name_starts_with_a_dot(self):
+        self.list("one .tracks/one\nall .\n")
+        os.makedirs(os.path.join(self.ws, ".tracks/one"))
+        Path(self.ws, ".tracks/one/x.md").write_text("x\n")
+        self.on("main")
+        p = Path(self.ws, "specs/001-a/slice-01-x.md")
+        p.parent.mkdir(parents=True)
+        p.write_text(test_landed.SLICE.format(status="done", line="repos: [acme/app]\n", sid="001-01"))
+        self.on("flip")
+        self.assertEqual(self.landed().stdout, "all/001-01: acme/app has no commit naming it\n")
 
 
 class CostByTrack(test_cost.Base):  # AC 4
@@ -196,6 +220,26 @@ class CostByTrack(test_cost.Base):  # AC 4
         self.assertEqual(self.by("spec"), {"spec one/001": 2, "spec two/001": 2, "(none)": 1})
         self.list("one tracks/one\n")  # read at report time, also with a cache
         self.assertEqual(self.by("ticket"), {"001-01": 2, "(none)": 3})
+
+    def test_a_path_inside_a_longer_text(self):
+        """What a prompt or a written file puts right before the path does not hide it, listed or not."""
+        for before in ("\n", "\t", "@", "**", "[", "[x](", "#", "!", "see ", '"', "`", "./"):
+            with self.subTest(before=before):
+                self.home = os.path.join(self.ws, str(ord(before[0])) + str(len(before)))
+                os.mkdir(self.home)
+                for i, path in enumerate(("docs/specs/001-a/slice-01-x.md", "tracks/one/specs/001-a/slice-01-x.md", "tracks/two/specs/001-a/slice-01-x.md")):
+                    self.session(f"s{i}", ("task", {"prompt": f"Review:{before}{path}\nReport."}))
+                self.assertEqual(self.by("ticket"), {"001-01": 1, "one/001-01": 1, "two/001-01": 1})
+
+    def test_a_long_session_is_not_slow(self):
+        s = self.log("s1", cwd=self.ws)
+        s.ask("go")
+        for _ in range(3000):
+            s.call(1, ("view", {"path": "tracks/one/specs/001-a/slice-01-x.md"}))
+        s.end()
+        at = time.monotonic()
+        self.assertEqual(self.by("ticket"), {"one/001-01": 3000})
+        self.assertLess(time.monotonic() - at, 8)  # about 1 s; 17 s when each call worked out each file's project again
 
     def test_a_cached_log_reads_the_list_again(self):
         self.session("s1", self.edit("tracks/one/specs/001-a/slice-01-x.md"))

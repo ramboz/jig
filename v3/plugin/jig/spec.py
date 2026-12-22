@@ -82,11 +82,10 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     rel = fm.get("release")
     if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside the project's specs/, else in the repo's docs/
         up = path.absolute().parents
-        plans = next((p.parent / "releases" for p in up if p.name == "specs" and (p.parent.name == "docs" or (p.parent / "releases").is_dir())),
-                     next((p / "docs/releases" for p in up if (p / "docs/releases").is_dir()), Path("docs/releases")))
+        plans = next((p.parent / "releases" for p in up if p.name == "specs" and (p.parent / "releases").is_dir()), next(
+                     (p / "docs/releases" for p in up if (p / "docs/releases").is_dir()), Path("docs/releases")))
         if not SLUG.fullmatch(rel) or not (plans / f"{rel}.md").is_file():
-            shown = "docs/releases" if plans.parent.name == "docs" else os.path.relpath(plans)
-            out.append(("LINT_RELEASE", f"release {rel!r} names no file {shown}/{rel}.md"))
+            out.append(("LINT_RELEASE", f"release {rel!r} names no file {os.path.relpath(plans)}/{rel}.md"))
     if path.name.startswith("slice-"):
         rs = repos(fm)
         if rs is not None and (not rs or len(set(rs)) < len(rs) or not all(REPO.fullmatch(r) for r in rs)):

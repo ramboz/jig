@@ -117,12 +117,15 @@ def _is_owner_allow(path: str, cwd: str) -> bool:
     return full.lower() == os.path.realpath(owner_allow_path()).lower()
 
 
-def _allow(cwd: str) -> frozenset:
+def _base(cwd: str) -> str | None:
     try:
-        base = resolve_base(cwd)
+        return resolve_base(cwd)
     except NoBase:
-        base = None
-    return trusted_allow(cwd, base)
+        return None
+
+
+def _allow(cwd: str) -> frozenset:
+    return trusted_allow(cwd, _base(cwd))
 
 
 def _one(data: dict) -> str | None:
@@ -251,7 +254,7 @@ def _counter(cwd: str) -> Path | None:
 def _work(cwd: str) -> str:
     """HEAD, the base and the uncommitted code. The same at the end of a turn as before it means the turn changed no work."""
     top = git(cwd, "rev-parse", "--show-toplevel") or cwd
-    is_code = code_rule(top, "HEAD")  # a skill edit is work too (spec 143)
+    is_code = code_rule(top, _base(top) or "HEAD", "HEAD")  # as `jig check` reads it; a skill edit is work too (spec 143)
     loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") or () if is_code(p)]
     return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED", UNATTENDED))])
 
@@ -276,11 +279,8 @@ def _adopted(cwd: str) -> bool:
     top = git(cwd, "rev-parse", "--show-toplevel")
     if (top and Path(top, CI_JOB).is_file()) or git(cwd, "config", "--bool", "jig.enforce") == "true":
         return True
-    try:
-        base = resolve_base(cwd)
-    except NoBase:
-        return False
-    return bool(trailers(cwd, base, first_parent=True).get("Jig-Bug") or trailer_values(cwd, base, "Jig-Spec", first_parent=True))
+    base = _base(cwd)
+    return base is not None and bool(trailers(cwd, base, first_parent=True).get("Jig-Bug") or trailer_values(cwd, base, "Jig-Spec", first_parent=True))
 
 
 def stop(data: dict) -> dict | None:

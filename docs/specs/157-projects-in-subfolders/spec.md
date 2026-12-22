@@ -56,8 +56,8 @@ cwv    docs/opportunities/cwv
 
 A name is lowercase letters, digits and single `-`. Blank lines and lines that start with `#` are skipped. With no such file, nothing
 changes: the one project is the root's `docs/`. With one, only the listed projects count; a repo that also uses the root's
-`docs/` lists it (`main docs`). The check reads the list at the base and at HEAD together, and with `--pr` at the base
-branch's tip too, so a branch cannot drop a project, or miss one listed since, to hide its flips. A list that is empty or has a bad line is refused.
+`docs/` lists it (`main docs`). The check reads the list at the base and at HEAD together, and with `--pr` and a base
+ref at that branch's tip too, so a branch cannot drop a project, or miss one listed since, to hide its flips. A list that is empty or has a bad line is refused.
 
 **The ids.** With one project, ids stay `007-02`. With more, they are `<name>/007-02` in every trailer, in `covers:` and in
 `jig status`; a bare id is refused, and the message gives the full ones. A project the branch drops keeps its name as a prefix.
