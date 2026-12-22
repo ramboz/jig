@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # Slice 157-03: a code repo finds a slice in a workspace's track

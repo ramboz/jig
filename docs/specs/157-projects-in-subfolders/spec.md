@@ -1,12 +1,13 @@
 ---
-status: draft
+status: ready
 ---
 
 # Spec 157: jig projects that live in a subfolder
 
-> **Draft: nothing here is approved to build.** The owner asked on 2026-12-22 that all of jig v3 work from subfolders, for
-> the two repos below. Running jig *from* a subfolder of an ordinary repo is a bug, fixed apart from this spec
-> ([B-run-from-subfolder](../../bugs/B-run-from-subfolder.md)). The open questions at the end need the owner's answers first.
+> **Approved to build by the owner (2026-12-22): "Approve and build 157".** The owner asked that all of jig v3 work from
+> subfolders, for the two repos below. The hard-to-reverse part is
+> [ADR-0087](../../decisions/adr-0087-projects-list-and-prefixed-slice-ids.md). Running jig *from* a subfolder of an ordinary
+> repo was a bug, fixed apart from this spec ([B-run-from-subfolder](../../bugs/B-run-from-subfolder.md)).
 
 ## Why
 
@@ -18,8 +19,9 @@ status: draft
 | mystique | a big repo where jig covers one part, the CWV opportunity | `docs/opportunities/cwv/specs/007-x/slice-01-y.md` |
 | personalization-workspace | a workspace repo with several isolated tracks; the code is in other repos (spec 147) | `tracks/<track>/specs/007-x/slice-01-y.md` |
 
-The shapes come from ADR-0028, ADR-0033 and spec 084. Neither repo was read for this draft, and
-ADR-0028 (July 2026) says personalization-workspace was then still moving its flat `docs/` into `tracks/`.
+The owner listed both repos' files on 2026-12-22: mystique has the one project, no numbered specs in the root's `docs/specs`, and
+an unrelated `docs/superpowers/specs/`. personalization-workspace has the tracks `offer-management`, `rtb` and
+`contextual-experimentation` (no specs yet), and a `scaffold.json` at its root with no specs. Neither repo was read otherwise.
 
 Probed on `v3-poc` at 5fda5d8 with a scratch repo of each shape, from the root and from the project's folder:
 
@@ -52,14 +54,16 @@ Probed on `v3-poc` at 5fda5d8 with a scratch repo of each shape, from the root a
 cwv    docs/opportunities/cwv
 ```
 
-With no such file, nothing changes: the one project is the root's `docs/`. With one, only the listed projects count; a repo that
-also uses the root's `docs/` lists it (`main docs`). The check reads the list at the base and at HEAD together, so a branch
-cannot drop a project to hide its flips.
+A name is lowercase letters, digits and single `-`. Blank lines and lines that start with `#` are skipped. With no such file, nothing
+changes: the one project is the root's `docs/`. With one, only the listed projects count; a repo that also uses the root's
+`docs/` lists it (`main docs`). The check reads the list at the base and at HEAD together, so a branch cannot drop a project to
+hide its flips. A list that is empty or has a bad line is refused.
 
 **The ids.** With one project, ids stay `007-02`. With more, they are `<name>/007-02` in every trailer, in `covers:` and in
-`jig status`; a bare id is refused, and the message gives the full ones.
+`jig status`; a bare id is refused, and the message gives the full ones. A project the branch drops keeps its name as a prefix.
 
-**What is code.** A project's `specs/` and `decisions/` are documents, as the root's `docs/` is. Everything else keeps today's rule.
+**What is code.** A project's `specs/` and `decisions/` are documents, as the root's `docs/` is, once the list at the base names the
+project: a branch cannot exempt its own code by listing a folder. Everything else keeps today's rule. The list itself is code.
 
 ## Slices
 
@@ -71,13 +75,3 @@ cannot drop a project to hide its flips.
 | 04 | Owner check on mystique and personalization-workspace |
 
 01 comes first because it closes the silent pass.
-
-## Open questions for the owner
-
-1. **How does jig learn where the projects are?** Proposed: the `.jig/projects` list. The alternative is no set-up at all, where
-   every folder with `specs/NNN-name/` is a project. That also picks up test fixtures (this repo has one under
-   `v3/tests/fixtures/`), vendored copies and templates, and gives no short, stable name for the ids.
-2. **Are `<name>/007-02` ids right for the tracks?** The alternative is to keep bare ids and make numbers unique across all
-   tracks, which means renumbering where they already clash, and tracks that are not isolated.
-3. **Do the real repos match the shapes above?** In particular: does mystique also use its root's `docs/specs`, and does each track
-   hold its `specs/` directly or in `tracks/<track>/docs/specs`?

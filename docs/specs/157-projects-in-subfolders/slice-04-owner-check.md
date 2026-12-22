@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # Slice 157-04: owner check on the two real repos

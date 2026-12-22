@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # Slice 157-02: day-to-day work in a project
@@ -16,4 +16,6 @@ status: draft
 4. The hook that protects `docs/conventions.md` also protects `conventions.md` in each listed project's folder, from any folder.
 5. The session-start text names the listed projects and their folders, and, in a project's folder, which one this is. With none listed
    it is the same as before.
-6. The `spec`, `build`, `decide`, `fix` and `adopt` skills say where a listed project's files go, and `adopt` writes the list.
+6. The `spec`, `build`, `decide`, `fix` and `adopt` skills say where a listed project's files go, and `adopt` writes the list,
+   proposing it from v2 `scaffold.json` files where there are any.
+7. A spec's `release:` names a plan in its project's own `releases/` when that folder exists, else in `docs/releases/`.
