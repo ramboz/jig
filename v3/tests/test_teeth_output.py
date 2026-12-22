@@ -100,6 +100,15 @@ class TeethOutput(Repo):
         self.assertShows("for i in range(30):\n    print(i, 'x' * 300 if i == 29 else '', '\\n  \\n')\nsys.exit(1)\n",
                          "TEETH_HEAD_NOT_GREEN", {"HEAD": [f"{i}  " for i in range(10, 29)] + [("29 " + "x" * 300)[:200]]})
 
+    def test_warnings_on_stderr_do_not_push_out_the_failure(self):  # B-teeth-output-hides-failure
+        noise = "for i in range(25):\n    print('warning', i, file=sys.stderr)\n"
+        shown = ["expected 5, got -1"] + [f"warning {i}" for i in range(5, 25)]
+        self.assertShows(f"print('expected 5, got -1')\n{noise}sys.exit(1)\n", "TEETH_HEAD_NOT_GREEN", {"HEAD": shown})
+        with mock.patch.object(teeth, "LEG_TIMEOUT", 1):
+            leg = teeth.run_leg(Path(self.dir), [sys.executable, "-uc",
+                                f"import sys, time\nprint('expected 5, got -1')\n{noise}time.sleep(20)"])
+        self.assertEqual(leg.said, [f"| {ln}" for ln in shown] + ["stopped by the time limit of 1 seconds"])
+
     def test_a_run_that_was_stopped_or_never_started(self):  # AC 5
         with mock.patch.object(teeth, "LEG_TIMEOUT", 1):
             leg = teeth.run_leg(Path(self.dir), [sys.executable, "-uc",

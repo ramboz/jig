@@ -104,7 +104,7 @@ For the same reason, work committed on the default branch itself is no longer na
 ## What the test printed
 
 When `jig teeth` or `jig check` reports that the test is not green on HEAD, hit an import error, matched no tests or could not
-run, stderr shows the last 20 lines of what it printed there (spec 156). `jig teeth` also shows them for the base when the proof
+run, stderr shows the last 20 lines it printed there on stdout, then the last 20 on stderr (spec 156). `jig teeth` also shows them for the base when the proof
 holds: compare that failure with the bug report before you use the trailer.
 
 ## Machine-readable output
