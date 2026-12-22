@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 ## Slice 156-03 — A failing teeth leg shows its output
