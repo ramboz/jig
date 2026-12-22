@@ -9,7 +9,10 @@ import re
 import subprocess
 from pathlib import Path
 
-GIT_CMD = ("git", "-c", "core.quotePath=true")  # whatever the user's config: a name is then always ASCII on one line
+# Whatever the user's config: a name is always ASCII on one line, and these leave no change out of a diff or a log (B-diff-relative-config):
+# the whole repo from any subfolder, a moved or modified submodule (its own `ignore` still wins), a merge against each parent, the first commit.
+GIT_CMD = ("git", "-c", "core.quotePath=true", "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=untracked",
+           "-c", "log.diffMerges=separate", "-c", "log.showRoot=true")
 # B-hook-git-runs-repo-config: a hook runs outside the host's permissions, so jig's git runs no command the repo's own
 # config names: no fsmonitor, hook, filter or merge driver (no jig call reaches a diff driver), in the repo or in a
 # submodule git recurses into. git-lfs's filters, as `git lfs install` writes them, are kept: without them LFS files
