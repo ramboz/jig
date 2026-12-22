@@ -126,9 +126,10 @@ def _one(data: dict) -> str | None:
             scope = "HEAD" if stages or _pathspec_or_all(commit.group(1)) else "--cached"
             files = _added_by_path(_patch(cwd, "diff", *SCAN_FLAGS, scope) or "")
             if stages:
-                for f in names(cwd, "ls-files", "-o", "--exclude-standard") or ():
+                top = git(cwd, "rev-parse", "--show-toplevel") or cwd  # `git add -A` stages the whole repo from any folder
+                for f in names(top, "ls-files", "-o", "--exclude-standard") or ():
                     try:
-                        files[f] = "\n".join(filter(None, [files.get(f), Path(cwd, f).read_bytes()[:200_000].replace(b"\x00", b"").decode("utf-8", "replace")]))
+                        files[f] = "\n".join(filter(None, [files.get(f), Path(top, f).read_bytes()[:200_000].replace(b"\x00", b"").decode("utf-8", "replace")]))
                     except OSError:
                         pass
             allow = _allow(cwd)
