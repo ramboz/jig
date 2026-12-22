@@ -303,7 +303,8 @@ def trivial_commits(cwd: str, base: str, counts) -> tuple[list[str], list[str]]:
 
 def changed_files(cwd: str, base: str) -> list[str] | None:
     """Tracked paths that differ from base in the working tree (a rename is both paths), then untracked ones. None if git fails."""
-    found = names(cwd, "diff", "--name-only", "--no-renames", base), names(cwd, "ls-files", "-o", "--exclude-standard", "--full-name")
+    top = git(cwd, "rev-parse", "--show-toplevel") or cwd  # ls-files lists only the current folder down
+    found = names(cwd, "diff", "--name-only", "--no-renames", base), names(top, "ls-files", "-o", "--exclude-standard")
     return None if None in found else list(dict.fromkeys(found[0] + found[1]))
 
 
