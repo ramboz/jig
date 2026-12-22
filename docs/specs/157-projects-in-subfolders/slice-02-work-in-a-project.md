@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # Slice 157-02: day-to-day work in a project

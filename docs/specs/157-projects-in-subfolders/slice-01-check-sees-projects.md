@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # Slice 157-01: the check sees listed projects
