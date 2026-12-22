@@ -124,7 +124,7 @@ def _one(data: dict) -> str | None:
         commit, stages = COMMIT_RE.search(cmd), re.search(r"\bgit\s+add\b", cmd)
         if commit and os.environ.get("JIG_SECRET_SCAN_APPROVED") != "1":
             scope = "HEAD" if stages or _pathspec_or_all(commit.group(1)) else "--cached"
-            files = _added_by_path(_patch(cwd, "diff", *SCAN_FLAGS, scope))
+            files = _added_by_path(_patch(cwd, "diff", *SCAN_FLAGS, scope) or "")
             if stages:
                 for f in names(cwd, "ls-files", "-o", "--exclude-standard") or ():
                     try:
@@ -239,7 +239,7 @@ def _work(cwd: str) -> str:
     """HEAD, the base and the uncommitted code. The same at the end of a turn as before it means the turn changed no work."""
     top = git(cwd, "rev-parse", "--show-toplevel") or cwd
     roots = plugin_roots(top, "HEAD")  # a skill edit is work too (spec 143)
-    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") if is_code(p, roots)]
+    loose = [(p, Path(top, p).exists() and Path(top, p).stat().st_mtime) for p in changed_files(top, "HEAD") or () if is_code(p, roots)]
     return json.dumps([git(cwd, "rev-parse", "HEAD"), read_pin(cwd), loose, *map(os.environ.get, ("JIG_BASE", "JIG_SECRET_SCAN_APPROVED", UNATTENDED))])
 
 

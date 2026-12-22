@@ -16,7 +16,7 @@ def collect(repo: str) -> list[dict]:
     try:
         base = resolve_base(repo)
     except NoBase:
-        base = git(repo, "rev-list", "--max-parents=0", "HEAD") or "HEAD"
+        base = git(repo, "rev-list", "--max-parents=0", "HEAD", "--") or "HEAD"
     claimed = set(trailer_values(repo, base, "Jig-Spec"))
     m = REVIEW_RE.match(trailers(repo, base).get("Jig-Review", "").strip())
     review = (m.group(1), set(m.group(4).split(","))) if m else None

@@ -78,7 +78,7 @@ def leg_at_base(repo: str, base: str, overlay: list[str], argv: list[str]) -> st
 
 
 def _overlay(repo: str, base: str) -> list[str]:
-    return [p for p in changed_files(repo, base) if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
+    return [p for p in changed_files(repo, base) or () if TEST_FILE_RE.search(p) and (Path(repo) / p).is_file()]
 
 
 def names_a_test(repo: str, base: str, argv: list[str], own: list[str] | None = None) -> list[str]:

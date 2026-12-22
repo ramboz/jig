@@ -54,7 +54,7 @@ def _status_only(repo: str, a: str, b: str, path: str) -> bool:
 def _review_commit_for_tree(repo: str, base: str, tree: str) -> str | None:
     """The newest commit with the reviewed tree, no newer than the one that records the review: a later one may have dropped the base's work."""
     recorded = False
-    for row in (git(repo, "log", "--first-parent", "--format=%H %T%x01%B%x00", f"{base}..HEAD") or "").split("\x00"):
+    for row in (git(repo, "log", "--first-parent", "--format=%H %T%x01%B%x00", f"{base}..HEAD", "--") or "").split("\x00"):
         ids, _, msg = row.strip("\n").partition("\x01")
         recorded = recorded or any(ln.startswith("Jig-Review:") for ln in gitx._closing_trailers(msg))
         sha, _, tr = ids.partition(" ")
@@ -69,7 +69,7 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str) 
     own = gitx.own_commits(repo, reviewed, base, tip)
     if own is None:
         return "git cannot list the commits since the review"
-    if git(repo, "rev-list", "--merges", "--count", f"{reviewed}..HEAD") == "0" and \
+    if git(repo, "rev-list", "--merges", "--count", f"{reviewed}..HEAD", "--") == "0" and \
             git(repo, "rev-parse", f"{reviewed}^{{tree}}") == git(repo, "rev-parse", "HEAD^{tree}"):
         return None  # the reviewed tree again, with no merge since, landed or not: after one, it undoes what the base brought in
     for sha, *parents in own:
@@ -129,11 +129,11 @@ def _added_by_path(patch: str) -> dict[str, str]:
     return {p: "\n".join(v) for p, v in out.items()}
 
 
-def _patch(repo: str, *args: str) -> str:
-    """Return a diff as text; force text mode and decode lossily."""
-    r = gitx.run(repo, *args)
+def _patch(repo: str, *args: str) -> str | None:
+    """Return a diff as text, or None if git fails; force text mode and decode lossily."""
+    r = gitx.run(repo, *args, "--")
     if r.returncode != 0:
-        return ""
+        return None
     return r.stdout.replace(b"\x00", b"").decode("utf-8", "replace")
 
 
@@ -183,7 +183,7 @@ def trusted_allow(repo: str, base: str | None, explicit: bool = False) -> frozen
         owner = Path(owner_allow_path()).read_text(errors="surrogateescape")
     except OSError:
         owner = ""
-    at_base = git(repo, "show", f"{base}:{ALLOW_FILE}") if base and _trunk_base(repo, base, explicit) else None
+    at_base = git(repo, "show", f"{base}:{ALLOW_FILE}", "--") if base and _trunk_base(repo, base, explicit) else None
     return parse_allow(owner) | parse_allow(at_base)
 
 
@@ -191,6 +191,8 @@ def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str,
     """Return first secret hit in commit history or net diff since base."""
     for patch in (_patch(repo, "log", "-p", "-m", *SCAN_FLAGS, "--format=", f"{base}..HEAD"),
                   _patch(repo, "diff", *SCAN_FLAGS, base, "HEAD")):
+        if patch is None:
+            raise Block("NO_BASE", f"git cannot show the changes since the base {base[:12]}, so nothing was scanned for secrets")
         for path, text in _added_by_path(patch).items():
             hit = scan_hit(text, path, allow)
             if hit:
@@ -222,8 +224,8 @@ def _all_mine(repo: str, base: str) -> bool:
     """Every commit since the base is by this git user and on no other branch: there is nobody else's work to leave out."""
     branch, me = git(repo, "branch", "--show-current") or "", git(repo, "config", "user.email")
     rev = ("rev-list", "--count", "HEAD", "--not", base)
-    return git(repo, *rev) == git(repo, *rev, "-F", f"--committer=<{me}>", f"--exclude={branch}", "--branches",
-                                  f"--exclude=*/{branch}", "--remotes")
+    return git(repo, *rev, "--") == git(repo, *rev, "-F", f"--committer=<{me}>", f"--exclude={branch}", "--branches",
+                                  f"--exclude=*/{branch}", "--remotes", "--")
 
 
 def _pin_note(repo: str, secret: bool = False) -> str:
@@ -314,7 +316,7 @@ def _new_code_parent(repo: str, base: str, fix: str) -> str | None:
     roots, copied = plugin_roots(repo, base, "HEAD"), set(teeth._overlay(repo, parent))
     # The legs differ only by parent..worktree (untracked too) minus the copies: none of it may be code the base
     # has, or placing the trailer would choose the base (a later commit could fix, or restore, old code).
-    later = [p for p in changed_files(repo, parent) if is_code(p, roots) and p not in copied]
+    later = [p for p in changed_files(repo, parent) or () if is_code(p, roots) and p not in copied]
     if not fixed or any(git(repo, "rev-parse", "--verify", "-q", f"{base}:{p}") for p in fixed + later):  # sees gitlinks
         return None
     return parent
@@ -356,10 +358,13 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
             raise own_copy  # what is pushed was not scanned, so a pass would say too much
         return gap(own_copy)
     roots = plugin_roots(repo, base, "HEAD")  # read at both ends: deleting a manifest does not make skills docs
-    dirty = [p for p in changed_files(repo, "HEAD") if is_code(p, roots)]
-    committed = [p for p in names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", base, "HEAD") or ()
-                 if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
-    if mode == "turn" and dirty:
+    loose = changed_files(repo, "HEAD") if mode == "turn" else []
+    changed = names(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", base, "HEAD")
+    if loose is None or changed is None:  # raised, never a gap: no answer is not "nothing changed"
+        raise Block("NO_BASE", f"git cannot list what changed since {base[:12] if changed is None else 'HEAD'}, so nothing was checked")
+    dirty = [p for p in loose if is_code(p, roots)]
+    committed = [p for p in changed if is_code(p, roots) and not routine(repo, base, p)]  # a rename is its deletion and its addition
+    if dirty:
         gap(Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}"))
     shas: dict = {}
     local_flips = log_flips(repo, base, shas)
