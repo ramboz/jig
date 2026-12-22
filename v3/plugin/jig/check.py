@@ -282,7 +282,7 @@ def lost_tests(repo: str, base_ref: str | None = None) -> list[str]:
             start = fork
         elif fork:  # the base is a commit of this branch: compare with git's own merge of the two; before 2.38 with the base
             start = (gitx.remerge(repo, start, fork) or (start,))[0]
-    diff = ("diff-tree", "-r", "-M", "--ignore-submodules=none")  # unlike `diff`, it reads no diff.* setting of the user's
+    diff = ("diff-tree", "-r", "-M", "--ignore-submodules=none")  # unlike `diff`, it reads few diff.* settings: renameLimit, not relative or renames
     deleted = set(names(repo, *diff, "--name-only", "--diff-filter=D", start, "HEAD") or ())
     found, rows = [], iter(names(repo, *diff, "--numstat", start, "HEAD") or ())
     for row in rows:
