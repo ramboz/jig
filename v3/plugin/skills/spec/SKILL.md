@@ -20,6 +20,8 @@ docs/specs/NNN-name/slice-02-y.md
 
 `NNN` is the next free number under `docs/specs/`. Slice ids are `NNN-MM`
 (for example `007-02`); you will name them in commit trailers.
+In a repo with a `.jig/projects` file, put the spec in the `specs/` folder of the project it is for, and take the
+next number there. When the file lists several projects, ids start with the name: `one/007-02`. Ask if it is not clear which project.
 
 Every file starts with frontmatter and nothing else is required in it:
 

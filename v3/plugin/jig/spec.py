@@ -1,24 +1,21 @@
 """Spec files: frontmatter, slice ids, done-flips, and `jig lint`."""
 from __future__ import annotations
 
+import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 
-from .gitx import git, is_code, names, unquote
+from .gitx import git, names, unquote
+from .projects import Projects
 
-SLICE_PATH = re.compile(r"^docs/specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md$")
-SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # the SLICE_PATH shape, matched anywhere in a path
+SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # a slice file, anywhere in a path
 STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SEG = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"  # not all dots: never `..`
 REPO = re.compile(rf"(?:{SEG}/)?{SEG}/{SEG}")  # owner/name or host/owner/name (spec 147)
-
-
-def slice_id(path: str) -> str | None:
-    m = SLICE_PATH.match(path)
-    return f"{m.group(1)}-{m.group(2)}" if m else None
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -46,24 +43,24 @@ def status_at(repo: str, ref: str, path: str) -> str | None:
     return fm.get("status") if fm else None
 
 
-def log_flips(repo: str, base: str, shas: dict | None = None) -> dict[str, str]:
+def log_flips(repo: str, base: str, projects: Projects, shas: dict | None = None) -> dict[str, str]:
     """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
     out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", "HEAD", "--not", *base.split(), "--") or ""
     flips = {}
     for block in out.split("\x00")[1:]:
         sha, *quoted = block.split("\n")
-        for p in (n for n in map(unquote, quoted) if slice_id(n)):
+        for p in (n for n in map(unquote, quoted) if projects.slice_id(n)):
             if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
-                flips[slice_id(p)] = p
-                (shas if shas is not None else {})[slice_id(p)] = sha
+                flips[projects.slice_id(p)] = p
+                (shas if shas is not None else {})[projects.slice_id(p)] = sha
     return flips
 
 
-def landed(repo: str, ref: str, sha: str, roots: frozenset = frozenset()) -> bool:
+def landed(repo: str, ref: str, sha: str, is_code: Callable[[str], bool]) -> bool:
     """Each code file commit `sha` touched was, in some commit on `ref` since the fork, in a version this branch had
     from `sha` on: a squash landed it, whatever `ref` did to the file later (spec 144). By blob id, never decoded."""
     try:  # a deletion, the pre-flip version or anything odd is no proof
-        code = [p for p in names(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or () if is_code(p, roots)]
+        code = [p for p in names(repo, "diff", "--name-only", "--no-renames", f"{sha}^", sha) or () if is_code(p)]
 
         def versions(rng: str) -> set:
             raw = git(repo, "log", "--first-parent", "--no-merges", "--no-abbrev", "--no-renames", "--format=", "--raw", rng, "--", *(":/" + p for p in code)) or ""
@@ -83,10 +80,12 @@ def lint_file(path: Path) -> list[tuple[str, str]]:
     if fm.get("status") not in STATUSES:
         out.append(("LINT_STATUS", f"status must be one of {sorted(STATUSES)}, got {fm.get('status')!r}"))
     rel = fm.get("release")
-    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside docs/specs/
-        docs = next((p.parent for p in path.absolute().parents if p.name == "specs" and p.parent.name == "docs"), Path("docs"))
-        if not SLUG.fullmatch(rel) or not (docs / "releases" / f"{rel}.md").is_file():
-            out.append(("LINT_RELEASE", f"release {rel!r} names no file docs/releases/{rel}.md"))
+    if path.name == "spec.md" and rel is not None:  # shaper's release plan, beside the project's specs/, else in the repo's docs/
+        up = path.absolute().parents
+        plans = next((p.parent / "releases" for p in up if p.name == "specs" and (p.parent / "releases").is_dir()), next(
+                     (p / "docs/releases" for p in up if (p / "docs/releases").is_dir()), Path("docs/releases")))
+        if not SLUG.fullmatch(rel) or not (plans / f"{rel}.md").is_file():
+            out.append(("LINT_RELEASE", f"release {rel!r} names no file {os.path.relpath(plans)}/{rel}.md"))
     if path.name.startswith("slice-"):
         rs = repos(fm)
         if rs is not None and (not rs or len(set(rs)) < len(rs) or not all(REPO.fullmatch(r) for r in rs)):

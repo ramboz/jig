@@ -38,6 +38,7 @@ a path to this plugin's `bin/jig`, run with `python3`. Once the bug has its id, 
   the base must be the bug's symptom, not an error in the test.
 - Add tests for the edge cases the report names, not only the reproduction.
 - Keep one command that runs just that test (`python3 -m pytest tests/test_x.py::test_y`) for `jig teeth`.
+  It runs from the repo root, here and in CI, whatever folder you are in: name its files from there.
 
 ## 3. Fix, then run everything
 
@@ -127,6 +128,8 @@ When the specs and bugs live in a **workspace** repo and the code elsewhere (spe
 
 ## Rules
 
+- In a repo with a `.jig/projects` file, the specs, decisions and `conventions.md` that apply are in the folder of the project
+  the bug is in.
 - Never edit `docs/conventions.md`, never force-push, never put secrets in files.
 - Do not weaken, delete or skip an existing test to get the fix through. When the report changes the behaviour a
   test checks, change the test and say so in the commit message.

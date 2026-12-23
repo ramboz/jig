@@ -82,6 +82,7 @@
 - [ADR-0084: trailers are read on the branch before merge; landing is judged by content](adr-0084-landing-judged-by-content.md) — ramboz/jig squash-merges with the PR description as the commit message (`PR_BODY`). (Accepted)
 - [ADR-0085: jig asks about missing proof when a user is present, and enforces it when none is](adr-0085-ask-when-attended-enforce-when-not.md) — v3 refuses any code change that lacks proof, in the Stop hook and in CI. (Accepted)
 - [ADR-0087: projects follow a jig release channel; a version pin is the exception](adr-0087-projects-follow-a-release-channel.md) — Every beta means a version edit in several places in each project that uses jig. (Accepted)
+- [ADR-0088: a repo lists its jig projects, and slice ids carry the project's name when there are several](adr-0088-projects-list-and-prefixed-slice-ids.md) — v3 reads specs from the root's `docs/specs/` only. (Accepted)
 
 ## Lightweight decisions
 

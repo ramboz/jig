@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import functools
 import hashlib
 import json
 import locale
@@ -71,12 +72,15 @@ NOT_TRACKERS = {
     "UTF",
     "WCAG",
 }
-SLICE = re.compile(r"(?<![\w.-])(?<!ine )(?<!ines )(\d{3}-\d{2})(?![\w-])")
+SLICE = re.compile(r"(?<![\w.-])(?<!ine )(?<!ines )((?:[a-z0-9-]+/)?\d{3}-\d{2})(?![\w-])")
+ITEM = re.compile(r"(?:([a-z0-9-]+)/)?(\d{3})(-\d{2})?")  # a spec or slice, with its jig project when the repo lists several
 PULL = re.compile(r"[\w-]\.[\w.-]+/[\w.-]+/[\w.-]+/pull/(\d+)")
-ITEM_PATH = re.compile(r"docs/specs/(\d{3})-[^/\s\"\\]+/slice-(\d{2})|docs/bugs/(\d{3})-")
+ITEM_PATH = re.compile(r"(?<![\w.-])specs/(\d{3})-[^/\s\"\\]+/slice-(\d{2})|docs/bugs/(\d{3})-")
+FOLDER = re.compile(r"[^\s\"'\\`=:,;(){}<>|&]*$")  # the path that ends where a match starts
+ESCAPE = re.compile(r"\\[nrt\"]")  # tool arguments are JSON text: `\n` right before a path is no part of it
 RECENT = 30  # file touches that say what a call was working on
 COMMIT = re.compile(r"\bgit(?: -[cC] \S+)* commit\b")
-TRAILER = re.compile(r"Jig-(?:Bug|Spec): *([\w.-]+(?: *, *[\w.-]+)*)")
+TRAILER = re.compile(r"Jig-(?:Bug|Spec): *([\w./-]+(?: *, *[\w./-]+)*)")
 # `jig tag k=v …` where a command starts; words in quotes or in a here-document do not count.
 QUOTED = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'[^']*'")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
@@ -204,8 +208,8 @@ def args_text(args) -> str:
 
 
 def tickets(text: str) -> list[str]:
-    """Slice ids and tracker keys in the order they appear."""
-    found = [(m.start(), m.group(1)) for m in SLICE.finditer(text)]
+    """Slice ids and tracker keys in the order they appear. A `?` marks an id with a word before it that may be no jig project."""
+    found = [(m.start(), "?" * ("/" in m.group(1)) + m.group(1)) for m in SLICE.finditer(text)]
     found += [
         (m.start(), m.group(1))
         for m in TRACKER.finditer(text)
@@ -248,6 +252,7 @@ def committed(command: str) -> str | None:
     message = command[m.end() : end.start() if end else len(command)]
     ids = {t.strip() for found in TRAILER.findall(message) for t in found.split(",")}
     ids = ids or set(tickets(ITEM_PATH.sub("", message)))
+    ids = {i for i in ids if not any(j.endswith(f"/{i}") for j in ids)}  # one/007-02 and 007-02 are one ticket
     return ids.pop() if len(ids) == 1 else None
 
 
@@ -291,6 +296,38 @@ def price(usage: dict) -> float:
 
 
 REPOS: dict = {}
+LISTS: dict = {}
+
+
+def id_prefixes(folder: str) -> tuple[str, dict]:
+    """(repo's top, {project folder: id prefix}) by the nearest `.jig/projects` at or above `folder` (jig spec 157)."""
+    if folder not in LISTS:
+        LISTS[folder] = "", {}
+        for top in (Path(folder), *Path(folder).parents):
+            try:
+                rows = [ln.split() for ln in (top / ".jig" / "projects").read_text(errors="replace").split("\n")]
+            except OSError:
+                continue
+            rows = [r for r in rows if len(r) == 2 and not r[0].startswith("#")]
+            LISTS[folder] = str(top), {os.path.normpath(f): f"{n}/" if len(rows) > 1 else "" for n, f in rows}
+            break
+    return LISTS[folder]
+
+
+@functools.lru_cache(maxsize=None)  # asked for every file of a span, again for each of its calls
+def item_of(raw: str | None, cwd: str) -> str | None:
+    """The ticket a file or some prose names, by the projects the repo lists now; None for a slice file of no project."""
+    folder, bar, item = (raw or "").rpartition("|")
+    at = os.path.normpath(os.path.join(cwd or "/", folder))
+    places = dict.fromkeys((at, re.sub(r"/\.(?:claude/)?worktrees/[^/]+", "", at)))  # a worktree's folder is often gone
+    if bar:
+        found = (names.get(os.path.relpath(p, top)) for p in places for top, names in [id_prefixes(p)] if top)
+        prefix = next((x for x in found if x is not None), "" if folder.endswith("docs/") else None)
+        return None if prefix is None else prefix + item
+    if raw and raw.startswith("?"):
+        prefix, _, item = raw[1:].partition("/")
+        return raw[1:] if any(f"{prefix}/" in id_prefixes(p)[1].values() for p in places) else item
+    return raw
 
 
 def project_of(folder: str) -> str:
@@ -512,8 +549,11 @@ class Session:
         name = TOOLS.get(name, name)
         call.did |= acts(name, args)
         text = args_text(args)
-        for spec, part, bug in ITEM_PATH.findall(text):
-            item = f"{spec}-{part}" if spec else f"bug {bug}"
+        paths = ESCAPE.sub(" ", text) if "specs/" in text or "docs/bugs/" in text else ""
+        for m in ITEM_PATH.finditer(paths):
+            spec, part, bug = m.groups()
+            folder = FOLDER.search(paths[max(0, m.start() - 400) : m.start()]).group().lstrip("@*#![]")
+            item = f"{folder}|{spec}-{part}" if spec else f"bug {bug}"  # `item_of` reads the folder at report time
             call.span.files.append((call.n, item, 3 if name in EDITS else 1))
         if name != "bash":
             return
@@ -924,18 +964,18 @@ def settle_tasks(calls: list[Call], defaults: dict) -> None:
             c.task = known = c.task or known or default or "research"
 
 
-def resolve(c: Call) -> tuple[str, str]:
+def resolve(c: Call, cwd: str) -> tuple[str, str]:
     """(ticket, evidence) for a call, strongest evidence first."""
     s = c.span
     if c.tags.get("item"):
         return c.tags["item"], "tag"
     if c.named:
-        return c.named, "subagent description"
+        return item_of(c.named, cwd), "subagent description"
     later = next((t for n, t in s.commits if n >= c.n), None)
     if later:
-        return later, "commit"
+        return item_of(later, cwd), "commit"
     done = s.commits[-1][0] if s.commits else -1
-    touched = [f for f in s.files if f[0] > done]
+    touched = [(n, item, w) for n, raw, w in s.files if n > done for item in [item_of(raw, cwd)] if item]
     if touched:
         near = [f for f in touched if f[0] <= c.n][-RECENT:] or touched[:1]
         weights = Counter()
@@ -943,18 +983,17 @@ def resolve(c: Call) -> tuple[str, str]:
             weights[ticket] += w
         return weights.most_common(1)[0][0], "spec or bug file"
     if s.commits:
-        return s.commits[-1][1], "commit"
+        return item_of(s.commits[-1][1], cwd), "commit"
     if s.asked:
-        return s.asked, "request"
+        return item_of(s.asked, cwd), "request"
     if s.pull:
         return s.pull, "pull request"
     return NONE, "none"
 
 
 def spec_of(ticket: str) -> str:
-    if SLICE.fullmatch(ticket) or re.fullmatch(r"\d{3}", ticket):
-        return f"spec {ticket[:3]}"
-    return ticket
+    m = ITEM.fullmatch(ticket)
+    return f"spec {m.group(1) + '/' if m.group(1) else ''}{m.group(2)}" if m else ticket
 
 
 def discover(only: str | None, since: str) -> tuple[list, list[str]]:
@@ -1305,7 +1344,7 @@ def rows(sessions: list[Session], since: str) -> list[dict]:
         for c in s.calls:
             if not c.cost:
                 continue
-            ticket, evidence = resolve(c)
+            ticket, evidence = resolve(c, s.cwd)
             own = {"task": c.task, "source": c.source, "ticket": ticket, "spec": spec_of(ticket)}
             host = {"agent": c.agent, "skill": c.skill, "model": c.model}
             out.append(
@@ -1344,8 +1383,9 @@ def record(r: dict) -> dict:
         return None if v in (None, "", NONE, NOT_ITEMISED, "?", "main session") else v
 
     ticket, rest = known(r["ticket"]), r.get("remainder")
-    slice_ = ticket if ticket and SLICE.fullmatch(ticket) else None
-    spec = slice_[:3] if slice_ else ticket if ticket and re.fullmatch(r"\d{3}", ticket) else None
+    m = ITEM.fullmatch(ticket or "")
+    jig_project, spec, part = m.groups() if m else (None, None, None)
+    slice_ = f"{spec}{part}" if part else None
     task = known(r["task"])
     activity = None if rest or not task else ACTIVITY.get(task.lower(), "other")
     return {
@@ -1353,7 +1393,7 @@ def record(r: dict) -> dict:
         "unit": UNITS[r["host"]], "model": known(r["model"]), "agent": known(r["agent"]),
         "skill": known(r["skill"]), "project": r["project"] if PROJECT.fullmatch(r["project"]) else None,
         "activity": activity, "activity_source": ACTIVITY_SOURCE.get(r["source"], "none") if activity else "none",
-        "release": None, "spec": spec, "slice": slice_,
+        "release": None, "spec": spec, "slice": slice_, "jig_project": jig_project,
         "item_source": ITEM_SOURCE.get(r["evidence"], "none") if spec else "none",
         "run_id": known(r["tags"].get("run")), "tags": r["tags"],
         "task": task, "ticket": ticket, "ticket_source": None if rest or not ticket else r["evidence"],

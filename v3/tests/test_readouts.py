@@ -21,7 +21,7 @@ class StatusJson(FeatureRepo):  # 139-01
         d = self.data()
         self.assertEqual(d["version"], 1)
         (spec,) = d["specs"]
-        self.assertEqual(spec, {"id": "001-demo", "path": "docs/specs/001-demo/spec.md", "status": "ready",
+        self.assertEqual(spec, {"project": None, "id": "001-demo", "path": "docs/specs/001-demo/spec.md", "status": "ready",
                                 "release": None, "slices": spec["slices"]})
         self.assertEqual(spec["slices"], [
             {"id": "001-01", "path": "docs/specs/001-demo/slice-01-a.md", "status": "done", "repos": None,
