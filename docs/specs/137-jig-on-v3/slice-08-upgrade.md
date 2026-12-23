@@ -52,6 +52,14 @@ eight deny-floor strings, the Codex `managed_by_jig` header, and known paths.
    `check.py`'s adoption rule covers the upgrade's deletions, edits and mapped slices (a
    mapped slice flipped to `done` needs no `Jig-Spec`), and nothing else. A test shows an
    upgrade PR passes and an upgrade PR with any other change is refused.
+9. A v2 project may sit in a subfolder, and a repo may hold several. `jig upgrade` looks for
+   `scaffold.json` in the whole repo, not only at its top. Unless the root's `docs/` is the only
+   project, it writes `.jig/projects` (spec 157) before it deletes any `scaffold.json`. The list
+   has one line for each folder that has a v2 `scaffold.json` or `specs/NNN-name/` folders, named
+   after the folder. A root `scaffold.json` with no specs is not listed. The dry run prints the
+   list. If `.jig/projects` already exists, it is used as it is, so the owner can choose names and
+   leave folders out first. The adoption rule in AC 8 covers this file too. (Added on 2026-12-22
+   with the owner's approval.)
 
 **Check:** `python3 -m unittest discover -s v3/tests -q` and `jig lint`; AC 5 is an owner
 check, and the slice stays `ready` until it is recorded.
