@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .check import REVIEW_RE
 from .gitx import NoBase, git, resolve_base, trailer_values, trailers
-from .projects import Projects, around, in_view, listed
+from .projects import LIKE_SLICE, Projects, around, in_view, listed
 from .spec import frontmatter, repos
 
 
@@ -29,9 +29,9 @@ def collect(repo: str, here: str = ".") -> list[dict]:
     for name, prefix, spec in specs:
         fm = frontmatter(spec.read_text()) or {}
         rows = []
-        for f in sorted(spec.parent.glob("slice-*.md")):
+        for f in (f for f in sorted(spec.parent.glob("*.md")) if f.is_file() and LIKE_SLICE.fullmatch(f"{f.parent.name}/{f.name}")):
             rel = f.relative_to(repo).as_posix()
-            sid, sfm = projects.slice_id(rel), frontmatter(f.read_text()) or {}
+            sid, sfm = projects.slice_id(rel), frontmatter(f.read_text(errors="replace")) or {}
             rows.append({"id": sid, "path": rel, "status": sfm.get("status", "?"), "repos": repos(sfm),
                          "spec_trailer": sid in claimed, "review": review[0] if review and sid in review[1] else None})
         out.append({"project": name, "id": prefix + spec.parent.name, "path": spec.relative_to(repo).as_posix(), "status": fm.get("status", "?"),
@@ -59,7 +59,7 @@ def render(repo: str, show_all: bool = False, here: str = ".") -> str:
             todo.append((3, len(todo), f"  no slices yet  {spec['status']}  ({spec['id']})"))
         for x in spec["slices"]:
             ev = (["spec-trailer"] if x["spec_trailer"] else []) + ([f"reviewed:{x['review']}"] if x["review"] else [])
-            out.append(f"  {x['id']}  {x['status']:<6} {' '.join(ev)}".rstrip())
+            out.append(f"  {x['id'] or Path(x['path']).name}  {x['status']:<6} {' '.join(ev)}".rstrip())
             if x["status"] == "done" and not ev:
                 hidden += 1
                 continue

@@ -128,8 +128,8 @@ For a dispatcher or a dashboard (spec 139). Text output is unchanged without `--
   name, as `<project>/<folder name>` when several projects are listed), `path`
   (repo-relative), `status`, `release` (the frontmatter `release:` slug, or `null`) and
   `slices`.
-- `slices`: each has `id` (`NNN-MM`, or `<project>/NNN-MM`; `null` for a `slice-*.md` file whose name is not
-  `slice-NN-...` in an `NNN-...` folder), `path`, `status`, `repos`, `spec_trailer` and `review`.
+- `slices`: each has `id` (`NNN-MM`, or `<project>/NNN-MM`; `NNN-MMa` for a file named `slice-MMa-...`; `null` for another file whose name
+  starts with the word `slice`, or whose folder is not `NNN-...`), `path`, `status`, `repos`, `spec_trailer` and `review`.
 - `status`: the frontmatter value, lowercased (`draft`, `ready`, `done`, or whatever the
   file says); `"?"` when the file has no `status:` line, `""` when the line is empty.
 - `release`: frontmatter values are read lowercased, so `release: Jig-V3` reads `jig-v3`.
@@ -437,7 +437,7 @@ The shape is gauge's spend-record v1 (`schemas/spend-record-v1.schema.json`, ram
 | `model`, `agent`, `skill` | as the host recorded them; `agent` is `null` for the main agent |
 | `project` | `owner/name`, or `null` when the host gave only a folder (join on `cwd`) |
 | `activity`, `activity_source` | cost.py's task, mapped to the schema's words; source `tag`, `subagent`, `skill`, `guess` or `none` |
-| `spec`, `slice`, `item_source` | from the ticket when it is a slice (`NNN-MM`) or spec (`NNN`); source `tag`, `trailer`, `file`, `request` or `none` |
+| `spec`, `slice`, `item_source` | from the ticket when it is a slice (`NNN-MM`; without the letter of `NNN-MMa`, which `ticket` keeps) or spec (`NNN`); source `tag`, `trailer`, `file`, `request` or `none` |
 | `jig_project` | the ticket's project when the repo lists several in `.jig/projects` (`one` for `one/001-01`), else `null`; not in the schema, allowed as an extra field |
 | `release`, `run_id` | always `null` from cost.py (`run_id` reads a `jig tag run=` if one was given) |
 | `tags` | the `jig tag` pairs in force for the call |

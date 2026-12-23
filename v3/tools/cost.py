@@ -72,10 +72,10 @@ NOT_TRACKERS = {
     "UTF",
     "WCAG",
 }
-SLICE = re.compile(r"(?<![\w.-])(?<!ine )(?<!ines )((?:[a-z0-9-]+/)?\d{3}-\d{2})(?![\w-])")
-ITEM = re.compile(r"(?:([a-z0-9-]+)/)?(\d{3})(-\d{2})?")  # a spec or slice, with its jig project when the repo lists several
+SLICE = re.compile(r"(?<![\w.-])(?<!ine )(?<!ines )((?:[a-z0-9-]+/)?\d{3}-\d{2}[a-f]?)(?![\w-])")  # in prose no later letter: 100-20s
+ITEM = re.compile(r"(?:([a-z0-9-]+)/)?(\d{3})(-\d{2}[a-z]?)?")  # a spec or slice, with its jig project when the repo lists several
 PULL = re.compile(r"[\w-]\.[\w.-]+/[\w.-]+/[\w.-]+/pull/(\d+)")
-ITEM_PATH = re.compile(r"(?<![\w.-])specs/(\d{3})-[^/\s\"\\]+/slice-(\d{2})|docs/bugs/(\d{3})-")
+ITEM_PATH = re.compile(r"(?<![\w.-])specs/(\d{3})-[^/\s\"\\]+/slice-(\d{2}(?:[a-z](?=-))?)|docs/bugs/(\d{3})-")
 FOLDER = re.compile(r"[^\s\"'\\`=:,;(){}<>|&]*$")  # the path that ends where a match starts
 ESCAPE = re.compile(r"\\[nrt\"]")  # tool arguments are JSON text: `\n` right before a path is no part of it
 RECENT = 30  # file touches that say what a call was working on
@@ -1385,7 +1385,7 @@ def record(r: dict) -> dict:
     ticket, rest = known(r["ticket"]), r.get("remainder")
     m = ITEM.fullmatch(ticket or "")
     jig_project, spec, part = m.groups() if m else (None, None, None)
-    slice_ = f"{spec}{part}" if part else None
+    slice_ = f"{spec}{part[:3]}" if part else None  # the schema has no letter; `ticket` keeps it
     task = known(r["task"])
     activity = None if rest or not task else ACTIVITY.get(task.lower(), "other")
     return {

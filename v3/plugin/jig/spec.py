@@ -7,9 +7,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .gitx import git, names, unquote
-from .projects import Projects
+from .projects import LIKE_SLICE, SLICE, Projects
 
-SLICE_FILE = re.compile(r"(?:^|/)\d+-[^/]+/slice-\d+-[^/]*\.md$")  # a slice file, anywhere in a path
+SLICE_FILE = re.compile(rf"(?:^|/){SLICE.pattern}$")  # a slice file, anywhere in a path
+RENAME = "a slice file whose name gives no id: call it `slice-NN-name.md`, or `slice-NNa-name.md` for a part, in an `NNN-name` folder"
 STATUSES = {"draft", "ready", "done"}
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
@@ -44,15 +45,15 @@ def status_at(repo: str, ref: str, path: str) -> str | None:
 
 
 def log_flips(repo: str, base: str, projects: Projects, shas: dict | None = None) -> dict[str, str]:
-    """Slice id -> path for slices a local first-parent non-merge commit in base..HEAD that flips to done."""
-    out = git(repo, "log", "--first-parent", "--no-merges", "--name-only", "--format=%x00%H", "HEAD", "--not", *base.split(), "--") or ""
+    """Slice id -> path for slices a first-parent commit in base..HEAD flips to done: no parent had it so. A name with no id: path -> path, while done at HEAD."""
+    out = git(repo, "log", "--first-parent", "-m", "--name-only", "--format=%x00%H %P", "HEAD", "--not", *base.split(), "--") or ""
     flips = {}
     for block in out.split("\x00")[1:]:
-        sha, *quoted = block.split("\n")
-        for p in (n for n in map(unquote, quoted) if projects.slice_id(n)):
-            if status_at(repo, sha, p) == "done" and status_at(repo, f"{sha}^", p) != "done":
-                flips[projects.slice_id(p)] = p
-                (shas if shas is not None else {})[projects.slice_id(p)] = sha
+        (sha, *parents), quoted = block.partition("\n")[0].split(), block.split("\n")[1:]
+        for p in map(unquote, quoted):
+            sid = projects.slice_id(p) or projects.no_id(p)
+            if sid and status_at(repo, sha, p) == "done" and "done" not in (status_at(repo, c, p) for c in parents) and (sid != p or status_at(repo, "HEAD", p) == "done"):
+                flips[sid], (shas if shas is not None else {})[sid] = p, sha
     return flips
 
 
@@ -120,7 +121,9 @@ def lint(paths: list[str]) -> list[str]:
             found = sorted(p.rglob("*.md"))
             files += [f for f in found if f.name == "spec.md" or SLICE_FILE.search(f.absolute().as_posix())]
             dirs |= {f.parent for f in found if f.name == "spec.md"}
-            early += dup_numbers(p)
+            odd = [f for f in found if LIKE_SLICE.fullmatch((x := f.absolute().as_posix()).rpartition("/specs/")[2]) and not SLICE_FILE.search(x)]
+            early += [f"{f}: LINT_SLICE_NAME: {RENAME}" for f in odd if f.is_file() and (f.parent in dirs or NUMBER.match(f.absolute().parent.name))
+                      and (frontmatter(f.read_text(errors="replace")) or {}).get("status") != "done"] + dup_numbers(p)
     findings = early + [f"{f}: {c}: {d}" for f in files for c, d in lint_file(f)]
     for d in sorted(dirs):
         if not any(SLICE_FILE.search(s.absolute().as_posix()) for s in d.glob("slice-*.md")):

@@ -12,7 +12,8 @@ from .reasons import Block
 
 LIST = ".jig/projects"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-SLICE = re.compile(r"(\d+)-[^/]+/slice-(\d+)-[^/]*\.md")
+SLICE = re.compile(r"(\d+)-[^/]+/slice-(\d+[a-z]?)-[^/]*\.md")  # a letter: a slice that was split (ADR-0089)
+LIKE_SLICE = re.compile(r"[^/]+/slice(?![a-z])[^/]*\.md", re.I)  # meant as one, whether or not its name gives an id
 
 
 def under(folder: str, *kinds: str) -> tuple[str, ...]:
@@ -87,6 +88,10 @@ class Projects:
             if m:
                 return f"{prefix}{m.group(1)}-{m.group(2)}"
         return None
+
+    def no_id(self, path: str) -> str | None:
+        """`path` itself, when it is meant as a slice file of a project but its name gives no id."""
+        return path if not self.slice_id(path) and any(path.startswith(s) and LIKE_SLICE.fullmatch(path[len(s):]) for s in self.specs()) else None
 
     def specs(self) -> tuple[str, ...]:
         return tuple(under(f, "specs")[0] for f in self.folders.values())
