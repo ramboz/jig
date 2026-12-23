@@ -41,8 +41,10 @@ Read on `v3-poc` at 19ae5b8. The time this saves has not been measured.
 - A Claude worker that servo launched may run only the exact commands in `.servo/launch.json`. If that lists only the whole
   suite, such a worker cannot run less. The owner has to list the narrower commands there.
 
-## Open questions for the owner
+## Decisions
 
-1. Before 3.0 or after? Spec 137 keeps new v3 features out of the release cycle, and spec 156 was an exception the owner
-   made. Proposed: after `v3.0.0-rc.1`, because this changes a core skill in the middle of the cycle that is testing it.
-2. What may slice 02 spend? It needs live runs. Nothing is run until the owner sets a cap.
+The owner answered on 2026-12-23:
+
+1. **Built after `v3.0.0-rc.1`.** Spec 137 keeps new v3 features out of the release cycle, and this changes a core skill in
+   the middle of the cycle that is testing it. The spec stays `draft` until then.
+2. **Slice 02 may spend at most $20.** The owner was not sure of the figure, so confirm it with the plan that AC 1 asks for.
