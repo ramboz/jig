@@ -341,7 +341,7 @@ class Words(unittest.TestCase):
         sys.path.insert(0, str(V3 / "plugin"))
         from jig.reasons import GAPS, REASONS
         self.assertEqual(set(REASONS) - set(GAPS), {"SECRET_COMMITTED", "TEETH_VACUOUS", "TEETH_ALREADY_FIXED",
-                                                   "TEETH_HEAD_NOT_GREEN", "REVIEW_VERDICT"})
+                                                   "TEETH_HEAD_NOT_GREEN", "REVIEW_VERDICT", "PROJECTS_INVALID"})
 
     def test_docs_say_gaps_warn_and_how_to_refuse_them(self):  # AC 10
         for p in ("ci/jig-check.yml", "ci/README.md", "README.md", "plugin/skills/adopt/SKILL.md"):

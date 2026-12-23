@@ -19,6 +19,7 @@ REASONS = {
     "SLICE_ALREADY_DONE": "overhead",
     "NO_SUBJECT": "overhead",
     "WORKSPACE_MISSING": "overhead",
+    "PROJECTS_INVALID": "overhead",
     "UNCOMMITTED": "overhead",
     "TRAILER_MALFORMED": "overhead",
     "REVIEW_STALE": "overhead",

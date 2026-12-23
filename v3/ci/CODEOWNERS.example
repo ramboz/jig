@@ -6,5 +6,6 @@
 /v3/plugin/                       @OWNER
 /docs/conventions.md              @OWNER
 /.jig/secret-allow                @OWNER
+/.jig/projects                    @OWNER
 # Acceptance or end-to-end tests: they say what "it works" means. Set the folder and uncomment.
 # /e2e/                           @OWNER

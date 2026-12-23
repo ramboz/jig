@@ -96,7 +96,8 @@ class Unattended(Repo):
                             "TEETH_COLLECTION_ERROR": "`jig check --pr`", "TEETH_HEAD_NOT_GREEN": "finish the fix",
                             "TEETH_ENV": "test command", "TEETH_ALREADY_FIXED": "rebase", "SLICE_ALREADY_DONE": "rebase",
                             "NO_SUBJECT": "not a `Jig-Trivial`", "UNCOMMITTED": "commit your changes", "NO_BASE": "jig base",
-                            "TRAILER_MALFORMED": "commit message", "WORKSPACE_MISSING": "JIG_WORKSPACE"}.items():
+                            "TRAILER_MALFORMED": "commit message", "WORKSPACE_MISSING": "JIG_WORKSPACE",
+                            "PROJECTS_INVALID": ".jig/projects"}.items():
             with self.subTest(code=code):
                 self.assertIn(words, hook.NEXT_STEP[code])
         for code in ("REVIEW_MISSING", "REVIEW_STALE", "REVIEW_COVERS"):
