@@ -104,10 +104,10 @@ journey in 128-02 (Claude plugin mode first).
   spec does not build; not probed on any host. A skill description matches
   the task, not the step of committing, so 128-01 adds pointers from the
   commit-bearing flows and runs a use-before-commit probe in its DoR, read
-  from traces or the filesystem, before the stub is built: the task names no
-  commit, the commit is asked for in a later turn, and one arm runs through
-  tdd-loop. ADR-0073 kill criterion 3 reads the same probe, re-run after the
-  build.
+  from traces or the filesystem, before the stub is built: plain and tdd-loop
+  arms ask for the commit in a later turn (the cue the description keys on),
+  and a bug-fix arm commits on its own with no commit-worded turn. ADR-0073
+  kill criterion 3 reads the same probe, re-run after the build.
 
 ## Decomposition
 

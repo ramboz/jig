@@ -51,6 +51,10 @@ git diff --name-only --no-renames main...pr  # -> both paths
 - Not checked: whether a copy (`C`) or a delete-plus-add split across commits
   behaves the same; whether jig's own CI has the same pattern elsewhere.
 
+Fix direction: spec 148-02 owns the fix, with bugs 049 to 053. It diffs with
+`--no-renames` (AC2), so a rename or deletion out of a protected path lists
+its source; AC5's rename fixture is the regression test.
+
 ## Hypotheses
 
 <!-- Anti-anchoring: >=2 candidates, mark the leading one. Any Markdown

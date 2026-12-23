@@ -68,9 +68,11 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
    ADR-0073 point 5's rule: it emits `verify` when the slice's verification
    scenario has a `Produced via:` line naming the `verify` skill, at least one
    parsed step, every step `pass`, and a `Code revision / dirty-change
-   identity:` revision equal to the commit `Verified-at` names — the same
-   base, not the final code; the dirty-change part is not compared (ADR-0073
-   point 5). 149-01 AC4 deliberately skips the scenario's revision; this
+   identity:` revision equal to the commit `Verified-at` names or to its
+   first parent (spec-workflow commits the work, then transitions DONE, so a
+   run before that commit records the parent) — the tree the work commit was
+   made from, not the final code; the dirty-change part is not compared
+   (ADR-0073 point 5). 149-01 AC4 deliberately skips the scenario's revision; this
    slice adds that check for the `verify` value only, so the Test plan row
    and BR-6's `scenario` token are unchanged. `verify` takes the slot 149-03 AC1 reserves after
    `scenario` (`tests`, `review`, `scenario`, `verify`; `none` alone). The
@@ -84,7 +86,9 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
   evidence reference today.
 - A project with no `verify` skill: no note about bypassing it.
 - A scenario produced via the `verify` skill, every step `pass`, whose
-  revision is missing or differs from `Verified-at`: no `verify` token.
+  revision is `Verified-at`'s first parent: `verify` token. Whose revision
+  is missing, or is neither `Verified-at` nor its first parent (a run before
+  an earlier commit of the slice): no `verify` token.
 
 ### Behavioral rules (optional)
 
@@ -93,8 +97,8 @@ token (ADR-0073 point 5); this slice adds that rule to spec 149's renderer
 | BR-1 | Review a scenario | Compliance reviewer | Scenario says "Produced via: verify skill" | Check path exists and outcomes match any recorded result line | Evidence has a source a reader can re-run | 3 |
 | BR-2 | Review a scenario | Compliance reviewer | Project has a `verify` skill; scenario used another tool | Note, not a blocker | Keep the know-how in one place without adding a gate | 3 |
 | BR-3 | Review a slice | Compliance reviewer | No scenario, or no `Produced via` line | No blocker for absence alone | Spec 118 BR-3 stands | 1, 3 |
-| BR-4 | Render the stamp | 149-03 stamp renderer | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |
-| BR-5 | Render the stamp | 149-03 stamp renderer | Produced another way, a step not `pass`, or revision missing or different | No `verify` token | Only a passing run from the skill, on the same base, earns it | 5 |
+| BR-4 | Render the stamp | 149-03 stamp renderer | Scenario produced via the `verify` skill, every step `pass`, revision equal to `Verified-at` or its first parent | `verify` token present | ADR-0073 point 5; ADR-0083 §4 reserved it | 5 |
+| BR-5 | Render the stamp | 149-03 stamp renderer | Produced another way, a step not `pass`, or revision missing or neither of those | No `verify` token | Only a passing run from the skill, on the tree the work commit was made from, earns it | 5 |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -126,7 +130,8 @@ from the count.
 **Anti-horizontal-phasing check:** after this slice, an author writing a
 verification scenario is sent to the project's `verify` skill, the
 compliance reviewer can tell whether the evidence came from it, and a slice
-whose passing scenario came from it, on the same base, is stamped `verify`,
+whose passing scenario came from it, on the tree its work commit was made
+from, is stamped `verify`,
 wherever ADR-0083 writes the stamp.
 
 ### Deviation log (after reconciliation)

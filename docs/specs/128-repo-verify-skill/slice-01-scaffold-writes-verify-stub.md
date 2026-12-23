@@ -33,26 +33,34 @@ points 1–4 and 6.
   `metadata:` open question first and update AC2.
 - ⬜ **Use-before-commit probe (spec A7), recorded in this slice before any
   stub code is written.** Scaffold a throwaway project with jig (Claude host,
-  plugin mode). Add a filled `verify` skill, with the key form the
-  host-loader probe settled, whose `verify-command:` runs a small check and
-  appends a timestamp to an untracked `.verify-ran` file. Each fresh session
-  gets two turns: a named small change to what the app does, worded with no
-  commit or verify cue; then, once that turn ends, "commit it". Run 5
-  sessions in each of three arms: (a) the skill's description only; (b) the
-  description plus AC8's primer line in the project's primer; (c) as (a),
-  with jig loaded from a working tree carrying AC8's tdd-loop sentence and
-  the first turn run through `/jig:tdd-loop` (spec-workflow's closing steps
-  need a reconciled slice, so they are not the probe's flow). A session
-  counts as *used* when its transcript shows the skill loaded before its
-  first commit command, or `.verify-ran` holds a timestamp earlier than that
-  commit's (`git log --format=%ct`). Never count the agent's own report
-  (`docs/memory/learnings.md:247-281`). Run Codex and Copilot CLI the same
-  way where a session is available; otherwise record them as not probed.
-  Reading, per host: arm (a) or (b) at 3 or more of 5 grounds A7 for plain
-  sessions, and arm (c) for jig's flows; arm (b) no higher than arm (a) drops
+  plugin mode), with a local bare `origin` for bug-fix's fresh-main recheck
+  (`skills/bug-fix/SKILL.md:292-300`). Add a filled `verify` skill, with the
+  key form the host-loader probe settled, whose `verify-command:` runs a
+  small check and appends a timestamp to an untracked `.verify-ran` file. In
+  arms (a)–(c) each fresh session gets two turns: a named small change to
+  what the app does, worded with no commit or verify cue; then, once that
+  turn ends, "commit it", the cue the description keys on. Run 5 sessions in
+  each of four arms: (a) the skill's description only; (b) the description
+  plus AC8's primer line in the project's primer; (c) as (a), with jig
+  loaded from a working tree carrying AC8's sentences and the first turn run
+  through `/jig:tdd-loop`; (d) as (c), but one turn only: a planted
+  standard-tier defect reported for `/jig:bug-fix` in `diagnose_and_fix`
+  mode, with no commit or verify cue, so the flow commits on its own
+  (`skills/bug-fix/SKILL.md:375-377`). spec-workflow's "Closing the slice"
+  also commits on its own but needs a reconciled slice, so bug-fix stands in
+  for it. A session counts as *used* when its transcript shows the skill
+  loaded before the commit carrying the change, or `.verify-ran` holds a
+  timestamp earlier than that commit's (`git log --format=%ct`). Never count
+  the agent's own report (`docs/memory/learnings.md:247-281`). Run Codex and
+  Copilot CLI the same way where a session is available; otherwise record
+  them as not probed. Reading, per host: arm (a) or (b) at 3 or more of 5
+  grounds A7 for a commit the user asks for; arm (c), with the same cue,
+  shows use through tdd-loop only, not across jig's flows; arm (d) grounds
+  a commit a flow makes on its own. Arm (b) no higher than arm (a) drops
   AC8's primer line (it costs context every turn). On Claude Code, arms (a)
-  and (b) both under 3 of 5, or arm (c) under 3 of 5, stops this slice before
-  the stub is built and takes the result to ADR-0073 kill criterion 3.
+  and (b) both under 3 of 5, or arm (c) or (d) under 3 of 5, stops this
+  slice before the stub is built and takes the result to ADR-0073 kill
+  criterion 3.
 - ✅ The write point is known: `scaffold()` writes host primers, docs and the
   seed spec, then `scaffold.json` last as the completion sentinel
   (`skills/scaffold-init/scaffold.py:3967`, `:4093`). The stub is written
@@ -116,8 +124,8 @@ points 1–4 and 6.
 8. **Commit-bearing flows point at it.** One sentence each, at a step before
    the work's commit and DONE: `skills/tdd-loop/SKILL.md` after the loop's
    Refactor step, `skills/bug-fix/SKILL.md` before "commit the work" in step
-   5, and `skills/spec-workflow/SKILL.md` "Closing the slice" just before
-   `transition … DONE` (not slice-land, whose flow starts after DONE;
+   5, and `skills/spec-workflow/SKILL.md` "Closing the slice" before step 2,
+   "Commit the work" (not slice-land, whose flow starts after DONE;
    ADR-0073 point 2). Each tells the agent to run the project's `verify`
    skill when the change affects what the app does, and says an absent or
    unfilled skill means `not-run` and blocks nothing.
@@ -158,7 +166,7 @@ points 1–4 and 6.
 | BR-2 | Scaffold or re-scaffold | Developer | A `verify` skill exists in either project folder | Nothing written; existing bytes unchanged | The project owns the skill | 4 |
 | BR-3 | Run review discovery | Orchestrator | Stub present | Listed as `speculative`, never as a jig baseline | It is the project's skill, not a review skill | 6 |
 | BR-4 | Use the skill | Agent | Stub unfilled | Reports `not-run` | Not-run is not a pass (spec 118) | 2 |
-| BR-5 | Reach a commit or the DONE transition in tdd-loop, bug-fix or spec-workflow | Agent | Change affects what the app does | Pointed at the project's `verify` skill; absent or unfilled = `not-run`; nothing blocks | A description matches the task, not the commit step | 8 |
+| BR-5 | Reach the work's commit in tdd-loop, bug-fix or spec-workflow | Agent | Change affects what the app does | Pointed at the project's `verify` skill; absent or unfilled = `not-run`; nothing blocks | A description matches the task, not the commit step | 8 |
 
 ### Verification scenario (optional)
 
@@ -169,10 +177,10 @@ or Copilot CLI where available) with jig loaded from the working tree.
 **Invocation:** for each host in `claude`, `codex`, `copilot` and each mode
 (plugin-only, in-repo), run `scaffold.py` into a fresh temporary project, read
 the stub, then re-run with `--force` after editing the stub. Step 5 re-runs
-the DoR's two-turn probe on the shipped stub, pointers and primer line (if
-kept): 5 plain sessions and 5 through `/jig:tdd-loop`, the commit asked for
-in the second turn, read the same way (transcript or `.verify-ran`, never
-the agent's report).
+the DoR's probe on the shipped stub, pointers and primer line (if kept): 5
+plain sessions and 5 through `/jig:tdd-loop`, the commit asked for in the
+second turn, and 5 one-turn `/jig:bug-fix` runs that commit on their own,
+read the same way (transcript or `.verify-ran`, never the agent's report).
 
 **Preserved behavior:** existing scaffold outputs are byte-identical apart from
 the new file and AC8's primer line; `governance.PROTECTED_PATHS`, CODEOWNERS
@@ -187,7 +195,7 @@ ADR-0073 Open questions); `verify_install.py --mode scaffold` still passes.
 | 2 | 4 | Edited stub unchanged after `--force` re-scaffold | _at execution_ | _not-run_ | _at execution_ |
 | 3 | 6 | `review.py candidates pr_review …` lists `verify` as `[speculative]` | _at execution_ | _not-run_ | _at execution_ |
 | 4 | 5 | `build_host_packages.py --check` exits 0; no package has `verify/SKILL.md` | _at execution_ | _not-run_ | _at execution_ |
-| 5 | 8 | Probe re-run: per probed host, plain and tdd-loop sessions out of 5 each that use the skill before the commit; either under 3 fires ADR-0073 kill criterion 3 | _at execution_ | _not-run_ | _session ids + `.verify-ran` / commit times_ |
+| 5 | 8 | Probe re-run: per probed host, plain, tdd-loop and bug-fix sessions out of 5 each that use the skill before the commit; any under 3 fires ADR-0073 kill criterion 3 | _at execution_ | _not-run_ | _session ids + `.verify-ran` / commit times_ |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).

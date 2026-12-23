@@ -164,18 +164,15 @@ commit gate, which stays unowned (`R-002:174-177`).
    runtime evidence. The description avoids review-category phrases, so
    discovery tiers it `speculative` for every review category.
    **Pointers, not only the description** (Option D's cons): jig also points
-   at the skill where its own flows reach a commit, before DONE: tdd-loop
-   after green, bug-fix before the fix is committed, and spec-workflow's
-   closing steps just before `transition … DONE`, the last step where a run
-   can still earn point 5's `verify` token (ADR-0083 §4 writes the stamp at
-   DONE) and a `verify: fail` can still send the slice back to `IN_PROGRESS`.
-   slice-land, whose flow starts after DONE
-   (`skills/slice-land/SKILL.md:202-205`), gets none. Each says in one
-   sentence to run the project's `verify` skill when the change affects what
-   the app does, and that an absent or unfilled skill means `not-run` and
-   blocks nothing. The scaffolded primer gets one line saying the same, unless
-   128-01's probe shows it adds nothing over the description (a primer line
-   costs context every turn).
+   at the skill before its own flows commit the work: tdd-loop after green,
+   bug-fix before the fix is committed, and spec-workflow's "Closing the
+   slice" before step 2, "Commit the work" (`skills/spec-workflow/SKILL.md:900`).
+   slice-land, whose flow starts after DONE (`skills/slice-land/SKILL.md:202-205`),
+   gets none. Each says in one sentence to run the project's `verify` skill
+   when the change affects what the app does, and that an absent or unfilled
+   skill means `not-run` and blocks nothing. The scaffolded primer gets one
+   line saying the same, unless 128-01's probe shows it adds nothing over the
+   description (a primer line costs context every turn).
 3. **Machine entry point (optional):** frontmatter `verify-command:` holds one
    command line, split the way `.jig/test-command` is (`shlex.split`,
    `tdd.py:413`), run from the repository root. It runs unattended, because
@@ -252,13 +249,15 @@ commit gate, which stays unowned (`R-002:174-177`).
    [ADR-0083](./adr-0083-commit-bound-verification-evidence.md) §4 reserves
    `Verified-by: verify` for this ADR to define. It is earned by a slice
    verification scenario whose `Produced via:` line names the `verify` skill,
-   with every step `pass` and a recorded revision equal to the commit
-   `Verified-at` names. That means "run on the same base", not "run on the
-   final code": `Verified-at` is HEAD at DONE (ADR-0083 §4) and jig's work is
-   committed with its DONE (ADR-0083 option H-7's pros), so an edit after the
-   run, such as a review fix, still earns the token; a run on an older base
-   does not. The scenario's dirty-change identity is not compared, because
-   spec 118's template leaves its shape to prose
+   with every step `pass` and a recorded revision equal to `Verified-at` or
+   its first parent. spec-workflow commits the work, then transitions DONE
+   (`skills/spec-workflow/SKILL.md:900-901`), so `Verified-at` (HEAD at DONE,
+   ADR-0083 §4) is the work commit and a run before it records its parent.
+   The token means the skill passed in the working tree the work commit was
+   made from: an edit after the run, such as a review fix, still earns it
+   unless a commit lands in between (a multi-commit slice); then re-run.
+   The scenario's dirty-change identity is not compared, because spec 118's
+   template leaves its shape to prose
    (`templates/docs/specs/slice-template.md:76-78`). A scenario produced any
    other way earns ADR-0083's `scenario` token, not `verify`. Slice 128-03
    adds the rule to spec 149's renderer, which already reads scenarios.
@@ -337,10 +336,11 @@ questions; servo 049 leaves the question to servo spec 045, servo
   and jig's pointers (point 2) say to.** Reported by the post for Claude Code,
   where it may rest on the commit gate this ADR leaves out (Context); not
   probed for any host. Because point 4 makes a wrong stub permanent, 128-01
-  probes it ahead of the stub: a task that names the change but not the
-  commit (asked for in a later turn), in plain sessions and through tdd-loop,
-  so the description gets no cue and point 2's pointers are exercised; use
-  is read from traces or the filesystem, never the agent's report
+  probes it ahead of the stub. Plain sessions ask for the commit in a later
+  turn, the cue the description keys on; a tdd-loop arm, with the same cue,
+  shows use through tdd-loop only; a bug-fix arm, whose flow commits on its
+  own with no commit-worded turn, is Option D's feared case. Use is read
+  from traces or the filesystem, never the agent's report
   (`docs/memory/learnings.md:247-281`).
 - **Scripts follow the stub's comment, and runners seldom file environment
   faults as failed tests.** A catch-all that prints `verify: fail` on any
@@ -353,10 +353,8 @@ questions; servo 049 leaves the question to servo spec 045, servo
   repeat and the judging live in the consumer, so a high rate of either is
   met in servo or the contract, not in written stubs (kill criterion 4).
 - **servo 049 can work with a whole-app command** (no per-case input). servo
-  049-01 is drafted to point 3: one no-argument `verify-command:` from the two
-  project folders; on `verify: pass` it judges stdout minus the result line;
-  a repeated `verify: fail` scores 0.0; every could-not-run is an `EnvError`;
-  every row keeps the output tail (049-01 AC2-AC3). Not built, so unproven.
+  049-01 is drafted to point 3, the repeat run and the kept tail included
+  (049-01 AC2-AC3). Not built, so unproven.
 
 ## Kill criteria
 
@@ -369,10 +367,10 @@ questions; servo 049 leaves the question to servo spec 045, servo
 - Agents on a host don't use the filled skill before committing. Signal:
   128-01's use-before-commit probe, run before the build and re-run on the
   shipped stub and pointers (128-01 verification scenario). Threshold:
-  on a host, the plain sessions (best arm) or the sessions run through
-  tdd-loop fall under 3 of 5 using the skill before their commit. Then the
-  skill is the wrong carrier on that host: revisit B or C there, or take the
-  result to whoever picks up the commit gate.
+  on a host, the plain sessions (best arm), the tdd-loop sessions or the
+  bug-fix sessions fall under 3 of 5 using the skill before their commit.
+  Then the skill is the wrong carrier on that host: revisit B or C there, or
+  take the result to whoever picks up the commit gate.
 - Point 3 misclassifies runs, or servo 049-01 cannot work with it. Signals:
   128-01's wrapped-runner fixture, 128-02's journey (missing `git`, a crash,
   the mutations), servo 049-01's tests, and servo's first 10 `verify: fail`
@@ -392,7 +390,9 @@ questions; servo 049 leaves the question to servo spec 045, servo
   More than 2 of 10 pass rows logs: take the count to the owner with the
   stdout option not chosen (Open questions). servo fails it when closing its
   gap needs input no opt-in extension can express without every project
-  implementing it.
+  implementing it. servo's gate gives the whole oracle 300 s by default
+  (servo `skills/quality-gate/gate.py:79`): a slow failing run (run twice) or
+  several verify-sourced cases time out as `env_error`, which fails safe.
 
 ## Open questions
 
