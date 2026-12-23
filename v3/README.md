@@ -1,6 +1,6 @@
 # jig v3 (beta)
 
-> **Beta (`3.0.0-beta.15`).** Expect rough edges; report them.
+> **Beta (`3.0.0-beta.16`).** Expect rough edges; report them.
 >
 > jig applies only in repos that adopted it: ones with `.github/workflows/jig-check.yml`, `git config
 > jig.enforce true`, or work that already carries a `Jig-Bug`/`Jig-Spec` trailer. Elsewhere the agent is told to
@@ -267,19 +267,19 @@ Both plugins register a Stop hook, and both fire on the same stop (spec 138-02).
 ## Install from a GitHub tag (all hosts)
 
 Each host has a v3 marketplace pointer at the repo root, so a pinned tag install works
-without cloning. Example tag: `v3.0.0-beta.15`.
+without cloning. Example tag: `v3.0.0-beta.16`.
 
 ### Copilot CLI
 
 ```sh
-copilot plugin marketplace add ramboz/jig#v3.0.0-beta.15
+copilot plugin marketplace add ramboz/jig#v3.0.0-beta.16
 copilot plugin install jig-v3@jig-v3
 ```
 
 ### Claude Code
 
 ```text
-/plugin marketplace add ramboz/jig#v3.0.0-beta.15
+/plugin marketplace add ramboz/jig#v3.0.0-beta.16
 /plugin install jig-v3@jig-v3
 ```
 
@@ -303,7 +303,7 @@ extraKnownMarketplaces entry"), and `/plugin update` then stays on the old tag.
 ### Codex
 
 ```sh
-codex plugin marketplace add ramboz/jig#v3.0.0-beta.15
+codex plugin marketplace add ramboz/jig#v3.0.0-beta.16
 codex plugin add jig-v3@jig-v3
 ```
 
@@ -325,7 +325,7 @@ copilot plugin list
 
 ```sh
 mkdir -p ~/.copilot-v3 && cp ~/.copilot/config.json ~/.copilot-v3/
-COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3.0.0-beta.15
+COPILOT_HOME=~/.copilot-v3 copilot plugin marketplace add ramboz/jig#v3.0.0-beta.16
 COPILOT_HOME=~/.copilot-v3 copilot plugin install jig-v3@jig-v3
 COPILOT_HOME=~/.copilot-v3 copilot plugin disable <v2 jig name>   # the copied config lists v2 as installed
 COPILOT_HOME=~/.copilot-v3 copilot        # v3 run; plain `copilot` stays on v2
