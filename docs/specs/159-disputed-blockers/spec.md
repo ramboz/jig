@@ -48,7 +48,9 @@ Read on `v3-poc` at 19ae5b8. How often a blocker is wrong has not been counted.
 - These are instructions. An agent can ignore them; the commit message and the owner are the check.
 - A host's own review agent may answer in its own format, with less evidence than asked for.
 
-## Open questions for the owner
+## Decisions
 
-1. Is three failed reviews the right limit? It matches the three blocks after which jig's Stop hook lets go.
-2. Before 3.0 or after? Same question as in spec 158, and the same proposal: after `v3.0.0-rc.1`.
+The owner answered on 2026-12-23:
+
+1. **Three failed reviews is the limit.** It matches the three blocks after which jig's Stop hook lets go.
+2. **Built after `v3.0.0-rc.1`**, as spec 158 is. The spec stays `draft` until then.
