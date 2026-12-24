@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from .gitx import git, names, unquote
@@ -44,15 +44,21 @@ def status_at(repo: str, ref: str, path: str) -> str | None:
     return fm.get("status") if fm else None
 
 
-def log_flips(repo: str, base: str, projects: Projects, shas: dict | None = None) -> dict[str, str]:
-    """Slice id -> path for slices a first-parent commit in base..HEAD flips to done: no parent had it so. A name with no id: path -> path, while done at HEAD."""
-    out = git(repo, "log", "--first-parent", "-m", "--name-only", "--format=%x00%H %P", "HEAD", "--not", *base.split(), "--") or ""
-    flips = {}
-    for block in out.split("\x00")[1:]:
+def log_flips(repo: str, base: str, projects: Projects, shas: dict | None = None, theirs: Iterable[str] = ()) -> dict[str, str]:
+    """Slice id -> path for slices a commit of this branch flips to done: no parent had it so, for a merge also by a name of that id it drops. A name with
+    no id: path -> path, while done at HEAD. This branch's commits: in base..HEAD, and on its first-parent line or not in `theirs`, the base branch."""
+    def done(c: str, *paths: str) -> bool:
+        return any(status_at(repo, c, p) == "done" for p in paths)
+
+    def named(c: str, sid: str) -> set[str]:
+        return {q for q in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", c) or () if projects.slice_id(q) == sid}
+    flips, log = {}, ("log", "-c", "--name-only", "--format=%x00%H %P")  # -c: of a merge, what differs from every parent
+    out = [git(repo, *log, *of, "--not", *base.split(), "--") or "" for of in (["HEAD", *(f"^{t}" for t in theirs)], ["--first-parent", "HEAD"])]
+    for block in (b for o in out for b in o.split("\x00")[1:]):
         (sha, *parents), quoted = block.partition("\n")[0].split(), block.split("\n")[1:]
         for p in map(unquote, quoted):
             sid = projects.slice_id(p) or projects.no_id(p)
-            if sid and status_at(repo, sha, p) == "done" and "done" not in (status_at(repo, c, p) for c in parents) and (sid != p or status_at(repo, "HEAD", p) == "done"):
+            if sid and done(sha, p) and (sid != p or done("HEAD", p)) and not any(done(c, p, *(named(c, sid) - named(sha, sid) if parents[1:] else ())) for c in parents):
                 flips[sid], (shas if shas is not None else {})[sid] = p, sha
     return flips
 
@@ -74,8 +80,7 @@ def landed(repo: str, ref: str, sha: str, is_code: Callable[[str], bool]) -> boo
 
 def lint_file(path: Path) -> list[tuple[str, str]]:
     text = path.read_text()
-    fm = frontmatter(text)
-    if fm is None:
+    if (fm := frontmatter(text)) is None:
         return [("LINT_FRONTMATTER", "missing or unterminated frontmatter")]
     out = []
     if fm.get("status") not in STATUSES:

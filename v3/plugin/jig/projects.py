@@ -84,8 +84,7 @@ class Projects:
         """`007-02`, or `<name>/007-02`, when `path` is a slice file of one of the projects."""
         for prefix, folder in self.folders.items():
             specs, = under(folder, "specs")
-            m = SLICE.fullmatch(path[len(specs):]) if path.startswith(specs) else None
-            if m:
+            if m := (SLICE.fullmatch(path[len(specs):]) if path.startswith(specs) else None):
                 return f"{prefix}{m.group(1)}-{m.group(2)}"
         return None
 
