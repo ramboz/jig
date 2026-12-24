@@ -46,7 +46,7 @@ on a forge:
 
 ## Evidence
 
-- ADR-0082 (Proposed) round-5 frame review named the quoting miss; the
+- ADR-0082's round-5 frame review named the quoting miss; the
   round-6 revision of spec 148-02 renders `git diff --name-only -z
   --no-renames`, NUL-splits in the matcher, matches with `re.DOTALL` and
   escapes control characters in the log (a raw newline in a name could

@@ -162,7 +162,7 @@ nothing).
 | BR-4 | `review` token | DONE transition | a required pass is missing or not `pass` | absent | A skipped or failed review shows in history; staleness alone never withholds the token | AC1, AC2 |
 | BR-5 | `review` token | DONE transition | required records clear but are unbound (recorded before 149-02, or a bug's) | present; the record marks them unbound | Same as today's gate (ADR-0083 open question 5) | AC1, AC3 |
 | BR-6 | `scenario` token | slice DONE transition | at least one parsed step and every step `pass` (149-01 AC4) | present | Runtime evidence was recorded | AC1 |
-| BR-7 | `verify` token | — | any | not emitted by this slice; accepted by the parser | ADR-0073 point 5 defines what earns it (a scenario `Produced via:` the verify skill, every step `pass`, revision equal to `Verified-at`); 128-03 adds the rule to this renderer | AC1 |
+| BR-7 | `verify` token | — | any | not emitted by this slice; accepted by the parser | ADR-0073 point 5 defines what earns it (a scenario `Produced via:` the verify skill, every step `pass`, revision equal to `Verified-at` or its first parent); 128-03 adds the rule to this renderer | AC1 |
 | BR-8 | `none` | DONE transition | no token earned | `Verified-by: none`, alone | Absence is recorded, not implied | AC1 |
 | BR-9 | gate bypass | DONE transition | the transition honours `JIG_REVIEW_EVIDENCE_GATE=0` | `gate_bypassed` names it; tokens follow BR-1–8 | A bypass leaves a trace in history, not only in a local log | AC2, AC3 |
 | BR-10 | DONE transition | `workflow.py` / `bug.py` | stamp is `none`, or the record write fails | same refusals, result and exit code as today | The stamp is a record, not a gate | AC8 |

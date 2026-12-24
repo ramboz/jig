@@ -49,7 +49,7 @@ and a root `re.py`; not yet run on a forge:
 
 ## Evidence
 
-- ADR-0082 (Proposed) argues that changing what the report lists needs an
+- ADR-0082 (Accepted 2026-12-24) argues that changing what the report lists needs an
   edit to `.github/workflows/**`, an owned path (a `[skip ci]` head commit
   only stops the run, which the required check then blocks); that holds only
   if the job is isolated from the PR's tree, which it is not today.
