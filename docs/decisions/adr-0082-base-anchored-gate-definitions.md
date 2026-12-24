@@ -284,8 +284,9 @@ PR cannot change the job or list that reports on it.
    sees the remote base, and a local `main` can hold unpushed definition edits
    from the same session, which remote-first reports as branch modifications.
    (servo ADR-0054 reads no default branch: it pins each run's scoring to
-   the commit the run started from, with a configured pull-request base as
-   CI's hard layer; servo `docs/decisions/adr-0054-run-pinned-oracle.md`.
+   the commit the run started from; in CI a configured pull-request base
+   reports to Code Owner review, as this ADR's point 3 does; servo
+   `docs/decisions/adr-0054-run-pinned-oracle.md`.
    Amended 2026-12-24, see Amendments.)
 6. **Hosts and forges.** The agent host does not matter for the CI half: the
    workflow is a forge artifact written identically for Claude Code, Codex and
@@ -512,7 +513,8 @@ branch runs score. ADR-0054 then anchored to the oracle's approval commit,
 named by a local git ref; after eight more frame reviews the owner replaced
 that too. servo ADR-0054 (still Proposed) now keeps the runner from writing
 its oracle at launch and pins each run's scoring to the commit the run started
-from, with a CI-configured pull-request base as the hard layer; its file and
-spec 045 were renamed to `run-pinned-oracle`. The parenthetical is corrected
-inline. This ADR's decision is unchanged: jig's base stays remote-first.
+from; in CI a configured pull-request base reports to Code Owner review,
+mirroring this ADR's point 3; its file and spec 045 were renamed to
+`run-pinned-oracle`. The parenthetical is corrected inline. This ADR's
+decision is unchanged: jig's base stays remote-first.
 Approved by the owner, 2026-12-24.
