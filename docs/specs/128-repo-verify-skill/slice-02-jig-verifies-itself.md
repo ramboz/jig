@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DEFERRED
 dependencies: [128-01]
 last_verified: 2026-12-21
 kind: feature
@@ -15,6 +15,8 @@ kind: feature
      never assert an unverified claim as fact. -->
 
 ## Slice 128-02 — jig-verifies-itself
+
+**Resolution trigger:** re-opens with 128-01 (ADR-0073 parked 2026-12-24; see 128-01's trigger).
 
 **Goal:** jig's own repository gets a filled `verify` skill whose command
 scaffolds a throwaway project from the working tree and drives jig's real
@@ -43,15 +45,14 @@ temporary project.
 **Acceptance Criteria:**
 
 1. **One journey command.** `python3 scripts/verify_app.py` runs from the
-   repository root against the working tree. On stderr it prints one line per
-   step with its outcome (`pass` / `fail` / `not-run` / `environment-error`)
-   and a JSON summary carrying the code revision and a digest of uncommitted
-   changes. On stdout (ADR-0073 point 3) it prints what each AC3 check saw,
-   one line each (e.g. the status board's row for the slice), then the
-   result line: `verify: pass` and exit `0` when every step passes,
-   `verify: fail` and exit `1` when any step fails. When a step could not run
-   (e.g. `git` missing) or the journey itself crashes, it prints no result
-   line and exits non-zero.
+   repository root against the working tree. It prints one line per step
+   with its outcome (`pass` / `fail` / `not-run` / `environment-error`) and a
+   JSON summary carrying the code revision and a digest of uncommitted
+   changes, then ends with ADR-0073 point 3's result line: `verify: pass`
+   and exit `0` when every step passes, `verify: fail` and exit `1` when any
+   step fails. When a step could not run (e.g. `git` missing) or the journey
+   itself crashes, it prints no result line and exits non-zero, so a crash
+   never reads as a failed check.
 2. **Boot and drive.** The journey scaffolds a temporary project (Claude host,
    plugin mode), initialises git in it, gives it a `.jig/test-command` running
    one stdlib `unittest` test, reserves a spec with `workflow.py new
@@ -71,12 +72,13 @@ temporary project.
    runs give the same step outcomes. Measured times are recorded in this
    slice's verification scenario.
 5. **jig's verify skill.** `.claude/skills/verify/SKILL.md` — a real folder
-   beside the symlinked plugin skills — follows ADR-0073's contract with
-   `verify-command: python3 scripts/verify_app.py` and filled Boot, Drive,
-   Inspect, Teardown and Known flaky sections (Known flaky names the git
-   `safe.bareRepository` setting spec 118 hit, deviation 6). A link
-   `.agents/skills/verify` → `../../.claude/skills/verify` lets Codex sessions
-   on jig find it. `.claude/README.md` gains a row for it. jig's own
+   beside the symlinked plugin skills — has the stub's shape (128-01 AC2),
+   with no `verify-command:` key (ADR-0073 point 7), and filled Boot, Drive,
+   Inspect, Teardown and Known flaky sections: Inspect runs
+   `python3 scripts/verify_app.py` and reads its result line, and Known
+   flaky names the git `safe.bareRepository` setting spec 118 hit (deviation
+   6). A link `.agents/skills/verify` → `../../.claude/skills/verify` lets
+   Codex sessions on jig find it. `.claude/README.md` gains a row for it. jig's own
    `CLAUDE.md` and `AGENTS.md` gain 128-01 AC8's primer line, if the 128-01
    probe kept it. Nothing is added under `skills/`, and
    `build_host_packages.py --check` passes unchanged.
@@ -89,7 +91,7 @@ temporary project.
 - `git` absent or unusable: `environment-error` and no result line, not
   `verify: fail`.
 - An unexpected exception inside the journey (injected in a test): no result
-  line, so a consumer reads could-not-run, not `verify: fail`.
+  line, so it reads as could-not-run, not `verify: fail`.
 - A dirty working tree: the summary's digest changes; the journey still runs
   against the working tree, not `HEAD`.
 - The temporary project is removed on success, failure and interrupt.

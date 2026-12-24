@@ -370,9 +370,9 @@
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | DEFERRED |  |
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | DEFERRED |  |
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-04 — first-fix-class-search | DEFERRED |  |
-| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-01 — scaffold-writes-verify-stub | DRAFT |  |
-| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-02 — jig-verifies-itself | DRAFT |  |
-| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-03 — scenarios-name-the-verify-skill | DRAFT |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-01 — scaffold-writes-verify-stub | DEFERRED |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-02 — jig-verifies-itself | DEFERRED |  |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-03 — scenarios-name-the-verify-skill | DEFERRED |  |
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-01 — green-tests-before-review | DRAFT |  |
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-02 — three-rounds-then-a-person | DRAFT |  |
 | [129-verification-loop-hardening](129-verification-loop-hardening/spec.md) | 129-03 — property-tests-where-they-fit | DRAFT |  |
@@ -422,6 +422,9 @@
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-02 — bug-candidates-and-promotion | (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT. |
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-03 — fire-record-and-pruning | (a) a later bug shares the class of a `closure_schema: 2` bug and its defect merged after that bug's class search ran, or (b) class searches list a live instance on at least 3 of the first 20 `closure_schema: 2` bugs to reach `DONE` (ADR-0072, "Deferred"). Then a new ADR, or a revision of ADR-0072, must decide the loop before this slice re-opens via DEFERRED → DRAFT. |
 | [127-diff-triggered-review-rules](127-diff-triggered-review-rules/spec.md) | 127-04 — first-fix-class-search | a later bug whose sibling site a fresh reviewer, not told of the later bug, flags from the first fix's record and its search hits (a blind replay ADR-0037 does not object to). Then ADR-0072 is revised and re-reviewed before this slice re-opens via DEFERRED → DRAFT. |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-01 — scaffold-writes-verify-stub | a slice (jig's or an adopter's) whose verification scenario needs the app booted and driven, and whose author has to work out again how to boot and drive it — ADR-0073's problem statement, observed — or spec 118's real-project review of authoring cost reporting that need. Then ADR-0073 is revised, with the stub-fill assumption listed and probed before the build, and re-reviewed before this slice re-opens via DEFERRED → DRAFT. |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-02 — jig-verifies-itself | re-opens with 128-01 (ADR-0073 parked 2026-12-24; see 128-01's trigger). |
+| [128-repo-verify-skill](128-repo-verify-skill/spec.md) | 128-03 — scenarios-name-the-verify-skill | re-opens with 128-01 (ADR-0073 parked 2026-12-24; see 128-01's trigger). |
 
 ## Richer-skill selection audit (spec 096-05)
 

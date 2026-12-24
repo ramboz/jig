@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: DEFERRED
 dependencies: [adr-0073]
 last_verified: 2026-12-21
 kind: feature
@@ -17,27 +17,27 @@ arch_review: true
 
 ## Slice 128-01 — scaffold-writes-verify-stub
 
+**Resolution trigger:** a slice (jig's or an adopter's) whose verification scenario needs the app booted and driven, and whose author has to work out again how to boot and drive it — ADR-0073's problem statement, observed — or spec 118's real-project review of authoring cost reporting that need. Then ADR-0073 is revised, with the stub-fill assumption listed and probed before the build, and re-reviewed before this slice re-opens via DEFERRED → DRAFT.
+
+Parked 2026-12-24 (owner): ADR-0073 left Proposed; see its Status.
+
 **Goal:** a freshly scaffolded project gets a `verify` skill stub in its host's
 project-skill folder, which jig's commit-bearing flows and the project's primer
 point the agent to before committing and which says `not-run` until it is
 filled in; jig never overwrites it.
 
 **Decision:** [ADR-0073](../../decisions/adr-0073-repo-verify-skill-contract.md)
-points 1–4 and 6.
+points 1, 2, 4 and 6 (point 3's key is not in the stub yet, point 4).
 
 **DoR:**
 - ⬜ ADR-0073 Accepted.
-- ⬜ Host-loader probe recorded in this slice: on Claude Code, Codex and
-  Copilot CLI, a project `SKILL.md` carrying an extra `verify-command:` key
-  loads and is listed (spec A2). If any host refuses it, settle ADR-0073's
-  `metadata:` open question first and update AC2.
 - ⬜ **Use-before-commit probe (spec A7), recorded in this slice before any
   stub code is written.** Scaffold a throwaway project with jig (Claude host,
   plugin mode), with a local bare `origin` for bug-fix's fresh-main recheck
-  (`skills/bug-fix/SKILL.md:292-300`). Add a filled `verify` skill, with the
-  key form the host-loader probe settled, whose `verify-command:` runs a
-  small check and appends a timestamp to an untracked `.verify-ran` file. In
-  arms (a)–(c) each fresh session gets two turns: a named small change to
+  (`skills/bug-fix/SKILL.md:292-300`). Add a filled `verify` skill, in the
+  stub's shape (AC2), whose Inspect step runs a small check script that
+  appends a timestamp to an untracked `.verify-ran` file. In arms (a)–(c)
+  each fresh session gets two turns: a named small change to
   what the app does, worded with no commit or verify cue; then, once that
   turn ends, "commit it", the cue the description keys on. Run 5 sessions in
   each of four arms: (a) the skill's description only; (b) the description
@@ -72,26 +72,16 @@ points 1–4 and 6.
    `.claude/skills/` for `--host claude` and `--host copilot`, and under
    `.agents/skills/` for `--host codex`, in both plugin-only and in-repo
    modes. The scaffold completion output names the path written.
-2. **Contract shape.** The stub's frontmatter has `name: verify`, a
-   `description` saying when to use it (before committing a change that
-   affects what the app does; when asked to verify, smoke-test or run the app;
-   when a slice's verification scenario needs runtime evidence), and an empty
-   `verify-command:` key with a comment of at most six lines (the cap may
-   move again if the rule below does not fit; the rule does not move). The
-   comment shows the command's form; that it runs unattended (it boots and
-   tears down what it needs itself, uses no prompt, agent or MCP tool, and
-   exits on its own within minutes); that stdout carries what its Inspect
-   step saw (the text or output the app produced) and runner and boot logs
-   go to stderr; and ADR-0073 point 3's result rule: end by printing
-   `verify: pass` (and exit `0`) or `verify: fail` on stdout, no such line
-   meaning could not run; check first that the app boots and its tools are
-   present, printing no line if not; and, when wrapping a test runner, print
-   `verify: fail` only if the runner's results report (JUnit XML or its JSON
-   reporter) records a failed test — no report, zero tests or only runner
-   errors print no line. The body has Boot, Drive, Inspect, Teardown and
-   Known flaky sections and an optional Feature map section, each with one
-   line of guidance, and a rule that while the stub is unfilled the agent
-   reports runtime verification as `not-run`, never `pass`.
+2. **Contract shape (prose only).** The stub's frontmatter has exactly two
+   keys: `name: verify` and a `description` saying when to use it (before
+   committing a change that affects what the app does; when asked to verify,
+   smoke-test or run the app; when a slice's verification scenario needs
+   runtime evidence). It has no `verify-command:` key and no comment about
+   one (ADR-0073 point 4); the stub's bytes do not contain the string
+   `verify-command`. The body has Boot, Drive, Inspect, Teardown and Known
+   flaky sections and an optional Feature map section, each with one line of
+   guidance, and a rule that while the stub is unfilled the agent reports
+   runtime verification as `not-run`, never `pass`.
 3. **Host-neutral bytes.** The stub is byte-identical across the three hosts
    and both modes for the same project name: it contains no
    `${CLAUDE_PLUGIN_ROOT}`, `${PLUGIN_ROOT}`, `jig:` skill name, `CLAUDE.md` or
@@ -147,16 +137,6 @@ points 1–4 and 6.
   is created.
 - A project with no `verify` skill reaching a pointer (AC8): the flow carries
   on and the agent reports runtime verification as `not-run`.
-- A script that follows AC2's comment and wraps a runner (a stdlib fixture
-  runner that exits 1 for a failed test and for a test module that fails to
-  import alike, writing a JUnit XML report only when its tests ran): a
-  failing pre-check prints no result line; a failing test, with its report,
-  prints `verify: fail`; an import crash, with no report or an empty one,
-  prints no result line; in every case the runner's own output lands on
-  stderr, and stdout holds nothing but what the script inspected and its
-  result line, if any. A signal for ADR-0073 kill criterion 4; point 3's
-  residual (a fault the runner files as a failed test) has no fixture, since
-  no rule in the script can tell it apart.
 
 ### Behavioral rules (optional)
 
