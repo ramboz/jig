@@ -511,7 +511,7 @@ merge-bases". After its tenth frame review, servo's owner redesigned that
 anchor: work starts on a branch, so the default branch holds no approval when
 branch runs score. ADR-0054 then anchored to the oracle's approval commit,
 named by a local git ref; after eight more frame reviews the owner replaced
-that too. servo ADR-0054 (still Proposed) now keeps the runner from writing
+that too. servo ADR-0054 (Accepted 2026-12-24) now keeps the runner from writing
 its oracle at launch and pins each run's scoring to the commit the run started
 from; in CI a configured pull-request base reports to Code Owner review,
 mirroring this ADR's point 3; its file and spec 045 were renamed to
