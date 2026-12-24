@@ -283,10 +283,9 @@ PR cannot change the job or list that reports on it.
    local `main`: jig's read stands in for the forge's merge-time judge, which
    sees the remote base, and a local `main` can hold unpushed definition edits
    from the same session, which remote-first reports as branch modifications.
-   (servo ADR-0054 reads no default branch: its anchor is the oracle's own
-   approval commit, named by a local `refs/servo/approved/<component>` ref,
-   with a configured pull-request base as CI's hard layer; servo
-   `docs/decisions/adr-0054-approval-anchored-freeze.md`, constraint 2.
+   (servo ADR-0054 reads no default branch: it pins each run's scoring to
+   the commit the run started from, with a configured pull-request base as
+   CI's hard layer; servo `docs/decisions/adr-0054-run-pinned-oracle.md`.
    Amended 2026-12-24, see Amendments.)
 6. **Hosts and forges.** The agent host does not matter for the CI half: the
    workflow is a forge artifact written identically for Claude Code, Codex and
@@ -509,9 +508,11 @@ Point 5's parenthetical contrasted this ADR's remote-first base with servo
 ADR-0054, which then took "the later of the local and `origin/<name>`
 merge-bases". After its tenth frame review, servo's owner redesigned that
 anchor: work starts on a branch, so the default branch holds no approval when
-branch runs score. servo ADR-0054 (still Proposed) now anchors to the oracle's
-own approval commit, recorded in a local `refs/servo/approved/<component>`
-ref, with a CI-configured pull-request base as the hard layer; its file and
-spec 045 were renamed to `approval-anchored`. The parenthetical is corrected
+branch runs score. ADR-0054 then anchored to the oracle's approval commit,
+named by a local git ref; after eight more frame reviews the owner replaced
+that too. servo ADR-0054 (still Proposed) now keeps the runner from writing
+its oracle at launch and pins each run's scoring to the commit the run started
+from, with a CI-configured pull-request base as the hard layer; its file and
+spec 045 were renamed to `run-pinned-oracle`. The parenthetical is corrected
 inline. This ADR's decision is unchanged: jig's base stays remote-first.
 Approved by the owner, 2026-12-24.
