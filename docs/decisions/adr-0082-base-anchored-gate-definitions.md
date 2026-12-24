@@ -283,10 +283,11 @@ PR cannot change the job or list that reports on it.
    local `main`: jig's read stands in for the forge's merge-time judge, which
    sees the remote base, and a local `main` can hold unpushed definition edits
    from the same session, which remote-first reports as branch modifications.
-   (servo ADR-0054 takes the later of the local and `origin/<name>`
-   merge-bases, because its anchor can be the developer's own unpushed
-   approval commit; servo `docs/decisions/adr-0054-base-anchored-freeze.md`,
-   constraint 2.)
+   (servo ADR-0054 reads no default branch: its anchor is the oracle's own
+   approval commit, named by a local `refs/servo/approved/<component>` ref,
+   with a configured pull-request base as CI's hard layer; servo
+   `docs/decisions/adr-0054-approval-anchored-freeze.md`, constraint 2.
+   Amended 2026-12-24, see Amendments.)
 6. **Hosts and forges.** The agent host does not matter for the CI half: the
    workflow is a forge artifact written identically for Claude Code, Codex and
    Copilot CLI scaffolds (`skills/scaffold-init/scaffold.py:4081-4085`). The
@@ -499,3 +500,18 @@ PR cannot change the job or list that reports on it.
   on a hit with no approval input brings back bug 049. If jig's own use
   (148-01) shows the report being missed, a PR comment is the next step, and
   it needs `pull-requests: write`, beyond point 3's `contents: read`.
+
+## Amendments
+
+### 2026-12-24 — servo ADR-0054 no longer reads the default branch
+
+Point 5's parenthetical contrasted this ADR's remote-first base with servo
+ADR-0054, which then took "the later of the local and `origin/<name>`
+merge-bases". After its tenth frame review, servo's owner redesigned that
+anchor: work starts on a branch, so the default branch holds no approval when
+branch runs score. servo ADR-0054 (still Proposed) now anchors to the oracle's
+own approval commit, recorded in a local `refs/servo/approved/<component>`
+ref, with a CI-configured pull-request base as the hard layer; its file and
+spec 045 were renamed to `approval-anchored`. The parenthetical is corrected
+inline. This ADR's decision is unchanged: jig's base stays remote-first.
+Approved by the owner, 2026-12-24.
