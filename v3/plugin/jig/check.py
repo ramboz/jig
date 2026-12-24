@@ -83,8 +83,7 @@ def _changed_since_review(repo: str, base: str, tip: str | None, reviewed: str, 
             return f"git cannot show what commit {sha[:12]} changed"
         if conflicts:
             return f"commit {sha[:12]} merged with a conflict in {conflicts[0] or 'a folder'}"
-        path = next((p for p in changed if not _status_only(repo, before, sha, p, specs)), None)
-        if path:
+        if path := next((p for p in changed if not _status_only(repo, before, sha, p, specs)), None):
             return f"commit {sha[:12]} changed {path}"
     return None
 
@@ -104,11 +103,9 @@ def _check_review(repo: str, base: str, tip: str | None, tr: dict[str, str], req
     if not reviewed:  # what a fresh clone can check (spec 145)
         raise Block("REVIEW_STALE", f"no commit on this branch has the reviewed tree {tree[:12]}, so no other clone can check the review; "
                     "commit the status flip on top instead of amending the reviewed commit, and record the review on a tree a commit keeps")
-    why = _changed_since_review(repo, base, tip, reviewed, specs)
-    if why:
+    if why := _changed_since_review(repo, base, tip, reviewed, specs):
         raise Block("REVIEW_STALE", f"review covered tree {tree[:12]}, HEAD tree is {head_tree[:12]}: {why}")
-    missing = required - set(covers.split(","))
-    if missing:
+    if missing := required - set(covers.split(",")):
         need = ", ".join(sorted(required))
         miss = ", ".join(sorted(missing))
         raise Block("REVIEW_COVERS", f"review covers {covers!r}, missing {miss}. Required in this range: {need}")
@@ -195,8 +192,7 @@ def _committed_secret(repo: str, base: str, allow: frozenset) -> tuple[str, str,
         if patch is None:
             raise Block("NO_BASE", f"git cannot show the changes since the base {base[:12]}, so nothing was scanned for secrets")
         for path, text in _added_by_path(patch).items():
-            hit = scan_hit(text, path, allow)
-            if hit:
+            if hit := scan_hit(text, path, allow):
                 return hit[0], path, hit[1]
     return None
 
@@ -384,8 +380,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     if mode != "pr" and os.environ.get("JIG_SECRET_SCAN_APPROVED") == "1":
         progress.note("secret scan: skipped (JIG_SECRET_SCAN_APPROVED=1)")
     else:
-        leaked = _committed_secret_cached(repo, base, bool(base_ref), progress)
-        if leaked:
+        if leaked := _committed_secret_cached(repo, base, bool(base_ref), progress):
             rule, path, d = leaked
             raise Block("SECRET_COMMITTED", f"a commit since the base contains a secret ({rule} in {path}); rewrite it "
                         "(`git reset --soft <base>`, remove the secret, recommit) and rotate the credential. "
@@ -413,7 +408,8 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     if dirty:
         gap(Block("UNCOMMITTED", f"uncommitted code changes: {', '.join(dirty[:5])}"))
     shas: dict = {}
-    local_flips = log_flips(repo, base, projects, shas)
+    theirs = gitx.base_branch(repo, base_tip(repo, base_ref))
+    local_flips = log_flips(repo, base, projects, shas, theirs)
     refs = [r for r in ([tip] if tip else [base, "origin/HEAD", "origin/main", "origin/master", "main", "master"]) if git(repo, "merge-base", "--is-ancestor", "HEAD", r) is None]
     done = {s for s, p in local_flips.items() if any(status_at(repo, r, p) == "done" and landed(repo, r, shas[s], is_code) for r in refs)}  # own work a squash landed (144)
     for sid, path in (local_flips if tip else {}).items():
@@ -426,7 +422,7 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     whys = gitx.trivial_commits(repo, base, is_code)[0]
     own = gitx.own_base(repo, base, base_tip(repo, base_ref))
     bare = gitx.trivial_commits(repo, own, is_code)[1]
-    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own, projects):
+    if whys and not bare and not {"Jig-Bug", "Jig-Spec"} & set(trailers(repo, own)) and not log_flips(repo, own, projects, None, theirs):
         progress.note(f"labelled trivial, so no teeth or review: {'; '.join(whys)}")
         return
     tr = trailers(repo, base, first_parent=True)
@@ -440,10 +436,12 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
     unnamed = {s for s, p in local_flips.items() if s == p or s not in specs}  # a path as id: no trailer can name that file
     if unnamed:
         hint = f". {RENAME}" if unnamed & set(local_flips.values()) else _near(specs - ids, ids)
+        merged = sorted(s for s in unnamed if shas[s] not in (git(repo, "rev-list", "--first-parent", "HEAD", "--not", base, "--") or "").split())
+        hint += (f". {', '.join(merged)} came in with a merged branch: put the trailer and a review on a commit of this one"
+                 + ("; if it was finished on the branch this one started from, run `jig base <that branch>` instead" if mode == "turn" else "")) if merged else ""
         gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}{hint}"))
     try:
-        unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
-        if unknown:
+        if unknown := (_workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()):
             raise Block("NO_SUBJECT", f"Jig-Spec names no slice file at HEAD: {', '.join(sorted(unknown))}{_near(unknown, ids)}")
     except Block as b:
         gap(b)

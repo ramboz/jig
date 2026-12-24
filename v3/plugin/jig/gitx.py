@@ -112,8 +112,7 @@ def write_pin(cwd: str, sha: str, branch: str, note: str = "") -> bool:
 
 
 def clear_pin(cwd: str) -> None:
-    f = _pin_file(cwd)
-    if f:
+    if f := _pin_file(cwd):
         f.unlink(missing_ok=True)
 
 
@@ -134,8 +133,7 @@ def fallback_base(cwd: str) -> tuple[str, str]:
     for cand in (None if own else upstream, default, "origin/main", "origin/master", "main", "master", upstream):
         if not cand or cand == branch:
             continue
-        mb = git(cwd, "merge-base", cand, "HEAD")
-        if mb:
+        if mb := git(cwd, "merge-base", cand, "HEAD"):
             return mb, "" if not own else "own-copy" if cand == upstream else "default"
     head = git(cwd, "rev-parse", "HEAD")
     if own and head:  # pushed, but this clone does not fetch the copy (`git clone --single-branch`)
