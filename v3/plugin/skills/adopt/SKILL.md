@@ -64,9 +64,8 @@ See `ci/README.md` for the details.
 
 ## 3. Repo with existing specs: map them by hand
 
-There is no migration tool. Edit the files, then run `<jig> lint` until it is clean.
-`jig lint` looks at `docs/specs/NNN-name/spec.md` and the top-level
-`docs/specs/NNN-name/slice-NN-*.md` files; it does not lint slice-named files in
+There is no migration tool. Edit the files, then run `<jig> lint` until it is clean. It looks at
+`docs/specs/NNN-name/spec.md` and the `slice-NN-*.md` files beside it, not at slice-named files in
 subfolders, such as `reviews/slice-01-compliance.md`.
 
 - **Frontmatter.** Every spec and slice file starts with `---`, `status: <value>`, `---`.
@@ -87,8 +86,8 @@ subfolders, such as `reviews/slice-01-compliance.md`.
 - **Single-file specs.** A `spec.md` with no slice file fails `LINT_NO_SLICES`. Add
   `slice-01-<name>.md` with a `status:` and the spec's own numbered ACs copied under
   `## Acceptance Criteria`; leave `spec.md` as it is.
-- **Duplicate numbers.** Two spec folders or ADR files with the same number need one
-  renumbered.
+- **Names and numbers.** Two spec folders or ADR files with the same number need one renumbered. `LINT_SLICE_NAME`:
+  rename the file to `slice-NN-name.md`, or `slice-NNa-name.md` for a part of a slice.
 
 Do this on a branch and re-run `<jig> lint` after each group of edits. Do
 not set a slice to `done` by hand-editing during adoption unless it was already built

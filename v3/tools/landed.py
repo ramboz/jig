@@ -28,7 +28,7 @@ import re
 import subprocess
 import sys
 
-SLICE = re.compile(r"specs/(\d+)-[^/]+/slice-(\d+)-[^/]*\.md")
+SLICE = re.compile(r"specs/(\d+)-[^/]+/slice-(\d+[a-z]?)-[^/]*\.md")
 SEG = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"  # not all dots: never `..`
 REPO = re.compile(rf"(?:{SEG}/)?{SEG}/{SEG}")
 

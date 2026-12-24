@@ -15,7 +15,7 @@ from .progress import QUIET, Progress
 from .projects import Projects, code_rule, listed, to_check
 from .reasons import GAPS, Block
 from .scan import ALLOW_FILE, parse_allow, scan_hit
-from .spec import REPO, frontmatter, landed, log_flips, repos, status_at
+from .spec import RENAME, REPO, frontmatter, landed, log_flips, repos, status_at
 
 REVIEW_RE = re.compile(r"^(\S+) tree:([0-9a-f]{7,64}) (\S+) covers:(\S+)$")
 STATUS_LINE = re.compile(r"^(status:[ \t]*)[A-Za-z_]+([ \t\r]*)$")
@@ -437,9 +437,10 @@ def _check(repo: str, mode: str, base_ref: str | None, progress: Progress, gap: 
         gap(Block("NO_SUBJECT", f"work changed without a Jig-Bug or Jig-Spec trailer{where}. A trivial change (typo, copy, colour, "
                   "spacing) needs neither: end each such commit's message with `Jig-Trivial: <why>` (squash to relabel an older one)"))
     ids = {projects.slice_id(p) for p in names(repo, "ls-tree", "-r", "--full-tree", "--name-only", "HEAD") or ()} - {None}
-    unnamed = set(local_flips) - specs
+    unnamed = {s for s, p in local_flips.items() if s == p or s not in specs}  # a path as id: no trailer can name that file
     if unnamed:
-        gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}{_near(specs - ids, ids)}"))
+        hint = f". {RENAME}" if unnamed & set(local_flips.values()) else _near(specs - ids, ids)
+        gap(Block("NO_SUBJECT", f"slice(s) flipped to done without a Jig-Spec trailer: {', '.join(sorted(unnamed))}{hint}"))
     try:
         unknown = _workspace_ids(repo, specs - ids, mode, progress) if specs - ids else set()
         if unknown:
