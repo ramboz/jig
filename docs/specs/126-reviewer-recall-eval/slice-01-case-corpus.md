@@ -11,18 +11,21 @@ frozen case file.
 
 1. `v3/tools/reviewer-recall/cases.json` holds a `test_set_version` and three lists: escapes (a defect and the change
    that brought it in), round cases (a finding an earlier review raised) and controls. Each escape and round case has a
-   case commit, a base commit, a one-sentence answer key, a call (`detectable`, `cross-slice`, `spec-level` or
-   `latent-environment`) with a one-sentence reason, a confidence (`high` or `low`) and a split (`tuning` or `test`).
+   case commit, a base commit, the ids of the slices it covers (none for a bug-fix case), a one-sentence answer key, a
+   call (`detectable`, `cross-spec`, `spec-level` or `latent-environment`) with a one-sentence reason, a confidence
+   (`high` or `low`) and a split (`tuning` or `test`).
 2. `python3 v3/tools/reviewer_recall.py validate` exits 0 on the committed file. It exits 1 and names the case and the
    field for: a missing field; a value outside AC 1's lists; an id that names no bug record, `B-` note, commit or slice
    file; a commit not in history; a base that is not an ancestor of its case commit; an answer key or reason of more
    than one sentence or over 300 characters (300 passes, 301 fails); a round case whose quoted finding is not in its
    source at the named commit; a control that an escape names as its cause; an escape whose case commit already holds
-   that bug's own record or note.
+   that bug's own record or note; a `detectable` case whose slices belong to more than one spec.
 3. `extract` lists, for each `DONE` v2 bug record, `B-` note and `Jig-Bug` commit, the candidate changes that brought
    the defect in: slice ids, bug ids and short SHAs from its text, then the commits that last touched the lines its fix
-   changed. Each comes with a proposed case and base commit. The call and the confidence stay blank, and no file is
-   written.
+   changed. Each comes with a proposed case and base commit. When the candidates are slices of one spec, the proposed
+   base is the default-branch commit just before that spec's first slice landed; on a fixture with two slices of one
+   spec, it is the parent of the first slice's commit. When they span specs, the line says `spans specs`. The call
+   and the confidence stay blank, and no file is written.
 4. `extract --rounds` walks `main`, `v3-poc` and the fetched `refs/pull/*/head` for v2 verdict files of a code-review
    pass that hold a non-`pass` verdict in one commit and `pass` in a later one. It proposes the recording commit's
    parent as the case commit, and marks a round `unrecoverable` when that tree does not hold the reviewed code. On a

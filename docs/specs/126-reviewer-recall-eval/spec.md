@@ -29,8 +29,9 @@ Read on `v3-poc` at `9fc34ed`. Re-anchored from `main`'s spec 126 (`00e197e`), w
 
 ## Not in scope
 
-- What a native host reviewer adds to jig's prompt (`/code-review`, Copilot's `code-review`, `codex review`). It cannot be
-  pinned. The eval measures jig's prompt on a pinned model.
+- What a native host reviewer adds to jig's prompt (`/code-review`, Copilot's `code-review`, `codex review`). It cannot
+  be pinned. The eval measures jig's prompt on a bare pinned model; that its lost and gained cases carry over to the
+  native reviewer the skill prefers is an unverified ADR-0071 assumption.
 - Turning misses into review rules (R-002 item 13). ADR-0072 was not ported to v3.
 - The frame critique of ADRs. It reviews text before any code exists.
 - Any change to the prompts, the skills or `jig check` because of a result. That is its own decision (ADR-0071 rule 7).
@@ -40,6 +41,9 @@ Read on `v3-poc` at `9fc34ed`. Re-anchored from `main`'s spec 126 (`00e197e`), w
 
 - The corpus is small: 42 `DONE` v2 bug records, nine fixed `B-` notes and 11 commits with a `Jig-Bug` trailer, before
   anyone checks which have a cause that can be found. Slice 01 counts before anything else is built.
+- A case is v3's review unit: one review covers a feature's whole branch (`review/SKILL.md:63-64`). A defect between
+  slices of one spec is in reach, with the base just before that spec's first slice, and other work that landed in
+  between stays in its diff. Only a defect between specs is out of reach (`cross-spec`).
 - v3 records only passing reviews (`review/SKILL.md:50-52`). Earlier-round catches come from v2-era verdict files in git
   history and from PR comments only.
 - The prompt asks the reviewer to run the suite (`review/SKILL.md:36`). A case whose suite cannot run in the sandbox is

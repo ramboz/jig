@@ -21,10 +21,12 @@ something to check an edit against.
 
 **What v3 runs.** Half of v3's proof is a review by someone else (`v3/plugin/index.md:3-6`). There are two reviewer
 prompts: the `review` skill's §2 prompt (`v3/plugin/skills/review/SKILL.md:26-46`) and the questions in `fix` step 5
-(`v3/plugin/skills/fix/SKILL.md:92-99`). A native host reviewer is preferred, and it is handed jig's prompt
-(`review/SKILL.md:8-11`). The prompt gives the reviewer the diff `<base>..HEAD` (`:28`) and asks it to run the suite
-(`:36`). It keeps changing: `review/SKILL.md` has 12 commits on `v3-poc`, the latest adding checks 6 and 7 (PR #353,
-spec 156), and spec 159 (draft) changes it again. Nobody measured what any of these edits catch or lose.
+(`v3/plugin/skills/fix/SKILL.md:92-99`). The skill prefers a native host reviewer and hands it jig's prompt
+(`review/SKILL.md:8-11`; ADR-0076 §8 delegates PR review to native agents). The prompt gives the reviewer the diff
+`<base>..HEAD` (`:28`) and asks it to run the suite (`:36`). For a feature, one review covers the whole branch and all
+its slices (`:63-64`). The prompt keeps changing: `review/SKILL.md` has 12 commits on `v3-poc`, the latest adding
+checks 6 and 7 (PR #353, spec 156), and spec 159 (draft) changes it again. Nobody measured what any of these edits
+catch or lose.
 
 **What v3 measures.** Nothing about the reviewer. `evals/` scores v2's skill routing with a lexical scorer and no model
 call (`evals/README.md:1-12`), and slice 137-05 removes it (`docs/specs/137-jig-on-v3/slice-05-v2-removed.md:17`). The
@@ -37,10 +39,12 @@ an earlier round come from v2-era verdict files in git history and from PR comme
 code-review verdict files that went from `needs-changes` to `pass`, four of them with a recoverable tree and about
 nine blocking findings.
 
-**Constraints.** No new gate and no guard type (ADR-0076 §1, `adr-0076-v3-architecture.md:86-88`). Any reviewer may
-produce the `Jig-Review` trailer (§7, `:205-208`), so the eval measures jig's prompt, not a host's. Cost is read from
-what the host reports, as `v3/tools/cost.py` does (spec 141), never from a price table. Spec 137 keeps new features
-out of the release cycle (`docs/specs/137-jig-on-v3/spec.md:79-81`).
+**Constraints.** No new hook guard type (ADR-0076 §1, `adr-0076-v3-architecture.md:86-88`). §1 leaves CI as the
+boundary, so a CI gate is not ruled out there; this ADR decides against one (Option F). Any reviewer may produce the
+`Jig-Review` trailer (§7, `:205-208`), so the eval measures jig's prompt, not a host's; that its results carry over
+to a host's reviewer is an assumption. Cost is read from what the host reports, as `v3/tools/cost.py` does (spec
+141), never from a price table. Spec 137 keeps new features out of the release cycle
+(`docs/specs/137-jig-on-v3/spec.md:79-81`).
 
 ## Options considered
 
@@ -70,31 +74,35 @@ Immediate. Rejected: the post's item 8 argues against stacking reviewers, spec 1
 unknown loss.
 
 ### Option F: Option B, run in CI on every prompt edit
-Nobody has to remember. Rejected: a model credential in CI, tokens on every push, and a floor on catches would be a
-flaky new gate, which ADR-0076 §1 rules out.
+Nobody has to remember. Rejected on its own grounds: it puts a model credential in CI, spends tokens on every push,
+and sets a floor on catches that a re-run alone can move, so the gate would be flaky.
 
 ## Decision
 
 We will replay jig's two reviewer prompts offline, one case at a time, against defects jig really had, under these
 rules. Spec [126](../specs/126-reviewer-recall-eval/spec.md) builds it.
 
-1. **Corpus.** One case file. *Escapes*: a `DONE` v2 bug record, a `B-` note or a `Jig-Bug` fix whose defect came in
-   with a change someone can identify. The case is the tree where that change landed; the base is the default branch
-   just before it. *Earlier-round catches*: a finding that a v2 code-review verdict file held under a non-`pass`
+1. **Corpus.** One case file. A case is v3's review unit: one fix, or one spec's slices as one branch review covers
+   them. *Escapes*: a `DONE` v2 bug record, a `B-` note or a `Jig-Bug` fix whose defect came in with a change someone
+   can identify. The case is the tree where that change landed; the base is the default branch just before it. When
+   the defect lies between slices of one spec, the base is the default branch just before that spec's first slice,
+   and the case is in reach: one v3 review covers all of them. Other work that landed in between stays in that diff.
+   *Earlier-round catches*: a finding that a v2 code-review verdict file held under a non-`pass`
    verdict that a later round cleared, read from git history or PR head refs, or a maintainer's rejection before
    merge, entered by hand. The case is the tree that round reviewed, and it counts only once a person has confirmed
    the defect is visible there. Every case has a one-sentence answer key and a person's call, made before any replay:
-   `detectable`, or the class that puts it out of reach (`cross-slice`, `spec-level`, `latent-environment`), with a
-   reason and a confidence, `high` or `low`. `diff-only` is gone: the replay has the diff. Size-matched clean slices
-   are the controls. A hash split, keyed so that one round's findings stay together, makes a tuning set and a test
-   set; the test set is versioned and frozen.
+   `detectable`, or the class that puts it out of reach (`cross-spec`, `spec-level`, `latent-environment`), with a
+   reason and a confidence, `high` or `low`. `cross-spec` (a defect between specs) replaces v2's `cross-slice`, and
+   `diff-only` is gone: the replay has the diff. Size-matched clean slices are the controls. A hash split, keyed so
+   that one round's findings stay together, makes a tuning set and a test set; the test set is versioned and frozen.
 2. **Where facts live.** Only in the case file. No bug record, note or verdict file is edited; v2's records are
    history (`docs/specs/137-jig-on-v3/spec.md:84-86`), and v3's notes carry no frontmatter.
 3. **Replay.** The `review` §2 prompt runs on every case, and `fix` step 5's questions on every bug-fix case, as the
-   eval checkout has them. The reviewer gets what the live one gets: the case's diff, the slice files or the bug
-   report, and a checkout of the case tree in which it may run the suite. The run is sandboxed: no network, so it
-   cannot look up jig's public bug records, and the case's host config (`.claude/` and the like) removed. A case whose
-   suite cannot run there is `inconclusive`, never a miss. The model is pinned and recorded. A native reviewer's own additions are out of scope: they cannot be pinned.
+   eval checkout has them. The reviewer gets what the prompt names: the case's diff, the files of every slice the
+   case covers or the bug report, and a checkout of the case tree in which it may run the suite. The run is sandboxed:
+   no network, so it cannot look up jig's public bug records, and the case's host config (`.claude/` and the like)
+   removed. A case whose suite cannot run there is `inconclusive`, never a miss. The model is pinned and recorded. The
+   reviewer is that bare model; a native reviewer's own additions are out of scope, as they cannot be pinned.
 4. **Matching.** A tool-less judge gets the answer key and the findings, not the prompt or its version. It quotes any
    finding it credits. On the test set a person confirms every credit and labels a seeded sample of uncredited
    findings; labels are cached.
@@ -108,9 +116,10 @@ rules. Spec [126](../specs/126-reviewer-recall-eval/spec.md) builds it.
 7. **Measure, don't cut.** No change to a prompt, the review skill or `jig check` follows from a result on its own;
    that is its own decision, citing the result.
 8. **Boundaries.** The live run is on demand under the developer's own host login, never in CI. CI runs only the
-   deterministic parts: case-file checks, harness tests with injected runners, and the nudge. The harness lives in
-   `v3/tools/`, beside `cost.py` and `landed.py`, outside the plugin and its 3,000-line cap
-   (`v3/tests/test_size.py:8-9`). Nothing ships to adopters.
+   deterministic parts: case-file checks, harness tests with injected runners, and the nudge. No result fails
+   `jig check` or a CI job: this ADR adds no gate, by its own choice (Option F). The harness lives in `v3/tools/`,
+   beside `cost.py` and `landed.py`, outside the plugin and its 3,000-line cap (`v3/tests/test_size.py:8-9`).
+   Nothing ships to adopters.
 9. **Timing.** Built after `v3.0.0-rc.1`, as specs 158 and 159 are.
 
 **Kept from `main`'s owner answers (2026-12-21):** a case-by-case regression replay, not a recall metric; a hash
@@ -118,8 +127,9 @@ split; and slice 126-01 counts the usable cases before any harness is built.
 
 ## Consequences
 
-- A prompt edit, such as spec 159's, can be checked case by case on the test set: which known defects it still
-  catches, which it lost, and which clean controls it now flags. It cannot show that it catches more overall.
+- A prompt edit, such as spec 159's, can be checked case by case on the test set, for jig's prompt on the pinned bare
+  model: which known defects it still catches, which it lost, and which clean controls it now flags. It cannot show
+  that it catches more overall, nor, by itself, what the native reviewer the skill prefers does with the edit.
 - R-002's cost question has an answer: whoever edits a prompt re-scores it under their own login.
 - Each new case needs an answer key and a call; a changed call on a test case needs a test-set version bump; every
   scored test run needs a person to audit credits.
@@ -142,7 +152,14 @@ split; and slice 126-01 counts the usable cases before any harness is built.
 
 ## Assumptions
 
-- **The corpus clears 10 (unknown, load-bearing).** Slice 126-01 counts before anything else is built.
+- **The corpus clears 10 (unknown, load-bearing).** A defect between slices of one spec, which `main` called
+  `cross-slice`, is now in reach, so v3's unit can only add `detectable` cases. Slice 126-01 counts before anything
+  else is built.
+- **Results carry over to the native reviewer (unverified, load-bearing).** The skill prefers a native host reviewer
+  handed jig's prompt (`review/SKILL.md:8-11`); the replay scores the prompt on a bare pinned model with host config
+  removed. The cases an edit loses and gains on the bare reviewer are assumed to be the ones it loses and gains on the
+  native one. A spot replay by hand of a few test cases through the native reviewer, before and after one edit, would
+  show it does not hold if those cases differ; results then speak only for the bare reviewer.
 - **The v3 prompt reads old trees (unverified).** It names only a diff and slice or bug text, so it should apply to
   v2-era cases; a case it cannot fill in is `inconclusive`.
 - **A headless run can be sandboxed (unverified).** The host can run a given prompt in a scratch repo with no user or

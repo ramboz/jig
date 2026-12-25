@@ -15,11 +15,13 @@ cases, 3 runs each, by hand. If fewer than 3 are caught at least once, stop and 
 **Acceptance Criteria:**
 
 1. For each case, `run` builds a scratch repo of two commits: the base tree on `main`, with `origin/main` at it, and the
-   case tree on `HEAD` with a neutral message. The case's own review evidence (v2 verdict files, the slice's deviation
-   log) is left out, its status is set back to an open one, and host config folders (`.claude/`, `.codex/` and the
-   like) are left out of both commits. A test inspects a built repo.
+   case tree on `HEAD` with a neutral message. The case's own review evidence (v2 verdict files, the deviation logs of
+   the slices it covers) is left out, those slices' status is set back to an open one, and host config folders
+   (`.claude/`, `.codex/` and the like) are left out of both commits. A test inspects a built repo, one case covering
+   two slices of one spec among them.
 2. The prompts are read from the eval checkout: the fenced prompt in `review/SKILL.md` §2 for every case, and `fix` step
-   5's questions for every bug-fix case, with the base and the slice files (or the bug record or note) filled in.
+   5's questions for every bug-fix case, with the base and the files of every slice the case covers (or the bug record
+   or note) filled in, as one v3 review of a branch lists all its slices.
 3. Each run of a case, prompt and repeat is one headless run in its scratch repo on the model `--model` names, which is
    required. The reviewer may read files, run git and run the case's suite in the sandbox. A suite that cannot start, a
    reply with no `pass` or `fail` line, a timeout or a login failure is `inconclusive`, never a miss. Replies and
@@ -33,10 +35,11 @@ cases, 3 runs each, by hand. If fewer than 3 are caught at least once, stop and 
    not, 0.21 is).
 6. `run` prints one row per case: id, source, call, confidence and stage. The stages are `found` (a credited finding),
    `blocking` (tagged blocker; for `fix`'s questions, which have no tags, credited under `fail`), `stopped` (blocking,
-   and the reply is `fail`), `missed` and `inconclusive`. Then `k/n` per source and per call, `high` `detectable` first,
-   with and without `low` calls, never a percentage; the flagged controls; the inconclusive count; and the summed
-   host-reported cost. With `--repeats K`, a case's stage is the highest one that more than half its conclusive runs
-   reached, and a case whose runs disagree between caught and missed is marked `unstable`.
+   and the reply is `fail`), `missed` and `inconclusive`. Then `k/n` per source, per call and for the cases that cover
+   more than one slice, `high` `detectable` first, with and without `low` calls, never a percentage; the flagged
+   controls; the inconclusive count; and the summed host-reported cost. With `--repeats K`, a case's stage is the
+   highest one that more than half its conclusive runs reached, and a case whose runs disagree between caught and
+   missed is marked `unstable`.
 7. `run --plan` prints the runs and judge calls it would make and calls no model. `run` refuses a plan over `--max-runs`
    (default 100): 100 runs start, 101 do not unless the cap is raised. There is no price table.
 8. `noise --model <id>` runs every tuning case and control three times per prompt and writes

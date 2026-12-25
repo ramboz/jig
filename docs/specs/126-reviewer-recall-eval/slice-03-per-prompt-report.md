@@ -24,9 +24,10 @@ has one audited test-set run at the repeats `noise.json` sets.
    the controls newly flagged or cleared. A move among `found`, `blocking` and `stopped` is not listed. A listed case
    whose runs disagreed in either result is marked `unstable`.
 4. `report` prints each prompt's `lost` and `gained` first. Then, per prompt, `found`, `blocking` and `stopped` as `k/n`
-   on the `high` `detectable` test cases, the other call groups on their own lines, the control `k/n`, the mean cost of
-   a run, and whether its fingerprint is `current` or `stale`. It lists the bug-fix cases that one prompt caught and the
-   other missed, and the `high` `detectable` cases that no run caught, as cases to call again. Where both splits have a
+   on the `high` `detectable` test cases, the same for those that cover more than one slice (the cases v3's one review
+   per branch brings in reach), the other call groups on their own lines, the control `k/n`, the mean cost of a run,
+   and whether its fingerprint is `current` or `stale`. It lists the bug-fix cases that one prompt caught and the other
+   missed, and the `high` `detectable` cases that no run caught, as cases to call again. Where both splits have a
    result under the same fingerprint, tuning and test `stopped` sit side by side, with no verdict on overfitting.
    Results with a different model, judge or test-set version go in separate tables.
 5. `fingerprint --check` prints, for each prompt whose fingerprint differs from `results/test/<prompt>.json`:
