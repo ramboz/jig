@@ -70,7 +70,7 @@ jig appears twice: when the owner plans in an ordinary session, and inside the w
 | `docs/decisions/adr-NNNN-name.md` | the `decide` skill, or a worker that had to stop | jig, servo |
 | `acceptance/` | the `spec` skill, approved by the owner's merge | servo; the builder only runs them |
 | `.jig/projects`, only when a repo holds more than one project | the owner | jig |
-| `servo.json`, `hopper.json` | the owner | servo, hopper |
+| `servo.json`, `hopper.json` | the owner | servo, hopper; jig's `build` and `fix` skills look at `servo.json` |
 
 A slice starts like this, and its body has numbered acceptance criteria:
 

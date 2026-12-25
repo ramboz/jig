@@ -11,7 +11,7 @@ requests, hopper runs workers, gauge reports.
 ## What jig never does
 
 - It never blocks and never judges. There is no check, no gate and no stop hook in it. That is servo's job.
-- It never starts an agent, pushes, merges or accepts a decision.
+- Its code never starts an agent, pushes, merges or accepts a decision. (Its skills ask the session to have a fresh agent review.)
 - It never copies itself into a project, and never uses the network.
 
 ## Read first
@@ -33,21 +33,22 @@ the v3 beta.** Don't follow them, and don't correct them.
 | Folder | What | May you change it? |
 |---|---|---|
 | `v3/lean/`, `v3/tests/test_lean_*.py` | the lean plugin, `jig-lean`, and its tests | yes, this is the work |
-| `docs/lean/`, `docs/specs/160-lean-guide/` | plan, status, spec | yes |
-| `docs/decisions/` | decisions | add new ones from 0091 on. Don't edit 0001 to 0089: [decisions.md](docs/lean/decisions.md) says which are replaced |
+| `docs/lean/`, `docs/specs/160-lean-guide/` | plan, status, spec | yes, but the plan's list of what must stay and `conventions.md` only with the owner's word |
+| `docs/decisions/` | decisions | add new ones from 0091 on. Don't edit existing ones; for 0001 to 0089, [decisions.md](docs/lean/decisions.md) says which are replaced |
 | `v3/plugin/`, `v3/ci/`, `v3/tools/`, the other `v3/tests/` | jig v3 beta | no, not before step 7 of the plan |
 | `skills/`, `hooks/`, `agents/`, `templates/`, `scripts/`, `hosts/`, `evals/` | jig 2 | no, not before step 7 of the plan |
 
 ## How to work here
 
-1. Take a slice that is `ready`. Read it, its `spec.md` and the decisions it touches.
+1. Take a slice of spec 160 that is `ready`; older specs with `ready` slices are not worked on. Read it, its `spec.md` and the decisions it touches.
 2. Write a failing test for each criterion, see it fail for the right reason, then write the least code that passes it.
 3. Run the tests and ruff (below). A result that you haven't seen is not a pass, and what can't be determined is reported as unknown.
 4. A fresh agent that hasn't seen your reasoning reviews the change against the slice, at most twice.
 5. Set the slice to `done`. If the slice was wrong or silent somewhere, say what you chose under `## Notes`. Never weaken a criterion quietly.
 6. Commit in small steps, in conventional form with a scope, and push to `v3-lean`. Update `docs/lean/status.md`.
 
-If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it.
+If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it, or the
+coordinator within the plan, as the plan says.
 
 **No old workflow here.** Don't use `Jig-*` trailers, `jig check`, `jig teeth`, `jig base`, `jig tag`, or jig 2's `workflow.py` and its status boards.
 `.claude/settings.json` still starts the hooks of the v3 beta in this repo, and an installed `jig-v3` plugin does too. Where their messages ask for

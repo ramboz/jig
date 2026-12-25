@@ -43,7 +43,7 @@ are not repeated here; it doesn't change any more.
 - An accepted decision isn't rewritten. A new one replaces it, and the old one's status becomes `superseded`.
   For 0001 to 0089, `docs/lean/decisions.md` says it instead, and the files stay as they are.
 - When building shows that an open slice is wrong, correct it in the same commit and say so under `## Notes`. A finished one stays
-  as it is; what turned out to be wrong goes under `## Amendments`, with the owner's approval.
+  as it is, apart from its `tests:` line when a later plan replaces those tests; what turned out to be wrong goes under `## Amendments`, with the owner's approval.
 - The vision, the architecture and the README describe what is true now, without its history. When something changes, change the sentence.
 - An investigation without a decision yet is a note, `docs/research/R-NNN-name.md`.
 - Plain, short English that somebody new can follow.

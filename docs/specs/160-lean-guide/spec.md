@@ -50,7 +50,7 @@ order of work across the four repos is in [the plan](../../lean/plan.md). A proj
 
 ## Not in scope
 
-- The `adopt` skill and the upgrade from jig 2.x or the v3 beta: phase 3 of the plan. From slice 04 until then, this branch has no `adopt`.
+- The `adopt` skill and the upgrade from jig 2.x or the v3 beta: after the demo, step 7 of the plan. From slice 04 until then, this branch has no `adopt`.
 - jig's v2 code on this branch (spec 137, slice 05).
 - `v3/tools/cost.py`. gauge fetches it at a pinned commit; it goes when gauge no longer does.
 - Work across several repos (spec 147, ADR-0080): parked.
@@ -59,9 +59,9 @@ order of work across the four repos is in [the plan](../../lean/plan.md). A proj
 
 ## What happens to open specs
 
-If the owner approves this spec, these no longer have anything to build, and the owner closes them: 137 slice 04 (the cycle
+With this spec approved, these no longer have anything to build, and the owner closes them: 137 slice 04 (the cycle
 review), 140 slices 02 and 03 (the check's release channel), 158 (the suite once) and 159 (disputed blockers; servo 055-04
-takes its rule over). 137 slices 05 to 08 stay for phase 3. Slice 05, removing v2, was to start on 137 slice 04's outcome;
+takes its rule over). 137 slices 05 to 08 stay until then. Slice 05, removing v2, was to start on 137 slice 04's outcome;
 it then starts on the owner's word after 160-04. 157 slice 04 (the owner's check of subfolders) stays.
 
 ## Risks
