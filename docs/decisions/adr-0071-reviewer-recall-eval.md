@@ -9,7 +9,7 @@ status: Proposed
 Proposed (2026-12-25). Re-anchored on v3 from `main`'s ADR-0071 (Accepted 2026-12-22, `00e197e`), with the same
 decision rewritten against v3's review. On `main` it passed its fifth frame critique, after four `needs-changes` rounds
 (`docs/decisions/reviews/adr-0071-frame-critique.md` at `00e197e`). The owner re-accepts it after a fresh frame critique
-of this text. Not frame-critiqued on v3 yet.
+of this text. On v3, five frame critiques so far found needs-changes, each fixed in its own commit on the port branch.
 
 ## Context
 
@@ -37,8 +37,9 @@ with a `Jig-Bug` trailer. On `main`, about fifteen `DONE` records named the chan
 eligible escapes were estimated at 15–25. v3 records only a `pass` (`review/SKILL.md:50-52`), but its squash commits
 often name the blockers earlier fresh reviews raised (fb6e1cb, PR #298, names five, each with its own fix commit and
 regression test on the PR head), and every round, failed ones included, stays in the hosts' session logs for as long as
-each host keeps them: `v3/tools/cost.py` already finds review subagents there by the `jig tag task=review item=<id>`
-line the skill runs (`review/SKILL.md:13`, `cost.py:683`). So earlier-round catches come from those logs, from named
+each host keeps them: `v3/tools/cost.py` already reads their subagents, gives each the `item=` of the `jig tag` line
+run before it (`review/SKILL.md:13`), and names a review by the subagent's type or description (`cost.py:510-514`,
+`:683`). So earlier-round catches come from those logs, from named
 blockers, from v2-era verdict files in git history and from PR comments. `main`'s probe found six
 code-review verdict files that went from `needs-changes` to `pass`, four of them with a recoverable tree and about
 nine blocking findings.
@@ -94,11 +95,12 @@ rules. Spec [126](../specs/126-reviewer-recall-eval/spec.md) builds it.
    *Earlier-round catches*: a finding that a v2 code-review verdict file held under a non-`pass`
    verdict that a later round cleared, read from git history or PR head refs; a blocker that a v3 commit or PR
    message names as raised by an earlier review, whose case tree is the parent of the commit that fixed it on the PR
-   head ref, with the PR base as base; a `fail` reply that a host session log holds for a tagged review, whose case
-   tree is the HEAD that review saw, counted only while that commit can be reached (on the PR head ref, say); or a
+   head ref, with the PR base as base; a review round that a host session log holds, replying `fail` or tagging a
+   finding as a blocker in a native reviewer's own format (`review/SKILL.md:11`), whose case tree is the HEAD that review saw, counted only while that commit can be reached (on the PR head ref, say); or a
    maintainer's rejection before merge. The last three are entered by hand. From a log the case file keeps only the
    commit, the item and the quoted finding, never a transcript, and nothing is copied out of the logs before slice
-   126-01 runs (owner, 2026-12-25).
+   126-01 runs (owner, 2026-12-25). One defect is one case: a finding several sources name (a squash message and the
+   log of the same round, say) lists them all and counts once.
    The case is the tree that round reviewed, and it counts only once a person has confirmed
    the defect is visible there (for a named v3 blocker, the fix's regression test failing on that tree). Every case has a one-sentence answer key and a person's call, made before any replay:
    `detectable`, or the class that puts it out of reach (`cross-spec`, `spec-level`, `latent-environment`), with a

@@ -47,8 +47,8 @@ Read on `v3-poc` at `9fc34ed`. Re-anchored from `main`'s spec 126 (`00e197e`), w
   (`cross-spec`). Results on these slice-sized diffs are assumed to carry over to v3's larger branch diffs (ADR-0071,
   Assumptions).
 - v3 records only passing reviews (`review/SKILL.md:50-52`). Earlier-round catches come from v2-era verdict files in git
-  history, from blockers a v3 commit or PR message names (fb6e1cb, PR #298), from `fail` replies of tagged reviews that
-  the hosts' session logs still hold when slice 01 runs (nothing is copied first; owner, 2026-12-25), and from PR
+  history, from blockers a v3 commit or PR message names (fb6e1cb, PR #298), from review rounds that
+  replied `fail` or tagged a blocker and that the hosts' session logs still hold when slice 01 runs (nothing is copied first; owner, 2026-12-25), and from PR
   comments.
 - The prompt asks the reviewer to run the suite (`review/SKILL.md:36`). A case whose suite cannot run in the sandbox is
   `inconclusive`.

@@ -19,7 +19,9 @@ frozen case file.
    file; a commit not in history; a base that is not an ancestor of its case commit; an answer key or reason of more
    than one sentence or over 300 characters (300 passes, 301 fails); a round case whose quoted finding is not in its
    source at the named commit; a control that an escape names as its cause; an escape whose case commit already holds
-   that bug's own record or note; a `detectable` case whose slices belong to more than one spec.
+   that bug's own record or note; a `detectable` case whose slices belong to more than one spec; two cases with the
+   same item and answer key, or with case commits on one PR head and the same answer key, since one defect named by
+   several sources is one case that lists them all.
 3. `extract` lists, for each `DONE` v2 bug record, `B-` note and `Jig-Bug` commit, the candidate changes that brought
    the defect in: slice ids, bug ids and short SHAs from its text, then the commits that last touched the lines its fix
    changed. Each comes with a proposed case and base commit. When the candidates are slices of one spec, the proposed
@@ -31,7 +33,8 @@ frozen case file.
    parent as the case commit, and marks a round `unrecoverable` when that tree does not hold the reviewed code. On a
    fixture with `needs-changes` then `pass` in two commits it lists one round; where the verdict came in the same commit
    as the code, it lists the round as `unrecoverable`. Maintainer rejections, blockers a v3 commit or PR message
-   names, and `fail` replies of tagged reviews read from host session logs are entered by hand, never proposed. A log
+   names, and review rounds read from host session logs that replied `fail` or tagged a finding as a blocker in a
+   native reviewer's own format are entered by hand, never proposed. A log
    case keeps the reviewed commit, the item and the quoted finding, never a transcript; its case commit is the HEAD
    the review saw, and `validate` fails one whose commit cannot be reached or that has no person's confirmation, since
    it cannot check a quote against git. For a named blocker, the case commit is the parent of its fix commit on
