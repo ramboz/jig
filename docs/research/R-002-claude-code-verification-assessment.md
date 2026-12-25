@@ -129,7 +129,7 @@ Read 2026-12-25 against `v3-poc` at `9fc34ed`.
 | Off / observe / enforce (11) | One set of findings: ask when a user is present, enforce when none is (`adr-0085…md:88`). CI warns on gaps and refuses them with `--strict` (spec 152; `v3/ci/README.md:33-35`); jig's own CI is strict (`jig-check.yml:67-73`). Unattended, the Stop hook lets a run end after three blocks as a hand-off, never as done (`adr-0085…md:124`; `v3/plugin/jig/hook.py:246`). |
 | Diff-triggered checklist (7, 13) | None. `fix` step 3a's bounded sweep fixes the pattern, not only the first hit (`v3/plugin/skills/fix/SKILL.md:50-62`). |
 | Three rounds then a human (5) | Spec 159 (draft): after three failed reviews, the owner decides (`docs/specs/159-disputed-blockers/spec.md:28,55`). |
-| Review the reviewers (12) | Nothing measures the reviewer prompt; `evals/` scores v2's skill routing (`evals/README.md:1-12`) and goes with v2. → ADR-0071 (Proposed), spec 126 (draft). |
+| Review the reviewers (12) | Nothing measures the reviewer prompt; `evals/` scores v2's skill routing (`evals/README.md:1-12`) and goes with v2. → ADR-0071 (Accepted), spec 126 (draft). |
 | Property tests (3) | Left to each project by the owner (`docs/specs/156-tests-you-can-trust/spec.md:39`). |
 
 Already aligned: a fresh reviewer who did not build the work (`review/SKILL.md:8-11`) is the post's separate grader. The
@@ -166,7 +166,7 @@ with `--strict` refuses missing proof (`.github/workflows/jig-check.yml:69-73`).
 
 Promoted to, on `v3-poc`:
 
-- [ADR-0071](../decisions/adr-0071-reviewer-recall-eval.md) (Proposed) / [spec 126](../specs/126-reviewer-recall-eval/spec.md)
+- [ADR-0071](../decisions/adr-0071-reviewer-recall-eval.md) (Accepted) / [spec 126](../specs/126-reviewer-recall-eval/spec.md)
   (draft, built after `v3.0.0-rc.1`): jig's two reviewer prompts replayed against jig's own past defects.
 - [B-check-base-shadowed-by-tag](../bugs/B-check-base-shadowed-by-tag.md) and
   [B-check-stale-after-retarget](../bugs/B-check-stale-after-retarget.md): two defects in v3's own `jig-check`, found

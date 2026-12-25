@@ -12,7 +12,7 @@ Half of v3's proof is a review by someone else (`v3/plugin/index.md:3-6`), and t
 spec 159 (draft) changes the prompt again. Nothing records which known defects the prompt catches, whether an edit lost
 one, or how often it blocks work that was fine. `evals/` scores v2's skill routing only and goes with v2.
 
-This spec builds what [ADR-0071](../../decisions/adr-0071-reviewer-recall-eval.md) (Proposed) decides: a case-by-case
+This spec builds what [ADR-0071](../../decisions/adr-0071-reviewer-recall-eval.md) (Accepted) decides: a case-by-case
 replay of jig's two reviewer prompts against defects jig really had, with one-sentence answer keys, a person's call on
 whether each defect was visible, clean controls and a frozen test set. Investigation record:
 [R-002](../../research/R-002-claude-code-verification-assessment.md), item 12.

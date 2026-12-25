@@ -1,16 +1,16 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0071: jig's reviewer prompts are replayed offline against jig's own past defects
 
 ## Status
 
-Proposed (2026-12-25). Re-anchored on v3 from `main`'s ADR-0071 (Accepted 2026-12-22, `00e197e`), with the same
-decision rewritten against v3's review. On `main` it passed its fifth frame critique, after four `needs-changes` rounds
-(`docs/decisions/reviews/adr-0071-frame-critique.md` at `00e197e`). The owner re-accepts it after a fresh frame critique
-of this text. On v3, five frame critiques found needs-changes, each fixed in its own commit on the port branch, and
-the sixth passed.
+Accepted (2026-12-25), re-accepted by the owner on v3. Re-anchored on v3 from `main`'s ADR-0071 (Accepted
+2026-12-22, `00e197e`), with the same decision rewritten against v3's review. On `main` it passed its fifth frame
+critique, after four `needs-changes` rounds (`docs/decisions/reviews/adr-0071-frame-critique.md` at `00e197e`). Frame
+critique on v3 by fresh reviewers: five rounds found needs-changes, each fixed in its own commit on the port branch,
+and the sixth passed.
 
 ## Context
 
