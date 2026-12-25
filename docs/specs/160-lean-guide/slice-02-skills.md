@@ -26,3 +26,13 @@ status: ready
 9. Tried in Claude Code on hopper's `tally` test project, three times each: "plan a way to export expenses as CSV", "build slice 001-01",
    "refunds with cents come out wrong, fix it" and "we decided to keep the log in UTC, write that down" each load the skill that fits at
    least 2 of 3 times, and the result meets criteria 2 to 5. The results are in the slice's notes. Expected cost: about $3, asked for first.
+
+## Notes
+
+- `spec` is the one exception to "never change `acceptance/`": it adds tests, and takes a check out of an earlier slice's file when the plan makes
+  it untrue. It tells the owner which. Merging the plan is the approval.
+- `build` and `fix` also stop with a proposed decision when nobody is there and only the owner can settle something, such as an acceptance test that
+  contradicts its criterion. That is wider than criterion 1, and it is what servo 055-02 and hopper 004-02 expect of a worker that stops.
+- Reviewed twice by a fresh agent. Three blockers were found and fixed: a plan with a new package that servo would refuse, no way to accept a
+  proposed decision, and a decision branch that could take code along. The last fix was one phrase, checked by the coordinator.
+- Criterion 9, the paid trial, is still open.

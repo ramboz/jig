@@ -1,0 +1,55 @@
+---
+name: spec
+description: Plan a feature before there is code, as small slices with numbered criteria and acceptance tests. Use when asked to plan, specify or design something new or a change in behaviour, such as "plan a way to …" or "write a spec for …", and when asked to build a feature that has no slice yet. Not for a bug (use `fix`).
+---
+
+# Plan a feature
+
+1. Read the code it touches and, in full, each decision it touches. Ask only what changes the plan; for the rest take the simplest reading and list it
+   for the owner. On the default branch, or one with code on it, make a branch `plan/<a few words>` from the default one.
+2. Write these files. `NNN` is the next free number. In a repo with a `.jig/projects` file, use the folder of the project it is for.
+
+   ```
+   docs/specs/NNN-name/spec.md            why, what is in, what is not, the slices in order
+   docs/specs/NNN-name/slice-01-name.md   one slice
+   acceptance/test_NNN_01.py              its acceptance tests, named as the project's test runner expects
+   ```
+
+3. Cut it into slices that can each be built, tested and merged alone. Two or three are better than ten. One looks like this:
+
+   ```
+   ---
+   status: ready
+   tests: acceptance/test_004_02.py
+   needs: 004-01
+   ---
+
+   # 004-02: A discount for large orders
+
+   ## Acceptance Criteria
+
+   1. Orders over 100 EUR get 10% off: 100.00 costs 100.00, and 100.01 costs 90.01.
+   ```
+
+   `needs:` is there only if it builds on other slices, one or a list: `[001-01, 001-02]`. A title that starts with "Fix" makes it a bug fix.
+4. Each criterion is one behaviour that a test can check. Each limit, range, rounding or format has example inputs with their outputs; a limit has the
+   value at it and the next one past it. Include bad and empty input, and what must not change. Leave out how to build it. The builder may have nobody
+   to ask and no network, and can't change a file under `owner_files` in `servo.json`. If a slice needs a new package or such a change, put it in this
+   plan if each file it changes is in `owner_files` or is docs. If not, say that it needs its own pull request, merged before the slice is built.
+5. Write the acceptance tests, one file per slice, named in its `tests:`, at least one test per criterion, through what a user calls. The rule never
+   to change `acceptance/` has this one exception: a plan. Once merged, they are the owner's. See them fail because the behaviour is missing, not
+   because the test is wrong; only one for what must not change passes already. They run for good, so no network and no real clock. If an earlier
+   slice's test expects what this plan changes, take that check out and put the new one in this slice's file. If none is left,
+   delete the old file and the earlier slice's `tests:` line.
+6. Before the owner sees it, have a fresh agent compare the plan and its tests with the decisions, once. Give it the files, not your story. Ask what
+   goes against a decision in force, and what a decision asks for that the plan leaves out. Fix what is right.
+7. Run `jig lint` if there is a `jig` command. Commit the plan alone, and don't push unless the person asks.
+8. Tell the person the slices, what you chose for them, which checks you took out of an earlier slice's file, and: **merging the plan is the approval.**
+   Plan and code don't go into the same pull request, so don't start building here. A slice with an open question stays `draft`.
+
+## When a decision stands in the way
+
+If the feature can't be had without going against a decision in force, stop. Write the replacement you propose as a new file,
+`docs/decisions/adr-NNNN-<words>.md`, with `status: proposed` in its frontmatter and the number after the highest one there: context, decision,
+options rejected, and what it replaces. Say so. Leave the code and the status of existing slices alone; a new slice that
+depends on it stays `draft`. Only the owner accepts it.
