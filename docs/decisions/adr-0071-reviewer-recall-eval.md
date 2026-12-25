@@ -34,8 +34,10 @@ call (`evals/README.md:1-12`), and slice 137-05 removes it (`docs/specs/137-jig-
 
 **What corpus exists.** `v3-poc` holds 47 numbered v2 bug records (42 `DONE`), nine fixed `B-` notes and 11 commits
 with a `Jig-Bug` trailer. On `main`, about fifteen `DONE` records named the change that introduced them, and the
-eligible escapes were estimated at 15–25. v3 records only a `pass` (`review/SKILL.md:50-52`), so findings caught at
-an earlier round come from v2-era verdict files in git history and from PR comments. `main`'s probe found six
+eligible escapes were estimated at 15–25. v3 records only a `pass` (`review/SKILL.md:50-52`), but its squash commits
+often name the blockers earlier fresh reviews raised (fb6e1cb, PR #298, names five, each with its own fix commit and
+regression test on the PR head), so earlier-round catches come from those, from v2-era verdict files in git history
+and from PR comments. `main`'s probe found six
 code-review verdict files that went from `needs-changes` to `pass`, four of them with a recoverable tree and about
 nine blocking findings.
 
@@ -88,9 +90,11 @@ rules. Spec [126](../specs/126-reviewer-recall-eval/spec.md) builds it.
    the defect lies between slices of one spec, the base is the default branch just before that spec's first slice,
    and the case is in reach: one v3 review covers all of them. Other work that landed in between stays in that diff.
    *Earlier-round catches*: a finding that a v2 code-review verdict file held under a non-`pass`
-   verdict that a later round cleared, read from git history or PR head refs, or a maintainer's rejection before
-   merge, entered by hand. The case is the tree that round reviewed, and it counts only once a person has confirmed
-   the defect is visible there. Every case has a one-sentence answer key and a person's call, made before any replay:
+   verdict that a later round cleared, read from git history or PR head refs; a blocker that a v3 commit or PR
+   message names as raised by an earlier review, whose case tree is the parent of the commit that fixed it on the PR
+   head ref, with the PR base as base; or a maintainer's rejection before merge. The last two are entered by hand.
+   The case is the tree that round reviewed, and it counts only once a person has confirmed
+   the defect is visible there (for a named v3 blocker, the fix's regression test failing on that tree). Every case has a one-sentence answer key and a person's call, made before any replay:
    `detectable`, or the class that puts it out of reach (`cross-spec`, `spec-level`, `latent-environment`), with a
    reason and a confidence, `high` or `low`. `cross-spec` (a defect between specs) replaces v2's `cross-slice`, and
    `diff-only` is gone: the replay has the diff. Size-matched clean slices are the controls. A hash split, keyed so
@@ -134,8 +138,8 @@ split; and slice 126-01 counts the usable cases before any harness is built.
 - Each new case needs an answer key and a call; a changed call on a test case needs a test-set version bump; every
   scored test run needs a person to audit credits.
 - A new model or judge breaks comparability: results compare only with the same model, judge and test-set version.
-- Survivorship remains. Escapes got past every round at the time, and v3 keeps no failed rounds, so most pre-merge
-  catches stay invisible.
+- Survivorship remains. Escapes got past every round at the time, and v3 keeps no failed verdicts: only the rounds a
+  commit or PR message names are recoverable, so most pre-merge catches stay invisible.
 
 ## Kill criteria
 
@@ -155,6 +159,8 @@ split; and slice 126-01 counts the usable cases before any harness is built.
 - **The corpus clears 10 (unknown, load-bearing).** A defect between slices of one spec, which `main` called
   `cross-slice`, is now in reach, so v3's unit can only add `detectable` cases. Slice 126-01 counts before anything
   else is built.
+- **v3 rounds give a first read.** Named v3 blockers are branch-sized and on v3 code and prompts; reported on their
+  own line, they give a cheap first check of the next two assumptions and of "the v3 prompt reads old trees".
 - **Slice-sized diffs stand for branch-sized ones (unverified).** v3 reviews a feature's whole branch once
   (`review/SKILL.md:63-64`), so the live reviewer usually sees a larger diff than a case does. The cases an edit loses
   and gains on a case's diff are assumed to be the ones it loses and gains on the branch diff; a larger diff could hide
