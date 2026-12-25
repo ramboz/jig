@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [adr-0083]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 ---
 
@@ -24,26 +24,27 @@ checked says so, and no row is ticked by default.
 **Decision:** spec 149 D1 / ADR-0083 decision 3.
 
 **DoR:**
-- ✅ `check_tests` already yields `green` / `red` / `warn` / `not_run`
-  (`skills/slice-land/land.py:309-339`) and the readiness report renders each
-  (`land.py:516-532`).
+- ✅ `check_tests` already yields `green` / `red` / `warn` /
+  `could_not_run` / `not_run` (`skills/slice-land/land.py:322-367`) and the
+  readiness report renders each (`land.py:553-580`).
 - ✅ Verdict paths and parsing are shared: `evidence_path`,
   `parse_verdict_file`, `required_passes`
-  (`skills/_common/review_evidence.py:245`, `:382`, `:261`).
+  (`skills/_common/review_evidence.py:249`, `:401`, `:265`).
 - ✅ Spec 118's scenario table has a closed Outcome vocabulary: `pass`, `fail`,
-  `not-run`, `environment-error` (`templates/docs/specs/slice-template.md:76`).
+  `not-run`, `environment-error` (`templates/docs/specs/slice-template.md:84`).
 - ⬜ ADR-0083 Accepted.
 
 **Acceptance Criteria:**
 
 1. **No fixed ticks.** `render_pr_body` no longer emits the three fixed lines
-   (`land.py:704-707`). Every Test plan row is built from evidence passed in.
+   (`land.py:757-760`). Every Test plan row is built from evidence passed in.
    A fixture whose test check is `not_run` yields a body whose tests row
    contains `NOT RUN` and no `[x]`.
 2. **The tests row names its commit.** The row matches the readiness result
-   (`green` → `[x]`, `red` → `[ ]`, `warn` → `[?]` no runner, `not_run` →
-   `[!] NOT RUN`) and adds the short HEAD SHA the run used and whether the
-   working tree was clean (`git status --porcelain` empty). A green run on a
+   (`green` → `[x]`, `red` → `[ ]`, `could_not_run` → `[ ] COULD NOT RUN`,
+   `warn` → `[?]` no runner, `not_run` → `[!] NOT RUN`) and adds the short
+   HEAD SHA the run used and whether the working tree was clean
+   (`git status --porcelain` empty). A green run on a
    dirty tree renders `[?] Tests: green on uncommitted changes at <sha> — not
    evidence for the pushed commits`. The readiness report's tests row shows
    the same dirty note; its blockers and exit code don't change.
@@ -66,9 +67,9 @@ checked says so, and no row is ticked by default.
 5. **Both PR paths agree.** `prepare --mode pr` and `execute --mode pr` write
    the same Test plan section for the same tree and records. `execute` reuses
    its readiness checks instead of rebuilding the body without them
-   (`land.py:1531-1537`).
+   (`land.py:1586-1594`).
 6. **Docs say what the rows mean.** The slice-land SKILL.md gotcha that calls
-   the lines placeholders (`skills/slice-land/SKILL.md:255-259`) is replaced
+   the lines placeholders (`skills/slice-land/SKILL.md:263-267`) is replaced
    with a short description of the rows and their markers. Readiness checks,
    blockers and exit codes are unchanged.
 

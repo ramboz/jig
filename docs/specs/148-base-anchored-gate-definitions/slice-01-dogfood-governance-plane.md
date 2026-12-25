@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [adr-0082, adr-0051]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 ---
 
@@ -20,7 +20,9 @@ kind: feature
 adopters (`CODEOWNERS`, `.github/workflows/jig-governance.yml`,
 `docs/governance.md`, and `scaffold.json.protected_paths`), rendered by
 `governance.py` rather than written by hand and pinned against drift, so jig's
-own PRs get the protected-path signal its adopters get.
+own PRs get the protected-path signal its adopters get. jig's protected set
+also covers its own CI threshold files (ADR-0082 open questions, resolved
+2026-12-21).
 
 **Decision:** spec 148 D4. jig's copy stays **inert until branch protection is
 armed** (ADR-0051), and arming is the owner's decision, not this slice's.
@@ -34,6 +36,13 @@ armed** (ADR-0051), and arming is the owner's decision, not this slice's.
 - ⬜ The owner confirms the GitHub handle (or team) to name in jig's `CODEOWNERS`
   (the repo is `ramboz/jig`). It must be a human owner, not the identity Claude
   sessions push with (ADR-0051 §4).
+- ⬜ The owner confirms jig's CI threshold-file list. Owner-named:
+  `scripts/skill_routing.py`, which holds the routing floors `MIN_RANK1_RATE`
+  and `MIN_NEG_ROUTE_AWAY` (`scripts/skill_routing.py:59-60`) and is their
+  single source (`scripts/ci_check.py:40-45`). Also seen: `ruff.toml` (the
+  code-health floor config) and the primer caps in
+  `scripts/test_lean_primer.py:40-41`. `ci.yml`'s literal floor
+  (`.github/workflows/ci.yml:61`) is already under `.github/workflows/**`.
 
 **Assumptions:** spec "jig-specific" assumption (nudge noise). Also unverified:
 which account opens PRs from Claude sessions on jig. If it is the owner's,
@@ -42,21 +51,30 @@ blocks self-approval, ADR-0051 Context) — one more reason arming is out of sco
 
 **Acceptance Criteria:**
 
-1. **`--owner` on the CLI.** `governance.py render-codeowners --owner <handle>`
-   prints `render_codeowners(owner=<handle>)`; without the flag the output is
+1. **`--owner` and `--extra-path` on the CLI.**
+   `governance.py render-codeowners --owner <handle>` prints
+   `render_codeowners(owner=<handle>)`; without the flag the output is
    unchanged (`@OWNER`). An owner value that is not `@user`, `@org/team` or an
-   email is refused with exit 2.
+   email is refused with exit 2. `render-codeowners`, `render-workflow` and
+   `render-doc` each take a repeatable `--extra-path <glob>`, passed to the
+   renderer as `PROTECTED_PATHS` followed by the extras (the renderers already
+   take `paths`, `governance.py:140`, `:168`, `:243`); without it the output is
+   unchanged.
 2. **jig's three files are the renderer's output.** jig's root `CODEOWNERS`,
    `.github/workflows/jig-governance.yml` and `docs/governance.md` are
    byte-identical to `render-codeowners --owner <handle>`, `render-workflow` and
-   `render-doc`. A test in jig's suite (source-repo only, like
-   `JigSelfHostDogfoodTests` in `skills/_common/test_scaffold_state.py:275`)
-   fails, naming the file and the regenerate command, when any of the three
-   drifts from the renderer. The handle is read from jig's own `CODEOWNERS`, so
-   the test does not hard-code it.
-3. **jig's `scaffold.json` carries `protected_paths`.** The key equals
-   `list(governance.PROTECTED_PATHS)` and the drift test covers it. In a jig
-   session, an `Edit`/`Write` on a protected path now gets the
+   `render-doc`, each given jig's extra paths (AC3). A test in jig's suite
+   (source-repo only, like `JigSelfHostDogfoodTests` in
+   `skills/_common/test_scaffold_state.py:275`) fails, naming the file and the
+   regenerate command, when any of the three drifts from the renderer. The
+   handle is read from jig's own `CODEOWNERS`, so the test does not hard-code
+   it.
+3. **jig's `scaffold.json` carries `protected_paths`.** The key is
+   `list(governance.PROTECTED_PATHS)` followed by jig's CI threshold files (the
+   DoR list; `scripts/skill_routing.py` at least). The drift test reads the
+   extras from this key (the entries after `PROTECTED_PATHS`), fails when
+   `PROTECTED_PATHS` is not its prefix, and renders AC2's files with them. In a
+   jig session, an `Edit`/`Write` on a protected path now gets the
    `jig-boundary-change-warn` nudge (`hooks/scripts/lib/protected_paths.py:126`);
    `JIG_PROTECTED_PATHS=0` opts out. `JigSelfHostDogfoodTests` stays green.
 4. **Existing workflows untouched.** `ci.yml`, `pr-title.yml` and `release.yml`
@@ -64,11 +82,16 @@ blocks self-approval, ADR-0051 Context) — one more reason arming is out of sco
 5. **No claim of enforcement.** Nothing this slice writes says jig's plane is
    enforced. The owner's arming decision (whether, and for solo authorship, how)
    is parked as one `memory.py add-inbox` entry that links ADR-0051's open
-   question on solo maintainers.
+   question on solo maintainers and bug 049: until 148-02 re-renders it, jig's
+   `docs/governance.md` carries the old checklist, whose step 2 (require the
+   `jig-governance` check) blocks every protected-path PR once armed, and
+   which lacks the stale-approval step (ADR-0082 G9).
 
 **Edge cases to cover explicitly:**
 - A handle with a team slug (`@org/team`) renders verbatim.
 - The drift test fails on a one-character change to any of the four artifacts.
+- An `Edit` to `scripts/skill_routing.py` in a jig session gets the in-boundary
+  nudge, and jig's rendered `CODEOWNERS` names the file.
 - `docs/governance.md` lands under jig's docs root (`docs`, the default; jig's
   `scaffold.json` sets no `layout.docs_root`).
 

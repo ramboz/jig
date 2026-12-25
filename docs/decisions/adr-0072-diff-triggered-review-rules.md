@@ -1,352 +1,337 @@
 ---
 status: Proposed
-dependencies: [adr-0014, adr-0016, adr-0051, adr-0055, adr-0082]
+dependencies: [adr-0016, adr-0037, adr-0052, adr-0055]
 last_verified: 2026-11-21
 frame_review: true
 ---
 
-# ADR-0072: Review rules are structured, diff-triggered, and read-only to the reviewer
+# ADR-0072: A bug's first fix searches for the defect's class, not only its own case
 
 ## Status
 
 Proposed (2026-11-21)
 
+> **Parked (owner, 2026-12-22).** Not accepted. The fifth frame review
+> ([record](reviews/adr-0072-frame-critique.md), needs-changes) found that the class search would have *caught* 0 of jig's 3
+> recurrences: 039's author had 042's gate in hand, recorded the premise that
+> set it aside (`docs/bugs/039-*:99-103`, `:146-147`), and `bug-review` passed
+> it. Today's prompts already ask for sibling sites
+> (`skills/bug-fix/SKILL.md:268`, `skills/independent-review/review.py:1108-1109`),
+> and 042's record already triages grouped hits (`docs/bugs/042-*:138-148`).
+> What this ADR would add is a label and a shape gate, on cost alone. The
+> owner parked it: all of spec 127 is `DEFERRED`, and bug-fix is unchanged.
+> 127-04's resolution trigger says what re-opens it. The text below is kept
+> as the starting point for that revision.
+
 ## Context
 
 [R-002](../research/R-002-claude-code-verification-assessment.md) reads the
-Claude Code team's verification post against jig. Four of its mechanisms are
-about turning past misses into checks a reviewer actually runs:
-
-- **Diff-triggered checklist (R-002 item 7).** Each item has "a trigger that can
-  be read from a diff, a check, and the incidents or PRs behind it". Only the
-  matching items run, "usually 3 to 10–so nobody has to memorize past outages."
-- **Per-area review guidance (item 8).** A `REVIEW.md` tells the one reviewer
-  what to watch, and Code Review reads it from the base branch (item 9).
-- **Misses become rules (item 13).** Candidate patterns must occur in at least
-  two PRs and be identifiable from a diff; three agents try to disprove each
-  one; a human approves it in a PR. Replaying bug finders against an incident
-  PR separates detectable bugs from undetectable ones.
-- **Prune on a routine (item 15).** "Test suites, verification steps and .md
-  files only grow if you let them."
+Claude Code team's verification post against jig. Its items 7, 13 and 15
+describe a loop that turns past misses into checks a reviewer runs
+(`R-002…:75-78`, `:107-111`, `:114-115`). Each rule has a trigger a diff can
+show, one check, and the incidents behind it. Only matching rules reach the
+reviewer. A pattern becomes a rule once it occurs in at least two PRs, and the
+list is pruned on a routine. Earlier drafts of this ADR built that loop for
+jig. jig's own history, below, says the loop would have caught none of its
+recurrences. One smaller step would have listed one later bug's site; whether
+its author would have seen it is not known.
 
 **What jig has today.** Every closed bug leaves a lesson: `bug.py transition
 <id> DONE` refuses unless `docs/memory/learnings.md` mentions the bug
-(`skills/bug-fix/bug.py:1035-1040`; the check is a substring match in
-`_learning_recorded`, `bug.py:726-736`). `learnings.md` is now 1,519 lines and
-77 `##` entries, 25 of them headed `Bug NNN:` (probed 2026-11-21). None of it
-reaches a reviewer. `review.py` mentions memory in two places only: the
-prohibition "Do not write to `docs/memory/`" (`skills/independent-review/review.py:149-150`)
-and a pointer to a refinement-todo entry inside the craft output format
-(`review.py:903`). The entries are prose for people: they carry no trigger,
-so there is no cheap way to pick the three that matter for a given diff, and
-loading the whole file into every review would break the context-cost model of
-[spec 055](../specs/055-context-cost-discipline/spec.md).
+(`skills/bug-fix/bug.py:1035-1040`). No reviewer reads it. Since spec 091
+([ADR-0037](adr-0037-bug-fix-repository-closure-evidence.md)), a new standard
+or gnarly bug record also needs a `## Repository closure inventory` before
+`ROOT_CAUSED → FIXING`: equivalent or convergent logic searched, relevant
+history inspected, affected call sites, and a reuse decision
+(`bug.py:266-283`). The gate checks that each answer is there and is not a
+bare "none found" (`bug.py:678-704`). `bug-review` judges whether the search
+was real (`skills/independent-review/review.py:1099-1111`). The prompts ask
+whether an implementation of the same contract already exists, which is a
+reuse question (`skills/bug-fix/SKILL.md:260-264`). None asks where else the
+defect itself might live.
 
-Which review passes run is decided by author-set slice flags
-(`required_passes`, `skills/_common/review_evidence.py:261-305`, reading
-`arch_review:` / `code_health_review:` / `design_review:` through
-`_review_flag`, `review_evidence.py:589`). Nothing in the diff itself selects
-a check. Compliance and craft always run for a slice
-(`review_evidence.py:293-295`). Compliance walks the slice's acceptance
-criteria one by one; craft looks at the change as a whole. On the bug path
-the always-run passes are `bug-review` and `craft` (`review_evidence.py:318-322`), and only `bug-review`
-has a `review.py` builder — bug craft runs the `pr-review` skill directly
-(`skills/bug-fix/SKILL.md:334-339`).
+**What jig's history holds (probed 2026-12-22).** By one reader's sort of
+jig's 42 `DONE` bugs, three recurrences have two or more bugs sharing one
+check (both records read). For each: what did the first fix search, and could
+a search at that point have found the later bug?
+
+- **039 → 042.** A transition gate keyed on the target state guards one door.
+  042's record names 039
+  (`docs/bugs/042-frame-critique-gate-skipped-past-ready-for-review.md:98-99`).
+  039's root cause states that class
+  (`docs/bugs/039-reviewed-fixing-back-edge-rejected.md:77-82`). Its inventory
+  searched the gate by the instance's own literal, `new_status == "FIXING"`,
+  and the stale-verdict half more widely (`back-edge`, `reviewed_at`)
+  (`039-…:96-98`). 042's gate, `if new_status == "READY_FOR_REVIEW":` in
+  `workflow.py`, had been there since 2026-06-08 (`042-…:150-156`). On
+  `origin/main@5cdfe032`, the ref 039 was rechecked against,
+  `git grep -nE 'new_status\s*==' -- skills/` lists 20 lines in 4 files, and
+  `workflow.py:937` is 042's gate. 042 was diagnosed on 2026-11-20, seven
+  weeks after 039's fix. 039 came close without that grep: it recorded that
+  `workflow.transition` has no ordered table (`039-…:117-121`), and its fix
+  exempted the frame-critique stage from the staleness check as "one-time"
+  (`:146-147`), an exemption 042's fix relies on (`042-…:156-158`). Its
+  inventory passed the gate and `bug-review`
+  (`docs/bugs/reviews/bug-039-bug-review.md`), so 042 fits ADR-0037's
+  primary-miss criterion, where "one such case is a warning"
+  (`adr-0037-…:213-219`).
+- **028 → 046.** jig's own `.gitignore` ignored per-checkout state that
+  `scaffold-init`'s `_GITIGNORE_RUNTIME_PATTERNS` did not emit
+  (`docs/bugs/046-review-record-leaks-skill-inventory.md:57-62`). 028 predates
+  the inventory and has no `closure_schema:` marker. Its fix did compare jig's
+  `.gitignore` with what the scaffolder emits, and picked the list by hand
+  (`docs/bugs/028-scaffold-gitignore-runtime-state.md:104-116`). The line 046
+  is about was not on `main` yet. 028's fix shipped in 2.10.0 on 2026-08-03
+  (`CHANGELOG.md:207`, `:229`). The spec 096 PR that added
+  `docs/specs/*/reviews/.candidates/` (#194) shipped in 2.12.0 on 2026-08-12
+  (`CHANGELOG.md:166`, `:174`). 096's earlier PR, `a268e00`, was docs only. So
+  a search at 028's fix finds nothing for 046.
+- **018 → 022 → 023.** `migrate.copy_machinery` takes a project-scoped value
+  from the invocation or a default instead of the project
+  (`docs/bugs/023-copy-machinery-advisory-host-from-invocation.md:535-541`).
+  None of the three has an inventory. All three were diagnosed and fixed on
+  2026-07-30 (their frontmatter), and 023's defect came in with 018's own fix,
+  PR #150 (`023-…:201-206`). No earlier search had anything to gain.
+
+So, by jig's history:
+
+- **A class search at the first fix would *list* the later bug's site in 1 of
+  3** (039 → 042). Listing is not catching: 039's author may not have taken
+  that hit for an instance (Assumptions).
+- **The rules loop catches 0 of 3.** A rule needs two occurrences, so it
+  exists only once the second bug is diagnosed. For 039 → 042 and 028 → 046,
+  that second bug is the instance the rule would catch. For 018 → 022 → 023,
+  all three were found the same day.
+- **028 → 046 is reached by neither:** its sibling merged after the first
+  fix, and it was the second occurrence (Open questions).
 
 **Constraints this decision must keep.**
 
-- **The reviewer is read-only.** `agents/reviewer.md:4-7` grants only Read,
-  Glob and Grep; jig's `CLAUDE.md` says the reviewer "cannot write to memory";
-  `review.py`'s `_PROHIBITIONS` (`review.py:142-151`) forbid it. Independence of
-  the review is the point of the pattern.
-- **The refinement-todo entry "Instrument the review→learnings→clarify loop
-  before building it"** (`docs/refinement-todo.md:140-152`) gates a different
-  loop: review findings → learnings → a smarter `clarify`. Its trigger is "A
-  **spec-level** finding theme recurs across **≥3 distinct specs** AND has no
-  existing `learnings.md` entry", and it records "**Count today: 1**". It also
-  says "the learnings-*harvest* seam routes through `memory-sync`
-  (judgment-gated), **NOT** the read-only reviewer". That trigger has **not**
-  fired, and this ADR does not claim it. This decision is owner-directed from
-  R-002. It builds the reviewer's *read* path and a harvest that starts from
-  bug records the author already writes. It does not build that entry's
-  `[spec]`-theme rollup or the clarify grounding pass, and it keeps the entry's
-  routing rule: the reviewer never writes.
-- **The inbox entry `memory/correction-must-be-read-at-invocation`**
-  (`docs/inbox.md:68`, 2026-09-08) asks whether jig's learnings reach the skill
-  that needs them, and answers its own design question: "The fix is NOT to
-  bloat the hot cache … it is skill-scoped pull at invocation." This decision
-  is that pull for one skill, independent review. Recall for other skills stays
-  open in that entry.
-- **A check the change can edit is broken** (R-002 item 9).
-  [ADR-0082](adr-0082-base-anchored-gate-definitions.md) (Proposed) reads gate
-  definitions from the base ref. Review rules are gate definitions in that
-  sense.
-- **No new pass or gate.** [ADR-0055](adr-0055-leanness-lens-folds-into-existing-passes.md)
-  folds new lenses into existing passes, and
-  [ADR-0056](adr-0056-adversarial-register-quarantine.md) keeps the
-  flaw-hunting register inside the review passes.
-
-**Adjacent in-flight work.** Open PR #230 proposes stable ids, MUST/SHOULD
-severity and an advisory → enforced promotion state for the rules in
-`docs/conventions.md`, rendered into the review passes. Its spec and ADR
-numbers are provisional and collide with `main`, so this record cites it by PR
-number. Both proposals give rules ids and a two-step lifecycle; they differ in
-what the rules are and who may change them (see Recommended Decision §7).
+- **ADR-0037's split.** The gate checks presence and shape; `bug-review`
+  judges quality (`adr-0037-…:63-83`). Bug 005 is why: a shape check must not
+  pose as the quality judge (`adr-0037-…:72-75`).
+- **Accounting, not widening.** Call-site closure lets a site be left alone
+  with a reason (`skills/bug-fix/SKILL.md:286-291`). A class search can find
+  instances the fix does not touch.
+- **Closed records stay closed.** Amending a `DONE` record needs owner
+  approval (ADR-0010, spec 102). Nothing is backfilled.
+- **No new pass or gate**
+  ([ADR-0055](adr-0055-leanness-lens-folds-into-existing-passes.md)).
+- **This ADR adds to ADR-0037's surface. It does not edit ADR-0037.**
 
 ## Decision Options Considered
 
-### Option A: Status quo — prose learnings, flag-selected passes
-- **Pros:** No change. `learnings.md` stays a free-form record for people, and
-  the →DONE learning gate already guarantees a lesson exists for every bug.
-- **Cons:** Lessons never reach the reviewer, so the same class of miss can
-  pass review again. Passes are selected by what the author remembered to flag,
-  not by what the diff touches. Nothing prunes.
+### Option A: Status quo — the inventory searches as the author frames it
+- **Pros:** No change.
+- **Cons:** 039 stated its class and searched widely, but searched its gate
+  only by the literal and missed 042's gate (Context). The record shows the
+  terms searched, not the hits or why each was set aside, so `bug-review`
+  cannot see a dismissal.
 
-### Option B: Hand the reviewer `learnings.md` (whole, or by keyword search)
-- **Pros:** No new artifact; every lesson is reachable.
-- **Cons:** 1,519 lines per review is the context cost spec 055 exists to
-  avoid. Keyword search over prose is noisy and is not "readable from a diff".
-  Many entries are process gotchas that no diff check can catch. A lesson gives
-  no single question to answer, so findings stay vague.
+### Option B: The first fix searches for the defect's class and records it (recommended)
+- **Pros:** It is cheap: it rides an existing record, gate and review pass,
+  with no new file, pass, reviewer change or base-ref read. It runs right after
+  the root cause, when the author knows the class best. The record shows how
+  each hit was triaged, so `bug-review` can test a dismissal, not only the
+  search.
+- **Cons:**
+  - History supports it weakly: the search would list a later bug's site in
+    1 of 3, and whether its author would see it is unverified (Assumptions).
+  - One more answer per standard or gnarly bug, with a triage of its hits.
+    ADR-0037 warns against meeting misses with more prose fields
+    (`adr-0037-…:216-219`); kill criterion 3 holds this ADR to that.
+  - The class is the author's framing. Stated too narrowly, it is the
+    instance again, and only `bug-review` can tell.
+  - It reads the base at fix time. A sibling on an open branch, or one written
+    later, is out of reach (028 → 046), and so is a defect the fix itself adds
+    (023).
+  - It is a name search, so a sibling written another way escapes it
+    (ADR-0037's residual gap, `adr-0037-…:136-143`).
 
-### Option C: Per-directory `REVIEW.md` files, read from the base ref (the post's shape)
-- **Pros:** Guidance sits next to the code it covers, and code owners own their
-  area. If a team also uses Anthropic's Code Review, that tool reads a file of
-  the same name.
-- **Cons:** The trigger is implicit (the directory), so there is no diff-pattern
-  trigger and no provenance field unless jig imposes a schema on a file another
-  tool also reads with its own expectations. `scaffold-init` writes only under
-  the docs root (`layout.docs_root`, ADR-0033), so it would have to start
-  writing into source directories. Selection, base-ref reads, linting and
-  pruning all become directory walks.
-
-### Option D: One structured rules file in the memory layer, diff-triggered, written only by `memory-sync` (recommended)
-- **Pros:** Per-area scoping comes from path-glob triggers, so one file gives
-  the post's per-area effect without scattering files. Each entry carries the
-  post's three parts (trigger, check, provenance), so a check always says why it
-  is there. The file can be read from the base ref, linted, and pruned in one
-  place. Candidates come from bug records, which `bug-fix` already requires; the
-  reviewer only reads; promotion goes through `memory-sync` and a human-reviewed
-  PR. It rides existing passes (craft, `bug-review`), so no new gate.
-- **Cons:** A new file and a format to keep honest. Rules are injected into a
-  prompt, so an ignored rule fails silently (measurable only through
-  [ADR-0071](adr-0071-reviewer-recall-eval.md)'s eval). A bar of two occurrences
-  means a one-off incident never becomes a rule.
-
-### Option E: Fold incident rules into `docs/conventions.md` (PR #230's tagged rules)
-- **Pros:** One rule home with one id scheme. PR #230 would already render the
-  rules into the review passes.
-- **Cons:** Conventions are project rules about how to build. They are
-  protected behind the spec-gate (ADR-0011), edited only with owner approval,
-  and rendered every time. Incident rules are narrow, diff-scoped and
-  frequently pruned. Putting them behind the spec-gate makes every new rule a
-  conventions edit, and rendering them all every time defeats the trigger.
-  PR #230 is also unmerged.
-
-### Option F: Let the reviewer propose or write rules from its own findings
-- **Pros:** Rules would be harvested at the moment of the miss.
-- **Cons:** It breaks the read-only reviewer invariant and the refinement-todo
-  entry's explicit routing ("NOT the read-only reviewer"). A reviewer that
-  writes the rules it is later judged by is the feedback path the independent
-  review exists to avoid. Rejected.
+### Option C: R-002's review-rules loop (deferred)
+- **Pros:** Once a rule exists, it reaches code that a later diff adds, which
+  Option B cannot. Each check carries its incidents.
+- **Cons:** 0 of 3 by jig's history (Context). It is a large build: a rules
+  file and its lint, injection into the craft and `bug-review` prompts read
+  from the base ref through spec 148-03's unbuilt seam, candidate blocks on the
+  bug `→ DONE` edge, promotion with a sweep, and pruning. Its triggers are
+  unsettled too: most of jig's bugs leave no added line a regex can match
+  (27 of 42 by the earlier draft's sort), and a path-only rule that names a
+  class, such as 018 → 022 → 023's, either fits its incidents' files,
+  selecting them by construction, or matches most diffs. Deferred, not
+  rejected (below).
 
 ## Recommended Decision
 
-**Option D.**
+**Option B.** It is a cheap change with weak support in jig's history. It is
+tested forward, and the kill criteria drop it, or make it advisory, if it
+catches nothing.
 
-1. **Home.** Active review rules live in one file, `<memory>/review-rules.md`,
-   where `<memory>` is `project_layout.memory_dir` (`docs/memory/` by default).
-   The file holds only **active** rules. `scaffold-init` emits it empty, with a
-   format header, from `templates/docs/memory/review-rules.md.template`.
-2. **Entry contract.** One `## <id>` section per rule:
+1. **The prompt.** A new standard or gnarly bug record's `## Repository
+   closure inventory` gains a fifth prompt, `**Class searched:**`, answered
+   before `ROOT_CAUSED → FIXING`. It has three parts:
+   - **The class:** one sentence naming what another instance would share,
+     not this instance's own values. For 039: "a transition gate keyed on the
+     target state alone".
+   - **The search:** the terms or pattern, and the paths searched. The paths
+     cover where the class can occur, not only the touched file. For 039:
+     `git grep -nE 'new_status\s*==' -- skills/`.
+   - **What it found:** the hit count; each hit that is another instance, as
+     `path:line`; and every other hit in a group, with one reason the group's
+     hits are not instances. For 039, abridged: 20 hits in 4 files;
+     `workflow.py:937`, which keys the frame-critique gate on
+     `READY_FOR_REVIEW`, is an instance; `bug.py:897` is this bug; `bug.py`'s
+     other 4 sit behind `_ORDERED_TRANSITIONS`, so their states cannot be
+     skipped.
 
-   ```markdown
-   ## hook-heredoc-stdin
+   One reason per group, not per hit: hits are set aside on a few shared
+   premises, and a premise is what `bug-review` can test. With every hit
+   listed or grouped, a hit reached and set aside differs from one never
+   reached.
+2. **Instances go through the existing accounting.** Each instance found is
+   listed under `Affected call sites`, and `## Call-site closure` accounts for
+   it before `→ REVIEWED`: fixed in this change, or left alone with a reason.
+   A real defect left alone names the bug filed for it. The fix need not widen
+   (ADR-0037).
+3. **The gate checks shape only.** `bug.py transition <id> FIXING` refuses a
+   record whose class answer is missing or a bare negative, with the same
+   floor as the equivalent-logic answer (`_is_bare_negative`,
+   `bug.py:668-675`). It does not judge the class. `JIG_BUG_CLOSURE_GATE=0`
+   bypasses it, as it does the rest of the inventory.
+4. **`bug-review` judges the class and the triage.** The repository-closure
+   item of the `bug-review` prompt also asks:
+   - Is the class wider than this instance? Would the search list a sibling
+     written for another state, value or file?
+   - Do the searched paths cover where the class can occur?
+   - Is each instance accounted for in `## Call-site closure`, and does each
+     group's reason hold for every hit in it?
 
-   - **Paths:** `hooks/scripts/**`
-   - **Diff:** `python3 -\s*<<`
-   - **Check:** Does a hook script pass a heredoc to `python3 -` while it still needs the hook's JSON on stdin?
-   - **Provenance:** bug NNN; PR #NNN; learning "`python3 - <<'EOF'` consumes stdin — fatal for hook scripts"
-   - **Added:** 2026-11-21
-   ```
+   A search that repeats the instance's own literal is a finding.
+5. **Compatibility by marker.** New records carry `closure_schema: 2`. Records
+   marked `1`, and unmarked legacy records, keep today's gates. No closed
+   record is amended.
 
-   - `id`: a kebab-case slug, unique in the file. Slugs, not numbers, so two
-     branches adding rules do not collide on a counter.
-   - **Trigger**: at least one of `Paths` (globs in the grammar of
-     `governance.path_matches_glob`, `skills/scaffold-init/governance.py:77`) and
-     `Diff` (a Python regex matched against added lines). With both, the regex
-     must match an added line in a file the globs match. The trigger is
-     readable from a diff by construction, because it can only test paths and
-     added lines.
-   - `Check`: one question, at most 200 characters.
-   - `Provenance`: at least **two distinct occurrences** (`bug NNN`, `PR #N`,
-     `spec NNN-NN`), plus optional `learning "<heading>"` references that point
-     the reviewer to the full lesson. Learning references do not count toward
-     the two.
-   - `Added`: an ISO date.
-
-   A lint in `memory.py` enforces this contract. The occurrence bar is part of
-   the file contract, so it holds however a rule got there.
-3. **Candidates live where the evidence is.** A bug record's `## Learning`
-   section may carry an optional `**Review rule candidate:**` block with the
-   same fields (id, Paths and/or Diff, Check) plus `Seen in:` references to
-   earlier occurrences. `bug.py transition <id> DONE` validates the block's
-   shape when it is present and refuses a malformed one. It checks shape, never
-   quality, like the other teeth gates (ADR-0016). It writes nothing to
-   `docs/memory/`. A candidate is never injected into a review.
-4. **Selection and injection.** `review.py` reads `review-rules.md` **from the
-   base ref** through ADR-0082's `_common` seam (spec 148-03: `resolve_base`,
-   `read_at_base`, `modified_on_branch`), so a branch's edit to the rules never
-   changes which rules judge it.
-   - **Branch edits the file:** the base rules apply, and the prompt says the
-     branch edits them, as 148-03 does for review config.
-   - **File absent at the base:** no rules apply. A rules file the branch adds
-     takes effect after merge. This is 148-03's choice for a `review` block the
-     branch adds (its BR-3), not the seam's working-tree fallback for a missing
-     file (148-03 AC5). Here the whole file is the definition, so that fallback
-     would let the branch judge itself.
-   - **No base resolves, or not a git repository:** there is no diff to select
-     against, so the prompt says rules are unavailable and why.
-   - **Under the seam's deliberate bypass (`JIG_BASE_DEFINITIONS=0`):** the
-     working-tree copy is read, as for every base-anchored definition.
-
-   It selects the rules whose trigger matches the diff from the merge base
-   with that base: committed and uncommitted tracked changes, plus untracked
-   files that are not ignored. It injects at most **10**, ordered by
-   occurrence count then id, and names any overflow by id. Injection goes into the **craft** prompt for slices and the
-   **`bug-review`** prompt for bugs. Those are the `review.py`-built passes that
-   run on every slice and every bug. Each injected rule shows its check and its
-   provenance, so the reviewer sees why the check is there (R-002 item 6: "When
-   a check pulls in a reviewer, it should say why"). A finding raised from a
-   rule carries a `[rule:<id>]` tag. Rules change neither the verdict rule
-   (ADR-0014 §3: a matched rule is not a blocker by itself) nor which passes
-   run (author flags still decide that).
-5. **The reviewer only reads.** The reviewer's tools, prohibitions and prompt
-   contract are unchanged. The rules file is written only by `memory-sync`
-   (`memory.py`, which owns `docs/memory/`). The file joins
-   `governance.PROTECTED_PATHS` (`governance.py:60-67`) next to
-   `docs/conventions.md`, so a promotion or a removal is a PR the file's code
-   owner approves. This is the post's "a human approves it in a PR", made real
-   once branch protection is armed (ADR-0051).
-6. **Promotion and pruning go through `memory-sync`.**
-   - `memory.py` lists candidates across bug records with their distinct
-     occurrences, and promotes a candidate into an active entry only when it
-     meets the two-occurrence bar and lints clean.
-   - In the jig repo, once ADR-0071's harness exists (spec 126 is dev-time
-     tooling and is not shipped to adopters), replaying the candidate against
-     its incidents is the recommended detectability check. It is not
-     required. This replaces the post's three disproving agents: the
-     structural bar plus an empirical replay plus human approval does the same
-     job without a new adversarial pass (ADR-0055, ADR-0056).
-   - Historic lessons become rules by hand-writing an active entry with its
-     occurrences (§2), not by adding candidate blocks to closed bug records.
-     Amending a closed record needs owner approval (ADR-0010, spec 102).
-   - `record-review` stamps each craft and `bug-review` verdict with
-     `review_rules:` (the ids shown, `none`, or `unavailable (<reason>)`). Like
-     ADR-0083's stance, `none` is a recorded value. When ADR-0083's prompt-time
-     capture (spec 149-02) exists, the ids are captured there when the prompt
-     is built. This extends the ADR-0014 §2 verdict schema with one optional
-     field, the way `substrate:` did.
-   - `memory.py` reports per-rule shown and cited counts from the review
-     records, and proposes removal for rules that are never shown, never cited
-     when shown, have globs that match no tracked file, or have provenance that
-     no longer exists. The `memory-sync` session-end routine surfaces the
-     report. Removal is a reviewed edit, and git history is the audit trail.
-     Nothing is deleted automatically.
-7. **Coexistence with PR #230.** Conventions (`docs/conventions.md`) are
-   protected rules about how the project builds, authored under the spec-gate
-   and rendered by kind of artifact. Review rules are narrow, incident-derived,
-   selected by the diff, and pruned on a routine. The two files stay separate,
-   with separate id namespaces. A review rule that turns out to apply to every
-   change of a kind is a candidate convention: it moves to `conventions.md`
-   through the spec-gate and is removed from `review-rules.md`. A rule never
-   lives in both. If PR #230's per-rule fire counts land in `workflow.py
-   gate-stats`, §6's report should feed the same surface rather than add a
-   second one.
+**Deferred: the review-rules loop (Option C).** Spec 127-01 to 127-03 keep its
+draft, parked as `DEFERRED`; the design is in this file's git history.
+**Resolution trigger:** either (a) a later bug shares the class of a
+`closure_schema: 2` bug, and its defect came in a change merged after that
+bug's class search ran, so no search at the fix could reach it (028 → 046's
+shape); or (b) class searches list a live instance on at least 3 of the first
+20 `closure_schema: 2` bugs to reach `DONE`, so their classes look worth
+keeping as standing checks. Re-opening takes a new ADR, or a revision of this
+one. It must first settle how a path-only rule names a class without matching
+most diffs, and whether one occurrence is enough for a rule: at two, no rule
+would have existed for 028 → 046 either.
 
 **Relationship to existing ADRs.** This ADR supersedes nothing.
-- **Extends** ADR-0014 (one optional verdict field; gate rule unchanged) and
-  ADR-0016 (an optional block on the bug →DONE edge, shape-checked).
-- **Extends** ADR-0051's protected-path list by one entry.
-- **Depends on** ADR-0082 for the base-ref read.
-- **Uses** ADR-0071's harness optionally, and ADR-0083's prompt-time capture
-  when present.
-- **Conforms to** ADR-0055 and ADR-0056 (no new pass; checks stay inside
-  review passes) and ADR-0011 (promotion is a deliberate act; the real control
-  is PR review).
-- **Unrelated to** ADR-0022 C5 (servo oracle boundary). It does not reopen it.
+- **Extends** ADR-0037: one more inventory prompt, under its gate model,
+  bypass and marker-keyed compatibility. ADR-0037 is not edited.
+- **Extends** ADR-0016's bug lifecycle: one more answer at
+  `ROOT_CAUSED → FIXING`.
+- **Uses** ADR-0052's enumeration standard for a "nothing else found" answer,
+  as the inventory already does.
+- **Conforms to** ADR-0055 (no new pass or gate) and ADR-0010 / spec 102
+  (closed records stay closed).
+- The deferred loop would depend on ADR-0014, ADR-0051 and ADR-0082 (through
+  spec 148-03). This decision does not.
 
 ## Consequences
 
 **Becomes easier:**
-- A lesson from a closed bug can reach the next review of a diff that touches
-  the same area, without anyone remembering it and without loading
-  `learnings.md`.
-- Each check says why it exists, and the reviewer can open the linked learning
-  for detail.
-- Rules that stopped earning their place are visible from data (shown versus
-  cited), so pruning is a routine, not an archaeology project.
+- A first fix asks where else its defect lives while the author knows the
+  defect best, and the record shows what was searched and why each hit was
+  set aside.
+- `bug-review` gets a concrete search to press on, not only a reuse answer.
+- A sibling found at the fix becomes a fix or a filed bug, not a later report.
 
 **Becomes harder:**
-- One more memory file, with a lint and a template to keep in step.
-- Bug authors who want a rule must write a trigger that a diff can match. Some
-  lessons cannot be expressed that way, and those stay prose in `learnings.md`.
-- Promotion and removal now need code-owner review once governance is armed.
-- Prompt size grows by up to 10 rules on a matching diff. No rule matched means
-  no change to the prompt.
+- One more answer per standard or gnarly bug, triage included, and three more
+  questions in `bug-review`.
+- A second marker value that the gate and its tests must keep apart.
+- A class search can turn up instances that widen a bug's scope. The
+  accounting rule lets them be filed instead.
+- Lessons still do not reach later reviews. A sibling written after the fix
+  gets no check until the deferred loop's trigger fires.
 
 ## Assumptions
 
 <!-- Spec 064-02 / ADR-0020 §1–§2 — grounding-by-probe (risk-gated). -->
 
-- **Grounded (probed 2026-11-21):** the line references in Context; the
-  `learnings.md` counts; the fact that `scaffold-init` emits any
-  `templates/docs/**/*.md.template` (`skills/scaffold-init/scaffold.py:3978-3988`);
-  and that `memory.py summary` counts only glossary and learnings headings
-  (`skills/memory-sync/memory.py:533-553`), so a new memory file does not
-  disturb it.
-- **Sibling draft, not built:** spec 148-03 (DRAFT) defines the seam §4 uses.
-  `resolve_base` is spec 103's base rule. `read_at_base` returns the text, its
-  source (`base` or `working-tree`), the ref, and a fallback reason.
-  `modified_on_branch` counts commits, uncommitted edits and untracked files
-  against the merge base. If 148-03 changes that contract, §4 follows it.
-- **Unverified, load-bearing:** a reviewer applies injected checks, including
-  under a richer user-installed craft skill whose rubric "supersedes the
-  baseline buckets" (`review.py:960-968`). ADR-0071's eval can measure this.
-- **Unverified:** jig's own bug history holds patterns that clear the
-  two-occurrence bar. `learnings.md` has recurring themes, such as stale bases
-  (`learnings.md:9`) and fenced-code scanning (`learnings.md:356`), but no
-  count was made.
-- **Unverified, external:** Anthropic's Code Review reads `REVIEW.md` (R-002
-  item 9), but its expected structure is not known here. That is one reason
-  jig does not claim the filename.
+- **Grounded (probed 2026-12-22):** the recurrences, their timing and what
+  each search lists, from the bug records, `CHANGELOG.md` and `git grep` on
+  `5cdfe032`; ADR-0037's prompts and gate (`bug.py:266-283`, `:678-704`).
+- **Unverified, load-bearing:** an author who has just found a root cause can
+  state its class widely enough that a name search reaches its siblings.
+  039's root cause names its class outright, a gate "bound to the *target*"
+  (`039-…:77-82`), and one regex searches it. Kill criteria 1 and 2 read
+  whether this holds in general.
+- **Unverified, load-bearing:** an author, or `bug-review`, will take a listed
+  hit for an instance. A replay that knows the answer cannot show this
+  (`adr-0037-…:181-183`), and 039's record cuts against it: its author was
+  that close to 042's gate (Context, `039-…:117-121`, `:146-147`) and did not
+  flag it, whether it was judged safe or never weighed. The bet is the group
+  reason: 039 could not have set `workflow.py`'s hits aside on an ordered
+  table, as `bug.py`'s can be, so its dismissal would have stated a premise
+  `bug-review` could test. Kill criteria 2 and 3 read whether that is enough.
+- **Unverified:** `bug-review` can tell a class from a restated instance from
+  the record alone. Kill criterion 1 samples the same records for the same
+  thing.
 
 ## Kill criteria
 
-- ADR-0071's eval shows no recall gain on its fixed set with rules injected
-  compared with without, or a higher over-flag rate on its control set. Then
-  stop injecting and keep the file as reference only.
-- After six months with active rules, rules that were shown are cited in
-  almost no findings. Then the checks are noise; drop injection.
-- No candidate reaches the two-occurrence bar within six months of 127-02
-  landing. Then the harvest is dead weight; stop accepting candidate blocks.
-- Typical slices routinely hit the 10-rule cap. Then triggers are too broad,
-  and the trigger grammar needs rethinking before more rules are added.
+- **Vacuity (watch first).** ADR-0037's vacuity check
+  (`adr-0037-…:193-203`), applied to this prompt. Sample the first 20
+  `closure_schema: 2` records that reach `DONE`. If most class answers search
+  only the instance's own literal, or only the touched file, or set hits aside
+  with reasons that would fit any hit, the prompt is paperwork: drop it and
+  return to ADR-0037's four prompts.
+- **No finds.** If none of those 20 lists a live instance (one accounted for
+  in `## Call-site closure` as fixed or filed), make the prompt advisory: the
+  template keeps it and the gate stops requiring it. In the 12 `DONE` records
+  that carry an inventory (034–047), a class search would have listed one
+  live instance (039's), so a null over 20 can happen by chance. Advisory is
+  a cheap reversal.
+- **A second miss.** A sibling that existed when its first fix ran, and that
+  the recorded class covers, is later reported as its own bug. That is
+  ADR-0037's primary-miss case again, on a record that answered this prompt.
+  The triage says which part failed: a sibling in a group was reached and
+  set aside, and one in no group was never reached. Either way, follow
+  ADR-0037's re-shape toward capability (`adr-0037-…:216-219`), not another
+  prompt. A sibling that arrived after the fix is not this miss; it is the
+  deferred loop's trigger (a).
 
 ## Open questions
 
+- **Accept, probe first, or park?** **Resolved (owner, 2026-12-22):** park
+  it — leave this ADR Proposed and unaccepted, with the finding recorded
+  under Status, and set 127-04 `DEFERRED` like 127-01 to 127-03. No bug-fix
+  change now.
 - Should a matched rule be able to *require* a pass or a person (for example,
   pull in the arch pass)? The post's item 6 implies checks can pull in
-  reviewers, and ADR-0070 §4 and spec 125 point here for it. This ADR
-  answers it for a check inside an existing pass, with its reason shown;
-  requiring an extra pass or a person stays open, and pass selection stays
-  flag-driven.
+  reviewers, and ADR-0070 §4 and spec 125 point here for it. With the rules
+  loop deferred, this ADR answers no part of it.
+  **Resolved (owner, 2026-12-21):** left open. This ADR does not decide it.
 - Should a newly promoted rule start in ADR-0070's `observe` mode (stamped but
   not injected) until its shown rate is known?
-- Besides bug records, should candidates come from reverts or maintainer
-  rejections? A review-corpus harvest stays gated by the refinement-todo entry
-  above.
-- Are the pruning thresholds right (draft: a 90-day window; shown at least 5
-  times with 0 citations)?
-- For teams that also use Code Review, is an export of matched rules into a
-  `REVIEW.md` worth offering?
+  **Resolved (owner, 2026-12-21):** no. A promoted rule is injected from the
+  start; the two-occurrence bar is the filter. Since the Shape answer below,
+  no rule is promoted; this answer carries to the deferred loop.
+- The earlier draft's other questions (candidate sources besides bug records,
+  pruning thresholds, a `REVIEW.md` export, narrower triggers, repeat probe
+  runs) move with the deferred loop. The owner's 2026-12-21 answer on pruning
+  thresholds was "superseded".
+- **Shape.** Build R-002's review-rules loop, or only the step jig's history
+  supports? By the draft's own history the loop would have caught none of the
+  three recurrences.
+  **Resolved (owner, 2026-12-21):** shrink it. This ADR decides only that
+  bug-fix's closure inventory searches for the defect's class at the first
+  fix and records what it searched and found. The rules file, injection,
+  promotion sweep and pruning are deferred with a resolution trigger. The
+  answer counted 2 of 3 recurrences for the class search; Context's check
+  finds the search would list a later bug's site in 1 of 3 (046's line
+  reached `main` after 028's fix), and not that it would be recognised.
+- Should a first fix also leave a class-level check for code not yet written?
+  028 → 046 is that shape: a test that each per-checkout line in jig's
+  `.gitignore` is emitted or named as excluded could have failed once spec
+  096's PR met 028's fix on `main`. Not every class has a cheap test, and
+  this is one case.

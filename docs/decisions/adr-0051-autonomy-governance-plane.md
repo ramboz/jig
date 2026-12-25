@@ -215,3 +215,48 @@ identity separation:
   is both author-of-record and owner) — resolve in spec 106; may reduce to "the
   human merges manually, agent holds no merge credential."
 - Exact CODEOWNERS + workflow templates and their placement under `templates/`.
+
+## Amendments
+
+### 2026-12-21 — The `jig-governance` check reports; Code Owner review is the control
+
+§1 decided a CI job that "fails any PR whose diff touches a protected path
+without owner approval", and the scaffolded arming checklist has step 2,
+"Require the `jig-governance` status check to pass before merging"
+(`skills/scaffold-init/governance.py:287`). The job that shipped fails on any
+protected-path touch and takes no approval input (`governance.py:232-237`), so
+with step 2 and step 4 (no bypass, admins included) armed, no protected-path PR
+can merge, owner-approved or not
+([bug 049](../bugs/049-armed-governance-check-blocks-owner-approved-changes.md)).
+
+Owner-approved change (2026-12-21, spec 102): the `jig-governance` check is
+informational. It reports every protected path a PR touches and exits 0
+whenever it can compute the changed set, non-zero only when it cannot, so it
+never fails an approved change. Code Owner review, which GitHub reads from the
+base branch's `CODEOWNERS` (assumptions ADR-0082 probes), is the "owner
+approval" §1 names. Owner-approved 2026-12-22, the arming checklist gains
+"Dismiss stale pull request approvals when new commits are pushed": on
+GitHub's defaults an approval survives later pushes, so a PR approved for an
+ADR edit could take a workflow edit and still merge. Also owner-approved
+2026-12-22, step 2 stays, which reverses the 2026-12-21 wording that the check
+is not required: GitHub starts no `pull_request` run for a head commit whose
+message carries `[skip ci]` or a like string, and only a required check turns
+that skip into a block ("Expected") instead of a missing report. The check is
+required for presence, not content, so bug 049 does not return. The armed
+state is five steps: branch protection on, the `jig-governance` check
+required, "Require review from Code Owners", stale approvals dismissed, and
+bypass forbidden. Where the text above says the CI job blocks or enforces
+(Option B Cons, §1, Assumptions), read it with this change: it blocks only a
+PR it has not reported on. The Kill criteria's self-reference still holds: the
+workflow file is a protected path, so a PR that edits it needs Code Owner
+review of that edit. The decision is
+[ADR-0082](./adr-0082-base-anchored-gate-definitions.md) (Accepted 2026-12-24), built by
+spec 148-02. Until 148-02 ships, the scaffolded job still fails on every
+protected path, so requiring it deadlocks (bug 049); its check appears to
+report under the job id, `protected-paths`, until 148-02 names the job
+`jig-governance` ([bug 054](../bugs/054-governance-checklist-names-check-that-never-reports.md));
+and the scaffolded checklist lacks the stale-approval step: arm the other four
+steps, and require the check once 148-02's job is on the default branch.
+Original prose preserved above.
+
+- Link: [ADR-0082](./adr-0082-base-anchored-gate-definitions.md)

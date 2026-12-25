@@ -1,7 +1,7 @@
 ---
 status: DRAFT
 dependencies: [adr-0070]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 kind: feature
 arch_review: true
 ---
@@ -17,99 +17,87 @@ arch_review: true
 
 ## Slice 125-01 — gate-mode-resolver
 
-**Goal:** a project can set the review-evidence gate to `off`, `observe` or
-`enforce` from its env var or `scaffold.json`; in `observe` a transition that
-would have been refused goes through and the would-block is recorded; every
-refusal and would-block says which gate, which rule, why, and how the mode
-was set.
+**Goal:** a project can set the review-evidence gate to `off` or `enforce`
+from its env var or `scaffold.json`, and every refusal says which gate, which
+rule, why, and how the mode was set.
 
 **Decision:** [ADR-0070](../../decisions/adr-0070-gate-modes-off-observe-enforce.md)
-§1–§4; spec 125 D1–D2.
+§1–§4; spec 125 D1, D2, D5, D6.
 
 **DoR:**
 - ⬜ ADR-0070 Accepted.
 - ✅ The review-evidence switch is read at three sites, all through
-  `evidence_gate_enabled` (`_common/review_evidence.py:160-174`):
-  `workflow.py:919` (transition), `adr.py:933` (ADR accept),
-  `review_evidence.py:830` (bug evidence). Only the first logs a bypass
-  (`workflow.py:926`).
+  `evidence_gate_enabled` (`_common/review_evidence.py:164-178`):
+  `workflow.py:1168` (transition), `adr.py:933` (ADR accept),
+  `review_evidence.py:1011` (bug evidence, called from `bug.py transition`
+  at `bug.py:1009`, `:1029`). Only the first logs a bypass
+  (`workflow.py:1175`).
 - ✅ The shared opt-out predicate and falsey set are
   `_common/parsing.py:85-99` (`ENV_FALSEY`, `env_gate_enabled`).
-- ✅ The review-passed DoD auto-tick runs after the gate in `transition`
-  (`workflow.py:1625-1629`).
 - ⬜ If spec 148's base-ref seam has landed, read the `gates` block through
   it (ADR-0082 §2: other gates opt in "when they gain a project-editable
   definition"); otherwise read the working tree, as this slice's ACs say.
 - ⬜ Confirm the docs that state the `=0` bypass before editing them:
-  `docs/workflow.md:443-449`, `skills/spec-workflow/SKILL.md:615`,
+  `docs/workflow.md:477-484`, `skills/spec-workflow/SKILL.md:693-696`,
   `templates/docs/workflow.md.template:107`.
 
-**Assumptions:** None beyond spec A2, A3, A5.
+**Assumptions:** None beyond spec A3, A5.
 
 **Acceptance Criteria:**
 
 1. **One resolver.** `skills/_common/gate_mode.py` returns `(mode, source)`
-   for a named gate, with `mode` in `off | observe | enforce` and `source` in
+   for a named gate, with `mode` in `off | enforce` and `source` in
    `env | config | default`. Precedence: the gate's env var, then
    `scaffold.json` → `gates.<name>.mode` at the project root, then the gate's
    default. A registry in the module lists each gate's name, env var, default
    mode and rule source (ADR or spec). This slice registers
    `review-evidence` (env `JIG_REVIEW_EVIDENCE_GATE`, default `enforce`, rule
-   ADR-0014 §5).
+   ADR-0014 §5). A registered gate may default to `off` (spec 125 D5); one
+   that resolves `off` from its default writes no event, because nothing was
+   bypassed (tested with a test-only registry entry).
 2. **Old values keep meaning; typos fail safe.** Env tokens in `ENV_FALSEY`
-   resolve to `off`; `observe` and `enforce` resolve to themselves; the truthy
-   tokens (`1/true/on/yes`) resolve to `enforce`. Matching is
-   case-insensitive and whitespace-trimmed. Any other env or config value, a
-   malformed `scaffold.json`, or a non-object `gates` block resolves to the
-   gate's default and prints one stderr warning naming the bad value and its
-   source. Nothing resolves to `off` by accident.
+   resolve to `off`; `enforce` and the truthy tokens (`1/true/on/yes`)
+   resolve to `enforce`. Matching is case-insensitive and
+   whitespace-trimmed. Any other env or config value (`observe` included,
+   ADR-0070 Option E), a malformed `scaffold.json`, or a non-object `gates`
+   block resolves to the gate's default and prints one stderr warning naming
+   the bad value and its source. Nothing resolves to `off` by accident.
 3. **Review-evidence uses it at all three sites.** In `transition`, ADR
    `accept` and bug evidence validation:
    - `off`: today's behaviour (the check does not run), and all three sites
      now append the `gate_bypassed` event with `mode_source`.
    - `enforce`: today's refusal, unchanged exit code.
-   - `observe`: the check runs; if it would refuse, the command proceeds and
-     exits as it would have without the gate, prints one `would block` note
-     naming the diagnostics, and appends a `gate_would_block` event (gate,
-     reason codes, spec ref, `mode_source`, timestamp; no file content). If
-     it would not refuse, nothing is printed or logged.
-4. **Observe does not tick the review box.** When `observe` lets a
-   transition through whose evidence did not clear, the review-passed DoD
-   auto-tick is skipped and the note says so. `off` keeps today's tick (the
-   check did not run, so nothing is known); `enforce` only ticks after the
-   evidence clears, as today.
-5. **A refusal says why.** Block and would-block output opens with one header
-   line naming the gate, the mode and its source, and the rule, for example
+4. **A refusal says why.** Refusal output opens with one header line naming
+   the gate, the mode and its source, and the rule, for example
    `[gate review-evidence · enforce (default) · ADR-0014 §5]`, followed by
    today's diagnostics and the ways forward: produce the evidence, or set the
-   mode deliberately (`JIG_REVIEW_EVIDENCE_GATE=observe|0`, or
-   `gates.review-evidence.mode`).
-6. **The docs say it.** `docs/workflow.md`, `skills/spec-workflow/SKILL.md`
-   and `templates/docs/workflow.md.template` describe the three modes, the
-   precedence, that `=0` still means off, and that observe skips the DoD
-   tick. Live prose is corrected inline (ADR-0010).
+   mode deliberately (`JIG_REVIEW_EVIDENCE_GATE=0`, or
+   `gates.review-evidence.mode: off`).
+5. **The docs say it.** `docs/workflow.md`, `skills/spec-workflow/SKILL.md`
+   and `templates/docs/workflow.md.template` describe the two modes, the
+   precedence, that `=0` still means off, that `observe` is not a mode,
+   that new gates ship `off`, and that the two hook gates keep their
+   approval env var only (spec 125 D6). Live prose is corrected inline
+   (ADR-0010).
 
 **Edge cases to cover explicitly:**
 - `JIG_REVIEW_EVIDENCE_GATE=OFF` (case) and `" 0 "` (whitespace) resolve to
   `off`.
-- `JIG_REVIEW_EVIDENCE_GATE=obsrve` resolves to `enforce` with a warning.
-- Env `observe` beats config `enforce`; config `observe` beats the default.
+- `JIG_REVIEW_EVIDENCE_GATE=obsrve` and `=observe` resolve to `enforce`
+  (the default) with a warning.
+- Env `enforce` beats config `off`; config `off` beats the default, and the
+  bypass event records source `config`.
 - `scaffold.json` absent, unparseable, or with `"gates": []` → default, no
   crash.
-- Observe at `→ DONE` with a missing reconciliation verdict: proceeds,
-  records one event, does not tick.
-- A frame-review-flagged ADR accepted in observe without its frame-critique
-  verdict: accept proceeds and the event names the ADR.
 
 ### Behavioral rules
 
 | Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
 |------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | evidence-gated transition / accept | agent or person | mode `off` | allowed; check not run; `gate_bypassed`; DoD tick as today | `=0` back-compat | AC3, AC4 |
-| BR-2 | same | same | mode `observe`, evidence clears | allowed; silent; no event | nothing would have blocked | AC3 |
-| BR-3 | same | same | mode `observe`, evidence does not clear | allowed; one `would block` note; `gate_would_block`; no DoD tick | log what would have been blocked, impact no one | AC3, AC4 |
-| BR-4 | same | same | mode `enforce`, evidence does not clear | refused, exit 2; header line + diagnostics | today's behaviour, now says why | AC3, AC5 |
-| BR-5 | mode resolution | any | unrecognised env/config value | gate default + warning | a typo never turns a gate off | AC2 |
+| BR-1 | evidence-gated transition / accept | agent or person | mode `off` | allowed; check not run; `gate_bypassed` with `mode_source`; DoD tick as today | `=0` back-compat | AC3 |
+| BR-2 | same | same | mode `enforce`, evidence clears | allowed; no event | nothing to refuse | AC3 |
+| BR-3 | same | same | mode `enforce`, evidence does not clear | refused, exit 2; header line + diagnostics | today's behaviour, now says why | AC3, AC4 |
+| BR-4 | mode resolution | any | unrecognised env/config value | gate default + warning | a typo never turns a gate off | AC2 |
 
 **DoD:**
 - [ ] All ACs pass; full test suite green (no regressions).
@@ -139,10 +127,10 @@ from the count.
 - [ ] Primer hygiene per spec 025-01 rule (only if this slice closes the
       spec).
 
-**Anti-horizontal-phasing check:** after this slice, a project can run the
-review-evidence gate in `observe`, keep working, and find each transition
-that would have been refused in `.claude/skill-usage.jsonl`, with the
-review-passed box left unticked so nobody mistakes it for a review.
+**Anti-horizontal-phasing check:** after this slice, a project can turn the
+review-evidence gate off in its committed config instead of a session env
+var, every bypass event says where the mode came from, and every refusal
+says which rule fired and why.
 
 ### Deviation log (after reconciliation)
 
