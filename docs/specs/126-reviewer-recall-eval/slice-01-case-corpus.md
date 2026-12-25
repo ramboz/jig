@@ -30,16 +30,19 @@ frozen case file.
    pass that hold a non-`pass` verdict in one commit and `pass` in a later one. It proposes the recording commit's
    parent as the case commit, and marks a round `unrecoverable` when that tree does not hold the reviewed code. On a
    fixture with `needs-changes` then `pass` in two commits it lists one round; where the verdict came in the same commit
-   as the code, it lists the round as `unrecoverable`. Maintainer rejections and blockers a v3 commit or PR message
-   names are entered by hand, never proposed: for a named blocker, the case commit is the parent of its fix commit on
+   as the code, it lists the round as `unrecoverable`. Maintainer rejections, blockers a v3 commit or PR message
+   names, and `fail` replies of tagged reviews read from host session logs are entered by hand, never proposed. A log
+   case keeps the reviewed commit, the item and the quoted finding, never a transcript; its case commit is the HEAD
+   the review saw, and `validate` fails one whose commit cannot be reached or that has no person's confirmation, since
+   it cannot check a quote against git. For a named blocker, the case commit is the parent of its fix commit on
    the PR head ref, the base is the PR base, and `validate` fails a confirmed one that does not name the fix's
    regression test.
 5. `extract --controls` proposes one control per confirmed case: a slice that landed at least 90 days before the run,
    that no escape names, and whose changed-line count is within half of the case's either way (for a 100-line case, 50
    and 150 match and 151 does not), or the nearest one. The draw is seeded by the case id, so a rerun proposes the same.
 6. The split is `tuning` when `int(sha256(key), 16) % 3 == 0`, else `test`. The key is the bug id, the verdict commit
-   plus the pass for a v2 round case, or `pr-<N>` for a maintainer one or a named v3 blocker, so one round's findings
-   stay together. `test_set.lock` holds the version and a digest of
+   plus the pass for a v2 round case, or `pr-<N>` for a maintainer one, a named v3 blocker or a log case (the reviewed
+   commit where no PR is known), so one round's findings stay together. `test_set.lock` holds the version and a digest of
    the test entries. `validate` fails with "test set changed without a version bump" when the digest changes and the
    version does not.
 7. `extract` ends with `gate: build (high detectable test n=N)` when N is 10 or more, else
