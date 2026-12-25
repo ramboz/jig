@@ -1,276 +1,101 @@
 ![jig](./jig.jpg)
 
-> A Claude Code and Codex workflow layer that scaffolds AI-native development practices into new projects.
+# jig
 
-**jig** (noun): a tool that guides other tools to work accurately and consistently.
+> *jig (noun): a tool that guides other tools to work accurately and consistently.*
 
-## Why jig
+jig is a small guide for AI coding agents. It is a plugin for Claude Code, Codex and Copilot CLI that tells each session three things:
+how work is done in your project, what you have decided, and what is ready to build.
 
-Two years of AI-assisted coding leave the same scars on every non-trivial
-project: LLMs refactor whole layers before anything works end-to-end, "done"
-drifts because no acceptance criteria are written down, implementers grade
-their own homework, and mega-packs burn the context budget before your work
-loads. **jig encodes the workflow that prevents each one — so you don't
-rediscover it session by session.**
+**This is the `v3-lean` branch. It is not released and still being built.** [status.md](docs/lean/status.md) says what works today. The released
+version is jig 2, on [`main`](https://github.com/ramboz/jig/tree/main), and it works differently.
 
-→ **[The jig philosophy](docs/philosophy.md)** — the full why: the named
-scars, how jig thinks, and the honest objections.
+## What you get
 
-## What it does
+- **A reminder at the start of each session:** a short page of rules, one line for each decision in force, and the slices that are ready.
+- **Four skills:**
 
-Idea → Spec → Vertical slice → Implementation → Independent review → Reconciliation → Done
+  | Skill | Say something like | You get |
+  |---|---|---|
+  | `spec` | "plan a way to export expenses as CSV" | a plan with numbered criteria, cut into slices, with acceptance tests |
+  | `build` | "build slice 001-01" | the code, tests first, and the slice set to `done` |
+  | `fix` | "refunds with cents come out wrong, fix it" | a test that fails on the old code, and the fix |
+  | `decide` | "we keep the log in UTC, write that down" | a short decision file |
 
-jig installs a focused, opinionated workflow layer into your project:
+- **A small command:** `jig status` lists the slices, `jig lint` finds mistakes in the files.
 
-- **Spec-driven development** — SPIDR-split vertical slices, each with its own
-  Definition of Done.
-- **Multi-perspective review** — a fresh, read-only reviewer checks every
-  slice against its spec (compliance), plus a craft pass and an on-demand
-  architecture pass.
-- **Memory layer** — cross-session continuity via hot cache + deep storage +
-  inbox.
-- **Deterministic gates** — hooks enforce what *must* happen; skills carry
-  judgment.
+What it changes most: an agent that is asked for something against one of your decisions stops and proposes a new decision, where it
+would otherwise build it.
 
-A fixed, opinionated set — **7 Tier 0 skills** at the floor and 13 more on by
-default (Tier 1) — not a hundred-skill marketplace. For the full picture, see
-[product-vision.md](docs/product-vision.md) (vision, target users, principles)
-and [architecture.md](docs/architecture.md) (mechanics).
+## Who it is for
 
-## Principles jig encodes
+For developers who let agents do real work on a project that will live for a while. For a throwaway script it is too much.
 
-The convictions behind the mechanisms — each one wired into something concrete,
-not left as advice:
+jig works alone. With its sister tools it becomes a line that builds slices while you are away:
+[servo](https://github.com/ramboz/servo/tree/v1-lean) checks each pull request, [hopper](https://github.com/ramboz/hopper/tree/v0-lean) runs the agents, and
+[gauge](https://github.com/ramboz/gauge/tree/v1-lean) reports what it cost. [How they fit together](docs/architecture.md).
 
-- **The harness matters more than the model.** jig *is* a harness: the
-  instructions an agent reads, the tools it can run, the feedback loops that
-  correct it, the isolation boundaries that contain it. Swapping models won't
-  close a workflow gap — the scaffold does.
-- **Guardrails, not guidelines.** What *must* happen is enforced mechanically by
-  deterministic gates: hooks for immediate local checks (secret scanning,
-  spec-file gates) and workflow transitions for lifecycle evidence
-  (review-evidence gates, reconciliation artifacts). What takes *judgment*
-  lives in skills. The line between a deterministic gate and an advisory nudge
-  is drawn on purpose.
-- **The context window is working memory, not a storage buffer.** Irrelevant
-  context degrades reasoning, so jig keeps a lean hot cache, loads deeper docs
-  on demand, and delegates file-heavy reading to subagents that return only a
-  summary.
-- **Designed to reduce token cost.** Beyond keeping context lean for *quality*,
-  jig is built to keep token usage — and the bill — *down*: lean context,
-  file-heavy reading delegated to subagents, tight output. It also measures its
-  own spend rather than guessing at it.
-- **Review is the bottleneck.** Agents produce faster than review capacity
-  grows, so jig won't let implementers grade their own homework: a fresh,
-  read-only reviewer checks every slice against its spec, and the verdicts are
-  durable artifacts that gate the next state.
-- **Specs and docs are code, and they ship in slices.** Specs, ADRs, and the
-  memory layer are version-controlled and reconciled before a slice lands — so
-  "done" never drifts, and work arrives as vertical slices instead of one big-bang
-  mega-commit.
+## Install from this branch
 
-These are the outward-facing worldview; several are also load-bearing build
-rules jig holds *itself* to, spec by spec — see
-[product-vision § Design principles](docs/product-vision.md#design-principles)
-for the operational detail.
-
-jig now ships one development experience across Claude Code, Codex, and GitHub
-Copilot CLI: the same workflow model, rendered into host-native files by the
-host-adapter layer
-([spec 033](docs/specs/033-host-adapter-portability/spec.md)). The next big
-horizon is **coordination across a multi-repo workspace** (a federation tier —
-[spec 034](docs/specs/034-federation-tier/spec.md)).
-
-## Start here
-
-**New to jig?** Read the
-**[adoption & readiness guide](docs/adoption-readiness.md)** first — who jig is
-for, what your repo needs, and your first 30 minutes.
-
-### Install
-
-There are two ways to add jig, and **installing it as a plugin is the
-recommended default.** As a plugin, jig's machinery stays in the plugin and out
-of your repo, so your project stays lean and every project you install it into
-tracks the same jig version automatically.
-
-Reach for the **scaffold** instead when you want jig to live *inside* your
-project — copied in as editable files you own and can customize, with no plugin
-dependency. It's the self-contained option for teams that want to pin, fork, or
-tailor jig's machinery to their repo.
-
-Use the recipe for your host below — Claude Code, Codex, or GitHub Copilot
-CLI. For each host the **plugin** recipe is the recommended default and the
-**scaffold** recipe is the copy-it-in alternative (Copilot ships plugin-only —
-see below). See
-[ADR-0041](docs/decisions/adr-0041-scaffold-defaults-to-plugin-mode.md) for the
-full rationale.
-
-**Claude plugin**
-
-*Recommended — installs jig as a plugin; nothing is copied into your repo.*
-
-```text
-/plugin marketplace add ramboz/jig
-/plugin install jig@jig
-```
-
-**Claude scaffold**
-
-*Alternative — copies jig into your project as editable, self-contained files.*
+You need git, Python 3.9 or later and Claude Code. There is no release yet, so you load it from a clone of this branch:
 
 ```bash
-git clone https://github.com/ramboz/jig.git
-python3 jig/hosts/claude/skills/scaffold-init/scaffold.py --in-repo <your-project>
+git clone --branch v3-lean https://github.com/ramboz/jig.git ~/jig-lean
+cd your-project
+claude --plugin-dir ~/jig-lean/v3/lean
 ```
 
-**Codex plugin**
+This loads jig for that one session and changes nothing in your project. To update, run `git -C ~/jig-lean pull`. To remove it, delete the clone.
 
-*Recommended — installs jig as a plugin; nothing is copied into your repo.*
+To have it in every session instead, install it. It then follows this branch, and `claude plugin uninstall jig-lean@jig-lean` removes it:
 
 ```bash
-codex plugin marketplace add ramboz/jig
-codex plugin add jig@jig
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
+claude plugin install jig-lean@jig-lean
 ```
 
-**Codex scaffold**
+Use one jig at a time: turn off jig 2 (`jig`) and the v3 beta (`jig-v3`) in projects where you try this.
 
-*Alternative — copies jig into your project as editable, self-contained files.*
+## The first five minutes
 
-```bash
-git clone https://github.com/ramboz/jig.git
-python3 jig/hosts/codex/plugins/jig/skills/scaffold-init/scaffold.py --host codex --in-repo <your-project>
-```
+Start in a git project, with a session opened as above.
 
-**Copilot plugin**
+1. **Write down a decision.** Say: "We keep all amounts in whole cents. Write that down." You get a file in `docs/decisions/`, on a branch of its
+   own. Merge it.
+2. **Plan something small.** Say: "Plan a way to export expenses as CSV." You get `docs/specs/001-…/` with a slice or two, and tests in
+   `acceptance/` that fail for now, as nothing is built yet.
+3. **Read the plan and approve it.** Look at the criteria and the tests, change what is wrong, and merge it to your main branch. The merge is your
+   approval: from then on, slices with `status: ready` can be built.
+4. **Build it.** Open a new session on your main branch. It starts with your decision and the ready slices. Say: "Build slice 001-01." You get a
+   branch with the code and its tests.
+5. **See where things are:**
 
-*Recommended — registers this repository's Copilot marketplace and installs
-jig from its committed Copilot package; nothing is copied into your repo.*
+   ```bash
+   python3 ~/jig-lean/v3/lean/bin/jig status
+   ```
 
-```bash
-copilot plugin marketplace add ramboz/jig
-copilot plugin install jig@jig
-```
+To see what the decisions are for, ask for something that goes against one: "Store the amounts as decimals." The agent should stop, write
+a proposed decision, and leave your code alone. Whether to accept it is up to you.
 
-### Project setup
+Everything jig writes is plain text in your repo. If you stop using jig, the files still make sense.
 
-Once installed, open a new project directory in your host and say:
-> "Set up this project for AI-native development"
+## Honest limits
 
-The `scaffold-init` skill will run and produce the docs/ scaffolding.
+- **jig stops nothing.** It is advice to an agent, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
+- **It doesn't protect you from secrets or destructive commands.** Your agent's own permissions have to do that.
+- **The evidence is small:** one test project, one model, ten slices, and one task that went against a decision, tried five times.
+- **The steps here are for Claude Code.** The plugin also installs on Codex and Copilot CLI, but nobody has seen its hook run there in a
+  real session yet.
+- **No way to upgrade** from jig 2 or the v3 beta yet.
+- **Long lists are cut.** With very many decisions, the oldest drop out of the reminder, and a line says how many.
 
+## Read more
 
-**Copy-paste prompts** live in the **[prompt cookbook](docs/prompts.md)**, in
-the order you run them: scaffold the repo once, then repeat the idea-to-landed
-loop for every feature.
+| Page | What it answers |
+|---|---|
+| [Vision](docs/product-vision.md) | Why jig exists, and what it won't become |
+| [Architecture](docs/architecture.md) | How the four tools fit together, and which files they share |
+| [The plan](docs/lean/plan.md) | What is being built now, in which order |
+| [AGENTS.md](AGENTS.md) | How to work on jig itself |
 
-## Extension points
-
-> **Bring your own depth; jig provides the floor.**
-
-A few jig skills — `pr-review`, `arch-review`, `contracts`, `security-review`,
-`code-health`, `explain`, `vision-elicitation` — ship as lightweight baselines
-that **defer to a richer user-installed skill** in the
-same category when one is present. The deferral is category-based, not
-name-specific, so your own reviewer skill wins automatically, with no
-configuration. jig stays opinionated about *workflow* and out of the way of
-the *judgment skills you've already invested in*. Detail:
-[product-vision § Design principles](docs/product-vision.md#design-principles).
-
-## Verifying a host install
-
-Each host is verified **in its own environment** — one host's check does not
-prove the other installs and runs:
-
-- **Claude:** `python3 scripts/verify_install.py` confirms the install
-  footprint, and `python3 scripts/build_release_zip.py --host claude
-  --smoke-test <zip>` exercises the committed `hosts/claude` package. Spec
-  061-06 owns the full Claude install-verification slice.
-- **Codex:** `python3 scripts/codex_install_smoke.py` validates the committed
-  `hosts/codex` package and probes a live Codex CLI when present. Spec 061-07
-  owns the full Codex install-verification slice.
-- **Copilot:** `install_contract.validate_copilot_package` — wired into
-  `python3 scripts/build_release_zip.py --host copilot --smoke-test <zip>` —
-  validates the committed `hosts/copilot` package's manifest-declared legacy
-  component paths (`skills`, `agents`, `hooks`) and the skills, agents, hook
-  config, scripts, and templates those paths resolve to. For a live discovery
-  check, install into an isolated `COPILOT_HOME`, run `copilot -C <empty-dir>
-  skill list`, and confirm `spec-workflow` appears; then select
-  `--agent jig:reviewer` with a model that does not exist and confirm Copilot
-  stops at the model ("is not available"), not with "No such agent". A headless `copilot -p` session does not reliably prove hook
-  firing (folder-trust/mode limits), so hook verification is the declared-path
-  validator plus release-zip smoke rather than `copilot plugin list`.
-
-### From source (contributors)
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the local-marketplace
-workflow used during development.
-
-## Repository structure (for contributors)
-
-Four peers: the **canonical source root**, and the committed **`hosts/claude`**,
-**`hosts/codex`**, and **`hosts/copilot`** packages. The three host packages
-are **committed, source-derived build outputs** — kept fresh by the drift
-guard (`python3 scripts/build_host_packages.py [--check]`) and **NOT
-hand-edited**. The host packages have **different internal shapes**: Claude
-and Copilot are both **flat** plugins (`.claude-plugin/plugin.json` /
-`.plugin/plugin.json` at the package root — Copilot's runtime tree nests under
-`.github/` instead of the package root) while Codex is **marketplace-wrapped**
-(`hosts/codex/.agents/plugins/marketplace.json` + `hosts/codex/plugins/jig/...`).
-
-```
-# Canonical source root (dev tooling + the tree the host packages build from):
-.claude-plugin/plugin.json       # Claude plugin source manifest
-.claude-plugin/marketplace.json  # remote-install pointer → ./hosts/claude
-.agents/plugins/marketplace.json # Codex remote-install pointer → ./hosts/codex/plugins/jig
-.github/plugin/marketplace.json  # Copilot remote-install pointer → ./hosts/copilot
-.codex-plugin/plugin.json        # Codex plugin source manifest
-skills/                          # Skill definitions (SKILL.md per skill)
-agents/                          # Subagent definitions
-hooks/                           # Hook configuration + Python scripts
-scripts/                         # Top-level dev scripts (verify-install, …)
-templates/                       # Source templates scaffold-init generates from
-docs/                            # Dev docs for jig itself (dogfooded workflow)
-  specs/                         # Specs for jig's own features
-  memory/                        # jig's own memory layer
-  decisions/                     # Architectural decisions (ADRs)
-
-# Committed, drift-guarded host packages (built from source; NOT hand-edited):
-hosts/
-  claude/                        # COMMITTED flat Claude plugin package
-  codex/                         # COMMITTED marketplace-wrapped Codex package
-    .agents/plugins/marketplace.json
-    plugins/jig/                 # the Codex plugin tree
-  copilot/                       # COMMITTED flat Copilot plugin package
-    .plugin/plugin.json
-    .github/{skills,agents,hooks,scripts,templates}/
-dist/                            # gitignored — host-explicit release ZIPS ONLY
-```
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for the local install + verify flow,
-then [docs/workflow.md](docs/workflow.md) for the spec lifecycle. **Every
-change to jig starts with a spec.** PRs squash-merge with conventional-commit
-titles (`feat(scope): …` / `fix(scope): …`); the `pr-title.yml` workflow
-enforces the shape, and CONTRIBUTING § Releasing has the version-bump effect of
-each prefix.
-
-How jig compares against other AI-native playbooks — and where each known gap
-is owned — lives in
-[CONTRIBUTING § Comparison and gap response](CONTRIBUTING.md#comparison-and-gap-response).
-
-## Status
-
-Tier 0 and Tier 1 are complete — all 20 skills, 3 subagents, and the jig hooks
-ship today, and jig is dogfooded on its own spec lifecycle. For live per-slice
-state, see the **[status board](docs/specs/README.md)**.
-
-**Supported today:** Claude Code and Codex in scaffold and plugin shapes, plus
-GitHub Copilot CLI in plugin shape (spec 113 / ADR-0061), all from the shared
-source tree. Codex role prompts are bundled as prompt source, rendered
-to TOML for scaffold mode, and installable for plugin users via the explicit
-Codex agent helper; plugin-native Codex custom-agent discovery remains the
-tracked follow-up in [spec 033](docs/specs/033-host-adapter-portability/spec.md).
-Copilot's per-host install verification is a static package validator, not a
-live-CLI probe — see "Verifying a host install" above.
+Most other pages in `docs/` describe jig 2 or the v3 beta; [AGENTS.md](AGENTS.md) lists the current ones. License: [MIT](LICENSE).
