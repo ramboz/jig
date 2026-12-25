@@ -41,6 +41,7 @@ you create a note; update its status/promotion when it resolves.
 
 | ID | Topic | Status | Related / Promoted to |
 |----|-------|--------|------------------------|
+| [R-002](R-002-claude-code-verification-assessment.md) | The Claude Code team's verification practices read against jig and servo (re-anchored on v3 from `main`) | CONCLUDED | ADR-0071 (Accepted), spec 126 (draft), [B-check-base-shadowed-by-tag](../bugs/B-check-base-shadowed-by-tag.md), [B-check-stale-after-retarget](../bugs/B-check-stale-after-retarget.md), refinement-todo "a repo-owned `verify` skill" |
 | [R-003](R-003-cross-repo-proof.md) | Cross-repo proof in jig v3 (workspace repo + code repos) | OPEN | spec 147 (draft), ADR-0080 (Proposed) |
 
 ## Hand-offs
