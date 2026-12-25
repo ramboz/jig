@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.18.2](https://github.com/ramboz/jig/compare/v2.18.1...v2.18.2) (2026-12-25)
+
+
+### Documentation
+
+* **decisions:** settle the R-002 ADRs (accept 0070/0071/0082/0083, park 0072/0073) ([#369](https://github.com/ramboz/jig/issues/369)) ([00e197e](https://github.com/ramboz/jig/commit/00e197ec32a7713102f2110906f231f90bdb0b26))
+* **research:** file the Claude Code verification read as R-002 with six ADRs and seven specs ([#256](https://github.com/ramboz/jig/issues/256)) ([bde6a0e](https://github.com/ramboz/jig/commit/bde6a0ee696c50571c8eb11e6de35ea844c2f6e1))
+
 ## [2.18.1](https://github.com/ramboz/jig/compare/v2.18.0...v2.18.1) (2026-12-09)
 
 
