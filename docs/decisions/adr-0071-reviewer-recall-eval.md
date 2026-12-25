@@ -82,8 +82,8 @@ and sets a floor on catches that a re-run alone can move, so the gate would be f
 We will replay jig's two reviewer prompts offline, one case at a time, against defects jig really had, under these
 rules. Spec [126](../specs/126-reviewer-recall-eval/spec.md) builds it.
 
-1. **Corpus.** One case file. A case is v3's review unit: one fix, or one spec's slices as one branch review covers
-   them. *Escapes*: a `DONE` v2 bug record, a `B-` note or a `Jig-Bug` fix whose defect came in with a change someone
+1. **Corpus.** One case file. A case is the smallest diff a v3 review would have covered: one fix or one slice, widened
+   to a spec's first slice only when the defect lies between slices. *Escapes*: a `DONE` v2 bug record, a `B-` note or a `Jig-Bug` fix whose defect came in with a change someone
    can identify. The case is the tree where that change landed; the base is the default branch just before it. When
    the defect lies between slices of one spec, the base is the default branch just before that spec's first slice,
    and the case is in reach: one v3 review covers all of them. Other work that landed in between stays in that diff.
@@ -155,11 +155,15 @@ split; and slice 126-01 counts the usable cases before any harness is built.
 - **The corpus clears 10 (unknown, load-bearing).** A defect between slices of one spec, which `main` called
   `cross-slice`, is now in reach, so v3's unit can only add `detectable` cases. Slice 126-01 counts before anything
   else is built.
+- **Slice-sized diffs stand for branch-sized ones (unverified).** v3 reviews a feature's whole branch once
+  (`review/SKILL.md:63-64`), so the live reviewer usually sees a larger diff than a case does. The cases an edit loses
+  and gains on a case's diff are assumed to be the ones it loses and gains on the branch diff; a larger diff could hide
+  a catch that a smaller one shows.
 - **Results carry over to the native reviewer (unverified, load-bearing).** The skill prefers a native host reviewer
   handed jig's prompt (`review/SKILL.md:8-11`); the replay scores the prompt on a bare pinned model with host config
   removed. The cases an edit loses and gains on the bare reviewer are assumed to be the ones it loses and gains on the
-  native one. A spot replay by hand of a few test cases through the native reviewer, before and after one edit, would
-  show it does not hold if those cases differ; results then speak only for the bare reviewer.
+  native one. Slice 126-02's spot replay tests this before any harness code: if the native reviewer loses or gains
+  different cases, results speak only for the bare reviewer.
 - **The v3 prompt reads old trees (unverified).** It names only a diff and slice or bug text, so it should apply to
   v2-era cases; a case it cannot fill in is `inconclusive`.
 - **A headless run can be sandboxed (unverified).** The host can run a given prompt in a scratch repo with no user or

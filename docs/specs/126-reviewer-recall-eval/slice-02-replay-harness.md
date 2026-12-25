@@ -7,10 +7,14 @@ status: draft
 **Goal:** one command replays a prompt against each case and prints the stage each case reached; a second measures, once,
 how much a re-run alone moves the answer.
 
-**Before any code:** slice 01 reports `gate: build`. Two results are written in this slice first. (1) A probe: the host's
+**Before any code:** slice 01 reports `gate: build`. Three results are written in this slice first. (1) A probe: the host's
 headless mode runs a given prompt in a scratch repo with no user or project config and no network, can run that repo's
 suite, runs on a pinned model and reports usage. If it cannot, stop. (2) A pilot: 3 to 5 `high` `detectable` tuning
-cases, 3 runs each, by hand. If fewer than 3 are caught at least once, stop and keep the case file as a list.
+cases, 3 runs each, by hand. If fewer than 3 are caught at least once, stop and keep the case file as a list. (3) A
+spot replay, by hand, on the pilot cases: each case replayed with `review` §2 as it stood before PR #353 added checks 6
+and 7 and as it stands after, once headless on the pinned model and once through one native reviewer. If the two
+reviewers lose or gain different cases, record that results speak only for the bare reviewer (ADR-0071,
+Assumptions), and go on.
 
 **Acceptance Criteria:**
 
