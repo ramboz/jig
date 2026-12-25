@@ -1,0 +1,28 @@
+---
+status: draft
+---
+
+# 160-02: Four short skills
+
+`spec`, `build`, `fix` and `decide`. A reviewer reads criteria 1 to 7 in the files; no test pins the wording (the release plan's no-go).
+
+## Acceptance Criteria
+
+1. All four say what to do when the work goes against a decision in force: stop, write the replacement as a new file with
+   `status: proposed`, say so, and leave the code and the slice's status alone. Only the owner accepts it.
+2. `spec` writes numbered criteria, with example inputs and outputs for each limit, range, rounding or format. It writes the
+   acceptance tests in `acceptance/`, sees them fail on the current code, and names them in `tests:`. A fresh agent compares the plan
+   with the decisions once before the owner sees it.
+3. `build` works test first, one criterion at a time, never changes a file in `acceptance/`, and sets the slice to `done` in the same
+   branch. It adds a short `## Notes` section only if the next person needs it.
+4. `fix` starts with a test that fails on the old code for the reported reason, and says how to see that: run it in a second worktree at
+   the commit the branch started from. The title of its pull request starts with `fix`, which is how servo knows to ask for that proof.
+5. `decide` writes one short file: context, decision, options rejected, and what it replaces. It is `proposed` unless the owner has made
+   the choice in this session.
+6. Without a servo check in the project, `build` and `fix` ask a fresh agent to review the change against the slice and the
+   decisions, at most twice. With one, they leave the review to it.
+7. No skill mentions a trailer, a base pin, `jig check`, `jig teeth` or `jig tag`.
+8. Each skill is at most 60 lines, and the four together at most 200.
+9. Tried in Claude Code on hopper's `tally` test project, three times each: "plan a way to export expenses as CSV", "build slice 001-01",
+   "refunds with cents come out wrong, fix it" and "we decided to keep the log in UTC, write that down" each load the skill that fits at
+   least 2 of 3 times, and the result meets criteria 2 to 5. The results are in the slice's notes. Expected cost: about $3, asked for first.
