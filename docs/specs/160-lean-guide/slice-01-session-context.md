@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 160-01: The session starts with the rules, the decisions and the open work

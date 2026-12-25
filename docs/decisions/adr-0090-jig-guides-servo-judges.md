@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0090: jig guides the agent; servo judges the work
@@ -35,7 +35,7 @@ servo v1 did, for $4.44 against $6.39. Asked for something that goes against a d
 - A project with jig and without servo has guidance and no gate.
 - Nothing stops a secret from being written, or a force-push or `rm -rf`, inside a session. The host's permissions,
   branch rules and GitHub's push protection have to do that. servo sees a secret only after it was pushed.
-- If accepted, this replaces ADR-0076 sections 1 to 4 and 7, the rows on review and teeth in its section 8, ADR-0085, and what
+- This replaces ADR-0076 sections 1 to 4 and 7, the rows on review and teeth in its section 8, ADR-0085, and what
   ADR-0084 says of trailers. It replaces the half of ADR-0087 on CI, as jig has no check to follow; the plugin keeps its channel.
   ADR-0086 stands, but the review of the release cycle no longer decides when v2 goes: the owner does, after the pilot.
   ADR-0079 was never accepted and is dropped.

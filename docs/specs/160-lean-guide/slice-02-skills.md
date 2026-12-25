@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 160-02: Four short skills

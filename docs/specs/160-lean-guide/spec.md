@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # Spec 160: jig as a small guide
@@ -45,8 +45,8 @@ tests: acceptance/test_004_01.py
 On `v3-lean`, cut from `v3-poc` at 9fc34ed. No tag, no release, and `v3-poc`, `v3-beta` and `main` don't change.
 
 The guide is a new plugin, `jig-lean`, in `v3/lean/`, beside today's in `v3/plugin/`. Today's is at its limit of 3,000 lines and
-stays as it is, checks and skills included, until slice 04 puts the new one in its place. Until then pull requests to `v3-lean` go
-through `jig-check`, and jig is built with the released v3 beta. A project uses one plugin or the other, never both.
+stays as it is, checks and skills included, until slice 04 puts the new one in its place. Commits go straight to the branch. The
+order of work across the four repos is in [the plan](../../lean/plan.md). A project uses one plugin or the other, never both.
 
 ## Not in scope
 
@@ -72,8 +72,8 @@ it then starts on the owner's word after 160-04. 157 slice 04 (the owner's check
   7,200 in servo with file paths, about 3,100 and 3,400 without. Slice 01 sets a limit below the host's.
 - **Decisions still marked proposed are not in force.** hopper's ADR-0001 and ADR-0002 are, although hopper is built on them.
 
-## For the owner
+## What the owner decided
 
-1. **Accept ADR-0090?** Slices 01 to 03 only add. Slice 04 removes the gate and needs the decision accepted first.
-2. **Is merging a plan its approval?** Proposed: yes. The plan's pull request sets its slices to `ready`, and that counts once the
-   owner merges it. This changes today's rule, by which only the owner moves a slice to `ready`, in how it is done, not in who decides.
+2026-12-25: ADR-0090 and slices 01 to 03 are approved. Slice 04 waits until the owner has tried the demo. Merging a plan is its approval: the
+plan's pull request sets its slices to `ready`, and that counts once the owner merges it. This changes how a slice
+becomes `ready`, not who decides.

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 160-03: `status` and `lint` know the acceptance tests
