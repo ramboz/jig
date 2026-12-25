@@ -9,7 +9,8 @@ status: Proposed
 Proposed (2026-12-25). Re-anchored on v3 from `main`'s ADR-0071 (Accepted 2026-12-22, `00e197e`), with the same
 decision rewritten against v3's review. On `main` it passed its fifth frame critique, after four `needs-changes` rounds
 (`docs/decisions/reviews/adr-0071-frame-critique.md` at `00e197e`). The owner re-accepts it after a fresh frame critique
-of this text. On v3, five frame critiques so far found needs-changes, each fixed in its own commit on the port branch.
+of this text. On v3, five frame critiques found needs-changes, each fixed in its own commit on the port branch, and
+the sixth passed.
 
 ## Context
 
@@ -35,8 +36,8 @@ call (`evals/README.md:1-12`), and slice 137-05 removes it (`docs/specs/137-jig-
 **What corpus exists.** `v3-poc` holds 47 numbered v2 bug records (42 `DONE`), nine fixed `B-` notes and 11 commits
 with a `Jig-Bug` trailer. On `main`, about fifteen `DONE` records named the change that introduced them, and the
 eligible escapes were estimated at 15–25. v3 records only a `pass` (`review/SKILL.md:50-52`), but its squash commits
-often name the blockers earlier fresh reviews raised (fb6e1cb, PR #298, names five, each with its own fix commit and
-regression test on the PR head), and every round, failed ones included, stays in the hosts' session logs for as long as
+often name the blockers earlier fresh reviews raised (fb6e1cb, PR #298, names five, fixed in four commits with
+regression tests on the PR head), and every round, failed ones included, stays in the hosts' session logs for as long as
 each host keeps them: `v3/tools/cost.py` already reads their subagents, gives each the `item=` of the `jig tag` line
 run before it (`review/SKILL.md:13`), and names a review by the subagent's type or description (`cost.py:510-514`,
 `:683`). So earlier-round catches come from those logs, from named
