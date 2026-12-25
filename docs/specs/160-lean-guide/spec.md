@@ -42,12 +42,15 @@ tests: acceptance/test_004_01.py
 
 ## Where it is built
 
-On `v3-lean`, cut from `v3-poc` at 9fc34ed. No tag, no release, and `v3-poc`, `v3-beta` and `main` don't change. Until slice
-04 the old checks stay in the tree, pull requests to `v3-lean` go through them, and jig is built with the released v3 beta.
+On `v3-lean`, cut from `v3-poc` at 9fc34ed. No tag, no release, and `v3-poc`, `v3-beta` and `main` don't change.
+
+The guide is a new plugin, `jig-lean`, in `v3/lean/`, beside today's in `v3/plugin/`. Today's is at its limit of 3,000 lines and
+stays as it is, checks and skills included, until slice 04 puts the new one in its place. Until then pull requests to `v3-lean` go
+through `jig-check`, and jig is built with the released v3 beta. A project uses one plugin or the other, never both.
 
 ## Not in scope
 
-- The `adopt` skill and the upgrade from jig 2.x or the v3 beta: phase 3 of the plan. Until then `adopt` stays as it is.
+- The `adopt` skill and the upgrade from jig 2.x or the v3 beta: phase 3 of the plan. From slice 04 until then, this branch has no `adopt`.
 - jig's v2 code on this branch (spec 137, slice 05).
 - `v3/tools/cost.py`. gauge fetches it at a pinned commit; it goes when gauge no longer does.
 - Work across several repos (spec 147, ADR-0080): parked.
@@ -58,7 +61,8 @@ On `v3-lean`, cut from `v3-poc` at 9fc34ed. No tag, no release, and `v3-poc`, `v
 
 If the owner approves this spec, these no longer have anything to build, and the owner closes them: 137 slice 04 (the cycle
 review), 140 slices 02 and 03 (the check's release channel), 158 (the suite once) and 159 (disputed blockers; servo 055-04
-takes its rule over). 137 slices 05 to 08 stay for phase 3. 157 slice 04 (the owner's check of subfolders) stays.
+takes its rule over). 137 slices 05 to 08 stay for phase 3. Slice 05, removing v2, was to start on 137 slice 04's outcome;
+it then starts on the owner's word after 160-04. 157 slice 04 (the owner's check of subfolders) stays.
 
 ## Risks
 

@@ -22,10 +22,9 @@ status: draft
    says in one line that the decisions could not be loaded.
 10. In a repo with `.jig/projects`, it shows the project around the session's folder, with ids as ADR-0088 has them (`one/007-02`).
 11. Claude Code, Codex and Copilot CLI each get it in the form that jig v3 uses for them today.
-12. All this holds in a project with a `servo.json` at its root, servo's new config. There the old Stop and PreToolUse hooks also do
-    nothing. A project without that file gets exactly what jig gives it today, until 160-04.
+12. The plugin `jig-lean` in `v3/lean/` has this as its only hook, and a session with it loads nothing of `v3/plugin/`. The files in
+    `v3/plugin/` are unchanged.
 
 ## Notes
 
 - The rules are the page that was tested (`bench/lean/arms/lean/RULES.md` in hopper). Changing them means testing them again (160-04).
-- Criterion 12 is only for the pilot, where the old and the new gate would otherwise ask for different things. 160-04 removes it.

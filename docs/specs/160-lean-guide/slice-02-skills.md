@@ -4,7 +4,7 @@ status: draft
 
 # 160-02: Four short skills
 
-`spec`, `build`, `fix` and `decide`. A reviewer reads criteria 1 to 7 in the files; no test pins the wording (the release plan's no-go).
+`spec`, `build`, `fix` and `decide`, in `v3/lean/`. A reviewer reads criteria 1 to 7 in the files; no test pins the wording (the release plan's no-go).
 
 ## Acceptance Criteria
 
