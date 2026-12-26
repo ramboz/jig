@@ -40,7 +40,7 @@ the v3 beta.** Don't follow them, and don't correct them.
 
 ## How to work here
 
-1. Take a slice of spec 160 that is `ready`; older specs with `ready` slices are not worked on. Read it, its `spec.md` and the decisions it touches.
+1. Take a slice that is `ready`. The slices of older specs that were `ready` are parked as `draft`: leave them. Read it, its `spec.md` and the decisions it touches.
 2. Write a failing test for each criterion, see it fail for the right reason, then write the least code that passes it.
 3. Run the tests and ruff (below). A result that you haven't seen is not a pass, and what can't be determined is reported as unknown.
 4. A fresh agent that hasn't seen your reasoning reviews the change against the slice, at most twice.
@@ -55,6 +55,13 @@ coordinator within the plan, as the plan says.
 trailers, reviews or a check, this file counts. If one of them refuses something, don't work around it: tell the owner.
 
 **Not allowed:** changing another branch, tagging, releasing, force-pushing, or getting past a failed check or a branch rule.
+
+## hopper and servo work here too
+
+`servo.json` and `hopper.json` on `v3-lean` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request to this branch.
+`HOPPER_BRANCH=v3-lean hopper run` builds the first slice that is `ready` and names its tests in `acceptance/`. The owner merges.
+The files under `owner_files` are the owner's: a worker's pull request may not change them. jig 2 and the v3 beta are among them, as servo's check runs only the lean tests.
+
 
 ## Tests
 

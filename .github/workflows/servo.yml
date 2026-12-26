@@ -1,0 +1,25 @@
+name: servo
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions: {}
+concurrency:
+  group: servo-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: true
+jobs:
+  servo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: ramboz/servo/check@562fff80e060176a48434ebe699d2890455ab5c2
+  unclaimed:  # says so when there is nothing to review. It runs no code of the project, so add no step here
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: ramboz/servo/check/unclaimed@562fff80e060176a48434ebe699d2890455ab5c2

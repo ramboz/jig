@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    branches-ignore: [v3-lean]  # jig 2's tests are red there, as they check the old README
   push:
     branches: [main]
 

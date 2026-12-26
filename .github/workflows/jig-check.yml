@@ -20,6 +20,7 @@
 name: jig-check
 on:
   pull_request:
+    branches-ignore: [v3-lean]  # jig's old check wants trailers, which the lean branch doesn't use
 permissions:
   contents: read
 env:

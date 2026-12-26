@@ -1,0 +1,15 @@
+{
+  "setup": "python3 -I -m venv .venv && .venv/bin/python -I -m pip install -q pytest==8.4.2 pytest-xdist==3.8.0 ruff==0.15.17",
+  "checks": {
+    "unit": "cd v3/tests && ../../.venv/bin/pytest -q -n 4 test_lean_*.py",
+    "lint": ".venv/bin/ruff check v3"
+  },
+  "run_tests": ".venv/bin/pytest -q -n 3 --junitxml={report} {files}",
+  "owner_files": ["servo.json", "hopper.json", "acceptance/**", ".github/**", "pyproject.toml", "**/conftest.py", "pytest.ini", ".pytest.ini", "pytest.toml", ".pytest.toml", "setup.cfg", "setup.py", ".venv", "tox.ini", "ruff.toml", ".ruff.toml", "**/sitecustomize.py", "**/*.dist-info/**", "**/*.egg-info/**", "pytest.py", "pytest/**", "v3/plugin/**", "v3/ci/**", "v3/tools/**", "skills/**", "hooks/**", "agents/**", "templates/**", "scripts/**", "hosts/**", "evals/**"],
+  "docs": ["docs/**", "*.md"],
+  "tests": ["v3/tests/**"],
+  "owners": ["ramboz"],
+  "workers": ["hopper/**"],
+  "timeout_minutes": 15,
+  "review": {"model": "claude-sonnet-5-6", "max_usd": 0.6, "rounds": 4}
+}
