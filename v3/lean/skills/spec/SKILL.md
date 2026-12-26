@@ -10,7 +10,7 @@ description: Plan a feature before there is code, as small slices with numbered 
 2. Write these files. `NNN` is the next free number. In a repo with a `.jig/projects` file, use the folder of the project it is for.
 
    ```
-   docs/specs/NNN-name/spec.md            why, what is in, what is not, the slices in order
+   docs/specs/NNN-name/spec.md            starts with its `status:`, as a slice does; why, what is in, what is not, the slices in order
    docs/specs/NNN-name/slice-01-name.md   one slice
    acceptance/test_NNN_01.py              its acceptance tests, named as the project's test runner expects
    ```

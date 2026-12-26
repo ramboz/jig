@@ -6,7 +6,7 @@
 |---|---|---|
 | 0. Walls | proven, second review running | hopper `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | in progress | jig 160-01 and 03 done at bdee3e59; 160-02 loads the right skill in 12 of 12 tries, results being judged. servo 055-01 and 02 at e827b7b, 055-03 at cee21cc |
+| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 02 at e827b7b: four blockers found, being fixed. 055-03 at cee21cc |
 | 3. Review and hopper | in progress | |
 | 4. Demo repo | not started | |
 | 5. hopper builds hopper | not started | |

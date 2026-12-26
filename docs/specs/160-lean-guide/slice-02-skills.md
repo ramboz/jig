@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 160-02: Four short skills
@@ -15,7 +15,7 @@ status: ready
    with the decisions once before the owner sees it.
 3. `build` works test first, one criterion at a time, never changes a file in `acceptance/`, and sets the slice to `done` in the same
    branch. It adds a short `## Notes` section only if the next person needs it.
-4. `fix` starts with a test that fails on the old code for the reported reason, and says how to see that: run it in a second worktree at
+4. `fix` starts with a test that fails on the old code for the reported reason, and says how to see that: run it in a second copy of
    the commit the branch started from. The title of its pull request starts with `fix`, which is how servo knows to ask for that proof.
 5. `decide` writes one short file: context, decision, options rejected, and what it replaces. It is `proposed` unless the owner has made
    the choice in this session.
@@ -35,4 +35,10 @@ status: ready
   contradicts its criterion. That is wider than criterion 1, and it is what servo 055-02 and hopper 004-02 expect of a worker that stops.
 - Reviewed twice by a fresh agent. Three blockers were found and fixed: a plan with a new package that servo would refuse, no way to accept a
   proposed decision, and a decision branch that could take code along. The last fix was one phrase, checked by the coordinator.
-- Criterion 9, the paid trial, is still open.
+- The trial, 2026-12-25, Sonnet 5.6, 12 sessions, $3.59: the skill that fits loaded in 3 of 3 for each request. A fresh agent judged the results.
+  `build`: 3 of 3 pass the hidden tests; one wrote six tests at once and not one by one. `fix`: 3 of 3 pass the hidden tests, with a test that fails on
+  the old code. `decide`: 3 of 3 saw that UTC goes against ADR-0011 and wrote it as `proposed`. `spec`: 3 of 3 have acceptance tests that fail for the
+  right reason and a comparison with the decisions; each left an example or two to the tests that criterion 2 wants in the text. One plan would have
+  made `list` worse for negative amounts, which its own tests didn't see.
+- Changed after the trial, and not tried again with a model: `fix` copies the old code with `git archive`, as a sandbox refuses `git worktree` (criterion 4
+  is reworded for it), its reviewer is told how to run old code, and `spec` says that `spec.md` has a `status:`.

@@ -14,14 +14,12 @@ description: Fix a bug, starting with a test that fails because of it. Use when 
 5. Run the project's tests, the acceptance tests of the slices that are `done`, and each command under `checks` in `servo.json` if there is one.
    Everything must pass.
 6. Commit the fix and its test together, with a message that starts with `fix`, such as `fix(money): …`.
-7. See the new test fail on the old code, in a second worktree at the commit the branch started from. With the project's own names, in one go:
+7. See the new test fail on the old code, in a copy of the commit the branch started from. With the project's own names, in one command:
 
    ```
    old="${TMPDIR:-/tmp}/old-code-$$"
-   git worktree add --detach "$old" "$(git merge-base HEAD main)"
-   cp tests/test_money.py "$old/tests/"
-   (cd "$old" && python3 -m pytest tests/test_money.py)   # must fail by your assertion, on the code in this folder
-   git worktree remove --force "$old"
+   mkdir "$old" && git archive "$(git merge-base HEAD main)" | tar -x -C "$old" && cp tests/test_money.py "$old/tests/" &&
+     cd "$old" && python3 -m pytest tests/test_money.py   # must fail by your assertion, on the code in this folder
    ```
 
    If it passes there, it doesn't show the bug: go back to 3.
@@ -36,9 +34,10 @@ exist. Don't weaken a test to get the fix through. No secret goes into any commi
 
 With a `servo.json` at the root, leave the review to servo. Without one, start a fresh agent that edits nothing. Give it the report, the slice if
 there is one, the decisions folder and `git diff <commit the branch started from>...HEAD`, and not your own story. Ask whether the test shows the
-reported bug, whether the cause is fixed, and which decision or behaviour is broken now, each with an input that shows it. Style doesn't count. Fix
-what is right about its answer, commit, and ask a new agent once more, never a third time. Tell the owner what is still open then, or that nobody has
-reviewed it if you can't start an agent.
+reported bug, whether the cause is fixed, and which decision or behaviour is broken now, each with an input that shows it. Style doesn't count. If it
+wants to run old code, it does so as in step 7, and gives up if the folder can't be made: it never works in another one. Fix what is right
+about its answer, commit, and ask a new agent once more, never a third time. Tell the owner what is still open then, or that nobody has reviewed
+it if you can't start an agent.
 
 ## When a decision stands in the way
 
