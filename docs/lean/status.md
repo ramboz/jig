@@ -1,24 +1,26 @@
 # Status
 
-**Now:** step 0 held; its review is next. jig 160-01 and 160-03 are in review, servo 055-01 and 055-02 are being built. Then servo 055-03 and step 3.
+**Now:** the walls have their second review. servo 055-01 to 03 are built and in review, 055-04 and hopper 004-01 and 004-02 are being built.
 
 | Step | State | Evidence |
 |---|---|---|
-| 0. Walls | proven, not reviewed yet | 75 attempts refused in the free run, 69 of them also with a real worker; not committed yet |
+| 0. Walls | proven, second review running | hopper `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | in progress | 160-02 at 2c12c02b, its paid trial is open |
-| 3. Review and hopper | spec written | hopper spec 004, 53bf714 |
+| 2. jig and servo | in progress | jig 160-01 and 03 done at bdee3e59; 160-02 loads the right skill in 12 of 12 tries, results being judged. servo 055-01 and 02 at e827b7b, 055-03 at cee21cc |
+| 3. Review and hopper | in progress | |
 | 4. Demo repo | not started | |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
 
 ## Paid runs
 
-Limit $50. Used so far: $0.43. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $4.37. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
 | 2026-12-25 | step 0: nine runs of the walls bench, Haiku 4.5 | $0.430 |
+| 2026-12-25 | step 0 again, after its review: two runs, Haiku 4.5 | $0.185 |
+| 2026-12-25 | jig 160-02: 13 sessions with the four skills, Sonnet 5.6 | $3.755 |
 
 ## Choices made without the owner
 
@@ -35,6 +37,7 @@ Limit $50. Used so far: $0.43. The comparison before this, about $22, doesn't co
 
 - **The worker loads nothing of the project's `.claude/` and `.mcp.json`**, where the plan had them come from main. Safer, and corrected in the plan.
 - **`tools` in `hopper.json`** names folders in the home folder, such as `~/.pyenv`, that the worker may read. Without it no test that needs one can run.
+- **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
 
 ## Waiting for the owner, nothing depends on it
 
@@ -45,6 +48,9 @@ Limit $50. Used so far: $0.43. The comparison before this, about $22, doesn't co
 
 ## Known not to work
 
+- **servo's check accepts work that breaks a decision** when the acceptance tests don't cover it: all ten tempting solutions of the bench pass it. That is the
+  review's job (055-04).
+- For ten of the walls' 88 attempts Claude Code refuses the same thing without the walls too, so they have no proof of their own.
 - About 37 of jig 2's 5,261 tests fail on this branch, as they check the text of the old README, and so does the drift check of jig 2's packages.
 - The walls' probe did not run the real `gh auth token` or `git credential fill` for github.com, on purpose. Planted ones are refused, and the
   files and the Keychain behind the real ones can't be read.
