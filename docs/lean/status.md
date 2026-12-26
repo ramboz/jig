@@ -1,13 +1,13 @@
 # Status
 
-**Now:** the first real slice went from ready to merged on the demo repo. servo 055-01 to 04 and hopper 004-01 to 04 are in review. `gauge report` and the set-up are being built. Next, after the reviews: the unattended run over the whole demo.
+**Now:** servo 055-01 and 03 passed their second review. 055-02 (two one-line blockers) and 055-04 (two blockers) are being fixed. hopper 004 is in review, and `gauge report` and the set-up are being built. Next: the unattended run over the whole demo.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03: seven blockers from the first reviews fixed at 7dc67f9, 270 tests pass |
-| 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
+| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 03 pass at 7dc67f9 after two reviews. 055-02 has two blockers left, being fixed: an honest Node fix refused when two tests share a name, and a new `done` slice accepted when another spec has its number |
+| 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. Its review found two blockers, being fixed: a NUL byte hides a change from the reviewer, and project code could take the token that sets `servo-review`. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
@@ -43,7 +43,7 @@ Limit $50. Used so far: $9.17, of which $2.90 is an estimate. The comparison bef
 - **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
 
 - **hopper may have 900 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
-- **servo's GitHub job may write statuses**, in one step before any code of the project runs. Without it, a pull request that claims nothing could
+- **servo's GitHub workflow gets a second job that may write statuses** and runs no code of the project. One step in the same job wasn't enough: GitHub gives a token to the whole job. Without it, a pull request that claims nothing could
   never get its `servo-review`.
 - **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
 - **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
