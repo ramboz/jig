@@ -9,12 +9,12 @@
 | 2. jig and servo | done | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03 done at 5717592, after two reviews each: 309 tests pass, and the last two blockers were tried again by the coordinator with real Node |
 | 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
-| 5. hopper builds hopper | two of three | `lean-pilot` with the same branch rules as the demo. [Pull request 16](https://github.com/ramboz/hopper/pull/16), a small change by the coordinator that claims nothing: `servo` 1:36 minutes. [Pull request 17](https://github.com/ramboz/hopper/pull/17), slice 005-01, a bug fix built by hopper with Sonnet 5.6: 13 minutes in all, first try, `servo` 2:57 minutes, right by the hidden tests. servo refused neither of them |
+| 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
 | 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
 
 ## Paid runs
 
-Limit $50. Used so far: $19.60, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $20.96, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -30,6 +30,7 @@ Limit $50. Used so far: $19.60, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | demo: the second run, 002-02 and 003-01, four tries $1.01 and four reviews $0.63, Sonnet 5.6 | $1.64 |
 | 2026-12-25 | demo: the third run, 002-02, 003-01 and 004-02, five tries $3.34 by Opus 5.6 and five reviews $0.88 by Sonnet 5.6 | $4.22 |
 | 2026-12-25 | hopper's slice 005-01 on `lean-pilot`, one try and one review, Sonnet 5.6 | $0.57 |
+| 2026-12-25 | hopper's slice 005-02 on `lean-pilot`, two tries and two reviews, Sonnet 5.6 | $1.36 |
 
 ## Choices made without the owner
 
@@ -74,6 +75,21 @@ Nothing depends on these two:
 - **The review is exacting, and it was right.** All it found on 003-01 in the second round was true when tried, though rare. The plan never said how much of Markdown counts. It wasn't
   made milder. The coordinator wrote ADR-0009 in the demo instead, which leaves three rare forms out on purpose. That makes the slice easier than it was in the first run.
 - Two workers proposed an ADR-0008 each, on different branches, for different things.
+
+## hopper builds hopper: the report
+
+| Change | Built by | From start to ready | Tries | Cost | `servo` on GitHub |
+|---|---|---|---|---|---|
+| 16, clearer messages, claims nothing | the coordinator | | | $0 | 2:00 |
+| 17, slice 005-01, a bug fix | hopper | 13 minutes | 1 | $0.57 | 3:04 to 3:29 |
+| 18, slice 005-02 | hopper | 34 minutes | 2 | $1.36 | 2:11 to 2:50 |
+
+- **Refused though right: nothing.** So the check is ready, by criterion 4 of servo 055-05.
+- **Refused, and rightly: once.** The review of 005-02 found that a branch stays for good if hopper is killed between opening the pull request and writing that down. The second try solved it.
+- **Let through though wrong: nothing that the hidden tests or the coordinator's reading found.** But the worker squeezed lines in three files, `walls.py` among them, to stay under 950 lines. The meaning is the same, compared
+  by syntax tree but for one function that was read. The readable version comes back on `v0-lean`.
+- hopper's own `PR Title` check, which isn't servo's, was red on both titles. The coordinator corrected them by hand before merging. hopper is being changed to write such titles itself.
+- Beside `jig-check`: its last runs that did something took 15 to 35 seconds and cost nothing. But it ran no tests, and servo runs them all.
 
 ## What the third run taught
 
