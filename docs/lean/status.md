@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the second unattended run over the demo merged nothing more: 002-02 and 003-01 failed their review twice again. A third and last run, with a stronger model for the worker, waits for the owner's word (below). Also under way: closing the `pluggy.py` gap, three changes to hopper on `lean-pilot`, and after them the last test of step 6 on the public repo `ramboz/lean-tryout`, which the owner allowed on 2026-12-25.
+**Now:** the third and last unattended run over the demo is going on, with Opus 5.6 as the worker, as the owner approved. Next: hopper builds two slices of its own on `lean-pilot`, which is prepared. Also under way: closing the `pluggy.py` gap, and after it the last test of step 6 on the public repo `ramboz/lean-tryout`.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -55,8 +55,8 @@ Limit $50. Used so far: $14.81, of which $2.90 is an estimate. The comparison be
 
 ## Waiting for the owner
 
-- **A third and last run of the demo.** It needs the new branches `hopper/002-02` and `hopper/003-01` deleted (their commits stay in pull requests 25 and 26), and would use Opus 5.6 as the
-  worker. The rest of step 4 depends on it.
+- **How many tries a slice gets**, now two. The owner wondered on 2026-12-25 whether it should be more. The coordinator recommends a number after the third run. In the second run 003-01 went from three
+  blockers to one, and 002-02 stayed at two.
 
 Nothing depends on these two:
 
