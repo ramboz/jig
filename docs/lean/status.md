@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the first unattended run over the whole demo merged two of the five sound slices that were left, and stopped where it should at the sixth. The causes of the rest are fixed. A second run waits for the owner's word on two branches (below). The cheats of servo 055-05 are done. Meanwhile: three changes to hopper on `lean-pilot`.
+**Now:** the second unattended run over the demo is going on, for the three sound slices that the first one left. Then the last test of step 6, on the public repo `ramboz/lean-tryout`, which the owner allowed on 2026-12-25, as well as deleting the two branches that the second run needed gone. Also under way: three changes to hopper on `lean-pilot`.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -53,11 +53,6 @@ Limit $50. Used so far: $13.17, of which $2.90 is an estimate. The comparison be
 - **The demo's `main` only takes a branch that is up to date with it**, so what servo judged is what goes in.
 
 ## Waiting for the owner
-
-- **Deleting the branches `hopper/002-02` and `hopper/003-01` in lean-demo**, so that hopper builds both again. The installed jig hook refused the command, and it isn't
-  worked around. The commits stay readable in pull requests 7 and 8. The rest of step 4 needs this.
-- **A second public repo, `ramboz/lean-tryout`**, asked on 2026-12-25. The last test of step 6, a fresh agent that follows try-it.md on a project without these tools, needs
-  one, and only `lean-demo` was allowed. Everything else goes on without it.
 
 Nothing depends on these two:
 
