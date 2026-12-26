@@ -169,7 +169,7 @@ above still hold, the $50 included.
 ### 7. After the owner has tried it
 
 Not part of this run: removing the old code (jig 160-04, servo 055-06), moving old documents to `docs/archive/`, upgrading existing users, an issue as the way in
-for personal agents, the worker's own GitHub account, running in GitHub Actions, merging by risk, Codex and Copilot as workers, releases.
+for personal agents, work from GitHub issues, projects or Jira and decisions in a wiki ([ADR-0091](../decisions/adr-0091-trackers-feed-git-and-git-is-judged.md), proposed), the worker's own GitHub account, running in GitHub Actions, merging by risk, Codex and Copilot as workers, releases.
 
 If time or money gets short, step 5 is reduced to one change and `gauge report` goes to step 7. Steps 0 to 4 and `try-it.md` are not reduced.
 
