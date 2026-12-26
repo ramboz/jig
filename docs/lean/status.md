@@ -50,7 +50,12 @@ Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison be
 - **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
 - **The demo's `main` only takes a branch that is up to date with it**, so what servo judged is what goes in.
 
-## Waiting for the owner, nothing depends on it
+## Waiting for the owner
+
+- **A second public repo, `ramboz/lean-tryout`**, asked on 2026-12-25. The last test of step 6, a fresh agent that follows try-it.md on a project without these tools, needs
+  one, and only `lean-demo` was allowed. Everything else goes on without it.
+
+Nothing depends on these two:
 
 - **`docs/conventions.md` in jig.** The installed jig hook lets only the owner change it. The new text is in [conventions.md](conventions.md), which counts
   until then.
