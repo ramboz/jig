@@ -1,13 +1,13 @@
 # Status
 
-**Now:** servo 055-01 to 04 are done. hopper 004-03 and 04 get the fixes from their review. The set-up skill and [try-it.md](try-it.md) wait for a fresh agent that follows them. Next: the unattended run over the whole demo.
+**Now:** everything that the demo needs is built and reviewed. The unattended run over the whole demo is going on. After it: a fresh agent that follows [try-it.md](try-it.md), the cheats of servo 055-05, and three changes to hopper on `lean-pilot`.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | done | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03 done at 5717592, after two reviews each: 309 tests pass, and the last two blockers were tried again by the coordinator with real Node |
-| 3. Review and hopper | built, in review | servo 055-04 done after two reviews: 94 tests pass, the last reviewer's attacks fail, and the reviewer was right 10 times of 10 on one case. Its review found two blockers, fixed at 5717592: a NUL byte hid a change from the reviewer, and project code could take the token that sets `servo-review`. 10 of 10 right again with the new prompt. hopper 004 at 45151b4: 359 tests pass. 01 and 02 passed their second review. 03 and 04 have three blockers, being fixed: it merged while `servo` was red if GitHub doesn't require that check, paid a second review beside one that a killed hopper had left, and didn't name what the day's limit kept back. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
+| 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
@@ -43,7 +43,7 @@ Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison be
 - **`tools` in `hopper.json`** names folders in the home folder, such as `~/.pyenv`, that the worker may read. Without it no test that needs one can run.
 - **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
 
-- **hopper may have 900 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
+- **hopper may have 950 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
 - **servo's GitHub workflow gets a second job that may write statuses** and runs no code of the project. One step in the same job wasn't enough: GitHub gives a token to the whole job. Without it, a pull request that claims nothing could
   never get its `servo-review`.
 - **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
