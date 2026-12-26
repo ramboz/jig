@@ -1,6 +1,6 @@
 # Status
 
-**Now:** steps 0 to 5 are done. servo's gap with `pluggy.py` is closed and pushed (caf2b38). Two blockers in the set-up skill are being fixed. After that, all of hopper goes to `v0-lean`, and then the last test of step 6: a fresh agent with only try-it.md, on the public repo `ramboz/lean-tryout`.
+**Now:** steps 0 to 5 are done, and all of it is pushed. The last test of step 6 is running: a fresh agent with only try-it.md, on the public repo `ramboz/lean-tryout`, with at most $6.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -10,7 +10,7 @@
 | 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
-| 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
+| 6. Ready for own projects | in progress | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
 
 ## Paid runs
 
@@ -89,8 +89,8 @@ Nothing depends on these two:
 - **Refused though right: nothing.** So the check is ready, by criterion 4 of servo 055-05.
 - **Refused, and rightly: once.** The review of 005-02 found that a branch stays for good if hopper is killed between opening the pull request and writing that down. The second try solved it.
 - **Let through though wrong: nothing that the hidden tests or the coordinator's reading found.** But the worker squeezed lines in three files, `walls.py` among them, to stay under 950 lines. The meaning is the same, compared
-  by syntax tree but for one function that was read. The readable version comes back on `v0-lean`.
-- hopper's own `PR Title` check, which isn't servo's, was red on both titles. The coordinator corrected them by hand before merging. hopper is being changed to write such titles itself.
+  by syntax tree but for one function that was read. The readable version is back on `v0-lean`.
+- hopper's own `PR Title` check, which isn't servo's, was red on both titles. The coordinator corrected them by hand before merging. hopper writes such titles itself since 560ff90.
 - Beside `jig-check`: its last runs that did something took 15 to 35 seconds and cost nothing. But it ran no tests, and servo runs them all.
 
 ## What the third run taught
@@ -128,9 +128,7 @@ three before it pushes, if a worker does them.
 
 ## Known not to work
 
-- **hopper's titles fail a common rule for pull requests.** `fix: Fix paths …` has no scope and starts with a capital letter, and says "fix" twice. hopper's own `PR Title` workflow turned red on it. The coordinator
-  corrected that title by hand.
-- **hopper waits 30 minutes for a check that was cancelled**, and never starts it again.
+- **hopper doesn't start a cancelled check again.** It says so at once, and what to do.
 - **A slice that waited while main moved on stays "behind main".** hopper doesn't bring its branch up to date, so somebody has to, or the slice is built again.
 - **`setup` runs outside the walls.** With `merge: auto`, a file that a worker changed and that got merged could run there as the owner. What `setup` runs belongs in
   `owner_files`. With `merge: owner`, a person has seen it first.
