@@ -6,7 +6,7 @@ jig is one of four small tools. Each can be used alone. They share files, git an
 |---|---|---|
 | **jig** (this repo) | Guides the session: the rules, the decisions in force, the open slices, four skills | judges or blocks |
 | [**servo**](https://github.com/ramboz/servo/tree/v1-lean) | Judges a pull request by main's rules (`servo`) and has a fresh agent review it (`servo-review`) | starts work, merges |
-| [**hopper**](https://github.com/ramboz/hopper/tree/v0-lean) | Picks a ready slice, runs a worker away from all logins, pushes, opens the draft, asks for the review | builds, judges, changes a status |
+| [**hopper**](https://github.com/ramboz/hopper) | Picks a ready slice, runs a worker away from all logins, pushes, opens the draft, asks for the review | builds, judges, changes a status |
 | [**gauge**](https://github.com/ramboz/gauge/tree/v1-lean) | Reports what was built, what it cost and what is stuck | writes to any project |
 
 This page describes the design. What is built so far is in [status.md](lean/status.md).

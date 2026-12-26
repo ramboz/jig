@@ -34,7 +34,7 @@ And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude C
 ```sh
 mkdir -p ~/lean && cd ~/lean
 git clone -b v1-lean https://github.com/ramboz/servo
-git clone -b v0-lean https://github.com/ramboz/hopper
+git clone https://github.com/ramboz/hopper
 echo 'export PATH="$HOME/lean/servo/check:$HOME/lean/hopper/hosts/claude/bin:$PATH"' >> ~/.zshrc
 ```
 
@@ -46,7 +46,7 @@ In your project's folder:
 
 ```sh
 claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0-lean/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/main/.claude-plugin/marketplace.json
 claude plugin install jig-lean@jig-lean --scope local
 claude plugin install hopper@hopper --scope local
 claude plugin list
@@ -189,7 +189,18 @@ claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-l
 claude plugin uninstall hopper@hopper --scope local && claude plugin install hopper@hopper --scope local
 ```
 
-The last line is right: `update` doesn't notice changes to hopper, as its version number stays the same on this branch.
+The last line is right: `update` doesn't notice changes to hopper, as its version number stays the same between releases.
+
+**If you installed hopper before 2026-12-26**, do this once: hopper has moved from the branch `v0-lean` to `main`.
+
+```sh
+git -C ~/lean/hopper switch main
+claude plugin marketplace remove hopper
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/main/.claude-plugin/marketplace.json
+claude plugin install hopper@hopper --scope local
+```
+
+servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit, or by the branch `v1-lean` in an older setup. To take a newer one, put its commit in both lines, in a pull request of its own.
 
 ## Take it all away
 

@@ -32,7 +32,7 @@ would otherwise build it.
 For developers who let agents do real work on a project that will live for a while. For a throwaway script it is too much.
 
 jig works alone. With its sister tools it becomes a line that builds slices while you are away:
-[servo](https://github.com/ramboz/servo/tree/v1-lean) checks each pull request, [hopper](https://github.com/ramboz/hopper/tree/v0-lean) runs the agents, and
+[servo](https://github.com/ramboz/servo/tree/v1-lean) checks each pull request, [hopper](https://github.com/ramboz/hopper) runs the agents, and
 [gauge](https://github.com/ramboz/gauge/tree/v1-lean) reports what it cost. [How they fit together](docs/architecture.md).
 
 ## Install from this branch
