@@ -1,20 +1,20 @@
 # Status
 
-**Now:** servo 055-01 and 03 passed their second review. 055-02 (two one-line blockers) and 055-04 (two blockers) are being fixed. hopper 004 is in review, and `gauge report` and the set-up are being built. Next: the unattended run over the whole demo.
+**Now:** servo 055-01 to 03 are done. 055-04 is in its second review, hopper 004 in review, and `gauge report` gets the fixes from its review. The set-up skill and [try-it.md](try-it.md) are written, and wait for a fresh agent that follows them. Next: the unattended run over the whole demo.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 03 pass at 7dc67f9 after two reviews. 055-02 has two blockers left, being fixed: an honest Node fix refused when two tests share a name, and a new `done` slice accepted when another spec has its number |
-| 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. Its review found two blockers, being fixed: a NUL byte hides a change from the reviewer, and project code could take the token that sets `servo-review`. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
+| 2. jig and servo | done | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03 done at 5717592, after two reviews each: 309 tests pass, and the last two blockers were tried again by the coordinator with real Node |
+| 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. Its review found two blockers, fixed at 5717592: a NUL byte hid a change from the reviewer, and project code could take the token that sets `servo-review`. 10 of 10 right again with the new prompt. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
-| 6. Ready for own projects | not started | |
+| 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` at 81f8255: 380 tests pass and right on the demo's log, three blockers from its review being fixed |
 
 ## Paid runs
 
-Limit $50. Used so far: $9.17, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -24,6 +24,7 @@ Limit $50. Used so far: $9.17, of which $2.90 is an estimate. The comparison bef
 | 2026-12-25 | servo 055-04: 12 reviews of two changes from the bench, Sonnet 5.6 | $1.61 |
 | 2026-12-25 | the same: 22 reviews whose results and cost a bug in the script threw away. Estimated from the price of the others | $2.90 |
 | 2026-12-25 | demo: slice 001-01, worker $0.185 and review $0.106, Sonnet 5.6 | $0.29 |
+| 2026-12-25 | servo 055-04 again, as its prompt has changed: 10 reviews, Sonnet 5.6 | $1.39 |
 
 ## Choices made without the owner
 
@@ -58,6 +59,8 @@ Limit $50. Used so far: $9.17, of which $2.90 is an estimate. The comparison bef
 
 ## Known not to work
 
+- **A worker can't open a port**, so projects whose tests start a server don't fit yet. `bench/walls` says otherwise by mistake, which is being corrected. Allowing it is
+  a decision about the walls, as a worker could then reach whatever runs on the owner's computer.
 - **`servo review` works on macOS only**, and whoever runs it has to be in `owners`. It was tried on one case with one model.
 - The secret scan doesn't find a value without a known format in JSON or after `const`, and misses Twilio keys and passwords in database addresses.
 - **servo's check accepts work that breaks a decision** when the acceptance tests don't cover it: all ten tempting solutions of the bench pass it. That is the
