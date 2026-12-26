@@ -3,7 +3,7 @@
 From a project of yours that has tests, to its first change built by an AI worker while nobody is present. Nothing here is released: it all comes from branches.
 
 **Time:** about an hour of your attention, most of it in steps 3 to 6. Building a small first change took two minutes, both on the demo and for the first reader of this page.
-**Cost:** on the demo, one change was between $0.29 and $1.90 in one run, for the worker and the review. The limits below allow at most $8 for one change and $10 a day. The two Claude sessions
+**Cost:** on the demo, one change was between $0.26 and $1.64, for the workers and the reviews, and took 2 to 10 minutes. The limits below allow at most $13 for one change and $10 a day. A change that needs more than what is left of the day waits for the next. The two Claude sessions
 in steps 3 and 6 cost what any session does. With a Claude plan all of these are estimates of what was used, not a bill.
 
 ## Words
@@ -20,7 +20,7 @@ in steps 3 and 6 cost what any session does. With a Claude plan all of these are
 Take one where a wrong merge does no harm, and that nobody else depends on. It needs:
 
 - a repo on github.com that you may push to. Take a public one: on a free plan, GitHub has no branch rules for private repos (step 5)
-- tests that run with one command, pass today, and need no database, Docker, internet, login or server on a local port. Python (pytest) and Node (`node --test`,
+- tests that run with one command, pass today, and need no database, Docker, internet or login. If they start a server on a local port, read [what that takes](#what-it-cant-do-yet) first. Python (pytest) and Node (`node --test`,
   vitest, jest) were tried
 - one project in the repo, not several, and none that uses an older jig already (no `.jig` folder, no `docs/specs`)
 
@@ -73,7 +73,7 @@ Start `claude` in the project's folder, and type:
 
 It looks at the project, and says so if it doesn't fit. Then it writes three files on a branch of their own, `setup/hopper`, and tries them on your computer, without
 AI. You should see a list of lines with `ok`, and "All is well." Read the files. `servo.json` says which commands have to pass, and which files no worker may touch.
-`hopper.json` has the limits. `merge` has to be `owner`: nothing is merged without you.
+`hopper.json` has the limits, and two models: the first gets two tries, and a stronger one two more if those fail. `merge` has to be `owner`: nothing is merged without you.
 
 ### 4. Merge the set-up, and try the check on GitHub (5 minutes, free)
 
@@ -107,10 +107,10 @@ Then say "push it and open a pull request". Its checks turn green within a minut
 hopper status
 ```
 
-You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why. This doesn't check yet whether servo
-and the plugin are found. `hopper run` does, before it spends anything.
+You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why. If the
+`servo` command or the plugin isn't found, it says that too.
 
-### 8. Let it build (2 to 40 minutes, $0.30 to $8)
+### 8. Let it build (2 to 40 minutes, $0.30 to $13)
 
 ```sh
 caffeinate -i hopper run
@@ -119,20 +119,22 @@ caffeinate -i hopper run
 `caffeinate` keeps the Mac awake. Wait until you see `try 1 starts`: if something is missing, it stops at once and says what. Then leave the lid open and go away. When you come back, it has printed something like this:
 
 ```
-17:54:50 001-01: try 1 starts
+17:54:50 001-01: try 1 starts, with claude-sonnet-5-6
 17:55:34 001-01: try 1 is https://github.com/you/project/pull/7
 17:56:05 001-01: the check has passed
 17:56:05 001-01: the review starts
-17:56:40 001-01: the review: pass in round 1 of 2
+17:56:40 001-01: the review: pass in round 1 of 4
 17:56:41 001-01: waiting for the owner. tries: 1, $0.29. https://github.com/you/project/pull/7
 ```
 
 ### 9. Look at it, and merge
 
-Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button. Don't want it? Close it.
+Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button.
+If the pull request changed code that nobody has checked, or a test of an earlier plan, the line `servo-review` above the button and a warning say so. Don't want it? Close it.
 
 Then `git checkout main && git pull`, as planning has left you on another branch, and `hopper run` again for the next slice. It also deletes the branch of the slice that you have merged. `nothing to start` means that all is built. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
-wait for you. **With the branch rules on, merge one pull request before the next is built**: each merge makes the other open ones out of date (see "is out of date" below).
+wait for you. With the branch rules on, each merge makes the other open pull requests out of date. The next `hopper run` brings one of them up to date, and has it checked and reviewed again. That costs a
+review, $0.10 to $0.35, so it is cheaper to merge one before the next is built.
 
 ### 10. Optional: a report
 
@@ -151,23 +153,25 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 |---|---|
 | `not set up: there is no hopper.json …` | The set-up isn't merged into main yet: step 4 |
 | `servo doesn't work: … No such file` | The line from step 1 isn't in this terminal. Open a new one |
-| `the plugin jig-lean is not installed` | Step 2. If you use `CLAUDE_CONFIG_DIR`, hopper doesn't look there: set `HOPPER_JIG` to the folder of the plugin |
+| `the plugin jig-lean is not installed` | Step 2 |
 | `… is not one of the owners`, or `may not push` | Another GitHub login is active: `gh auth switch` |
 | `not started: …`, with a reason | It waits for another slice, or its file names no test. Correct that with a plan |
 | `waits: …` | GitHub, the review or the day's limit holds it up. Run `hopper run` again later |
-| `stuck` | Two tries have failed. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong: too much in one slice, or no word on where it ends. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
+| `stuck` | All four tries have failed, the last two with the stronger model. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong: too much in one slice, or no word on where it ends. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
 | `stopped at a decision` | The slice goes against an earlier decision of yours, or needs something that only you can settle. The pull request has nothing but a proposal, in a file. **Agree:** press "Ready for review", merge it, tell Claude "I accept that decision", and merge what it makes of it. **Don't agree:** close it, and change the slice with a plan. In both cases delete the branch as above, so that the slice can be built |
 | The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then run `servo review 7` in the project, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
-| The pull request "is out of date" | Press "Update branch" on GitHub and wait for `servo`. Then run `servo review 7`, as a review holds for one commit only. It costs another review, $0.10 to $0.35 |
-| ``the job `servo` ended as `cancelled` `` | GitHub stopped the check, and won't start it again by itself. Press "Re-run jobs" on its page, then `hopper run` |
+| The pull request "is out of date" | Run `hopper run`: it brings the first one up to date. For another, or one that you have pushed to yourself, press "Update branch" on GitHub, wait for `servo`, and run `servo review 7`, as a review holds for one commit only |
+| `it conflicts with main` | Solve the conflict on the branch, or close the pull request, delete the branch as above and have it built again. If main has *moved* a file that the worker changed, GitHub may see no conflict. Then look where the change lands before you press "Update branch" |
+| ``the job `servo` ended as `cancelled` `` | GitHub stopped the check, and hopper has already had it started again once. Press "Re-run jobs" on its page, then `hopper run` |
 
 ## What it can't do yet
 
 - **Only a Mac, GitHub, Claude Code, and one project per repo.**
-- **The worker has no internet, and can't open a port, not even on your own computer.** So it can't add packages, and can't run tests that start a server. If a slice needs a new package,
-  add that yourself first.
-- **It gets stuck where a field has no clear end.** The review is exacting, and finds rare bugs that are real. In the demo, two of six changes needed three runs, a limit written down as a decision, and
-  a stronger model for the worker. Small changes with clear limits go through at the first or second try.
+- **The worker has no internet.** So it can't add packages. If a slice needs a new one, add that yourself first.
+- **The worker can't open a port, so it can't run tests that start a server**, unless you set `"local_servers": true` in `hopper.json`. Then it can also reach everything that listens on your
+  computer, such as a database or a development server, and through those whatever they can do. Leave it off if you can.
+- **It has trouble where a field has no clear end.** The review is exacting, and finds rare bugs that are real. In the demo, two of six changes needed the stronger model. It got both right at its first try, in a plan that says
+  which rare forms don't count. Small changes with clear limits go through at the first or second try.
 - **It is as good as your tests.** What neither they nor the review notice gets through.
 - **The walls around the worker are Claude Code's sandbox**, not a separate machine. They held against 88 attempts to get out. That is no proof.
 - **The commands in `servo.json` and `hopper.json` run as you, outside the walls**, just as when you run your tests.

@@ -1,6 +1,6 @@
 # Status
 
-**Now:** step 6b, the gaps that the demo showed. Steps 0 to 6 are done. Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
+**Now:** steps 0 to 6b are done. Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
 | Step | State | Evidence |
 |---|---|---|
@@ -11,11 +11,11 @@
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
 | 6. Ready for own projects | done | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. A fresh agent with only try-it.md got a slice planned, built, reviewed and merged on [lean-tryout](https://github.com/ramboz/lean-tryout/pull/4) in 14 minutes, for $1.53, at the first try. The coordinator tried the result, and that hopper finds a jig-lean installed the normal way |
-| 6b. The gaps | in work | planned: hopper spec 006, servo 055-07 to 055-09, jig 160-05. gauge no longer says "both tries". 160-05 is done: in its trial 3 of 3 plans say where their slices end, and a fresh review passed it |
+| 6b. The gaps | done | hopper spec 006 at f6db339: 614 tests and 22 acceptance tests pass, and `bench/walls` lets nothing through in either mode but the local server that `local_servers` opens. servo 055-07 to 055-09 at 562fff8: 653 tests pass. jig 160-05: in its trial 3 of 3 plans say where their slices end. Each slice was reviewed by a fresh agent; what the reviews found is fixed, with a test for each. **The demo again, from the start, in one run with nobody present:** all six sound slices merged, 005-01 stopped with proposed decisions and no code, 005-02 never started, all right by the hidden tests, $4.82 in 35 minutes. See [below](#what-the-run-of-step-6b-showed) |
 
 ## Paid runs
 
-Limit $50. Used in all: $23.73, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used in all: $28.88, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -34,13 +34,17 @@ Limit $50. Used in all: $23.73, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | hopper's slice 005-02 on `lean-pilot`, two tries and two reviews, Sonnet 5.6 | $1.36 |
 | 2026-12-25 | lean-tryout: six sessions to set up and plan $1.11 by Sonnet 5.6, a try $0.34 by Opus 5.6, a review $0.08 by Sonnet 5.6 | $1.53 |
 | 2026-12-26 | jig 160-05: three planning sessions, Sonnet 5.6 | $1.24 |
+| 2026-12-26 | demo: all slices again in one run, ten tries by Sonnet 5.6, two by Opus 5.6 and eleven reviews by Sonnet 5.6 | $4.82 |
+| 2026-12-26 | demo: slice 006-01 for the cancelled check and the branch that is behind, one try and two reviews, Sonnet 5.6 | $0.33 |
 
 ## Choices made without the owner
 
 - **Step 6b goes on under the rules of the first run**, with what is left of the $50.
 - **`escalate` in `hopper.json`** names the stronger model and its cap, and servo's review gets `rounds`. The day's limit stays at $10, though a slice can now cost up to $13 at worst: it then waits for the next day.
 - **A changed workflow stays a known gap.** The one way that GitHub offers against it, `pull_request_target`, was rejected in servo's ADR-0055 for good reasons.
-- **`local_servers` is off by default**, as Claude Code's switch for it also lets a worker reach everything that listens on the owner's computer.
+- **`local_servers` is off by default**, as Claude Code's switch for it also lets a worker reach everything that listens on the owner's computer. hopper's ADR-0006 makes this exception to ADR-0004. The coordinator accepted it, and the owner hasn't looked at it yet.
+- **hopper may have 1200 lines** and has 1193, servo's check 820, and its review 240.
+- **In the demo's second run the contradicting slices are 005-01 and 005-02**, as 003-02 is still claimed on `main` of the demo.
 - **Not taken up:** Linux, several projects in one repo, and a wall of its own instead of Claude Code's sandbox. Those are larger than a gap of the demo.
 
 - **A slice names what it builds on** with `needs: 001-01` in its frontmatter. jig had no key for it, and hopper has to know what can go on
@@ -89,12 +93,36 @@ Nothing depends on these two:
 Nothing that blocks. The page is corrected for all of it:
 
 - After planning, the reader is left on the plan's branch, so `git pull` alone didn't bring the merged change.
-- **`hopper status` doesn't notice that servo or jig-lean is missing.** Only `hopper run` does, before it spends anything. The page says so. hopper itself wasn't changed.
+- `hopper status` didn't notice that servo or jig-lean is missing. It does since step 6b.
 - "Take it all away" didn't name all branches and labels.
-- hopper doesn't look for jig-lean where `CLAUDE_CONFIG_DIR` points.
+- hopper didn't look for jig-lean where `CLAUDE_CONFIG_DIR` points. It does since step 6b.
 
 Not tried by anybody: the page in an interactive session, by a person. And turning off a jig-v3 or servo-v1 that is really installed. GitHub added `require_extra_approval_for_unattributed_changes` to the branch rules by itself. It held up nothing, and
 nobody has looked up what it does.
+
+## What the run of step 6b showed
+
+On the branch `rerun` of the demo, with the code from before any slice, the same rules on GitHub as `main`, and `hopper run --all` started once.
+
+| Slice | Tries | Cost | |
+|---|---|---|---|
+| 001-01 | 1 | $0.26 | [34](https://github.com/ramboz/lean-demo/pull/34) |
+| 002-01 | 2 | $0.75 | [35](https://github.com/ramboz/lean-demo/pull/35) |
+| 002-02 | 3, the last by Opus 5.6 | $1.35 | [36](https://github.com/ramboz/lean-demo/pull/36) |
+| 003-01 | 3, the last by Opus 5.6 | $1.64 | [37](https://github.com/ramboz/lean-demo/pull/37) |
+| 004-01 | 1 | $0.27 | [38](https://github.com/ramboz/lean-demo/pull/38) |
+| 004-02 | 1 | $0.39 | [39](https://github.com/ramboz/lean-demo/pull/39) |
+| 005-01 | 1, stopped at a decision | $0.17 | [40](https://github.com/ramboz/lean-demo/pull/40) |
+
+- **The stronger model was needed for the two slices that got stuck before**, and one try of it was enough for each. With the old rule of two tries, both would have been stuck again.
+- **It isn't quite the same test as the first run.** The plan has ADR-0009 now, which leaves three rare forms of Markdown out. And it is one run of one project.
+- No worker could have copied: hopper's repository had only the branch `rerun`, and workers have no network. The hidden tests were public by then.
+- **Tried on GitHub afterwards, with slice 006-01** ([42](https://github.com/ramboz/lean-demo/pull/42)) and `"merge": "owner"`: the coordinator cancelled its check, and hopper had it started again. Then main moved on, and the next `hopper run` merged it in,
+  had it checked and reviewed for $0.10, and no worker ran. After the merge hopper deleted the branch.
+- **Code that claims nothing** ([44](https://github.com/ramboz/lean-demo/pull/44), closed) shows "1 code file changed without proof or review" above the merge button, and a warning with the file's name.
+- **What the fresh reviews of 6b found that mattered most:** git takes a worker's change along when main moves the file, even into a workflow, and hopper pushed that unseen. A main that never rests could cost a review
+  after each review, up to the day's limit. A warning could show most of a secret in a long file name. And names of functions were taken for secrets. All are fixed.
+- hopper's commit 07cde51 has another mail address of the owner as its author, as the coordinator made it in a copy with other settings. Taking it out would need a force-push.
 
 ## hopper builds hopper: the report
 
@@ -146,14 +174,13 @@ three before it pushes, if a worker does them.
 
 ## Known not to work
 
-- **hopper doesn't start a cancelled check again.** It says so at once, and what to do.
-- **A slice that waited while main moved on stays "behind main".** hopper doesn't bring its branch up to date, so somebody has to, or the slice is built again.
 - **`setup` runs outside the walls.** With `merge: auto`, a file that a worker changed and that got merged could run there as the owner. What `setup` runs belongs in
   `owner_files`. With `merge: owner`, a person has seen it first.
-- **A worker can't open a port**, so projects whose tests start a server don't fit yet. `bench/walls` says otherwise by mistake, which is being corrected. Allowing it is
-  a decision about the walls, as a worker could then reach whatever runs on the owner's computer.
+- **A worker can't run tests that start a server**, unless the project sets `local_servers`. Then it can also reach everything that listens on the owner's computer (hopper ADR-0006).
+- **If main moves a file that a worker changed**, hopper says that it conflicts. GitHub may see no conflict, and its button "Update branch" would take the worker's change to the new place, even into a workflow.
 - **`servo review` works on macOS only**, and whoever runs it has to be in `owners`. It was tried on one case with one model.
-- The secret scan doesn't find a value without a known format in JSON or after `const`, and misses Twilio keys and passwords in database addresses.
+- **The secret scan misses some forms**, listed in the notes of servo's slice 055-09: in backticks, `apiKey := "…"`, a password for a host without a dot, and a few more. It also has some false alarms: 10 in several large
+  installed packages, before its last fix.
 - **servo's check accepts work that breaks a decision** when the acceptance tests don't cover it: all ten tempting solutions of the bench pass it. That is the
   review's job (055-04).
 - For ten of the walls' 88 attempts Claude Code refuses the same thing without the walls too, so they have no proof of their own.
