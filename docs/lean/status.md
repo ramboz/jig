@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the third and last unattended run over the demo is going on, with Opus 5.6 as the worker, as the owner approved. Next: hopper builds two slices of its own on `lean-pilot`, which is prepared. Also under way: closing the `pluggy.py` gap, and after it the last test of step 6 on the public repo `ramboz/lean-tryout`.
+**Now:** the demo is complete, after three runs. hopper is building a fix of its own on `lean-pilot`. After it: a second slice there, closing the `pluggy.py` gap, what the pilot found wrong in the set-up skill, and the last test of step 6 on the public repo `ramboz/lean-tryout`.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -8,13 +8,13 @@
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | done | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03 done at 5717592, after two reviews each: 309 tests pass, and the last two blockers were tried again by the coordinator with real Node |
 | 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
-| 4. Demo repo | **not done**: three of six sound slices are merged | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. Merged with nobody present, and right by the hidden tests: 001-01, 002-01, 004-01. 003-02 stopped with a proposed decision and no code, 003-03 never started. **Not merged after two runs (49 and 12 minutes):** 002-02 and 003-01, and so 004-02, which needs 003-01. The cheats of servo 055-05 are all refused |
+| 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
 
 ## Paid runs
 
-Limit $50. Used so far: $14.81, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $19.03, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -28,6 +28,7 @@ Limit $50. Used so far: $14.81, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | demo: the first run over all slices, eight tries $1.68 and six reviews $0.78, Sonnet 5.6 | $2.46 |
 | 2026-12-25 | servo 055-05: one review of a change that goes against a decision, Sonnet 5.6 | $0.15 |
 | 2026-12-25 | demo: the second run, 002-02 and 003-01, four tries $1.01 and four reviews $0.63, Sonnet 5.6 | $1.64 |
+| 2026-12-25 | demo: the third run, 002-02, 003-01 and 004-02, five tries $3.34 by Opus 5.6 and five reviews $0.88 by Sonnet 5.6 | $4.22 |
 
 ## Choices made without the owner
 
@@ -55,8 +56,8 @@ Limit $50. Used so far: $14.81, of which $2.90 is an estimate. The comparison be
 
 ## Waiting for the owner
 
-- **How many tries a slice gets**, now two. The owner wondered on 2026-12-25 whether it should be more. The coordinator recommends a number after the third run. In the second run 003-01 went from three
-  blockers to one, and 002-02 stayed at two.
+- **How many tries a slice gets**, now two. The owner wondered on 2026-12-25 whether it should be more. The coordinator recommends to leave it at two and to use a stronger model for the worker, see
+  the third run below.
 
 Nothing depends on these two:
 
@@ -72,6 +73,18 @@ Nothing depends on these two:
 - **The review is exacting, and it was right.** All it found on 003-01 in the second round was true when tried, though rare. The plan never said how much of Markdown counts. It wasn't
   made milder. The coordinator wrote ADR-0009 in the demo instead, which leaves three rare forms out on purpose. That makes the slice easier than it was in the first run.
 - Two workers proposed an ADR-0008 each, on different branches, for different things.
+
+## What the third run taught
+
+The only changes were the worker's model, from Sonnet 5.6 to Opus 5.6, and its cap, from $1.50 to $3. The review and the plan stayed the same.
+
+| | Sonnet 5.6, runs 1 and 2 | Opus 5.6, run 3 |
+|---|---|---|
+| 002-02 and 003-01 | none merged in four attempts of up to two tries; one of them ended by the cancelled check | both merged, each at the second try |
+| A try, on these two slices | about $0.25 | about $0.72 |
+
+- Opus also failed the first review of both. But its second try repaired what was found without breaking something else, which Sonnet's didn't. So a third try would have treated the symptom.
+- That is two slices of one project, tried once with Opus. It is a hint, not a measurement.
 
 ## What the second run taught
 
