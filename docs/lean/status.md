@@ -2,6 +2,8 @@
 
 **Now:** steps 0 to 6b are done, and the four repos are ready to be built with their own tools: see [below](#the-four-repos-use-the-tools-themselves). Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
+**Next in jig:** the first wave towards a release candidate, [spec 161](../specs/161-release-candidate/spec.md), four slices for hopper to build.
+
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
