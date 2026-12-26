@@ -1,10 +1,10 @@
 # Status
 
-**Now:** the walls have their second review. servo 055-01 to 03 are built and in review, 055-04 and hopper 004-01 and 004-02 are being built.
+**Now:** servo 055-01 and 02 get four fixes after their review, 055-03 is in review, 055-04 and hopper 004-01 and 02 are being built, and the demo project is being prepared.
 
 | Step | State | Evidence |
 |---|---|---|
-| 0. Walls | proven, second review running | hopper `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker |
+| 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 02 at e827b7b: four blockers found, being fixed. 055-03 at cee21cc |
 | 3. Review and hopper | in progress | |
