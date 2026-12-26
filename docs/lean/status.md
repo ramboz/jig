@@ -1,6 +1,6 @@
 # Status
 
-**Now:** servo 055-01 to 03 are done. 055-04 is in its second review, hopper 004 in review, and `gauge report` gets the fixes from its review. The set-up skill and [try-it.md](try-it.md) are written, and wait for a fresh agent that follows them. Next: the unattended run over the whole demo.
+**Now:** servo 055-01 to 03 are done. 055-04 is in its second review, hopper 004 in review, and `gauge report` is done. The set-up skill and [try-it.md](try-it.md) are written, and wait for a fresh agent that follows them. Next: the unattended run over the whole demo.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -10,7 +10,7 @@
 | 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. Its review found two blockers, fixed at 5717592: a NUL byte hid a change from the reviewer, and project code could take the token that sets `servo-review`. 10 of 10 right again with the new prompt. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
-| 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` at 81f8255: 380 tests pass and right on the demo's log, three blockers from its review being fixed |
+| 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
 
 ## Paid runs
 
