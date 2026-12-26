@@ -130,7 +130,7 @@ caffeinate -i hopper run
 
 Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button. Don't want it? Close it.
 
-Then `git pull`, and `hopper run` again for the next slice. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
+Then `git pull`, and `hopper run` again for the next slice. It also deletes the branch of the slice that you have merged. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
 wait for you. **With the branch rules on, merge one pull request before the next is built**: each merge makes the other open ones out of date (see "is out of date" below).
 
 ### 10. Optional: a report
@@ -157,7 +157,8 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 | `stuck` | Two tries have failed. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong: too much in one slice, or no word on where it ends. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
 | `stopped at a decision` | The slice goes against an earlier decision of yours, or needs something that only you can settle. The pull request has nothing but a proposal, in a file. **Agree:** press "Ready for review", merge it, tell Claude "I accept that decision", and merge what it makes of it. **Don't agree:** close it, and change the slice with a plan. In both cases delete the branch as above, so that the slice can be built |
 | The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then run `servo review 7` in the project, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
-| The pull request "is out of date" | Press "Update branch" on GitHub and wait for `servo`. Then run `servo review 7`, as a review holds for one commit only. It costs another review, about $0.10 |
+| The pull request "is out of date" | Press "Update branch" on GitHub and wait for `servo`. Then run `servo review 7`, as a review holds for one commit only. It costs another review, $0.10 to $0.35 |
+| ``the job `servo` ended as `cancelled` `` | GitHub stopped the check, and won't start it again by itself. Press "Re-run jobs" on its page, then `hopper run` |
 
 ## What it can't do yet
 

@@ -54,7 +54,7 @@ Limit $50. Used so far: $20.96, of which $2.90 is an estimate. The comparison be
 - **servo's check may have 750 lines** instead of 700. It has 711, with the reasons shown on GitHub's page.
 - **servo's GitHub workflow gets a second job that may write statuses** and runs no code of the project. One step in the same job wasn't enough: GitHub gives a token to the whole job. Without it, a pull request that claims nothing could
   never get its `servo-review`.
-- **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
+- **The demo's hidden tests are pushed to hopper only after the last run**, in `bench/demo/`. The demo doesn't mention them.
 - **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
 - **The demo's `main` only takes a branch that is up to date with it**, so what servo judged is what goes in.
 
@@ -124,7 +124,7 @@ three before it pushes, if a worker does them.
   Closed by running `pytest` as a program, with the project installed, and by naming the files that can stand in for a part of Python or pytest in `owner_files` (servo caf2b38). A review of that change found three blockers, all true:
   GitHub's runner obeys `##[…]` anywhere in a line, so a pull request could forge messages on its page; the new settings didn't work for a project without `src`; and `src/sitecustomize.py` still got through. All are fixed, and the
   coordinator replayed the attacks.
-- A refused pull request now shows its reasons on its page.
+- A refused pull request now shows its reasons on its page. Tried on GitHub with a fake `pluggy.py` and two forged messages: demo pull request 33. The demo itself runs pytest as a program since pull request 31.
 
 ## Known not to work
 
