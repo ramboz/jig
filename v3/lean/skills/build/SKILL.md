@@ -31,8 +31,8 @@ and under 200 words.
 
 ## Review
 
-With a `servo.json` at the root, leave the review to servo. Without one, start a fresh agent that edits nothing. Give it the slice, the decisions
-folder and the command that shows the change, `git diff <commit the branch started from>...HEAD`, and not your own story. Ask for criteria not met,
+With a `servo.json` at the root, leave the review to servo. Without one, start a fresh agent that edits nothing. Give it the slice, its `spec.md`, the
+decisions folder and the command that shows the change, `git diff <commit the branch started from>...HEAD`, and not your own story. Ask for criteria not met,
 decisions broken and behaviour broken, each with file, line and an input that shows it. Style doesn't count. Fix what is right about its answer,
 commit, and ask a new agent once more, never a third time. If something is still open then, leave the slice `ready` and tell the owner. If you can't
 start an agent, say in `## Notes` that nobody has reviewed this.

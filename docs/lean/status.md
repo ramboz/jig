@@ -11,11 +11,11 @@
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
 | 6. Ready for own projects | done | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. A fresh agent with only try-it.md got a slice planned, built, reviewed and merged on [lean-tryout](https://github.com/ramboz/lean-tryout/pull/4) in 14 minutes, for $1.53, at the first try. The coordinator tried the result, and that hopper finds a jig-lean installed the normal way |
-| 6b. The gaps | in work | planned: hopper spec 006, servo 055-07 to 055-09, jig 160-05. gauge no longer says "both tries". **The paid part waits for the owner:** the login of Claude Code on the computer has expired. Nothing was spent on finding that out |
+| 6b. The gaps | in work | planned: hopper spec 006, servo 055-07 to 055-09, jig 160-05. gauge no longer says "both tries". 160-05 is done: in its trial 3 of 3 plans say where their slices end, and a fresh review passed it |
 
 ## Paid runs
 
-Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used in all: $23.73, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -33,6 +33,7 @@ Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | hopper's slice 005-01 on `lean-pilot`, one try and one review, Sonnet 5.6 | $0.57 |
 | 2026-12-25 | hopper's slice 005-02 on `lean-pilot`, two tries and two reviews, Sonnet 5.6 | $1.36 |
 | 2026-12-25 | lean-tryout: six sessions to set up and plan $1.11 by Sonnet 5.6, a try $0.34 by Opus 5.6, a review $0.08 by Sonnet 5.6 | $1.53 |
+| 2026-12-26 | jig 160-05: three planning sessions, Sonnet 5.6 | $1.24 |
 
 ## Choices made without the owner
 
@@ -67,8 +68,6 @@ Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison be
 - **The demo's `main` only takes a branch that is up to date with it**, so what servo judged is what goes in.
 
 ## Waiting for the owner
-
-- **Logging in to Claude Code again.** The trial of jig 160-05 and the new run of the demo need it.
 
 Nothing depends on these two:
 
