@@ -1,0 +1,210 @@
+# Try it on your own project
+
+From a project of yours that has tests, to its first change built by an AI worker while nobody is present. Nothing here is released: it all comes from branches.
+
+**Time:** about an hour of your attention, most of it in steps 3 to 6. Building the first change took two minutes on the demo.
+**Cost:** one small change was $0.29 there, for the worker and the review. The limits below allow at most $6 for one change and $10 a day. The two Claude sessions
+in steps 3 and 6 cost what any session does. With a Claude plan all of these are estimates of what was used, not a bill.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| **slice** | A small change that is planned in a file: what it has to do, as numbered points, and a test for them |
+| **worker** | Claude Code, started by hopper to build one slice. It works in a copy, without your logins or the internet |
+| **main** | The main branch of your project on GitHub, whatever its name |
+| **jig, servo, hopper** | jig guides planning and building, servo checks each pull request, hopper starts the workers |
+
+## Which project
+
+Take one where a wrong merge does no harm, and that nobody else depends on. It needs:
+
+- a repo on github.com that you may push to. Take a public one: on a free plan, GitHub has no branch rules for private repos (step 5)
+- tests that run with one command, pass today, and need no database, Docker, internet, login or server on a local port. Python (pytest) and Node (`node --test`,
+  vitest, jest) were tried
+- one project in the repo, not several, and none that uses an older jig already (no `.jig` folder, no `docs/specs`)
+
+And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude Code](https://code.claude.com/docs) and [`gh`](https://cli.github.com), both logged in.
+`gh auth status` shows which GitHub login is active. It has to be the one that owns the project; `gh auth switch` changes it.
+
+## The steps
+
+### 1. Get the commands (2 minutes, free)
+
+```sh
+mkdir -p ~/lean && cd ~/lean
+git clone -b v1-lean https://github.com/ramboz/servo
+git clone -b v0-lean https://github.com/ramboz/hopper
+echo 'export PATH="$HOME/lean/servo/check:$HOME/lean/hopper/hosts/claude/bin:$PATH"' >> ~/.zshrc
+```
+
+Open a new terminal. `servo --help` and `hopper --help` each print a short help.
+
+### 2. Add the plugins to your project, and turn the old ones off there (2 minutes, free)
+
+In your project's folder:
+
+```sh
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0-lean/.claude-plugin/marketplace.json
+claude plugin install jig-lean@jig-lean --scope local
+claude plugin install hopper@hopper --scope local
+claude plugin list
+```
+
+If the list has another jig or servo with "✔ enabled", turn it off **for this project only**. Otherwise there are two skills for each job, and jig-v3 asks for things
+that no longer exist. For example:
+
+```sh
+claude plugin disable jig-v3@jig-v3 --scope local
+claude plugin disable servo-v1@servo-v1 --scope local
+```
+
+"Already disabled" is fine. `--scope local` writes only to `.claude/settings.local.json` in this folder, so your other projects stay as they are. That file is yours and
+shouldn't be committed.
+
+### 3. Have the project set up (10 to 20 minutes)
+
+Start `claude` in the project's folder, and type:
+
+```
+/hopper:setup
+```
+
+It looks at the project, and says so if it doesn't fit. Then it writes three files on a branch of their own, `setup/hopper`, and tries them on your computer, without
+AI. You should see a list of lines with `ok`, and "All is well." Read the files. `servo.json` says which commands have to pass, and which files no worker may touch.
+`hopper.json` has the limits. `merge` has to be `owner`: nothing is merged without you.
+
+### 4. Merge the set-up, and try the check on GitHub (5 minutes, free)
+
+Say yes to the pull request. **Its check `servo` is red and says "not set up".** That is right this once, as main has no rules yet. Merge it.
+
+Then say yes to the trial: a pull request with one empty file. Now `servo` and `servo-review` both turn green in a minute or two. If they don't, have Claude read the log of
+the check and correct the set-up. Close the trial without merging it.
+
+### 5. Branch rules: yes or no
+
+Claude offers to set rules on main, and shows the commands first. With them, only a pull request with both checks green gets into main, **and nobody can go around that, you
+included**: no more pushes to main, not even in a hurry. Without them the checks are only advice. For a first try you can say no, and ask again later with
+`/hopper:setup`. You can take the rules away at any time (see [below](#take-it-all-away)).
+
+### 6. Plan something small (15 minutes)
+
+In a new `claude` session in the project, on an up-to-date main, ask for something you really want, and small:
+
+```
+Plan this with the spec skill: <what you want>. Two slices at most.
+```
+
+You get files in `docs/specs/` and tests in `acceptance/`, on a branch. **This is where your attention counts.** The worker is held to these points and tests, and to nothing
+else. Read each numbered point and look whether its test really checks it. Say what is wrong. The status of a slice that you want built has to be `ready`.
+
+Then say "push it and open a pull request". Its checks turn green within a minute, as there is no code in it. Merge it. **Merging the plan is your approval to build it.**
+
+### 7. Have a look before you spend anything (free)
+
+```sh
+hopper status
+```
+
+You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why.
+
+### 8. Let it build (5 to 30 minutes, $0.30 to $6)
+
+```sh
+caffeinate -i hopper run
+```
+
+`caffeinate` keeps the Mac awake. Leave the lid open and go away. When you come back, it has printed something like this:
+
+```
+17:54:50 001-01: try 1 starts
+17:55:34 001-01: try 1 is https://github.com/you/project/pull/7
+17:56:05 001-01: the check has passed
+17:56:05 001-01: the review starts
+17:56:40 001-01: the review: pass in round 1 of 2
+17:56:41 001-01: waiting for the owner. tries: 1, $0.29. https://github.com/you/project/pull/7
+```
+
+### 9. Look at it, and merge
+
+Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button. Don't want it? Close it.
+
+Then `git pull`, and `hopper run` again for the next slice. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
+wait for you. **With the branch rules on, merge one pull request before the next is built**: each merge makes the other open ones out of date (see "is out of date" below).
+
+### 10. Optional: a report
+
+`hopper status` shows what is open and today's spending. `gauge report` shows more, such as what was built and what it cost over several days:
+
+```sh
+git clone -b v1-lean https://github.com/ramboz/gauge ~/lean/gauge
+~/lean/gauge/bin/gauge report
+```
+
+## When something is stuck
+
+Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where it was. `hopper status` is free and says what happens next.
+
+| You see | What to do |
+|---|---|
+| `not set up: there is no hopper.json …` | The set-up isn't merged into main yet: step 4 |
+| `servo doesn't work: … No such file` | The line from step 1 isn't in this terminal. Open a new one |
+| `the plugin jig-lean is not installed` | Step 2 |
+| `… is not one of the owners`, or `may not push` | Another GitHub login is active: `gh auth switch` |
+| `not started: …`, with a reason | It waits for another slice, or its file names no test. Correct that with a plan |
+| `waits: …` | GitHub, the review or the day's limit holds it up. Run `hopper run` again later |
+| `stuck` | Two tries have failed. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
+| `stopped at a decision` | The slice goes against an earlier decision of yours, or needs something that only you can settle. The pull request has nothing but a proposal, in a file. **Agree:** press "Ready for review", merge it, tell Claude "I accept that decision", and merge what it makes of it. **Don't agree:** close it, and change the slice with a plan. In both cases delete the branch as above, so that the slice can be built |
+| The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then run `servo review 7` in the project, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
+| The pull request "is out of date" | Press "Update branch" on GitHub and wait for `servo`. Then run `servo review 7`, as a review holds for one commit only. It costs another review, about $0.10 |
+
+## What it can't do yet
+
+- **Only a Mac, GitHub, Claude Code, and one project per repo.**
+- **The worker has no internet, and can't open a port, not even on your own computer.** So it can't add packages, and can't run tests that start a server. If a slice needs a new package,
+  add that yourself first.
+- **It is as good as your tests.** What neither they nor the review notice gets through.
+- **The walls around the worker are Claude Code's sandbox**, not a separate machine. They held against 88 attempts to get out. That is no proof.
+- **The commands in `servo.json` and `hopper.json` run as you, outside the walls**, just as when you run your tests.
+- **It doesn't start by itself.** You start it, or a schedule that you set up.
+- **Everything is public as soon as it is pushed**, if the repo is public: plans, drafts and reasons.
+- **The limit of $10 a day** counts one project on one computer.
+- **Your own pull requests are checked too.** One that changes, say, `pyproject.toml` or `package.json` *and* code is refused: those files go in a pull request of their own. That hits
+  release bots too.
+
+## Get a newer version
+
+```sh
+git -C ~/lean/servo pull; git -C ~/lean/hopper pull
+claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-lean --scope local
+claude plugin uninstall hopper@hopper --scope local && claude plugin install hopper@hopper --scope local
+```
+
+The last line is right: `update` doesn't notice changes to hopper, as its version number stays the same on this branch.
+
+## Take it all away
+
+1. **The branch rules first**, if you said yes to them. The first command shows their number:
+
+   ```sh
+   gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | "\(.id) \(.name)"'
+   gh api -X DELETE 'repos/{owner}/{repo}/rulesets/NUMBER'
+   ```
+
+   Put the number of `servo` in place of `NUMBER`. Leave `{owner}` and `{repo}` as they are: `gh` fills them in, in the project's folder.
+2. **The files**, in a pull request: `servo.json`, `hopper.json` and `.github/workflows/servo.yml`. Your plans in `docs/specs/` and the tests in `acceptance/` are useful without
+   the tools too. Keep them, or delete them.
+3. **What is left on GitHub:** close the open pull requests from `hopper/…` branches and delete those branches.
+4. **The plugins**, in the project's folder. Turn on again what you turned off:
+
+   ```sh
+   claude plugin uninstall jig-lean@jig-lean --scope local
+   claude plugin uninstall hopper@hopper --scope local
+   claude plugin marketplace remove jig-lean
+   claude plugin marketplace remove hopper
+   claude plugin enable jig-v3@jig-v3 --scope local
+   claude plugin enable servo-v1@servo-v1 --scope local
+   ```
+
+5. **On your computer:** the folder `hopper` in the project's `.git` folder, which has the log of what was spent, the folder `~/lean`, and the line with `lean` in `~/.zshrc`.
