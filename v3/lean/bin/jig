@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from jig.cli import main  # noqa: E402
+
+sys.stdout.reconfigure(errors="backslashreplace")  # a file name that is not UTF-8
+code = 1
+try:
+    code = main(sys.argv[1:])
+    sys.stdout.flush()
+except BrokenPipeError:  # the reader left (`jig lint | head -1`)
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+sys.exit(code)

@@ -11,6 +11,16 @@
         "ref": "v3.0.0-beta.16"
       },
       "description": "jig v3 beta: proven bug fixes"
+    },
+    {
+      "name": "jig-lean",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/ramboz/jig.git",
+        "path": "v3/lean",
+        "ref": "v3-lean"
+      },
+      "description": "the rules, the decisions in force and the open work in every session"
     }
   ]
 }

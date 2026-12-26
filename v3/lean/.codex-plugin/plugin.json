@@ -1,0 +1,21 @@
+{
+  "name": "jig-lean",
+  "version": "0.1.0",
+  "description": "The rules, the decisions in force and the open slices in every session, and four short skills",
+  "author": {"name": "ramboz"},
+  "homepage": "https://github.com/ramboz/jig",
+  "repository": "https://github.com/ramboz/jig",
+  "keywords": ["codex", "workflow", "decisions", "specs"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "jig-lean",
+    "shortDescription": "A small guide: rules, decisions and open work",
+    "longDescription": "Each session starts with the working rules, the decisions in force and the slices ready to build. Four short skills say how to plan, build, fix and decide.",
+    "developerName": "ramboz",
+    "category": "Engineering",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": ["Plan this feature", "Build the next ready slice", "Record this decision"],
+    "brandColor": "#2563EB",
+    "screenshots": []
+  }
+}

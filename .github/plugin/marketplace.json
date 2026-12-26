@@ -6,6 +6,11 @@
       "name": "jig-v3",
       "source": "./v3/plugin",
       "description": "jig v3 beta: proven bug fixes"
+    },
+    {
+      "name": "jig-lean",
+      "source": "./v3/lean",
+      "description": "the rules, the decisions in force and the open work in every session"
     }
   ]
 }

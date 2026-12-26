@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 160-03: `status` and `lint` know the acceptance tests
@@ -17,3 +17,12 @@ The `jig` command of the new plugin, with only these two parts.
 5. The rules `jig lint` has today still hold: status, numbered criteria, numbers used twice, slice names, `release:` and `repos:`.
 6. Two slices may name the same file.
 7. The name keeps its letter case: `tests: acceptance/MoneyTest.java` means that file, though jig reads other values in lower case today.
+
+## Notes
+
+- `tests:` with nothing after it, `[]`, or a list on lines of its own is refused: it would otherwise read as no tests. Without them,
+  leave the line out.
+- Names count from the repo's top, wherever `jig` runs. A link that leads out of the repo is refused, and so is a name whose letter case
+  differs from the file's, which a Mac would find and CI would not.
+- `jig status` without `--json` hides the done slices and counts them, as there is no trailer to show beside them.
+- The tests compare `status` and `lint` with the old plugin's own output. Those go when slice 04 removes it.
