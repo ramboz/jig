@@ -118,7 +118,7 @@ Old specs, decisions and code stay where they are until step 7, as many old test
 
 - servo 055-04.
 - hopper spec 004, written first: `hopper.json` (model, cap per run, limit per day, hosts, time limit, merge), `hopper run`, `hopper run --all`, `hopper status`, and the
-  flow above. Reuse claiming, choosing and publishing where they fit; what served the old servo and version pins goes. At most 950 lines of Python without empty ones (it was 700, before the walls and three reviews).
+  flow above. Reuse claiming, choosing and publishing where they fit; what served the old servo and version pins goes. At most 1050 lines of Python without empty ones (it was 700 before the walls and three reviews, then 950, which made a worker join unrelated lines).
   Two hoppers at once never build the same slice. A run that dies leaves something `hopper status` explains and the next run can pick up.
 
 - **Done when** the criteria have passing tests, with a stand-in for `claude`, and one real slice goes from ready to a reviewed draft.

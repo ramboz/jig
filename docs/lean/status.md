@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the demo is complete, after three runs. hopper is building a fix of its own on `lean-pilot`. After it: a second slice there, closing the `pluggy.py` gap, what the pilot found wrong in the set-up skill, and the last test of step 6 on the public repo `ramboz/lean-tryout`.
+**Now:** steps 0 to 5 are done. servo's gap with `pluggy.py` is closed and pushed (caf2b38). Two blockers in the set-up skill are being fixed. After that, all of hopper goes to `v0-lean`, and then the last test of step 6: a fresh agent with only try-it.md, on the public repo `ramboz/lean-tryout`.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -49,7 +49,9 @@ Limit $50. Used so far: $20.96, of which $2.90 is an estimate. The comparison be
 - **`tools` in `hopper.json`** names folders in the home folder, such as `~/.pyenv`, that the worker may read. Without it no test that needs one can run.
 - **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
 
-- **hopper may have 950 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
+- **hopper may have 1050 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought, and 950 made a worker join unrelated lines. The two pilot slices were built under 950,
+  and their acceptance tests say 1050 since.
+- **servo's check may have 750 lines** instead of 700. It has 711, with the reasons shown on GitHub's page.
 - **servo's GitHub workflow gets a second job that may write statuses** and runs no code of the project. One step in the same job wasn't enough: GitHub gives a token to the whole job. Without it, a pull request that claims nothing could
   never get its `servo-review`.
 - **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
@@ -119,14 +121,15 @@ Demo pull requests 13 to 24, all closed and none merged. **All nine attempts of 
 three before it pushes, if a worker does them.
 
 - **A tenth, found on the side, got through `servo check`** on the coordinator's computer: a new file `pluggy.py` replaces the test runner, as `python -m pytest` looks in the project's folder first.
-  Being closed by recommending the program `pytest` instead. The coordinator repeated both.
-- A refused pull request doesn't show its reason on its page, only in the log. Being changed.
+  Closed by running `pytest` as a program, with the project installed, and by naming the files that can stand in for a part of Python or pytest in `owner_files` (servo caf2b38). A review of that change found three blockers, all true:
+  GitHub's runner obeys `##[…]` anywhere in a line, so a pull request could forge messages on its page; the new settings didn't work for a project without `src`; and `src/sitecustomize.py` still got through. All are fixed, and the
+  coordinator replayed the attacks.
+- A refused pull request now shows its reasons on its page.
 
 ## Known not to work
 
 - **hopper's titles fail a common rule for pull requests.** `fix: Fix paths …` has no scope and starts with a capital letter, and says "fix" twice. hopper's own `PR Title` workflow turned red on it. The coordinator
   corrected that title by hand.
-- **The limit of 950 lines makes workers squeeze code.** The worker on 005-01 joined lines elsewhere to make room, which made nothing better. The limit should go up or go.
 - **hopper waits 30 minutes for a check that was cancelled**, and never starts it again.
 - **A slice that waited while main moved on stays "behind main".** hopper doesn't bring its branch up to date, so somebody has to, or the slice is built again.
 - **`setup` runs outside the walls.** With `merge: auto`, a file that a worker changed and that got merged could run there as the owner. What `setup` runs belongs in
