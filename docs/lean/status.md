@@ -1,14 +1,14 @@
 # Status
 
-**Now:** servo 055-01 and 02 get four fixes after their review, 055-03 is in review, 055-04 and hopper 004-01 and 02 are being built, and the demo project is being prepared.
+**Now:** servo 055-01 to 03 and hopper 004-01 and 02 are being fixed after their first reviews. servo 055-04 and hopper 004-03 and 04 are being built. The demo project is ready locally, and its plan and hidden tests are being reviewed.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 02 at e827b7b: four blockers found, being fixed. 055-03 at cee21cc |
-| 3. Review and hopper | in progress | |
-| 4. Demo repo | not started | |
+| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 02 at e827b7b: four blockers found, being fixed. 055-03 at cee21cc: three blockers (common formats missed, ordinary code and README placeholders refused), being fixed |
+| 3. Review and hopper | in progress | hopper 004-01 and 02 at e6923e9: no way out of the walls found, but four blockers (a default branch called `master`, work lost when a push fails, a worker left over after a second Ctrl-C, a damaged log), being fixed |
+| 4. Demo repo | prepared, not public | eight slices, seven decisions, hidden tests in hopper's `bench/demo`. The proof without a model has 0 problems: right solutions pass, tempting ones are caught |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
 
@@ -38,6 +38,9 @@ Limit $50. Used so far: $4.37. The comparison before this, about $22, doesn't co
 - **The worker loads nothing of the project's `.claude/` and `.mcp.json`**, where the plan had them come from main. Safer, and corrected in the plan.
 - **`tools` in `hopper.json`** names folders in the home folder, such as `~/.pyenv`, that the worker may read. Without it no test that needs one can run.
 - **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
+
+- **hopper may have 900 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
+- **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
 
 ## Waiting for the owner, nothing depends on it
 
