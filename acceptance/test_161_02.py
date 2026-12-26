@@ -13,8 +13,8 @@ def unknown(count, named):
     return f"{what} a status that jig doesn't know: {named}. `jig lint` says more."
 
 
-def last(project, *args):
-    done = project.jig("status", *args)
+def last(project, *args, cwd=None):
+    done = project.jig("status", *args, cwd=cwd)
     assert (done.code, done.err) == (0, "")
     return done.out.splitlines()[-1]
 
@@ -34,6 +34,18 @@ def test_1_one_and_none_that_is_ready(project):
     project.slice("001-01", "IN_PROGRESS")
     line = "1 slice has a status that jig doesn't know: 001-01 in_progress. `jig lint` says more."
     assert project.ready_part() == ["None.", line]
+
+
+def test_1_it_comes_after_the_line_about_more_ready_ones(project):
+    for part in range(1, 13):
+        project.slice(f"001-{part:02}")
+    project.slice("002-01", "IN_PROGRESS")
+    for number in range(1, 201):
+        project.decision(f"{number:04}", "t" * 60)
+    *_, tenth, more, line = project.ready_part()
+    assert tenth.startswith("001-10 Totals (")
+    assert more == "2 more are ready: `jig status` lists them."
+    assert line == unknown(1, "002-01 in_progress")
 
 
 # 2. No status.
@@ -102,17 +114,38 @@ def test_5_status_ends_with_the_line(project):
 def test_5_json_stays(project):
     project.slice("001-01", "IN_PROGRESS")
     project.slice("001-02", None)
-    done = project.jig("status", "--json")
-    spec, = json.loads(done.out)["specs"]
+    data = json.loads(project.jig("status", "--json").out)
+    assert (sorted(data), data["version"]) == (["specs", "version"], 1)
+    spec, = data["specs"]
     assert [row["status"] for row in spec["slices"]] == ["in_progress", "?"]
     assert " ".join(sorted(spec["slices"][0])) == "id path repos review spec_trailer status tests"
 
 
-# 6. Several projects.
+# 6. Several projects, and those in view.
 def test_6_ids_of_projects(project):
     project.write(".jig/projects", "one tracks/one\ntwo tracks/two\n")
     project.slice("007-02", "IN_PROGRESS", folder="tracks/one")
     project.slice("007-02", "DEFERRED", folder="tracks/two")
     line = unknown(2, "one/007-02 in_progress, two/007-02 deferred")
+    assert project.ready_part()[-1] == line
+    assert last(project) == line
+
+
+def test_6_only_the_projects_in_view(project):
+    project.write(".jig/projects", "one tracks/one\ntwo tracks/two\n")
+    project.slice("007-02", "IN_PROGRESS", folder="tracks/one")
+    project.slice("007-02", "DEFERRED", folder="tracks/two")
+    for name, status in (("one", "in_progress"), ("two", "deferred")):
+        inside = project.folder / "tracks" / name
+        line = unknown(1, f"{name}/007-02 {status}")
+        assert project.ready_part(cwd=inside) == ["None.", line]
+        assert last(project, cwd=inside) == line
+
+
+# 7. A file whose name gives no id.
+def test_7_a_file_whose_name_gives_no_id(project):
+    project.slice("001-01", "done")
+    project.write("docs/specs/001-x/slice-final.md", "# The last one\n")
+    line = unknown(1, "slice-final.md (none)")
     assert project.ready_part()[-1] == line
     assert last(project) == line

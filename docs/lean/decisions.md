@@ -30,7 +30,8 @@ New decisions continue the numbering from 0091.
 | 0087 Projects follow a release channel, in part | The plugin keeps its channel. The half on CI is replaced by 0090, as jig has no check to follow |
 | 0088 List of projects in a repo | `.jig/projects`, and ids such as `one/007-02` |
 | 0089 A letter names a part of a slice | `007-02a` |
-| 0090 jig guides, servo judges | The decision that the lean version is built on |
+| 0090 jig guides, servo judges | The decision that the lean version is built on. Its limit of 700 lines is replaced by 0092 |
+| 0092 Size of the lean plugin | At most 850 lines, all files counted |
 
 ## Parked
 
@@ -67,7 +68,7 @@ New decisions continue the numbering from 0091.
 | 0069 A review step for the owner | 0076: the owner reviews on GitHub, and merges |
 | 0077 Plugin limit of 2,100 lines | 0078 |
 | 0078 Plugin limit of 2,200 lines | 0081 |
-| 0081 Plugin limit of 3,000 lines | 0090: 700 for the lean plugin. The old one in `v3/plugin/` stays under 3,000 until it goes |
+| 0081 Plugin limit of 3,000 lines | 0090, then 0092: 850 for the lean plugin. The old one in `v3/plugin/` stays under 3,000 until it goes |
 | 0085 Ask when someone is there, enforce when not | 0090: jig enforces nothing |
 
 ## No longer relevant

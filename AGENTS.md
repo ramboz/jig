@@ -24,6 +24,7 @@ requests, hopper runs workers, gauge reports.
 | [docs/lean/conventions.md](docs/lean/conventions.md) | Rules for code, skills, documents and commits. It counts instead of `docs/conventions.md`, which is still jig 2's until the owner puts this text there |
 | [docs/lean/decisions.md](docs/lean/decisions.md) | Which earlier decisions still hold. It counts, also where a decision's own status or the list at the start of your session says otherwise |
 | [docs/specs/160-lean-guide/](docs/specs/160-lean-guide/spec.md) | The spec of the lean plugin |
+| [docs/specs/161-release-candidate/](docs/specs/161-release-candidate/spec.md) | What it needs to become a release candidate, first wave |
 
 These, the [README](README.md) and the [vision](docs/product-vision.md) are current. **All other pages in `docs/`, `CONTRIBUTING.md` and `v3/README.md` describe jig 2 or
 the v3 beta.** Don't follow them, and don't correct them.
@@ -33,14 +34,15 @@ the v3 beta.** Don't follow them, and don't correct them.
 | Folder | What | May you change it? |
 |---|---|---|
 | `v3/lean/`, `v3/tests/test_lean_*.py` | the lean plugin, `jig-lean`, and its tests | yes, this is the work |
-| `docs/lean/`, `docs/specs/160-lean-guide/` | plan, status, spec | yes, but the plan's list of what must stay and `conventions.md` only with the owner's word |
+| `docs/lean/`, `docs/specs/160-lean-guide/`, `docs/specs/161-release-candidate/` | plan, status, specs | yes, but the plan's list of what must stay and `conventions.md` only with the owner's word |
 | `docs/decisions/` | decisions | add new ones from 0091 on. Don't edit existing ones; for 0001 to 0089, [decisions.md](docs/lean/decisions.md) says which are replaced |
 | `v3/plugin/`, `v3/ci/`, `v3/tools/`, the other `v3/tests/` | jig v3 beta | no, not before step 7 of the plan |
 | `skills/`, `hooks/`, `agents/`, `templates/`, `scripts/`, `hosts/`, `evals/` | jig 2 | no, not before step 7 of the plan |
 
 ## How to work here
 
-1. Take a slice that is `ready`. The slices of older specs that were `ready` are parked as `draft`: leave them. Read it, its `spec.md` and the decisions it touches.
+1. Take a slice that is `ready`. The slices of older specs that were `ready` are parked as `draft`: leave them. Those to build now are in
+   [spec 161](docs/specs/161-release-candidate/spec.md). Read the slice, its `spec.md` and the decisions it touches.
 2. Write a failing test for each criterion, see it fail for the right reason, then write the least code that passes it.
 3. Run the tests and ruff (below). A result that you haven't seen is not a pass, and what can't be determined is reported as unknown.
 4. A fresh agent that hasn't seen your reasoning reviews the change against the slice, at most twice.

@@ -41,8 +41,9 @@ def test_2_a_copy_says_its_own(project, plugin):
 # 3. The manifests agree.
 def test_3_the_manifests_agree(lean):
     first, second = (manifest(lean, host)["version"] for host in NAMED)
-    assert first == second != "0.1.0"
-    assert manifest(lean, ".claude-plugin").get("version", first) == first
+    assert first == second
+    claude = manifest(lean, ".claude-plugin").get("version")
+    assert first == ("3.0.0-dev" if claude is None else claude)  # a release names it in all three
 
 
 # 4. The session start.
@@ -57,7 +58,7 @@ def test_4_the_session_start_says_it(project, plugin):
 
 # 5. When it can't be read.
 @pytest.mark.parametrize("content", [
-    None, "not JSON", "[]", "{}", '{"version": ""}', '{"version": 3}'])
+    None, "not JSON", "[]", "{}", '{"version": ""}', '{"version": "  "}', '{"version": 3}'])
 def test_5_a_version_that_cannot_be_read(project, plugin, content):
     path = plugin / ".plugin" / "plugin.json"
     if content is None:
@@ -70,6 +71,16 @@ def test_5_a_version_that_cannot_be_read(project, plugin, content):
     assert (done.code, done.out) == (1, "")
     assert re.fullmatch(r"jig: the version could not be read[^\n]*\n", done.err)
     assert project.jig("status", plugin=plugin).out == "  003-01  ready  (003-x)\n"
+    lint = project.jig("lint", plugin=plugin)
+    assert (lint.code, lint.err) == (0, "")
+    assert "ready, but it names no acceptance tests" in lint.out
     whole = project.start(plugin)
     assert "\n0014 The log is append-only\n" in whole
     assert " The version of jig-lean could not be read.\n" in whole
+
+
+# 6. No command.
+def test_6_without_a_command_it_is_an_error(project):
+    done = project.jig()
+    assert (done.code, done.out) == (2, "")
+    assert "usage: jig" in done.err

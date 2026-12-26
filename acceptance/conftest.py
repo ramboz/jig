@@ -69,23 +69,23 @@ class Project:
         self.write(f"docs/decisions/adr-{number}-x.md",
                    f"---\nstatus: accepted\n---\n\n# ADR-{number}: {title}\n")
 
-    def hook(self, host, plugin=LEAN, stdin=None, env=None):
+    def hook(self, host, plugin=LEAN, stdin=None, env=None, cwd=None):
         """What the command in the hooks file of a host does, run as the host runs it."""
         if stdin is None:
-            stdin = json.dumps({"cwd": str(self.folder), "source": "startup",
+            stdin = json.dumps({"cwd": str(cwd or self.folder), "source": "startup",
                                 "hook_event_name": "SessionStart"})
         env = {HOSTS[host][2]: str(plugin), **(env or {})}
-        return call(["bash", "-c", hook_command(host, plugin)], self.folder, env, stdin)
+        return call(["bash", "-c", hook_command(host, plugin)], cwd or self.folder, env, stdin)
 
-    def start(self, plugin=LEAN):
+    def start(self, plugin=LEAN, cwd=None):
         """The text that a session of Claude Code starts with."""
-        done = self.hook("claude", plugin)
+        done = self.hook("claude", plugin, cwd=cwd)
         assert (done.code, done.err) == (0, "")
         return json.loads(done.out)["hookSpecificOutput"]["additionalContext"]
 
-    def ready_part(self):
+    def ready_part(self, cwd=None):
         """The lines below the heading of the ready slices."""
-        lines = self.start().partition("\n## Slices ready to build\n")[2].split("\n")
+        lines = self.start(cwd=cwd).partition("\n## Slices ready to build\n")[2].split("\n")
         return [line for line in lines if line]
 
     def jig(self, *args, plugin=LEAN, cwd=None):

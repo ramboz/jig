@@ -13,8 +13,8 @@ the beta, then the folders.
 
 1. The lean plugin is the only one that this branch offers, in each host's marketplace, under the name that the owner chooses. `v3/plugin/` is gone, with the Stop and PreToolUse hooks and the skills `review` and `adopt`.
 2. `check`, `teeth`, `base`, `tag` and `hook stop` are gone. Each says in one line where its job went, and exits 2, so an old CI job fails with a reason and never passes by accident.
-3. A test holds the plugin's size at the limit of [ADR-0092](../../decisions/adr-0092-size-of-the-lean-plugin.md): at most 850 lines, all its files counted. If the owner doesn't accept that decision, the limit is ADR-0090's 700, and the plugin
-   has to shrink first.
+3. A test holds the plugin's size at the limit of [ADR-0092](../../decisions/adr-0092-size-of-the-lean-plugin.md): at most 850 lines, with every line of every file in its folder counted, but no links and no `__pycache__`.
+   At 850 the test passes, and at 851 it fails. It takes the place of `v3/tests/test_size.py`, which measures the beta.
 4. `v3/ci/` and `v3/tools/` are gone, with the tests of the beta and the jobs on GitHub that ran them. The lean tests stay, and pass (161-04). `v3/README.md` and `AGENTS.md` describe what is left.
 5. The plugin installs on Claude Code, Codex and Copilot CLI, and a new session shows the text of 160-01. On Codex that is after the person has allowed the hook.
 6. Someone who has jig 2 or the beta gets the lean version, or a message that says what to do, when they update. Nothing stops without a word. Tried with a local copy of the repo in place of GitHub.
@@ -30,7 +30,8 @@ Changed on 2026-12-26, with the plan of spec 161, after a trial of the release:
 
 - **The name.** The slice said `jig-v3`. When this branch took the place of `main` in a local copy, people with jig 2 got `Plugin "jig" not found`, and their jig no longer loaded. With the plugin and the marketplace named `jig`, `claude plugin update` brought them from 2.18.1
   to the new one. So `jig` is what the coordinator recommends. hopper looks for a plugin named `jig-lean`, so it has to know the new name first. Criterion 6 is new for the same reason.
-- **The size.** The slice said 700 lines. The plugin had 751 already.
+- **The new name needs a plan of its own first.** The acceptance tests of 161-01 and 161-03 want the name `jig-lean` in what the hook prints. Only a plan can change them.
+- **The size.** The slice said 700 lines. The plugin had 751 already, and the owner has allowed 850 (ADR-0092).
 - **servo's check** on pull requests to `v3-lean` was a criterion, and has been there since 2026-12-26.
 - **`v3/tools/`** goes too. gauge fetches `cost.py` at a pinned commit, so it doesn't miss it.
 - jig 2's own folders (`skills/`, `hooks/`, `hosts/` and others) are spec 137, slice 05, and go in the same wave.

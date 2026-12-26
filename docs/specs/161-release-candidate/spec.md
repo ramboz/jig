@@ -30,7 +30,9 @@ They can be built in any order. 01, 02 and 03 each change another part of `v3/le
 ## For whoever builds
 
 - **Unit tests are `unittest` classes** in `v3/tests/test_lean_*.py`, as those that are there. One of the jobs on GitHub runs them without pytest, on Python 3.9 too.
-- **New tests go in a new file** where the slice names one, and what reads the version goes in a new file `v3/lean/jig/version.py`. The slices then don't get in each other's way: 02 and 03 may be built side by side.
+- **New tests go in a new file** where the slice names one, and what reads the version goes in a new file `v3/lean/jig/version.py`. The slices then don't get in each other's way: 02 and 03 may be built side by side, and 03 leaves
+  `v3/lean/jig/files.py` alone.
+- **New unit tests read the text of the session start through `LeanRepo.text()`** in `v3/tests/test_lean_context.py`, not from the hook's output. Slice 01 changes the form of that output, and a test that reads it itself would break when 01 lands.
 - `claude`, `codex` and `copilot` aren't needed. The tests run the command that stands in the hooks file and look at what it prints.
 - What a slice doesn't name stays as it is: the rules page, the skills, the exit codes, `jig status --json`.
 - The README and the pages in `docs/lean/` are not part of the slices. The coordinator changes them after the wave.
@@ -50,14 +52,14 @@ They can be built in any order. 01, 02 and 03 each change another part of `v3/le
 | Files that aren't named like a slice | `docs/specs/001-x/notes.md` | Not looked at, as today |
 | A project with so many proposed decisions, or such long names, that nothing else fits | 1,600 proposed decisions | The end of the text is cut and says so, as today. The new line can be lost with it |
 | Odd characters in a status | a tab, or an emoji | Printed as they are. 40 characters are counted as Python counts them |
-| A version that is no version | `"version": "banana"` in a changed copy | Printed as it is. Only what is missing, empty or no text can't be read |
+| A version that is no version | `"version": "banana"` in a changed copy | Printed as it is. Only what is missing, empty, nothing but spaces, or no text can't be read |
 | A manifest that isn't UTF-8 | | Free |
 | Tests of the beta | `v3/tests/test_teeth.py` | They go together with the beta, in the second wave |
 
 ## The size of the plugin
 
-[ADR-0090](../../decisions/adr-0090-jig-guides-servo-judges.md) has a limit of 700 lines, and no test holds it for `v3/lean/`. With the manifests it has 751 already, without them about 690. **In this spec the limit isn't a criterion**, and going past it is no
-broken decision here: the owner agrees to that by merging. Each slice stays small all the same: at most 30 more lines in `v3/lean/`. [ADR-0092](../../decisions/adr-0092-size-of-the-lean-plugin.md), proposed, has the limit that is to count from 160-04 on.
+[ADR-0092](../../decisions/adr-0092-size-of-the-lean-plugin.md) allows at most 850 lines in `v3/lean/`, with every line of every file counted. It has 751. Slices 01, 02 and 03 may add 30 each, which makes 841 at most, and 04 adds none. In a trial, the
+three together added 38. No slice has a test for this: 160-04 brings one.
 
 ## The version until there is a release
 
@@ -75,6 +77,7 @@ With the first tag, all three manifests name it. That is part of the release and
 - [ADR-0087](../../decisions/adr-0087-projects-follow-a-release-channel.md): the plugin follows a branch. So an update has to work without a new version.
 - [ADR-0088](../../decisions/adr-0088-projects-list-and-prefixed-slice-ids.md): ids carry the project's name when there are several.
 - [ADR-0090](../../decisions/adr-0090-jig-guides-servo-judges.md): jig guides and never blocks. So an unknown status is named, and nothing fails because of it.
+- [ADR-0092](../../decisions/adr-0092-size-of-the-lean-plugin.md): at most 850 lines. It replaces the number 700 in ADR-0090.
 
 [Slice 160-01](../160-lean-guide/slice-01-session-context.md) says that each host gets the text "in the form that jig v3 uses for them today". Slice 01 replaces that for Codex: the beta uses the same form, so it probably has the same fault.
 It isn't changed.
@@ -84,5 +87,4 @@ It isn't changed.
 - **An unknown status is named, not translated.** Recommended: jig 2's `IN_PROGRESS` may be half built, and only the owner knows whether it is still wanted.
 - **The version is `3.0.0-dev` until the first tag, and Claude Code's manifest names none.** Recommended, for the reason above.
 - **The name stays `jig-lean` in this wave.** Which name the release gets is open.
-- **The limit of 700 lines rests during this spec.** Recommended. Whether it becomes 850 is asked in ADR-0092, which merging this doesn't accept.
 - **160-04 is corrected and stays a draft.** Its notes say what changed.
