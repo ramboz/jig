@@ -73,7 +73,8 @@ The worker may run any command in its own copy, so the walls have to come from o
   folder. No network but the hosts that `hopper.json` lists, by default none.
 - The file tools held to the clone too, as the sandbox covers only commands.
 - No GitHub login, no SSH keys, no other secrets within reach: files, environment and the macOS Keychain.
-- None of the owner's own hooks, MCP servers, connectors or memory. The project's `.claude/` and `.mcp.json` come from main at each start.
+- None of the owner's own hooks, MCP servers, connectors or memory. The project's `.claude/` and `.mcp.json` are not loaded either (step 0 showed
+  that this is possible, and it is safer than taking them from main), and a change to them is never pushed. Its `CLAUDE.md` and `AGENTS.md` come with the prompt.
 - Never `bypassPermissions`. What isn't allowed is refused, not asked.
 - hopper treats the clone as untrusted: it runs nothing from it, git hooks and git config included.
 

@@ -5,7 +5,7 @@
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | proven, not reviewed yet | 75 attempts refused in the free run, 69 of them also with a real worker; not committed yet |
-| 1. Fresh documents | written, being read by fresh agents | jig 50c219cd and 32558521, servo 89a3200, hopper 3033677, gauge bcf2b26 |
+| 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | in progress | 160-02 at 2c12c02b, its paid trial is open |
 | 3. Review and hopper | spec written | hopper spec 004, 53bf714 |
 | 4. Demo repo | not started | |
@@ -32,6 +32,9 @@ Limit $50. Used so far: $0.43. The comparison before this, about $22, doesn't co
 - **hopper's `jig-check` workflow is gone on `v0-lean`**, with the tests that served it. servo's and gauge's stay, as nothing merges there through
   pull requests now.
 - **Tests that pinned the old documents were removed** in servo (6), hopper (3) and cut in gauge (2). No test about code was touched.
+
+- **The worker loads nothing of the project's `.claude/` and `.mcp.json`**, where the plan had them come from main. Safer, and corrected in the plan.
+- **`tools` in `hopper.json`** names folders in the home folder, such as `~/.pyenv`, that the worker may read. Without it no test that needs one can run.
 
 ## Waiting for the owner, nothing depends on it
 
