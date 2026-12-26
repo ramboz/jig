@@ -36,13 +36,15 @@ description: Plan a feature before there is code, as small slices with numbered 
    value at it and the next one past it. Include bad and empty input, and what must not change. Leave out how to build it. The builder may have nobody
    to ask and no network, and can't change a file under `owner_files` in `servo.json`. If a slice needs a new package or such a change, put it in this
    plan if each file it changes is in `owner_files` or is docs. If not, say that it needs its own pull request, merged before the slice is built.
+   **Say where it ends.** A format, free text or whatever a user types has rare cases without end, and a reviewer fails the slice for each true one that you
+   left open. List in `spec.md` what doesn't count, with an example each and what happens to it. If you can't say where it ends, cut the slice smaller.
 5. Write the acceptance tests, one file per slice, named in its `tests:`, at least one test per criterion, through what a user calls. The rule never
    to change `acceptance/` has this one exception: a plan. Once merged, they are the owner's. See them fail because the behaviour is missing, not
    because the test is wrong; only one for what must not change passes already. They run for good, so no network and no real clock. If an earlier
    slice's test expects what this plan changes, take that check out and put the new one in this slice's file. If none is left,
    delete the old file and the earlier slice's `tests:` line.
 6. Before the owner sees it, have a fresh agent compare the plan and its tests with the decisions, once. Give it the files, not your story. Ask what
-   goes against a decision in force, and what a decision asks for that the plan leaves out. Fix what is right.
+   goes against a decision in force, what a decision asks for that is left out, and which likely inputs the plan is silent about. Fix what is right.
 7. Run `jig lint` if there is a `jig` command. Commit the plan alone, and don't push unless the person asks.
 8. Tell the person the slices, what you chose for them, which checks you took out of an earlier slice's file, and: **merging the plan is the approval.**
    Plan and code don't go into the same pull request, so don't start building here. A slice with an open question stays `draft`.

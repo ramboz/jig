@@ -39,6 +39,7 @@ tests: acceptance/test_004_01.py
 | 02 | [Four short skills](slice-02-skills.md) | 01 |
 | 03 | [`status` and `lint` know the acceptance tests](slice-03-status-and-lint.md) | — |
 | 04 | [The gate leaves jig, and the result still holds](slice-04-remove-the-gate.md) | 01, 02, 03, servo 055-05 |
+| 05 | [A plan says where a slice ends](slice-05-where-it-ends.md) | 02 |
 
 ## Where it is built
 
@@ -77,3 +78,5 @@ it then starts on the owner's word after 160-04. 157 slice 04 (the owner's check
 2026-12-25: ADR-0090 and slices 01 to 03 are approved. Slice 04 waits until the owner has tried the demo. Merging a plan is its approval: the
 plan's pull request sets its slices to `ready`, and that counts once the owner merges it. This changes how a slice
 becomes `ready`, not who decides.
+
+2026-12-26: "I'd also spend some time working on the gaps you identified so we improve the demo overall". The coordinator marked slice 05 `ready` under that line.

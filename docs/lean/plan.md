@@ -61,7 +61,7 @@ No other branch of the four repos changes. No tags, no releases.
 5. hopper takes the commits over. Without running any of that code it checks for secrets and for changes to `owner_files`, and only then pushes and opens
    a draft pull request.
 6. GitHub Actions runs `servo`. When it passes, hopper calls `servo review`. If either fails, a worker gets one more try with the reasons.
-   After that the pull request is labelled `stuck` and hopper goes on with work that doesn't depend on it.
+   If that fails too, a stronger model gets two more, when `hopper.json` names one. After that the pull request is labelled `stuck` and hopper goes on with work that doesn't depend on it.
 7. The owner merges. If the project's `hopper.json` on main says `"merge": "auto"`, hopper asks GitHub to merge once both checks are green. The default
    is `"owner"`. The demo repo uses `auto` to show several slices in a row; no other repo does.
 
@@ -118,7 +118,7 @@ Old specs, decisions and code stay where they are until step 7, as many old test
 
 - servo 055-04.
 - hopper spec 004, written first: `hopper.json` (model, cap per run, limit per day, hosts, time limit, merge), `hopper run`, `hopper run --all`, `hopper status`, and the
-  flow above. Reuse claiming, choosing and publishing where they fit; what served the old servo and version pins goes. At most 1050 lines of Python without empty ones (it was 700 before the walls and three reviews, then 950, which made a worker join unrelated lines).
+  flow above. Reuse claiming, choosing and publishing where they fit; what served the old servo and version pins goes. At most 1200 lines of Python without empty ones (it was 700 before the walls and three reviews, then 950, which made a worker join unrelated lines, then 1050 until step 6b).
   Two hoppers at once never build the same slice. A run that dies leaves something `hopper status` explains and the next run can pick up.
 
 - **Done when** the criteria have passing tests, with a stand-in for `claude`, and one real slice goes from ready to a reviewed draft.
@@ -153,6 +153,18 @@ The three real changes of servo 055-05, on hopper's branch `lean-pilot`, cut fro
 - **Done when** a fresh agent, given only `try-it.md` and a throwaway project with its own tests and without jig, gets a slice built and reviewed.
 
 Then the coordinator reports to the owner and stops.
+
+### 6b. The gaps that the demo showed
+
+Added on 2026-12-26, after the owner had read the report: "I'd do 2 Sonnet runs and escalate to 2 Opus ones if it fails" and "I'd also spend some time working on the gaps you identified so we improve the demo overall". The rules
+above still hold, the $50 included.
+
+- Two tries with one model, then two with a stronger one: hopper 006-01, servo 055-07.
+- Fewer stops: a pull request behind main, a cancelled check, a missing tool that only `run` noticed, tests that start a server (off by default): hopper 006-02 to 006-04.
+- What servo can't refuse is said where the owner merges, and the secret scan finds more: servo 055-08 and 055-09.
+- A plan says where a slice ends: jig 160-05.
+
+- **Done when** the slices are done, each reviewed by a fresh agent, and the demo's slices, built again from the start with the new settings on a branch of their own, are right by the hidden tests in one run.
 
 ### 7. After the owner has tried it
 

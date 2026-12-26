@@ -1,6 +1,6 @@
 # Status
 
-**Now:** steps 0 to 6 are done, and all of it is pushed. The coordinator has stopped here. Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
+**Now:** step 6b, the gaps that the demo showed. Steps 0 to 6 are done. Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
 | Step | State | Evidence |
 |---|---|---|
@@ -11,6 +11,7 @@
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
 | 6. Ready for own projects | done | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. A fresh agent with only try-it.md got a slice planned, built, reviewed and merged on [lean-tryout](https://github.com/ramboz/lean-tryout/pull/4) in 14 minutes, for $1.53, at the first try. The coordinator tried the result, and that hopper finds a jig-lean installed the normal way |
+| 6b. The gaps | in work | planned: hopper spec 006, servo 055-07 to 055-09, jig 160-05. gauge no longer says "both tries". **The paid part waits for the owner:** the login of Claude Code on the computer has expired. Nothing was spent on finding that out |
 
 ## Paid runs
 
@@ -34,6 +35,12 @@ Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | lean-tryout: six sessions to set up and plan $1.11 by Sonnet 5.6, a try $0.34 by Opus 5.6, a review $0.08 by Sonnet 5.6 | $1.53 |
 
 ## Choices made without the owner
+
+- **Step 6b goes on under the rules of the first run**, with what is left of the $50.
+- **`escalate` in `hopper.json`** names the stronger model and its cap, and servo's review gets `rounds`. The day's limit stays at $10, though a slice can now cost up to $13 at worst: it then waits for the next day.
+- **A changed workflow stays a known gap.** The one way that GitHub offers against it, `pull_request_target`, was rejected in servo's ADR-0055 for good reasons.
+- **`local_servers` is off by default**, as Claude Code's switch for it also lets a worker reach everything that listens on the owner's computer.
+- **Not taken up:** Linux, several projects in one repo, and a wall of its own instead of Claude Code's sandbox. Those are larger than a gap of the demo.
 
 - **A slice names what it builds on** with `needs: 001-01` in its frontmatter. jig had no key for it, and hopper has to know what can go on
   when something is stuck.
@@ -61,8 +68,7 @@ Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison be
 
 ## Waiting for the owner
 
-- **How many tries a slice gets**, now two. The owner wondered on 2026-12-25 whether it should be more. The coordinator recommends to leave it at two and to use a stronger model for the worker, see
-  the third run below.
+- **Logging in to Claude Code again.** The trial of jig 160-05 and the new run of the demo need it.
 
 Nothing depends on these two:
 
