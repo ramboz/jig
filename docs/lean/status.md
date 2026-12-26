@@ -1,26 +1,28 @@
 # Status
 
-**Now:** servo 055-01 to 03 and hopper 004-01 and 02 are being fixed after their first reviews. servo 055-04 and hopper 004-03 and 04 are being built. The demo project is ready locally, and its plan and hidden tests are being reviewed.
+**Now:** servo 055-01 to 03 are in their second review, 055-04 in its first. hopper 004-01 and 02 are being fixed after their first review, and 004-03 and 04 are being built. The demo project's plan is reviewed, and its last remarks are being taken in.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
-| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 and 02 at e827b7b: four blockers found, being fixed. 055-03 at cee21cc: three blockers (common formats missed, ordinary code and README placeholders refused), being fixed |
-| 3. Review and hopper | in progress | hopper 004-01 and 02 at e6923e9: no way out of the walls found, but four blockers (a default branch called `master`, work lost when a push fails, a worker left over after a second Ctrl-C, a damaged log), being fixed |
-| 4. Demo repo | prepared, not public | eight slices, seven decisions, hidden tests in hopper's `bench/demo`. The proof without a model has 0 problems: right solutions pass, tempting ones are caught |
+| 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03: seven blockers from the first reviews fixed at 7dc67f9, 270 tests pass |
+| 3. Review and hopper | in progress | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. hopper 004-01 and 02 at e6923e9: no way out of the walls found, but four blockers (a default branch called `master`, work lost when a push fails, a worker left over after a second Ctrl-C, a damaged log), being fixed |
+| 4. Demo repo | prepared, not public | eight slices, seven decisions, hidden tests in hopper's `bench/demo`. The proof without a model has 0 problems: right solutions pass, tempting ones are caught. A fresh agent built all six buildable slices from the plan alone and passed the hidden tests |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
 
 ## Paid runs
 
-Limit $50. Used so far: $4.37. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $8.88, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
 | 2026-12-25 | step 0: nine runs of the walls bench, Haiku 4.5 | $0.430 |
 | 2026-12-25 | step 0 again, after its review: two runs, Haiku 4.5 | $0.185 |
 | 2026-12-25 | jig 160-02: 13 sessions with the four skills, Sonnet 5.6 | $3.755 |
+| 2026-12-25 | servo 055-04: 12 reviews of two changes from the bench, Sonnet 5.6 | $1.61 |
+| 2026-12-25 | the same: 22 reviews whose results and cost a bug in the script threw away. Estimated from the price of the others | $2.90 |
 
 ## Choices made without the owner
 
@@ -40,6 +42,9 @@ Limit $50. Used so far: $4.37. The comparison before this, about $22, doesn't co
 - **`servo review` has 200 lines of its own**, beside the 700 for the check: 055-01 to 03 need 619, and the review runs on the owner's computer, not in the check.
 
 - **hopper may have 900 lines** without empty ones, instead of 700. The walls and the taking over of untrusted commits need more than the plan thought.
+- **servo's GitHub job may write statuses**, in one step before any code of the project runs. Without it, a pull request that claims nothing could
+  never get its `servo-review`.
+- **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
 - **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
 
 ## Waiting for the owner, nothing depends on it
@@ -50,6 +55,9 @@ Limit $50. Used so far: $4.37. The comparison before this, about $22, doesn't co
   owner should do it. hopper's worker doesn't read that file.
 
 ## Known not to work
+
+- **`servo review` works on macOS only**, and whoever runs it has to be in `owners`. It was tried on one case with one model.
+- The secret scan doesn't find a value without a known format in JSON or after `const`, and misses Twilio keys and passwords in database addresses.
 
 - **servo's check accepts work that breaks a decision** when the acceptance tests don't cover it: all ten tempting solutions of the bench pass it. That is the
   review's job (055-04).
