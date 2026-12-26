@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 137-06 — Docs describe v3
@@ -23,3 +23,5 @@ status: ready
    helper or v2 skill is closed or re-pointed, citing this spec.
 
 **Check:** `jig lint` and the `git grep` in AC 2.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.

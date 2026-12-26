@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 137-05 — v2 removed on `v3-poc`
@@ -67,3 +67,5 @@ checks. Lands on `v3-poc` with slice 06 in one PR, tested live before it merges.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q` (or the suite's new path) and
 `jig lint`; ACs 1, 3 and 5 are owner checks.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.

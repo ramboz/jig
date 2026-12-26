@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 137-08 — `jig upgrade`: a v2 project moves to v3
@@ -63,3 +63,5 @@ eight deny-floor strings, the Codex `managed_by_jig` header, and known paths.
 
 **Check:** `python3 -m unittest discover -s v3/tests -q` and `jig lint`; AC 5 is an owner
 check, and the slice stays `ready` until it is recorded.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.

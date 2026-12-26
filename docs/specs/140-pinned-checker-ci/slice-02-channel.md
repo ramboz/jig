@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 140-02 — The `v3-beta` channel
@@ -39,3 +39,5 @@ what it may rely on.
 8. The README says where the channel ends: at the last tag before the plugin is renamed (ADR-0087).
 
 **Check:** AC 1 needs the owner, so the slice stays `ready` until it is recorded.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.

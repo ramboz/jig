@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 137-07 — v3 replaces v2 on `main`; 3.0 released
@@ -49,3 +49,5 @@ tells a v2 user what changed and how to upgrade (ADR-0086).
 
 **Check:** owner check. The slice stays `ready` until ACs 5 and 6 are done; `build` then
 marks it done.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.

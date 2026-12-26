@@ -1,5 +1,5 @@
 ---
-status: ready
+status: draft
 ---
 
 ## Slice 137-04 — Cycle review and the removal decision
@@ -72,3 +72,5 @@ scores both sides in one pass, not blinded: trailers and v2's records show each 
 
 **Check:** owner check. The slice stays `ready` until AC 6 is recorded; `build` then
 marks it done.
+
+> Parked on 2026-12-26, was `ready`: the [lean plan](../../lean/plan.md) comes first. Look at it again after step 7.
