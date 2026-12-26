@@ -44,6 +44,7 @@ Limit $50. Used in all: $28.88, of which $2.90 is an estimate. The comparison be
 - **A changed workflow stays a known gap.** The one way that GitHub offers against it, `pull_request_target`, was rejected in servo's ADR-0055 for good reasons.
 - **`local_servers` is off by default**, as Claude Code's switch for it also lets a worker reach everything that listens on the owner's computer. hopper's ADR-0006 makes this exception to ADR-0004. The coordinator accepted it, and the owner hasn't looked at it yet.
 - **hopper may have 1200 lines** and has 1193, servo's check 820, and its review 240.
+  For the release candidate the owner has raised the limits on 2026-12-26: hopper 1300, servo's check 900 and its review 250, jig 850. The tests that hold them change with the plans and slices of each repo.
 - **In the demo's second run the contradicting slices are 005-01 and 005-02**, as 003-02 is still claimed on `main` of the demo.
 - **Not taken up:** Linux, several projects in one repo, and a wall of its own instead of Claude Code's sandbox. Those are larger than a gap of the demo.
 
