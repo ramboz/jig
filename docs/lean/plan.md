@@ -46,7 +46,7 @@ A change to this list is the owner's to make, and nobody else's.
 |---|---|---|
 | jig | `v3-lean` | exists |
 | servo | `v1-lean` | exists |
-| hopper | `v0-lean` | `main`, with `bench/` from `claude/exciting-ride-2m5xz3` |
+| hopper | `v0-lean`, since 2026-12-26 `main` (the owner's word) | `main`, with `bench/` from `claude/exciting-ride-2m5xz3` |
 | gauge | `v1-lean` | `main` |
 | `lean-demo` (new, public) | `main` | empty |
 

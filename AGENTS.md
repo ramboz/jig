@@ -60,7 +60,8 @@ trailers, reviews or a check, this file counts. If one of them refuses something
 
 `servo.json` and `hopper.json` on `v3-lean` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request to this branch.
 `HOPPER_BRANCH=v3-lean hopper run` builds the first slice that is `ready` and names its tests in `acceptance/`. The owner merges.
-The files under `owner_files` are the owner's: a worker's pull request may not change them. jig 2 and the v3 beta are among them, as servo's check runs only the lean tests.
+A worker of hopper has no network, so it uses the programs in `.venv/bin/` that `servo.json` names, not `uvx`. It doesn't push: hopper does.
+The files under `owner_files` are the owner's: a worker's pull request may not change them. jig 2 and the code of the v3 beta are among them, as servo's check runs only the lean tests. The beta's tests aren't, so leave them alone.
 
 
 ## Tests

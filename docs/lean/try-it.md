@@ -194,7 +194,7 @@ The last line is right: `update` doesn't notice changes to hopper, as its versio
 **If you installed hopper before 2026-12-26**, do this once: hopper has moved from the branch `v0-lean` to `main`.
 
 ```sh
-git -C ~/lean/hopper switch main
+git -C ~/lean/hopper fetch && git -C ~/lean/hopper switch main && git -C ~/lean/hopper pull
 claude plugin marketplace remove hopper
 claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/main/.claude-plugin/marketplace.json
 claude plugin install hopper@hopper --scope local
