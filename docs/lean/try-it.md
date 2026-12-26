@@ -2,7 +2,7 @@
 
 From a project of yours that has tests, to its first change built by an AI worker while nobody is present. Nothing here is released: it all comes from branches.
 
-**Time:** about an hour of your attention, most of it in steps 3 to 6. Building the first change took two minutes on the demo.
+**Time:** about an hour of your attention, most of it in steps 3 to 6. Building a small first change took two minutes, both on the demo and for the first reader of this page.
 **Cost:** on the demo, one change was between $0.29 and $1.90 in one run, for the worker and the review. The limits below allow at most $8 for one change and $10 a day. The two Claude sessions
 in steps 3 and 6 cost what any session does. With a Claude plan all of these are estimates of what was used, not a bill.
 
@@ -60,10 +60,10 @@ claude plugin disable jig-v3@jig-v3 --scope local
 claude plugin disable servo-v1@servo-v1 --scope local
 ```
 
-"Already disabled" is fine. `--scope local` writes only to `.claude/settings.local.json` in this folder, so your other projects stay as they are. That file is yours and
-shouldn't be committed.
+"Failed to disable … already disabled" is fine. `--scope local` writes only to `.claude/settings.local.json` in this folder, so no other project gets or loses a plugin. That file is yours and
+shouldn't be committed. The two `marketplace add` lines count for your whole computer, but only say where the plugins can be found.
 
-### 3. Have the project set up (10 to 20 minutes)
+### 3. Have the project set up (2 to 20 minutes)
 
 Start `claude` in the project's folder, and type:
 
@@ -84,13 +84,13 @@ the check and correct the set-up. Close the trial without merging it.
 
 ### 5. Branch rules: yes or no
 
-Claude offers to set rules on main, and shows the commands first. With them, only a pull request with both checks green gets into main, **and nobody can go around that, you
+Claude offers to set rules on main, and shows the commands first. It also offers two labels, `stuck` and `decision`, and GitHub's own search for secrets. With the rules, only a pull request with both checks green gets into main, **and nobody can go around that, you
 included**: no more pushes to main, not even in a hurry. Without them the checks are only advice. For a first try you can say no, and ask again later with
 `/hopper:setup`. You can take the rules away at any time (see [below](#take-it-all-away)).
 
 ### 6. Plan something small (15 minutes)
 
-In a new `claude` session in the project, on an up-to-date main, ask for something you really want, and small:
+The set-up has left you on its own branch, so go to main first: `git checkout main && git pull`. Then start a new `claude` session in the project, and ask for something you really want, and small:
 
 ```
 Plan this with the spec skill: <what you want>. Two slices at most.
@@ -107,15 +107,16 @@ Then say "push it and open a pull request". Its checks turn green within a minut
 hopper status
 ```
 
-You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why.
+You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why. This doesn't check yet whether servo
+and the plugin are found. `hopper run` does, before it spends anything.
 
-### 8. Let it build (5 to 40 minutes, $0.30 to $8)
+### 8. Let it build (2 to 40 minutes, $0.30 to $8)
 
 ```sh
 caffeinate -i hopper run
 ```
 
-`caffeinate` keeps the Mac awake. Leave the lid open and go away. When you come back, it has printed something like this:
+`caffeinate` keeps the Mac awake. Wait until you see `try 1 starts`: if something is missing, it stops at once and says what. Then leave the lid open and go away. When you come back, it has printed something like this:
 
 ```
 17:54:50 001-01: try 1 starts
@@ -130,7 +131,7 @@ caffeinate -i hopper run
 
 Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button. Don't want it? Close it.
 
-Then `git pull`, and `hopper run` again for the next slice. It also deletes the branch of the slice that you have merged. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
+Then `git checkout main && git pull`, as planning has left you on another branch, and `hopper run` again for the next slice. It also deletes the branch of the slice that you have merged. `nothing to start` means that all is built. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
 wait for you. **With the branch rules on, merge one pull request before the next is built**: each merge makes the other open ones out of date (see "is out of date" below).
 
 ### 10. Optional: a report
@@ -150,7 +151,7 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 |---|---|
 | `not set up: there is no hopper.json …` | The set-up isn't merged into main yet: step 4 |
 | `servo doesn't work: … No such file` | The line from step 1 isn't in this terminal. Open a new one |
-| `the plugin jig-lean is not installed` | Step 2 |
+| `the plugin jig-lean is not installed` | Step 2. If you use `CLAUDE_CONFIG_DIR`, hopper doesn't look there: set `HOPPER_JIG` to the folder of the plugin |
 | `… is not one of the owners`, or `may not push` | Another GitHub login is active: `gh auth switch` |
 | `not started: …`, with a reason | It waits for another slice, or its file names no test. Correct that with a plan |
 | `waits: …` | GitHub, the review or the day's limit holds it up. Run `hopper run` again later |
@@ -198,7 +199,7 @@ The last line is right: `update` doesn't notice changes to hopper, as its versio
    Put the number of `servo` in place of `NUMBER`. Leave `{owner}` and `{repo}` as they are: `gh` fills them in, in the project's folder.
 2. **The files**, in a pull request: `servo.json`, `hopper.json` and `.github/workflows/servo.yml`. Your plans in `docs/specs/` and the tests in `acceptance/` are useful without
    the tools too. Keep them, or delete them.
-3. **What is left on GitHub:** close the open pull requests from `hopper/…` branches and delete those branches.
+3. **What is left on GitHub:** close the open pull requests from `hopper/…` branches. Delete those branches, `setup/hopper` and `plan/…`, and the labels `stuck` and `decision`.
 4. **The plugins**, in the project's folder. Turn on again what you turned off:
 
    ```sh

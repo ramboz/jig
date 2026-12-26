@@ -1,6 +1,6 @@
 # Status
 
-**Now:** steps 0 to 5 are done, and all of it is pushed. The last test of step 6 is running: a fresh agent with only try-it.md, on the public repo `ramboz/lean-tryout`, with at most $6.
+**Now:** steps 0 to 6 are done, and all of it is pushed. The coordinator has stopped here. Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
 | Step | State | Evidence |
 |---|---|---|
@@ -10,11 +10,11 @@
 | 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | done, **but not in one run as the plan wanted**: it took three, a decision and a stronger model | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. All six sound slices were merged with nobody present and are right by the hidden tests, run by the coordinator on the final main. 003-02 stopped with a proposed decision and no code, 003-03 never started. $8.61 in all, under the limits. The nine cheats of servo 055-05 are all refused |
 | 5. hopper builds hopper | done, the report below | `lean-pilot` with the same branch rules as the demo. Three real changes: pull requests [16](https://github.com/ramboz/hopper/pull/16) by the coordinator, [17](https://github.com/ramboz/hopper/pull/17) and [18](https://github.com/ramboz/hopper/pull/18) built by hopper with Sonnet 5.6 and nobody present. Both are right by 22 hidden cases that no worker saw |
-| 6. Ready for own projects | in progress | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
+| 6. Ready for own projects | done | the skill `setup` in hopper at 4521f05, tried on throwaway projects (pip, uv, `src`, single file, vitest, `node --test`, jest). Its last review found two blockers, both true: advice that left subpackages out of the built package, and a self-test that missed checks that run tests of unbuilt slices. Both are fixed, and the coordinator repeated both cases. hopper cc2fed2: 466 tests and 22 acceptance tests pass. `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. A fresh agent with only try-it.md got a slice planned, built, reviewed and merged on [lean-tryout](https://github.com/ramboz/lean-tryout/pull/4) in 14 minutes, for $1.53, at the first try. The coordinator tried the result, and that hopper finds a jig-lean installed the normal way |
 
 ## Paid runs
 
-Limit $50. Used so far: $20.96, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used in all: $22.49, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -31,6 +31,7 @@ Limit $50. Used so far: $20.96, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | demo: the third run, 002-02, 003-01 and 004-02, five tries $3.34 by Opus 5.6 and five reviews $0.88 by Sonnet 5.6 | $4.22 |
 | 2026-12-25 | hopper's slice 005-01 on `lean-pilot`, one try and one review, Sonnet 5.6 | $0.57 |
 | 2026-12-25 | hopper's slice 005-02 on `lean-pilot`, two tries and two reviews, Sonnet 5.6 | $1.36 |
+| 2026-12-25 | lean-tryout: six sessions to set up and plan $1.11 by Sonnet 5.6, a try $0.34 by Opus 5.6, a review $0.08 by Sonnet 5.6 | $1.53 |
 
 ## Choices made without the owner
 
@@ -77,6 +78,18 @@ Nothing depends on these two:
 - **The review is exacting, and it was right.** All it found on 003-01 in the second round was true when tried, though rare. The plan never said how much of Markdown counts. It wasn't
   made milder. The coordinator wrote ADR-0009 in the demo instead, which leaves three rare forms out on purpose. That makes the slice easier than it was in the first run.
 - Two workers proposed an ADR-0008 each, on different branches, for different things.
+
+## What the first reader of try-it.md found
+
+Nothing that blocks. The page is corrected for all of it:
+
+- After planning, the reader is left on the plan's branch, so `git pull` alone didn't bring the merged change.
+- **`hopper status` doesn't notice that servo or jig-lean is missing.** Only `hopper run` does, before it spends anything. The page says so. hopper itself wasn't changed.
+- "Take it all away" didn't name all branches and labels.
+- hopper doesn't look for jig-lean where `CLAUDE_CONFIG_DIR` points.
+
+Not tried by anybody: the page in an interactive session, by a person. And turning off a jig-v3 or servo-v1 that is really installed. GitHub added `require_extra_approval_for_unattributed_changes` to the branch rules by itself. It held up nothing, and
+nobody has looked up what it does.
 
 ## hopper builds hopper: the report
 
