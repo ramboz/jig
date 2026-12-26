@@ -29,7 +29,7 @@ def copy(tmp_path):
 
 def lean_tests(copy, *args):
     files = sorted(path.name for path in (copy / "v3" / "tests").glob("test_lean_*.py"))
-    command = [sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider"]
+    command = [sys.executable, "-m", "pytest", "-q", "-rs", "-n", "3", "-p", "no:cacheprovider"]
     done = call([*command, *args, *files], copy / "v3" / "tests")
     return done.code, done.out
 
@@ -56,6 +56,8 @@ sys.exit(out.returncode)
 
 
 def test_2_other_words_are_noticed_for_each_finding(copy):
+    code, out = lean_tests(copy, "-k", "lint or Lint")
+    assert code == 0, out[-3000:]  # else the failures below would say nothing
     command = copy / "v3" / "lean" / "bin" / "jig"
     command.rename(command.with_name("real"))
     command.write_text(REWORDED)
