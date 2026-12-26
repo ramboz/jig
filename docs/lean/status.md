@@ -76,8 +76,8 @@ Nothing depends on these two:
 ## What the second run taught
 
 - **The fix for late events works.** An event came late again, and nothing was cancelled.
-- **The review holds up right-looking work over rare but true bugs.** All versions that got stuck, in both runs, are right by the hidden tests. Each blocker of the last rounds that the coordinator tried was true as
-  well, and three of the four in this run were things that work on main and that the new code broke. The pattern: the review finds a rare case, the second worker adds a lot of code for it (`links.py` went from
+- **The review holds up right-looking work over rare but true bugs.** All versions that got stuck, in both runs, are right by the hidden tests. The coordinator tried each blocker of the last rounds, and all were true as
+  well. In this run, three of the four inputs tried work on main, and the new code broke them. The pattern: the review finds a rare case, the second worker adds a lot of code for it (`links.py` went from
   91 lines to 207 and 248), and that code breaks another rare case. Then there is no third try.
 - So a slice in a field without a clear end, such as reading Markdown without a parser, gets stuck often. What an owner can do: smaller slices, limits written down as a decision, a stronger model for the worker, or
   `servo: accept` with a reason.
