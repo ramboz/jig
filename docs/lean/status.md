@@ -1,20 +1,20 @@
 # Status
 
-**Now:** servo 055-01 to 03 are in their second review, 055-04 in its first. hopper 004-01 and 02 are being fixed after their first review, and 004-03 and 04 are being built. The demo repo is public, with its plan merged and its branch rules on. Next: one real slice there.
+**Now:** the first real slice went from ready to merged on the demo repo. servo 055-01 to 04 and hopper 004-01 to 04 are in review. `gauge report` and the set-up are being built. Next, after the reviews: the unattended run over the whole demo.
 
 | Step | State | Evidence |
 |---|---|---|
 | 0. Walls | done | hopper d8262f9, `bench/walls`: 88 attempts refused in the free run, 82 of them also with a real worker. Reviewed twice; the first review found that the proof for Write and Edit was empty, and that is fixed |
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03: seven blockers from the first reviews fixed at 7dc67f9, 270 tests pass |
-| 3. Review and hopper | in progress | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. hopper 004-01 and 02 at e6923e9: no way out of the walls found, but four blockers (a default branch called `master`, work lost when a push fails, a worker left over after a second Ctrl-C, a damaged log), being fixed |
+| 3. Review and hopper | built, in review | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. hopper 004 at 45151b4: 359 tests pass, and the four blockers of the first review are fixed. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
 | 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
 
 ## Paid runs
 
-Limit $50. Used so far: $8.88, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $9.17, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -23,6 +23,7 @@ Limit $50. Used so far: $8.88, of which $2.90 is an estimate. The comparison bef
 | 2026-12-25 | jig 160-02: 13 sessions with the four skills, Sonnet 5.6 | $3.755 |
 | 2026-12-25 | servo 055-04: 12 reviews of two changes from the bench, Sonnet 5.6 | $1.61 |
 | 2026-12-25 | the same: 22 reviews whose results and cost a bug in the script threw away. Estimated from the price of the others | $2.90 |
+| 2026-12-25 | demo: slice 001-01, worker $0.185 and review $0.106, Sonnet 5.6 | $0.29 |
 
 ## Choices made without the owner
 
