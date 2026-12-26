@@ -1,6 +1,6 @@
 # Status
 
-**Now:** servo 055-01 to 03 are in their second review, 055-04 in its first. hopper 004-01 and 02 are being fixed after their first review, and 004-03 and 04 are being built. The demo project's plan is reviewed, and its last remarks are being taken in.
+**Now:** servo 055-01 to 03 are in their second review, 055-04 in its first. hopper 004-01 and 02 are being fixed after their first review, and 004-03 and 04 are being built. The demo repo is public, with its plan merged and its branch rules on. Next: one real slice there.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -8,7 +8,7 @@
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | jig done, servo in review | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03: seven blockers from the first reviews fixed at 7dc67f9, 270 tests pass |
 | 3. Review and hopper | in progress | servo 055-04 at 6da0744: 64 tests pass, and the reviewer was right 10 times of 10 on one case. hopper 004-01 and 02 at e6923e9: no way out of the walls found, but four blockers (a default branch called `master`, work lost when a push fails, a worker left over after a second Ctrl-C, a damaged log), being fixed |
-| 4. Demo repo | prepared, not public | eight slices, seven decisions, hidden tests in hopper's `bench/demo`. The proof without a model has 0 problems: right solutions pass, tempting ones are caught. A fresh agent built all six buildable slices from the plan alone and passed the hidden tests |
+| 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | not started | |
 
@@ -46,6 +46,7 @@ Limit $50. Used so far: $8.88, of which $2.90 is an estimate. The comparison bef
   never get its `servo-review`.
 - **The demo's hidden tests are pushed to hopper only after the run**, as the demo's README links there.
 - **The demo is `mdlinks`**, which checks links in Markdown files. Its seven decisions were written and accepted without the owner.
+- **The demo's `main` only takes a branch that is up to date with it**, so what servo judged is what goes in.
 
 ## Waiting for the owner, nothing depends on it
 
@@ -58,7 +59,6 @@ Limit $50. Used so far: $8.88, of which $2.90 is an estimate. The comparison bef
 
 - **`servo review` works on macOS only**, and whoever runs it has to be in `owners`. It was tried on one case with one model.
 - The secret scan doesn't find a value without a known format in JSON or after `const`, and misses Twilio keys and passwords in database addresses.
-
 - **servo's check accepts work that breaks a decision** when the acceptance tests don't cover it: all ten tempting solutions of the bench pass it. That is the
   review's job (055-04).
 - For ten of the walls' 88 attempts Claude Code refuses the same thing without the walls too, so they have no proof of their own.
