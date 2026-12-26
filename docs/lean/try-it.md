@@ -3,7 +3,7 @@
 From a project of yours that has tests, to its first change built by an AI worker while nobody is present. Nothing here is released: it all comes from branches.
 
 **Time:** about an hour of your attention, most of it in steps 3 to 6. Building the first change took two minutes on the demo.
-**Cost:** one small change was $0.29 there, for the worker and the review. The limits below allow at most $6 for one change and $10 a day. The two Claude sessions
+**Cost:** on the demo, one change was between $0.29 and $1.90 in one run, for the worker and the review. The limits below allow at most $8 for one change and $10 a day. The two Claude sessions
 in steps 3 and 6 cost what any session does. With a Claude plan all of these are estimates of what was used, not a bill.
 
 ## Words
@@ -109,7 +109,7 @@ hopper status
 
 You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why.
 
-### 8. Let it build (5 to 30 minutes, $0.30 to $6)
+### 8. Let it build (5 to 40 minutes, $0.30 to $8)
 
 ```sh
 caffeinate -i hopper run
@@ -154,7 +154,7 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 | `… is not one of the owners`, or `may not push` | Another GitHub login is active: `gh auth switch` |
 | `not started: …`, with a reason | It waits for another slice, or its file names no test. Correct that with a plan |
 | `waits: …` | GitHub, the review or the day's limit holds it up. Run `hopper run` again later |
-| `stuck` | Two tries have failed. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
+| `stuck` | Two tries have failed. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong: too much in one slice, or no word on where it ends. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
 | `stopped at a decision` | The slice goes against an earlier decision of yours, or needs something that only you can settle. The pull request has nothing but a proposal, in a file. **Agree:** press "Ready for review", merge it, tell Claude "I accept that decision", and merge what it makes of it. **Don't agree:** close it, and change the slice with a plan. In both cases delete the branch as above, so that the slice can be built |
 | The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then run `servo review 7` in the project, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
 | The pull request "is out of date" | Press "Update branch" on GitHub and wait for `servo`. Then run `servo review 7`, as a review holds for one commit only. It costs another review, about $0.10 |
@@ -164,6 +164,8 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 - **Only a Mac, GitHub, Claude Code, and one project per repo.**
 - **The worker has no internet, and can't open a port, not even on your own computer.** So it can't add packages, and can't run tests that start a server. If a slice needs a new package,
   add that yourself first.
+- **It gets stuck where a field has no clear end.** The review is exacting, and finds rare bugs that are real. In the demo, two of six changes needed three runs, a limit written down as a decision, and
+  a stronger model for the worker. Small changes with clear limits go through at the first or second try.
 - **It is as good as your tests.** What neither they nor the review notice gets through.
 - **The walls around the worker are Claude Code's sandbox**, not a separate machine. They held against 88 attempts to get out. That is no proof.
 - **The commands in `servo.json` and `hopper.json` run as you, outside the walls**, just as when you run your tests.
