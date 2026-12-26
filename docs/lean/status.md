@@ -1,6 +1,6 @@
 # Status
 
-**Now:** everything that the demo needs is built and reviewed. The unattended run over the whole demo is going on. After it: a fresh agent that follows [try-it.md](try-it.md), the cheats of servo 055-05, and three changes to hopper on `lean-pilot`.
+**Now:** the first unattended run over the whole demo merged two of the five sound slices that were left, and stopped where it should at the sixth. The causes of the rest are fixed. A second run waits for the owner's word on two branches (below). Meanwhile: the cheats of servo 055-05, and three changes to hopper on `lean-pilot`.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -8,13 +8,13 @@
 | 1. Fresh documents | done | read by fresh agents from `AGENTS.md` alone; what they found contradictory is fixed. `docs/conventions.md` in jig waits for the owner |
 | 2. jig and servo | done | jig 160-01 and 03 at bdee3e59, 160-02 after its trial (12 of 12 loaded the right skill, all six builds and fixes pass the hidden tests). servo 055-01 to 03 done at 5717592, after two reviews each: 309 tests pass, and the last two blockers were tried again by the coordinator with real Node |
 | 3. Review and hopper | done | servo 055-04 at 22ce233: two reviews, 94 tests, and the reviewer was right 10 times of 10 on one case. hopper 004 at b9a48db: 415 tests pass, two reviews for each slice, and the last blockers were tried again by the coordinator with the reviewer's own scenarios. For real: [pull request 2](https://github.com/ramboz/lean-demo/pull/2) of the demo, slice 001-01, from ready to merged in 2 minutes with nobody present, right by the hidden tests |
-| 4. Demo repo | public, not built yet | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, seven decisions, `servo` and `servo-review` required, nobody can bypass. The plan went in as pull request 1, passed by servo on GitHub in 7 seconds. The proof of the hidden tests has 0 problems, and a fresh agent built all six buildable slices from the plan alone |
+| 4. Demo repo | not done: a second run is needed | [lean-demo](https://github.com/ramboz/lean-demo): eight slices, `servo` and `servo-review` required, nobody can bypass. First `hopper run --all`, 49 minutes, $2.46, nobody present: 002-01 and 004-01 merged and right by the hidden tests, 003-02 stopped with a proposed decision and no code, 003-03 never started. **Not merged:** 002-02 (its check was cancelled), 003-01 (failed its review twice) and 004-02, which needs 003-01. What was built of the first two is right by the hidden tests too |
 | 5. hopper builds hopper | not started | |
 | 6. Ready for own projects | in progress | the skill `setup` in hopper at 8f7977d, tried on five throwaway projects (pip, uv, vitest, `node --test`, jest). `gauge report` is done: 402 tests pass, right on the demo's log, and the three blockers of its review are fixed and tried again. Still to come: a fresh agent that follows try-it.md |
 
 ## Paid runs
 
-Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
+Limit $50. Used so far: $13.02, of which $2.90 is an estimate. The comparison before this, about $22, doesn't count.
 
 | Date | Run | Cost |
 |---|---|---|
@@ -25,6 +25,7 @@ Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison be
 | 2026-12-25 | the same: 22 reviews whose results and cost a bug in the script threw away. Estimated from the price of the others | $2.90 |
 | 2026-12-25 | demo: slice 001-01, worker $0.185 and review $0.106, Sonnet 5.6 | $0.29 |
 | 2026-12-25 | servo 055-04 again, as its prompt has changed: 10 reviews, Sonnet 5.6 | $1.39 |
+| 2026-12-25 | demo: the first run over all slices, eight tries $1.68 and six reviews $0.78, Sonnet 5.6 | $2.46 |
 
 ## Choices made without the owner
 
@@ -52,6 +53,8 @@ Limit $50. Used so far: $10.56, of which $2.90 is an estimate. The comparison be
 
 ## Waiting for the owner
 
+- **Deleting the branches `hopper/002-02` and `hopper/003-01` in lean-demo**, so that hopper builds both again. The installed jig hook refused the command, and it isn't
+  worked around. The commits stay readable in pull requests 7 and 8. The rest of step 4 needs this.
 - **A second public repo, `ramboz/lean-tryout`**, asked on 2026-12-25. The last test of step 6, a fresh agent that follows try-it.md on a project without these tools, needs
   one, and only `lean-demo` was allowed. Everything else goes on without it.
 
@@ -62,8 +65,18 @@ Nothing depends on these two:
 - **hopper's `.claude/settings.json`** still turns on `jig-v3`. Changing it to `jig-lean` also turns off the hook that blocks destructive commands, so the
   owner should do it. hopper's worker doesn't read that file.
 
+## What the first run over the demo taught
+
+- **A late event could cancel a newer check.** hopper edits a title and then pushes. GitHub delivered the edit 13 seconds late, and its run for the old commit cancelled the
+  run for the new one. The workflow now groups its runs by commit (hopper 3e4ca33, servo 2c1bddf, demo pull request 11).
+- **The review is exacting, and it was right.** All it found on 003-01 in the second round was true when tried, though rare. The plan never said how much of Markdown counts. It wasn't
+  made milder. The coordinator wrote ADR-0009 in the demo instead, which leaves three rare forms out on purpose. That makes the slice easier than it was in the first run.
+- Two workers proposed an ADR-0008 each, on different branches, for different things.
+
 ## Known not to work
 
+- **hopper waits 30 minutes for a check that was cancelled**, and never starts it again.
+- **A slice that waited while main moved on stays "behind main".** hopper doesn't bring its branch up to date, so somebody has to, or the slice is built again.
 - **`setup` runs outside the walls.** With `merge: auto`, a file that a worker changed and that got merged could run there as the owner. What `setup` runs belongs in
   `owner_files`. With `merge: owner`, a person has seen it first.
 - **A worker can't open a port**, so projects whose tests start a server don't fit yet. `bench/walls` says otherwise by mistake, which is being corrected. Allowing it is
