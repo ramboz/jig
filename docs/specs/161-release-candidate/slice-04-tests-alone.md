@@ -1,0 +1,22 @@
+---
+status: ready
+tests: acceptance/test_161_04.py
+---
+
+# 161-04: The lean tests stand without the beta
+
+`v3/tests/test_lean_status_lint.py` runs the beta's `jig` twice and compares: for `jig status --json` on odd files, and for each finding of `jig lint`. When `v3/plugin/` goes, these tests fail. This slice writes down what they
+expect. Only tests change: nothing in `v3/lean/`.
+
+## Acceptance Criteria
+
+1. In a copy of the repo without `v3/plugin/`, `v3/ci/` and `v3/tools/`, all of `v3/tests/test_lean_*.py` pass, at least 62 tests. There are 63 today, and one goes (criterion 3).
+2. What was compared with the beta is now compared with the expected text itself, whole and to the letter:
+   - Each of these findings of `jig lint` has a test of its own, in the cases that are there today: `LINT_FRONTMATTER`, `LINT_STATUS`, `LINT_NO_ACS`, `LINT_DUP_NUMBER`, `LINT_SLICE_NAME`, `LINT_NO_SLICES`, `LINT_RELEASE`, `LINT_REPOS`, `LINT_MISSING` and `LINT_PROJECTS`. The last two
+     share a test today. For example: `nowhere: LINT_MISSING: path does not exist`.
+   - `jig status --json` on the odd files of `test_ac1_the_same_as_the_old_plugin_but_for_tests`, for the same three lists of projects and four folders.
+
+   So if `jig` words all findings differently and gives another status for the file without one, at least 11 tests fail.
+3. `test_ac12_the_old_plugin_is_unchanged` in `v3/tests/test_lean_plugin.py` is gone, with what only it uses. It looks into git's history for the beta's folder.
+
+The expected texts are what `jig` prints today. `v3/tests/support.py` stays, as the beta's tests use it too: it names the path of the beta, and that does no harm.
