@@ -17,12 +17,13 @@ status: ready
 |---|---|---|
 | 01 | [Fix: the list of decisions doesn't say what the files are called](slice-01-file-names.md) | — |
 | 02 | [One page of rules, and a plan only for large work](slice-02-rules-page.md) | 01, ADR-0093 accepted |
+| 03 | [Large work is planned, and a plan is always files](slice-03-plans-come.md) | 02 |
 
 01 stands without the decision. hopper can build it. 02 is a text that only a trial can prove, so a session with the owner builds it, as with [160-02](../160-lean-guide/slice-02-skills.md).
 
 ## When is work large?
 
-It is better broken down: into at least two parts that are each worth a build and a review of their own. The number of files doesn't decide it.
+It is better broken down: into at least two parts that are each worth a build and a review of their own. The number of files doesn't decide it. Slice 03 makes this countable: three parts or more, each of which could be merged alone.
 
 | Request | Large? |
 |---|---|
