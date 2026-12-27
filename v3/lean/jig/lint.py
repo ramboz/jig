@@ -6,11 +6,10 @@ import posixpath
 import re
 from pathlib import Path
 
-from .files import LIKE_SLICE, NUMBER, SLICE, exact, listing, read, repo_top, split
+from .files import LIKE_SLICE, NUMBER, SLICE, STATUSES, exact, listing, read, repo_top, split
 
 SLICE_FILE = re.compile(rf"(?:^|/){SLICE.pattern}$")
 RENAME = "a slice file whose name gives no id: call it `slice-NN-name.md`, or `slice-NNa-name.md` for a part, in an `NNN-name` folder"
-STATUSES = {"draft", "ready", "done"}
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SEG = r"(?=[a-z0-9._-]*[a-z0-9_-])[a-z0-9._-]+"  # not all dots: never `..`
