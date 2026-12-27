@@ -17,7 +17,7 @@ agents took the shorter way.
 
 A reviewer reads 1 to 3 in the files, and no test pins the wording. 4 to 6 are a trial.
 
-1. `v3/lean/RULES.md` has the agent count the parts of a request before it writes code. A part could be merged alone, is of use without the later ones, and is worth a review of its own. One change in many places is one part, and so is a feature with its options and documents. Three parts or more are planned first. With fewer, or in doubt, it is built.
+1. `v3/lean/RULES.md` has the agent list the parts of a request in its answer before it writes code. A part could be merged alone, is of use without the later ones, and is worth a review of its own. One change in many places is one part, and so is a feature with its options and documents. Three parts or more are planned first. With fewer, or in doubt, it is built.
 2. A plan that is asked for is always written with the `spec` skill as files, also a short one and for a small change, where one slice is enough. What only the owner can say is an open question in it. The skill and its description agree with the page.
 3. All limits hold: 60 lines a skill, 200 for the four, 850 for the plugin.
 4. **Large work is planned, and what only looks large isn't.** Criterion 6 of 162-02, with its tasks and bars unchanged.
