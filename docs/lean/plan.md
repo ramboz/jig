@@ -23,13 +23,13 @@ They share files, git and GitHub, never code. A project can use any one of them 
 
 1. Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. The owner approves it by merging it.
 2. Acceptance tests are written with the plan, and the builder can't change them.
-3. Decisions are recorded, and every session sees the ones in force. A conflict stops the work and proposes a replacement.
+3. Decisions are recorded, and every session sees the ones in force. A conflict stops the work that goes against the decision, and proposes a replacement. Only the owner's yes lets it go on.
 4. A bug fix has a test that failed before it.
 5. Someone other than the builder reviews planned work and fixes.
 6. What can't be determined is never reported as a pass.
 7. The owner decides on merging, decisions and spending.
 
-A change to this list is the owner's to make, and nobody else's. They changed points 1 and 5 on 2026-12-27, with [ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md). jig's rules page and skills follow with slice 162-02.
+A change to this list is the owner's to make, and nobody else's. They changed points 1, 3 and 5 on 2026-12-27, with [ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md). jig's rules page and skills follow with slice 162-02.
 
 ## Decided by the owner, 2026-12-25
 

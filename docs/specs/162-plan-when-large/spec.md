@@ -54,9 +54,9 @@ It is better broken down: into at least two parts that are each worth a build an
 
 ## What the owner decides
 
-2026-12-27: "yes, accept ADR-0093 and build the file name fix." The first two points below are decided with that. The other two are open, so slice 02 is still a draft.
+2026-12-27: "yes, accept ADR-0093 and build the file name fix." The first two points below are decided with that. The last is open, so slice 02 is still a draft.
 
 - **Point 1 of "What stays from today" in the plan.** It becomes: "Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. The owner approves it by merging it."
 - **Point 5 there.** It becomes: "Someone other than the builder reviews planned work and fixes." The other way is a fresh reviewer for direct work too. It costs more, and what a review is worth on such work isn't known.
-- **Point 3 there.** Open. It says: "A conflict stops the work and proposes a replacement." With ADR-0093 that holds in full for slices. For a direct request it stops only the part that goes against the decision, and the owner's yes lets it go on. Proposed: "A conflict stops the work that goes against the decision, and proposes a replacement. Only the owner's yes lets it go on."
+- **Point 3 there.** Decided on 2026-12-27: "yes, change point 3 and prepare the trial." It is now: "A conflict stops the work that goes against the decision, and proposes a replacement. Only the owner's yes lets it go on." For a slice, that is all of it.
 - **The money for the trial in slice 02.** Open.
