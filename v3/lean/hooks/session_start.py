@@ -136,8 +136,9 @@ def main() -> None:
         out = context(cwd)
     except Exception as e:  # whatever it is, the session starts and says so
         out = " ".join(f"jig-lean: the decisions could not be loaded: {type(e).__name__}: {e}".split())
-    if out:  # the first key is Copilot CLI's, the second Claude Code's and Codex's
-        print(json.dumps({"additionalContext": out, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": out}}))
+    if out:  # each host gets its own form and no more: Codex refuses a key that it doesn't know
+        copilot = sys.argv[1:] == ["copilot"]  # said by copilot-hooks.json
+        print(json.dumps({"additionalContext": out} if copilot else {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": out}}))
 
 
 main()

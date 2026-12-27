@@ -20,12 +20,45 @@ def load(*parts):
 
 
 class Hosts(LeanRepo):
+    def hook(self, host, stdin=None, env=None):
+        """What the command in the hooks file of a host prints, run as the host runs it."""
+        if host == "copilot":
+            var, command = "COPILOT_PLUGIN_ROOT", load(LEAN, "hooks/copilot-hooks.json")["hooks"]["sessionStart"][0]["bash"]
+        else:  # Claude Code and Codex
+            var, command = "CLAUDE_PLUGIN_ROOT", load(LEAN, "hooks/hooks.json")["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        stdin = json.dumps({"cwd": self.dir}) if stdin is None else stdin
+        r = run(["bash", "-c", command], self.dir, env={var: str(LEAN), **(env or {})}, stdin=stdin)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout
+
+    def forms(self, stdin=None, env=None):
+        """The text of each host, after a look that its output has that host's form and no more."""
+        claude = json.loads(self.hook("claude", stdin, env))
+        copilot = json.loads(self.hook("copilot", stdin, env))
+        self.assertEqual(list(copilot), ["additionalContext"])
+        self.assertEqual(list(claude), ["hookSpecificOutput"])
+        self.assertEqual(claude["hookSpecificOutput"], {"hookEventName": "SessionStart", "additionalContext": claude["hookSpecificOutput"]["additionalContext"]})
+        return claude["hookSpecificOutput"]["additionalContext"], copilot["additionalContext"]
+
     def test_ac11_the_output_has_the_form_each_host_reads(self):
         self.adr("0014")
-        out = json.loads(start(self.dir).stdout)
-        self.assertIn("0014", out["additionalContext"])  # Copilot CLI
-        self.assertEqual(out["hookSpecificOutput"], {"hookEventName": "SessionStart", "additionalContext": out["additionalContext"]})  # Claude Code, Codex
-        self.assertEqual(set(out), {"additionalContext", "hookSpecificOutput"})
+        claude, copilot = self.forms()
+        self.assertIn("0014", claude)
+        self.assertEqual(claude, copilot)
+
+    def test_161_01_the_hooks_file_alone_decides_on_the_form(self):
+        self.adr("0014")
+        claude, copilot = self.forms(env={name: str(LEAN) for name in ("CLAUDE_PLUGIN_ROOT", "COPILOT_PLUGIN_ROOT", "PLUGIN_ROOT")})
+        self.assertEqual(claude, copilot)
+
+    def test_161_01_input_that_cannot_be_read_is_said_in_each_form(self):
+        self.adr("0014")
+        for stdin in ("", "x", "[]", '{"cwd": 7}'):
+            for text in self.forms(stdin=stdin):
+                self.assertRegex(text, r"\Ajig-lean: the decisions could not be loaded: [^\n]*\Z")
+
+    def test_161_01_nothing_to_say_prints_nothing(self):
+        self.assertEqual((self.hook("claude"), self.hook("copilot")), ("", ""))
 
     def test_ac11_each_hosts_command_runs(self):
         self.adr("0014")
