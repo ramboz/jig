@@ -1,12 +1,12 @@
 ---
-status: draft
+status: ready
 ---
 
 # Spec 162: Requests are built directly, and only large work is planned
 
 ## Why
 
-[ADR-0093](../../decisions/adr-0093-a-plan-when-asked-or-large.md) has the reasons and is only proposed. This spec carries it out. It also repairs two faults that the test showed:
+[ADR-0093](../../decisions/adr-0093-a-plan-when-asked-or-large.md) has the reasons. This spec carries it out. It also repairs two faults that the test showed:
 
 - **The list of decisions sends the agent to files that don't exist.** It says `0014 The log is append-only`, and the file is `adr-0014-….md`. In 66 of 72 runs on one model the agent first asked for `docs/decisions/0014*`.
 - **The agent doubts who is asking.** In 9 of 24 runs against a decision, on the same model, it spoke of "the owner" as of somebody else.
@@ -54,7 +54,8 @@ It is better broken down: into at least two parts that are each worth a build an
 
 ## What the owner decides
 
-- **ADR-0093.**
+2026-12-27: "yes, accept ADR-0093 and build the file name fix." The first two points below are decided with that. The third is open, so slice 02 is still a draft.
+
 - **Point 1 of "What stays from today" in the plan.** It becomes: "Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. The owner approves it by merging it."
 - **Point 5 there.** It becomes: "Someone other than the builder reviews planned work and fixes." The other way is a fresh reviewer for direct work too. It costs more, and what a review is worth on such work isn't known.
-- **The money for the trial in slice 02.**
+- **The money for the trial in slice 02.** Open.

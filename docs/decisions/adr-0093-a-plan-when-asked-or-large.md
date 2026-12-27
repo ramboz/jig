@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0093: A request is built directly; a plan is for large work, or when asked for
