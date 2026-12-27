@@ -30,7 +30,7 @@ New decisions continue the numbering from 0091.
 | 0087 Projects follow a release channel, in part | The plugin keeps its channel. The half on CI is replaced by 0090, as jig has no check to follow |
 | 0088 List of projects in a repo | `.jig/projects`, and ids such as `one/007-02` |
 | 0089 A letter names a part of a slice | `007-02a` |
-| 0090 jig guides, servo judges | The decision that the lean version is built on. Its limit of 700 lines is replaced by 0092 |
+| 0090 jig guides, servo judges | The decision that the lean version is built on. Its limit of 700 lines is replaced by 0092. For direct requests, 0093 says how its point 4 works |
 | 0092 Size of the lean plugin | At most 850 lines, all files counted |
 | 0093 A plan for large work, or when asked for | Other requests are built directly. The owner is asked before a decision is broken. The rules page and the skills still have to follow (162-02) |
 

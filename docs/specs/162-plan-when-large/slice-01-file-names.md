@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 tests: acceptance/test_162_01.py
 ---
 
@@ -16,3 +16,9 @@ The start of a session lists `0014 The log is append-only` below "The files are 
 5. The lines of the list, the lines on proposed and unreadable ones, and all other text stay as they are. The whole stays within 9,000 characters: older decisions are left out for the longer line, as for the rest.
 
 New unit tests go in a new file, `v3/tests/test_lean_file_names.py`. The session start reads its text through `LeanRepo.text()` there.
+
+## Notes
+
+- Built in a session with the owner, together with the plan, and not by hopper.
+- Reviewed by a fresh agent, which found nothing wrong in the code. It compared the old hook with the new one on 150 made-up projects.
+- Not tried with a model: whether agents now find the files at the first try is seen in the trial of 162-02.

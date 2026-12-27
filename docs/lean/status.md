@@ -2,7 +2,9 @@
 
 **Now:** steps 0 to 6b are done, and the four repos are ready to be built with their own tools: see [below](#the-four-repos-use-the-tools-themselves). Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
-**Next in jig:** the first wave towards a release candidate, [spec 161](../specs/161-release-candidate/spec.md), four slices for hopper to build.
+**In jig:** the first wave towards a release candidate, [spec 161](../specs/161-release-candidate/spec.md), is done, and so is 162-01: the list of decisions says what the files are called.
+
+**Next in jig:** [162-02](../specs/162-plan-when-large/slice-02-rules-page.md), one page of rules and a plan only for large work ([ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md)). It waits for the owner, who sets a limit for its trial.
 
 | Step | State | Evidence |
 |---|---|---|
