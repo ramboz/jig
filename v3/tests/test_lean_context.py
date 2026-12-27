@@ -37,7 +37,7 @@ class LeanRepo(Repo):
     def text(self, cwd=None, **kw):
         r = start(cwd or self.dir, **kw)
         self.assertEqual((r.returncode, r.stderr), (0, ""))
-        return json.loads(r.stdout)["additionalContext"] if r.stdout else ""
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout else ""
 
     def lines(self, cwd=None, **kw):
         return self.text(cwd, **kw).splitlines()

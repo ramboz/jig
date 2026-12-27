@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_161_01.py
 ---
 
@@ -24,3 +24,9 @@ Claude Code and Codex use the command in `v3/lean/hooks/hooks.json`, and Copilot
 
 - `test_ac11_the_output_has_the_form_each_host_reads` in `v3/tests/test_lean_plugin.py` wants both keys at once. It has to want the two forms above. It fails on the old code then, which is the proof of this fix.
 - `text()` in `v3/tests/test_lean_context.py` reads the key at the top. It may read the other one, if the script without the change of `copilot-hooks.json` no longer prints it. What the tests there say about the text stays.
+
+## Notes
+
+- The command in `copilot-hooks.json` passes `copilot` to the script. Without it, the script prints the form of Claude Code and Codex.
+- Checked by the form of the output only. It was not tried in a real Codex, Claude Code or Copilot CLI session.
+- `docs/lean/status.md` is not updated: the spec leaves the pages in `docs/lean/` to the coordinator.
