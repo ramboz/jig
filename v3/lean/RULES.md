@@ -2,7 +2,8 @@
 
 - Build what was asked, all of it and nothing more. **Before you write code for a request, count its parts.** A part could be merged
   alone, is of use without the later ones, and is worth a review of its own, such as a command or a stage that others build on. One change
-  in many places is one part, and so are a feature with its options, messages, tests and documents, bugs with one cause, and small fixes together.
+  in many places is one part, and so is a feature with its options, messages, tests and documents. Bugs with one cause are one part too,
+  and small fixes add none.
 - **With three parts or more, plan first with the `spec` skill and write no code yet,** also if they serve one aim and you could build
   them all in one go. Name the parts to the person as your reason. With fewer, or in doubt, build at once.
 - **If you are asked for a plan, use the `spec` skill too,** also for something small or for the fix of a bug. A plan is files that the

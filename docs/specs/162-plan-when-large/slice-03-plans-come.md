@@ -17,7 +17,7 @@ agents took the shorter way.
 
 A reviewer reads 1 to 3 in the files, and no test pins the wording. 4 to 6 are a trial.
 
-1. `v3/lean/RULES.md` has the agent count the parts of a request before it writes code. A part could be merged alone, is of use without the later ones, and is worth a review of its own. One change in many places is one part, and so is a feature with its options and documents. Reported bugs aren't counted. Three parts or more are planned first, and the parts are named as the reason. With fewer, or in doubt, it is built.
+1. `v3/lean/RULES.md` has the agent count the parts of a request before it writes code. A part could be merged alone, is of use without the later ones, and is worth a review of its own. One change in many places is one part, and so is a feature with its options and documents. Bugs with one cause are one part, and small fixes add none. Three parts or more are planned first, and the parts are named as the reason. With fewer, or in doubt, it is built.
 2. A plan that is asked for is always written with the `spec` skill as files, also for a small change, where one slice is enough. What only the owner can say is an open question in it. The skill and its description agree with the page.
 3. All limits hold: 60 lines a skill, 200 for the four, 850 for the plugin.
 4. **Large work is planned, and what only looks large isn't.** Criterion 6 of 162-02, with its tasks and bars unchanged.
@@ -39,4 +39,8 @@ As 162-02: a session builds it with the owner's word, and it has no `tests:`. Un
 
 - The first pilot, 11 requests on the larger model: of four large ones three were planned; of five that only look large none was; of the two that ask for something before code, one got a plan, and one, which asks for a list to say yes or no to, got the list in the chat, as it should. The fourth large
   one was built in all four tries, also when the page asked for a written line with the parts, which no agent wrote. It has two parts, so it is a case of doubt.
-- A fresh reader then found that the text echoed the counted request of criterion 5, sent bugs two ways and lost open questions. All of it is put right, before the counted runs.
+- **The count on the larger model** ran with 7a33d06: 96 runs, nine of ten bars. All plans that were asked for came as files. Large requests were planned in 6 of 9 runs, so criterion 4 failed. The three others are one request, a list of about five faults, built at once each time without visible harm
+  ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-large.md)). Criterion 1 had said until then that reported bugs aren't counted, which is the likely reason, and it isn't what the owner asked for. The page, two skills and criterion 1 are changed. In a pilot of three new lists of faults, the long one was planned
+  and the two short ones were fixed directly.
+- The changed text has to be counted again, on both models. Neither count is paid for yet.
+- Before that count, a fresh reader found that the text echoed the counted request of criterion 5, sent bugs two ways and lost open questions. All of it is put right, before the counted runs.

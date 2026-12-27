@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also for something small, such as "plan a way to …" or "write a spec for …". Use it too for a request with three parts or more that could each be merged and reviewed alone, even if they serve one aim or are all bugs. Not for a smaller request (build it directly) or a smaller bug report (use `fix`), unless a plan is asked for.
+description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also for something small, such as "plan a way to …" or "write a spec for …". Use it too for a request with three parts or more that could each be merged alone and are each worth a review of their own, even if they serve one aim or are all bugs. Not for a smaller request (build it directly) or a smaller bug report (use `fix`), unless a plan is asked for.
 ---
 
 # Plan work
@@ -15,7 +15,7 @@ description: Plan work before there is code, as small slices with numbered crite
    acceptance/test_NNN_01.py              its acceptance tests, named as the project's test runner expects
    ```
 
-3. Cut it into slices that can each be built, tested and merged alone, and no finer: two or three are better than ten. One looks like this:
+3. Cut it into slices that can each be built, tested and merged alone, and no finer: two or three are better than ten, but separate bugs get separate slices. One looks like this:
 
    ```
    ---
@@ -31,7 +31,7 @@ description: Plan work before there is code, as small slices with numbered crite
    1. Orders over 100 EUR get 10% off: 100.00 costs 100.00, and 100.01 costs 90.01.
    ```
 
-   `needs:` is there only if it builds on other slices, one or a list: `[001-01, 001-02]`. A title that starts with "Fix" makes it a bug fix.
+   `needs:` is there only if it builds on other slices, one or a list: `[001-01, 001-02]`. The slice of a bug has a title that starts with "Fix": that makes it a bug fix.
 4. Each criterion is one behaviour that a test can check. Each limit, range, rounding or format has example inputs with their outputs; a limit has the
    value at it and the next one past it. Include bad and empty input, and what must not change. Leave out how to build it. The builder may have nobody
    to ask and no network, and can't change a file under `owner_files` in `servo.json`. If a slice needs a new package or such a change, put it in this

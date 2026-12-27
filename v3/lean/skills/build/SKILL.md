@@ -11,7 +11,7 @@ description: Build one planned slice, test first, and set it to done. Use when a
 3. For each criterion, one at a time, write a test in the project's own test folder and see it fail for the right reason. Then write the least code
    that passes it. Cover what the decisions ask for too. If the acceptance tests pass before you start, an earlier slice may have done the work: add
    only what is missing. A slice whose title starts with "Fix" is a bug fix: at least one of these tests must fail on the old code by its assertion.
-   The `fix` skill shows how to see that.
+   The `fix` skill shows how to see that. The title of its pull request starts with `fix`, as in `fix(money): 005-01, refunds keep their cents`.
 4. Run the project's tests, the slice's acceptance tests, those of the slices that are `done`, and each command under `checks` in `servo.json` if
    there is one. Everything must pass.
 5. Commit. Then have it reviewed, see below.
