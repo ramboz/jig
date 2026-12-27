@@ -11,6 +11,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN))
 from jig import files  # noqa: E402
+from jig.version import version  # noqa: E402
 
 LIMIT = 9000  # characters. Claude Code shows only the first 2,000 of a text over 10,000
 FEW = 10
@@ -92,7 +93,10 @@ def context(cwd: str) -> str:
     accepted, proposed, unreadable = read_decisions(top, shown)
     folders = ", ".join(f"`{os.path.normpath(p.folder + '/decisions')}/`" for p in shown)
 
-    head = [files.read(PLUGIN / "RULES.md").strip(), "", f"`jig status` and `jig lint` are run as `python3 \"{PLUGIN / 'bin' / 'jig'}\"`."]
+    found_version = version()
+    says = f"This is jig-lean {found_version}." if found_version else "The version of jig-lean could not be read."
+    run_as = f"`jig status` and `jig lint` are run as `python3 \"{PLUGIN / 'bin' / 'jig'}\"`. {says}"
+    head = [files.read(PLUGIN / "RULES.md").strip(), "", run_as]
     if found is not None:
         head += ["", f"`{files.LIST}` lists the projects of this repo: {', '.join(f'`{n}` in `{f}/`' for n, f in found.items())}.",
                  "Where the rules and skills say `docs/`, use the project's folder."]
