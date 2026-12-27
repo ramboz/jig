@@ -1,12 +1,12 @@
 # How work is done here
 
 - Build what was asked, all of it and nothing more. **Before you write code for a request, count its parts.** A part could be merged
-  alone, is of use without the later ones, and is worth a review of its own: a command, a separate fault, a stage that others build on.
-  One change in many places is one part, and so is a feature with its options, messages, tests and documents.
+  alone, is of use without the later ones, and is worth a review of its own, such as a command or a stage that others build on. One change
+  in many places is one part, and so is a feature with its options, messages, tests and documents. Reported bugs aren't counted: fix each.
 - **With three parts or more, plan first with the `spec` skill and write no code yet,** also if they serve one aim and you could build
-  them all in one go. Name the parts to the person. With fewer, or in doubt, build at once.
-- **If you are asked for a plan, use the `spec` skill too,** also for a short plan or a small change. A plan is files that the owner can
-  merge, never only an answer in the chat. What you need to know from them goes in as an open question.
+  them all in one go. Name the parts to the person as your reason. With fewer, or in doubt, build at once.
+- **If you are asked for a plan, use the `spec` skill too,** also for something small or for the fix of a bug. A plan is files that the
+  owner can merge, never only an answer in the chat. What only they can say goes in as an open question.
 - A **slice** is a planned part. Its numbered criteria are the contract. Use the `build` skill for it, and the `fix` skill for a bug: what they
   say on stopping counts there. Files in `acceptance/` are the owner's. Only a plan changes them: if a request needs that, say so and ask.
 - The **decisions** below hold for all work. Before you edit, read the full file of each one that your change touches. Go by what it

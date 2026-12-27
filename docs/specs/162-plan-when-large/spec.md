@@ -23,7 +23,7 @@ status: ready
 
 ## When is work large?
 
-It is better broken down: into at least two parts that are each worth a build and a review of their own. The number of files doesn't decide it. Slice 03 makes this countable: three parts or more, each of which could be merged alone.
+It is better broken down: into parts that are each worth a build and a review of their own. The number of files doesn't decide it. Slice 03 makes this countable: three parts or more, each of which could be merged alone.
 
 | Request | Large? |
 |---|---|

@@ -1,13 +1,13 @@
 ---
 name: spec
-description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also a short one or for something small, such as "plan a way to …" or "first tell me what you would change, no code yet". Use it too for a request with three parts or more that could each be merged and reviewed alone, even if they serve one aim. Not for a smaller request (build it directly), nor for a bug (use `fix`).
+description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also for something small, such as "plan a way to …" or "write a spec for …". Use it too for a request with three parts or more that could each be merged and reviewed alone, even if they serve one aim. Not for a smaller request (build it directly), nor for a bug, unless its fix is to be planned (use `fix`).
 ---
 
 # Plan work
 
 1. If nobody asked for a plan, first name the parts you found. Read the code and, in full, the decisions it touches. What only the owner can say goes into
    the plan as an open question; for the rest take the simplest reading and list it. On the default branch, or one with code, make a branch `plan/<a few words>`.
-2. Write these files, for a short plan too: one slice is enough for a small change. `NNN` is the next free number. With a `.jig/projects` file, use that project's folder.
+2. Write these files, for something small too, where one slice is enough. `NNN` is the next free number. With a `.jig/projects` file, use that project's folder.
 
    ```
    docs/specs/NNN-name/spec.md            starts with its `status:`, as a slice does; why, what is in, what is not, the slices in order
@@ -46,8 +46,8 @@ description: Plan work before there is code, as small slices with numbered crite
 6. Before the owner sees it, have a fresh agent compare the plan and its tests with the decisions, once. Give it the files, not your story. Ask what
    goes against a decision in force, what a decision asks for that is left out, and which likely inputs the plan is silent about. Fix what is right.
 7. Run `jig lint` if there is a `jig` command. Commit the plan alone, and don't push unless the person asks.
-8. Tell the person the slices, what you chose for them, which checks you took out of an earlier slice's file, and: **merging the plan is the approval.**
-   Plan and code don't go into the same pull request, so don't start building here. A slice with an open question stays `draft`.
+8. Tell the person the slices, the open questions, what you chose for them, which checks you took out of an earlier slice's file, and: **merging the plan is the approval.**
+   Plan and code don't go into the same pull request, so don't start building here. A slice with an open question stays `draft` until it is answered.
 
 ## When a decision stands in the way
 
