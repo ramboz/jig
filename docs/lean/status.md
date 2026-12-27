@@ -41,6 +41,15 @@ Limit $50. Used in all: $28.88, of which $2.90 is an estimate. The comparison be
 | 2026-12-26 | demo: all slices again in one run, ten tries by Sonnet 5.6, two by Opus 5.6 and eleven reviews by Sonnet 5.6 | $4.82 |
 | 2026-12-26 | demo: slice 006-01 for the cancelled check and the branch that is behind, one try and two reviews, Sonnet 5.6 | $0.33 |
 
+Since then, from the rest of the $50. $12.29 are left:
+
+| Date | Run | Cost |
+|---|---|---|
+| 2026-12-26 and 27 | the first 14 slices that hopper built in gauge, jig and servo, a try and a review each, Sonnet 5.6. By hopper's logs: gauge $2.54, jig $1.88, servo $2.72 | $7.14 |
+| 2026-12-26 | ten reviews to try the reviewer's remarks, servo 056-05 | $1.69 |
+
+The tests of servo's reviewer (hopper, `bench/judge`) have a limit of their own, which the owner set: $180.
+
 ## Choices made without the owner
 
 - **Step 6b goes on under the rules of the first run**, with what is left of the $50.
@@ -117,8 +126,9 @@ Asked for by the owner on 2026-12-26, to find the limits on real work. Nothing w
 | servo | `v1-lean` | the tests of `check/`, four at a time, 1:21 | on GitHub ([146](https://github.com/ramboz/servo/pull/146)), and behind the walls |
 
 - **How to use it:** merge a plan into the branch, then `hopper run` for hopper and `HOPPER_BRANCH=<branch> hopper run` for the others. No repo has a slice that hopper would build now.
-- **servo is pinned** to 562fff8 in all four, and in what `setup` writes. Before, a push to servo's `v1-lean` changed how every project is judged. The demo repos still name the branch.
-- **No worker has built anything in gauge, jig or servo yet.** What was tried is a pretend slice, without a model.
+- **servo is pinned** to one commit in all four, and in what `setup` writes. It was 562fff8. The pull requests that move it to 69b3132 wait for the owner: [jig 378](https://github.com/ramboz/jig/pull/378), servo [154](https://github.com/ramboz/servo/pull/154) and [155](https://github.com/ramboz/servo/pull/155), [gauge 26](https://github.com/ramboz/gauge/pull/26), hopper [22](https://github.com/ramboz/hopper/pull/22) and [23](https://github.com/ramboz/hopper/pull/23). Before, a push to servo's `v1-lean` changed how every project is judged. The demo repos still name the branch.
+- **What hopper has built here by 2026-12-27:** 14 slices, all at the first try, each merged by the owner: gauge 026-01 to 05, jig 161-01 to 04, servo 056-01 to 05. They were small. No failed try, stronger model, conflict or refused review has come up in these repos yet.
+- **The owner wants pull requests that explain themselves:** what changes, how, what to look at and how it was tested. hopper writes one line that names the slice. Its slice 007-08 is to change that. Until then, somebody writes the text by hand.
 - **There are no branch rules** on these branches yet, so servo is advice there. The owner decides. With them, nobody can push to these branches any more, and the release
   pull requests of hopper would be refused, as they change `pyproject.toml`, an owner file, together with code.
 - **Seven slices of the v3 beta are parked** as `draft`, each with a note. hopper wouldn't have built them, as they name no acceptance tests.
