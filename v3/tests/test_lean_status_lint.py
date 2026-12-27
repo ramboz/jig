@@ -57,26 +57,45 @@ class Status(LeanCli):
         self.g("commit", "-qm", f"feat: x\n\nJig-Spec: 004-01\nJig-Review: pass tree:{self.tree()} opus covers:004-01")
         self.assertEqual((self.row()["spec_trailer"], self.row()["review"]), (False, None))
 
-    def test_ac1_the_same_as_the_old_plugin_but_for_tests(self):
-        """hopper and gauge read this: on odd files, on projects and from subfolders."""
+    def test_ac1_odd_files_projects_and_subfolders(self):
+        """hopper and gauge read this."""
         self.write("docs/specs/004-money/slice-final.md", "no frontmatter\n")
         self.write("docs/specs/002-old/spec.md", "---\nstatus: DONE\nrelease: V1\n---\n")
         self.write("docs/specs/002-old/slice-01a-x.md", "---\nstatus: Done\n---\n")
         self.write("part/docs/specs/001-p/spec.md", "---\nstatus:\n---\n")
         self.write("tracks/one/specs/001-t/spec.md", "---\nstatus: ready\n---\n")
         self.write("tracks/one/specs/001-t/slice-01-x.md", "---\nstatus: ready\n---\n")
-        for listed in (None, "one tracks/one\n", "one tracks/one\nmain docs\n"):
+
+        def row(sid, path, status):
+            return {"id": sid, "path": path, "status": status, "repos": None, "tests": [], "spec_trailer": False, "review": None}
+
+        def spec(project, sid, path, status, *slices, release=None):
+            return {"project": project, "id": sid, "path": path, "status": status, "release": release, "slices": list(slices)}
+
+        def top(project=None):
+            """The specs of `docs/`, as the project of that name, or with no list of projects."""
+            pre = f"{project}/" if project else ""
+            return [spec(project, f"{pre}002-old", "docs/specs/002-old/spec.md", "done",
+                         row(f"{pre}002-01a", "docs/specs/002-old/slice-01a-x.md", "done"), release="v1"),
+                    spec(project, f"{pre}004-money", SPEC, "ready", row(f"{pre}004-01", SLICE, "ready"),
+                         row(None, "docs/specs/004-money/slice-final.md", "?"))]
+
+        def track(pre=""):
+            return [spec("one", f"{pre}001-t", "tracks/one/specs/001-t/spec.md", "ready",
+                         row(f"{pre}001-01", "tracks/one/specs/001-t/slice-01-x.md", "ready"))]
+
+        part = [spec(None, "001-p", "docs/specs/001-p/spec.md", "")]
+        both = track("one/") + top("main")
+        folders = ("", "docs", "part", "tracks/one")
+        cases = ((None, (top(), top(), part, top())),
+                 ("one tracks/one\n", (track(), track(), track(), track())),
+                 ("one tracks/one\nmain docs\n", (both, top("main"), both, track("one/"))))
+        for listed, expected in cases:
             if listed:
                 self.write(".jig/projects", listed)
-            for folder in ("", "docs", "part", "tracks/one"):
+            for folder, specs in zip(folders, expected):
                 with self.subTest(listed=listed, folder=folder):
-                    at = os.path.join(self.dir, folder)
-                    new = self.data(at)
-                    for spec in new["specs"]:
-                        for row in spec["slices"]:
-                            self.assertEqual(row.pop("tests"), [])
-                    old = run([sys.executable, str(V3 / "plugin" / "bin" / "jig"), "status", "--json"], at)
-                    self.assertEqual(new, json.loads(old.stdout))
+                    self.assertEqual(self.data(os.path.join(self.dir, folder)), {"version": 1, "specs": specs})
 
     def test_ac1_no_specs(self):
         self.g("rm", "-rqf", "--cached", ".")
@@ -155,44 +174,48 @@ class LintTests(LeanCli):
 
 
 class LintAsToday(LeanCli):
-    """AC 5: each rule fires here, and the findings are the old plugin's, word for word."""
+    """AC 5: each rule fires here, and this is all that `jig lint` prints, word for word."""
 
-    def same(self, code, *args):
-        new = [ln for ln in self.cli("lint", *args).stdout.splitlines() if ": note: " not in ln]
-        old = run([sys.executable, str(V3 / "plugin" / "bin" / "jig"), "lint", *args], self.dir).stdout.splitlines()
-        self.assertEqual(new, [ln for ln in old if ln])
-        self.assertIn(code, "\n".join(new))
+    NOTE = f"{SLICE}: note: ready, but it names no acceptance tests (`tests: acceptance/<file>`)"
+
+    def says(self, *lines, args=()):
+        self.assertEqual(self.lint(*args, code=1), "".join(f"{line}\n" for line in lines))
 
     def test_ac5_status(self):
         self.slice(status="READY_FOR_REVIEW")
-        self.same("LINT_STATUS")
+        self.says(f"{SLICE}: LINT_STATUS: status must be one of ['done', 'draft', 'ready'], got 'ready_for_review'")
 
     def test_ac5_frontmatter(self):
         self.write(SLICE, ACS)
-        self.same("LINT_FRONTMATTER")
+        self.says(f"{SLICE}: LINT_FRONTMATTER: missing or unterminated frontmatter")
 
     def test_ac5_numbered_criteria(self):
         self.slice(body="# 004-01\n\n## Acceptance Criteria\n\n- not numbered\n")
-        self.same("LINT_NO_ACS")
+        self.says(self.NOTE, f"{SLICE}: LINT_NO_ACS: no numbered Acceptance Criteria")
 
     def test_ac5_numbers_used_twice(self):
         self.write("docs/specs/004-other/spec.md", "---\nstatus: draft\n---\n")
         for slug in "ab":
             self.write(f"docs/decisions/adr-0001-{slug}.md", "---\nstatus: accepted\n---\n")
-        self.same("LINT_DUP_NUMBER")
-        self.assertEqual(self.lint(code=1).count("LINT_DUP_NUMBER"), 2)
+        self.says("docs/specs/004-money: LINT_DUP_NUMBER: number used twice: docs/specs/004-money, docs/specs/004-other",
+                  "docs/decisions/adr-0001-a.md: LINT_DUP_NUMBER: number used twice: "
+                  "docs/decisions/adr-0001-a.md, docs/decisions/adr-0001-b.md",
+                  self.NOTE,
+                  "docs/specs/004-other: LINT_NO_SLICES: spec has no slice files")
 
     def test_ac5_slice_names(self):
         self.slice(path="docs/specs/004-money/slice-2b_x.md")
-        self.same("LINT_SLICE_NAME")
+        self.says("docs/specs/004-money/slice-2b_x.md: LINT_SLICE_NAME: a slice file whose name gives no id: "
+                  "call it `slice-NN-name.md`, or `slice-NNa-name.md` for a part, in an `NNN-name` folder",
+                  self.NOTE)
 
     def test_ac5_a_spec_without_slices(self):
         Path(self.dir, SLICE).unlink()
-        self.same("LINT_NO_SLICES")
+        self.says("docs/specs/004-money: LINT_NO_SLICES: spec has no slice files")
 
     def test_ac5_release(self):
         self.write(SPEC, "---\nstatus: ready\nrelease: v1\n---\n")
-        self.same("LINT_RELEASE")
+        self.says(self.NOTE, "docs/specs/004-money/spec.md: LINT_RELEASE: release 'v1' names no file docs/releases/v1.md")
         self.write("docs/releases/v1.md", "# plan\n")
         self.assertNotIn("LINT", self.lint(code=0))
 
@@ -200,14 +223,17 @@ class LintAsToday(LeanCli):
         for bad in ("[]", "app", "[acme/app, acme/app]", "../x/y"):
             with self.subTest(repos=bad):
                 self.slice(f"repos: {bad}")
-                self.same("LINT_REPOS")
+                self.says(f"{SLICE}: LINT_REPOS: repos must be distinct owner/name or host/owner/name entries, got '{bad}'",
+                          self.NOTE)
         self.slice("repos: [acme/app, gitlab.example.com/acme/lib]")
         self.assertNotIn("LINT", self.lint(code=0))
 
-    def test_ac5_projects_and_missing_paths(self):
-        self.same("LINT_MISSING", "nowhere")
+    def test_ac5_missing_paths(self):
+        self.says("nowhere: LINT_MISSING: path does not exist", args=("nowhere",))
+
+    def test_ac5_projects(self):
         self.write(".jig/projects", "one tracks/one\n")
-        self.same("LINT_PROJECTS")
+        self.says(".jig/projects: LINT_PROJECTS: line 1 names a folder that is not here: tracks/one")
 
 
 class Reader(LeanCli):

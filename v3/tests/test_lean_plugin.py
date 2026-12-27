@@ -2,7 +2,6 @@
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -12,7 +11,6 @@ from support import V3, run
 from test_lean_context import LEAN, LeanRepo, start
 
 ROOT = V3.parent
-BEFORE = "9fc34ed6"  # where v3-lean was cut
 
 
 def load(*parts):
@@ -103,14 +101,6 @@ class Package(unittest.TestCase):
             hooks = load(LEAN, "hooks", name)["hooks"]
             self.assertEqual(list(hooks), [event])
             self.assertEqual(len(hooks[event]), 1)
-
-    def test_ac12_the_old_plugin_is_unchanged(self):
-        def git(*args):
-            return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
-        if git("cat-file", "-e", f"{BEFORE}^{{commit}}").returncode:
-            self.skipTest(f"{BEFORE} is not in this clone")
-        self.assertEqual(git("diff", "--name-only", BEFORE, "--", "v3/plugin").stdout, "")
-        self.assertEqual(git("ls-files", "-o", "--exclude-standard", "--", "v3/plugin").stdout, "")
 
 
 if __name__ == "__main__":

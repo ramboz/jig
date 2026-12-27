@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_161_04.py
 ---
 
@@ -22,3 +22,8 @@ expect. Only tests change: nothing in `v3/lean/`.
 3. `test_ac12_the_old_plugin_is_unchanged` in `v3/tests/test_lean_plugin.py` is gone, with what only it uses. It looks into git's history for the beta's folder.
 
 The expected texts are what `jig` prints today. `v3/tests/support.py` stays, as the beta's tests use it too: it names the path of the beta, and that does no harm.
+
+## Notes
+
+- The lint tests compare all that `jig lint` prints, the note on a slice without tests too. So a change to the words of that note fails them as well.
+- The test of `LINT_MISSING` and `LINT_PROJECTS` is now two, so there are again as many as the slice counted, but for the slices built since.
