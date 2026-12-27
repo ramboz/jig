@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_161_02.py
 ---
 
@@ -26,3 +26,8 @@ The session start lists the slices that are `ready`, and says nothing about one 
 7. A slice file whose name gives no id is named by its file, as in the list of ready slices: `slice-final.md (none)`.
 
 New unit tests go in a new file, `v3/tests/test_lean_unknown_status.py`.
+
+## Notes
+
+- The line is made by `unknown_statuses` in `v3/lean/jig/files.py`. `STATUSES` moved there from `lint.py`, so the three words stand in one place.
+- A status that reads `?` or `not readable` shows as `(none)`, which the spec leaves free.

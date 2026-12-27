@@ -46,6 +46,7 @@ def render(specs: list[dict], show_all: bool) -> str:
     """Open slices, ready ones first; with show_all, every spec and slice in number order."""
     if not specs:
         return "no specs found"
+    unknown = files.unknown_statuses([(x["id"] or Path(x["path"]).name, x["status"]) for spec in specs for x in spec["slices"]])
     every, todo, hidden = [], [], 0
     for spec in specs:
         every.append(f"{spec['id']}: {spec['status']}")
@@ -58,11 +59,11 @@ def render(specs: list[dict], show_all: bool) -> str:
             else:
                 todo.append((x["status"] != "ready", f"{every[-1]}  ({spec['id']})"))
     if show_all:
-        return "\n".join(every)
+        return "\n".join(every + unknown)
     rows = [row for _, row in sorted(todo, key=lambda t: t[0])]
     if hidden:
         rows.append(f"{hidden} done slice{'s' * (hidden != 1)} hidden; jig status --all")
-    return "\n".join(rows or ["nothing open"])
+    return "\n".join((rows or ["nothing open"]) + unknown)
 
 
 def main(argv: list[str]) -> int:

@@ -13,6 +13,7 @@ NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SLICE = re.compile(r"(\d+)-[^/]+/slice-(\d+[a-z]?)-[^/]*\.md")  # a letter: a slice that was split (ADR-0089)
 LIKE_SLICE = re.compile(r"[^/]+/slice(?![a-z])[^/]*\.md", re.I)  # meant as one, whether or not its name gives an id
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
+STATUSES = {"draft", "ready", "done"}  # of a slice or spec
 
 
 class Project(NamedTuple):
@@ -57,6 +58,17 @@ def slice_files(specs: Path) -> list[Path]:
 def slice_id(project: Project, path: Path) -> str | None:
     m = SLICE.fullmatch(f"{path.parent.name}/{path.name}")
     return f"{project.prefix}{m.group(1)}-{m.group(2)}" if m else None
+
+
+def unknown_statuses(slices: list[tuple[str, str]]) -> list[str]:
+    """The line on the statuses jig doesn't know, from each slice's id and status; no line when it knows them all."""
+    named = [f"{sid} {'(none)' if status in ('', '?', 'not readable') else status[:40] + '…' * (len(status) > 40)}"
+             for sid, status in slices if status not in STATUSES]
+    if not named:
+        return []
+    what = "1 slice has" if len(named) == 1 else f"{len(named)} slices have"
+    more = f", and {len(named) - 10} more" if len(named) > 10 else ""
+    return [f"{what} a status that jig doesn't know: {', '.join(named[:10])}{more}. `jig lint` says more."]
 
 
 def _docs(folder: str) -> tuple[str, ...]:

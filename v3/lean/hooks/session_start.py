@@ -88,6 +88,7 @@ def context(cwd: str) -> str:
         return ""
     slices = {p: read_slices(top, p) for p in files.projects(found)}
     ready = [line for p in shown for _, status, line in slices[p] if status == "ready"]
+    unknown = files.unknown_statuses([(sid, status) for p in shown for sid, status, _ in slices[p]])
     accepted, proposed, unreadable = read_decisions(top, shown)
     folders = ", ".join(f"`{os.path.normpath(p.folder + '/decisions')}/`" for p in shown)
 
@@ -115,7 +116,7 @@ def context(cwd: str) -> str:
             *([f"{len(proposed)} proposed, not in force: {', '.join(proposed)}"] if proposed else []),
             *([f"status not readable: {', '.join(unreadable)}"] if unreadable else []),
             "", "## Slices ready to build", "", *(some or ["None."]),
-            *([f"{len(ready) - FEW} more are ready: `jig status` lists them."] if len(some) < len(ready) else [])])
+            *([f"{len(ready) - FEW} more are ready: `jig status` lists them."] if len(some) < len(ready) else []), *unknown])
 
     whole = text(0, False)
     for n in range(len(accepted) + 1):
