@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build one planned slice, test first, and set it to done. Use when asked to build, implement, finish or go on with a slice, such as "build slice 004-01" or "build the next slice". Not for a reported bug without a slice (use `fix`), nor for a feature that has no slice yet (use `spec`).
+description: Build one planned slice, test first, and set it to done. Use when asked to build, implement, finish or go on with a slice, such as "build slice 004-01" or "build the next slice". Not for a reported bug without a slice (use `fix`), nor for a request that has no slice (build it directly, or use `spec` if it is large).
 ---
 
 # Build a slice

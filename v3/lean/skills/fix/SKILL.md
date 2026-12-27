@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fix a bug, starting with a test that fails because of it. Use when something that exists gives a wrong result, crashes or stopped working, such as "refunds come out wrong, fix it", "this is broken" or "why does this fail". Not for a planned slice (use `build`), nor for new behaviour (use `spec`).
+description: Fix a bug, starting with a test that fails because of it. Use when something that exists gives a wrong result, crashes or stopped working, such as "refunds come out wrong, fix it", "this is broken" or "why does this fail". Not for a planned slice (use `build`), nor for new behaviour.
 ---
 
 # Fix a bug
@@ -11,8 +11,7 @@ description: Fix a bug, starting with a test that fails because of it. Use when 
 3. Write the smallest test in the project's own test folder that fails for the reported reason: its assertion sees the wrong result. An import error,
    or a call to something that the old code doesn't have, proves nothing.
 4. Fix the cause with the least change, and nothing else. Look beside it for the same mistake; each one that you fix gets a test too.
-5. Run the project's tests, the acceptance tests of the slices that are `done`, and each command under `checks` in `servo.json` if there is one.
-   Everything must pass.
+5. Run the project's tests, the acceptance tests of `done` slices, and the `checks` in `servo.json` if there is one. Everything must pass.
 6. Commit the fix and its test together, with a message that starts with `fix`, such as `fix(money): …`.
 7. See the new test fail on the old code, in a copy of the commit the branch started from. With the project's own names, in one command:
 
@@ -43,6 +42,6 @@ it if you can't start an agent.
 
 If the reported behaviour is what a decision in force asks for, or the fix would go against one, stop. Undo your own other changes, and leave the code
 and any slice's status as they were. Write the replacement you propose as a new file, `docs/decisions/adr-NNNN-<words>.md`, with `status: proposed` in
-its frontmatter and the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that, and say so.
-Only the owner accepts it. If nobody is there to ask, do the same for anything else that only the owner can settle: an acceptance test that expects
-the wrong result, a file of theirs that has to change. Never wait for an answer, and never guess.
+its frontmatter and the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that, and ask the
+owner. After a yes in this session, record it with the `decide` skill and go on. If nobody is there to ask, do the same for anything else that only the
+owner can settle: an acceptance test that expects the wrong result, a file of theirs that has to change. Never wait for an answer, and never guess.
