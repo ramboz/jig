@@ -1,6 +1,6 @@
 {
   "name": "jig-lean",
-  "version": "0.1.0",
+  "version": "3.0.0-dev",
   "description": "The rules, the decisions in force and the open slices in every session, and four short skills",
   "skills": "skills",
   "hooks": "hooks/copilot-hooks.json"

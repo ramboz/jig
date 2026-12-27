@@ -1,4 +1,4 @@
-"""The `jig` command: status and lint."""
+"""The `jig` command: status, lint and --version."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import files
 from .lint import NO_TESTS, lint
+from .version import version
 
 
 def enter_root(*kinds: str) -> str:
@@ -67,6 +68,10 @@ def render(specs: list[dict], show_all: bool) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv == ["--version"]:
+        found = version()
+        print(f"jig {found}" if found else "jig: the version could not be read from .plugin/plugin.json", file=sys.stdout if found else sys.stderr)
+        return 0 if found else 1
     p = argparse.ArgumentParser(prog="jig")
     sub = p.add_subparsers(dest="cmd", required=True)
     st = sub.add_parser("status", help="list the specs and slices")
