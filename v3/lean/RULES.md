@@ -1,7 +1,7 @@
 # How work is done here
 
-- Build what was asked, all of it and nothing more. **Before you write code for a request, list its parts in your answer,** in a
-  line. A part could be merged alone, is of use without the later ones, and is worth a review of its own: a command, a separate fault, a
+- Build what was asked, all of it and nothing more. **When you know the code and before your first edit, write a line
+  "Parts: …" that names the parts of the request.** A part could be merged alone, is of use without the later ones, and is worth a review of its own: a command, a separate fault, a
   stage that others build on. One change in many places is one part, and so is a feature with its options, messages, tests and documents.
 - **With three parts or more, plan first with the `spec` skill and write no code yet,** also if they serve one aim and you could build
   them all in one go. With fewer, or in doubt, build at once.
