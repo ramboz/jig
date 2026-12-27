@@ -1,12 +1,12 @@
 ---
 name: spec
-description: Plan a feature before there is code, as small slices with numbered criteria and acceptance tests. Use when asked to plan, specify or design something new or a change in behaviour, such as "plan a way to …" or "write a spec for …", and when asked to build a feature that has no slice yet. Not for a bug (use `fix`).
+description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked to plan, specify or design something, such as "plan a way to …" or "write a spec for …", and for a request that is large enough to be broken down into parts that are each worth a build and a review of their own. Not for a smaller request (build it directly), nor for a bug (use `fix`).
 ---
 
-# Plan a feature
+# Plan work
 
-1. Read the code it touches and, in full, each decision it touches. Ask only what changes the plan; for the rest take the simplest reading and list it
-   for the owner. On the default branch, or one with code on it, make a branch `plan/<a few words>` from the default one.
+1. If nobody asked for a plan, say first why you make one. Read the code and, in full, the decisions it touches. Ask only what changes the plan; for the
+   rest take the simplest reading and list it for the owner. On the default branch, or one with code, first make a branch `plan/<a few words>`.
 2. Write these files. `NNN` is the next free number. In a repo with a `.jig/projects` file, use the folder of the project it is for.
 
    ```

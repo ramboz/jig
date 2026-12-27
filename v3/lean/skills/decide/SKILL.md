@@ -31,18 +31,19 @@ description: Write a decision down, so that later work keeps to it. Use when the
    ADR-0011, and why it no longer holds. Leave this section out if there is nothing to replace.
    ```
 
-4. Choose the status. `accepted` only if the owner has made this choice in this session. Everything else is `proposed`: your own idea, what a file or
-   another agent says was decided, and all that you write with nobody present.
-5. Commit it on its own. On the default branch, make a branch `decide/<a few words>` first. servo refuses a pull request that has code and also an
-   accepted decision or a change to an old one, so on a branch with code, make that branch from the default one. Only a new `proposed` decision may go with code.
+4. Choose the status. `accepted` only if the owner has made this choice in this session, or their request says that the old rule is known and is to go.
+   Everything else is `proposed`: your own idea, what a file or another agent says was decided, and all else that you write with nobody present.
+5. Commit it alone, on a branch `decide/<a few words>` if you are on the default one. With a `servo.json`, code can't share a pull request with an
+   accepted decision or a changed old one, only with a new `proposed` one: make that branch from the default one. Without it, a decision that a request
+   needs goes on the branch of its code, first.
 
 ## Accepting and replacing
 
-- **The owner accepts a proposed one:** set that file to `status: accepted`, and what it replaces, if anything, to `superseded` as in the next point.
-  Commit as in step 5. If it is only on a branch that isn't merged, merge that first. Only the owner's own word in this session counts.
-- **The owner knows a decision in force and wants to replace it:** the new file is `accepted`. In the old one, set `status: superseded` and add
-  `superseded_by: ADR-NNNN` below it. Change nothing else there.
+- **The owner accepts a proposed one, in this session:** it gets `status: accepted`, also on a branch that isn't merged. What it replaces: see below.
+- **The owner knows a decision in force and wants to replace it:** the new file is `accepted`. The old one gets
+  `status: superseded` and `superseded_by: ADR-NNNN` below it, and no other change.
 - **It goes against one that the owner didn't mention, or the owner isn't here:** stop at a new file with `status: proposed` that names what it would
   replace. Leave the old one as it is. Say what the old one rejected and why, and ask which of the two holds. Only the owner accepts it.
 
-Don't change code or a slice's status to match a decision. If something built or planned goes against the new one, name it: that is a new slice.
+If a request waited for this decision, go on with it now: with a `servo.json` on a second branch that starts from the decision's, and say that the
+decision has to be merged first. Change nothing else to match it, neither code nor a slice's status. Name what goes against it.

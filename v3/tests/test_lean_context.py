@@ -125,10 +125,10 @@ class Slices(LeanRepo):
     def test_ac4_only_ready_slices_with_id_title_and_path(self):
         path = self.slice("003-01")
         self.slice("003-02", "draft", "Later")
-        self.slice("003-03", "done", "Before")
+        self.slice("003-03", "done", "Finished")
         text = self.text()
         self.assertIn(f"\n003-01 Totals ({path})", text)
-        self.assertNotRegex(text, "Later|Before|003-02|003-03")
+        self.assertNotRegex(text, "Later|Finished|003-02|003-03")
 
     def test_ac4_title_forms(self):
         for n, head in enumerate(("# 003-01: Totals", "# Slice 003-02 — Totals", "## Slice 003-03 — Totals", "# Totals"), 1):
@@ -183,7 +183,7 @@ class Limit(LeanRepo):
         for i in range(1, slices + 1):
             self.slice(f"003-{i:02}")
         for i in range(1, decisions + 1):
-            self.adr(f"{i:04}", title="t" * 60)
+            self.adr(f"{i:04}", title="t" * 50)
         self.g("checkout", "-qB", "hopper/003-02")
         self.pad(decisions, 1)
         self.pad(decisions, 1 + size - len(self.text()))
