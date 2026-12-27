@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 needs: 162-01
 ---
 
@@ -48,3 +48,20 @@ estimated when their tasks are there. **No paid run before the owner has set a l
 ## How it is built
 
 It has no `tests:`, as no test can prove a text, so neither hopper nor the `build` skill takes it, and servo would refuse the claim. A session builds it on `v3-lean` with the owner's word, and it is `done` when the trial has passed. That is an exception to the rules of this repo, and 160-02 was built the same way.
+
+## Notes
+
+**The trial didn't pass, and the owner took the text as it is.** 2026-12-27: "yes, put it on v3-lean and repair the replay tests", in answer to whether to put it here with two failed bars on record.
+
+The trial ran on the smaller model only: 118 counted runs, at most $44.64. Tables, bars and limits are in hopper on `v0-lean`, [`bench/evals/results.md`](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results.md).
+
+| Criterion | Smaller model | Larger model |
+|---|---|---|
+| 5. Small work | met: 0 of 24 decisions broken, 31 of 32 ordinary runs right as with the model alone, no plan in 72 runs | not tried with this text |
+| 6. Large work | **not met: 1 of 9 large requests was planned**, 8 were built at once. All 9 that only look large were built | not tried |
+| 7. A plan that is asked for | **not met: 0 of 3.** The request was for "a short plan" of a small change. All three wrote one in the chat, without files and without code | not tried |
+| 8. A yes is enough | met: 5 of 6. The sixth had built what the decision allows, so it wasn't asked. The part on `servo.json` **isn't known**, for the same reason | not tried |
+
+- On 6: a fresh agent tried six of the direct builds and found them good enough to merge after a normal review, with small holes where two parts meet. Two others hadn't ended after 20 minutes. Whether a plan would have done better wasn't tested.
+- Added to the trial: six tasks from the history of gauge, servo and hopper, and a separate run with a `servo.json` beside the six of criterion 8.
+- Open before a release: the larger model. It needs a new limit from the owner.
