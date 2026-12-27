@@ -6,7 +6,7 @@
 
 **Also done in jig:** [162-02](../specs/162-plan-when-large/slice-02-rules-page.md), one page of rules and a plan only for large work ([ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md)). Its trial missed two of ten bars, both about planning, and the owner took the text as it is.
 
-**Next in jig:** the same trial on the larger model, before a release. It waits for a limit from the owner. The [vision](../product-vision.md) still says that a plan comes before the code, which now holds for large work only.
+**Next in jig:** both misses are being repaired, as the owner wants, in slice 162-03 on the branch `claude/exciting-ride-2m5xz3`. On the larger model its text held nine of ten bars ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-large.md)): a requested plan comes as files now, but a long list of faults was built at once. That is changed and has to be counted again, on both models, before it comes here and before a release. The count waits for a limit from the owner. The [vision](../product-vision.md) still says that a plan comes before the code, which now holds for large work only.
 
 | Step | State | Evidence |
 |---|---|---|
