@@ -50,9 +50,9 @@ def branch(top: Path) -> str | None:
     return os.fsdecode(r.stdout).strip() if r.returncode == 0 else None
 
 
-def read_decisions(top: Path, shown: list[files.Project]) -> tuple[list[str], list[str], list[str]]:
-    """The lines of the accepted ones, oldest first, and the numbers of those that are proposed or can't be read."""
-    rows = []
+def read_decisions(top: Path, shown: list[files.Project]) -> tuple[list[str], list[str], list[str], str]:
+    """The lines of the accepted ones, oldest first, the numbers of those that are proposed or can't be read, and what the files are called."""
+    rows, forms = [], {}
     for p in shown:
         for f in (f for f in (top / p.folder / "decisions").glob("*.md") if f.is_file()):
             fm, body = files.split(files.read(f))
@@ -61,10 +61,17 @@ def read_decisions(top: Path, shown: list[files.Project]) -> tuple[list[str], li
                 number = m.group(1) if m else ""
                 name = (p.prefix if len(shown) > 1 else "") + (number or f.stem)
                 rows.append((not m, int(number or 0), name, decision_status(fm, body), title(f, body, number)))
+                if m and rows[-1][3] == "accepted":
+                    rest = f.name[m.end():]
+                    example = f.name if rest == ".md" else f.name[:m.end() + 1] + "*.md"
+                    form = f.name[:m.start(1)], rest[0]
+                    forms[form] = max(forms.get(form, (-1, "")), (int(number), example))
     rows.sort()
+    *most, last = [f"`{example}`" for _, example in sorted(forms.values())] or [""]
     return ([f"{name} {text}" for *_, name, status, text in rows if status == "accepted"],
             [name for *_, name, status, _ in rows if status == "proposed"],
-            [name for *_, name, status, _ in rows if not status])
+            [name for *_, name, status, _ in rows if not status],
+            f", named like {', '.join(most)}{' and ' if most else ''}{last}" if last else "")
 
 
 def read_slices(top: Path, project: files.Project) -> list[tuple[str, str, str]]:
@@ -90,7 +97,7 @@ def context(cwd: str) -> str:
     slices = {p: read_slices(top, p) for p in files.projects(found)}
     ready = [line for p in shown for _, status, line in slices[p] if status == "ready"]
     unknown = files.unknown_statuses([(sid, status) for p in shown for sid, status, _ in slices[p]])
-    accepted, proposed, unreadable = read_decisions(top, shown)
+    accepted, proposed, unreadable, named = read_decisions(top, shown)
     folders = ", ".join(f"`{os.path.normpath(p.folder + '/decisions')}/`" for p in shown)
 
     found_version = version()
@@ -114,7 +121,7 @@ def context(cwd: str) -> str:
     def text(left_out: int, few: bool) -> str:
         some = ready[:FEW] if few else ready
         return "\n".join([
-            *head, "", "## Decisions in force", "", f"The files are in {folders}.",
+            *head, "", "## Decisions in force", "", f"The files are in {folders}{named}.",
             *([f"{left_out} older decisions are left out here: read them in {folders}."] if left_out else []),
             *(accepted[left_out:] or ([] if left_out else ["None yet."])),
             *([f"{len(proposed)} proposed, not in force: {', '.join(proposed)}"] if proposed else []),
