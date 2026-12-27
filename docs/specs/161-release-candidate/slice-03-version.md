@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_161_03.py
 ---
 
@@ -21,3 +21,8 @@ The version until the first release is `3.0.0-dev`. The [spec](spec.md#the-versi
 6. `jig` without a command stays an error: nothing on stdout, how to use it on stderr, and exit code 2.
 
 New unit tests go in a new file, `v3/tests/test_lean_version.py`. One of them fails when two manifests that name a version differ.
+
+## Notes
+
+- `--version` counts only when it is the one argument. It is answered before the commands are parsed, so `jig --help` doesn't list it.
+- The review is left to servo: nobody had reviewed this when the slice was set to `done`.
