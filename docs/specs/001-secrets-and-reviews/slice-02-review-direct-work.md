@@ -4,9 +4,10 @@ status: draft
 
 # 001-02: Direct work gets a review
 
-Waits for the owner's word on [0013](../../decisions/adr-0013-a-review-of-every-change-of-code.md). Whether agents keep to it has to be tried in real sessions, with and
-without a richer review skill, on each host. That costs money, and the owner starts it. No test pins the words of the rules or a skill, so this slice gets its
-evidence from those sessions and a reviewer. How it is then claimed is settled when 0013 is accepted.
+The owner accepted [0013](../../decisions/adr-0013-a-review-of-every-change-of-code.md) on 2026-12-28. This stays a draft for two reasons:
+
+- Whether agents keep to it has to be tried in real sessions, with and without a richer review skill, on each host. That costs money, and the owner starts it.
+- servo takes a slice as done only with acceptance tests, and no test here pins the words of the rules or a skill. What stands in for them has to be settled first.
 
 ## Acceptance Criteria
 

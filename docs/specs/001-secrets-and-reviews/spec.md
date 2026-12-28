@@ -13,7 +13,7 @@ in a plain jig too, without the noise of the first v3 beta ([0013](../../decisio
 ## Slices
 
 1. [001-01](slice-01-stop-a-secret.md): the agent's commit or push is refused if it holds a secret.
-2. [001-02](slice-02-review-direct-work.md): direct work gets a review. It is a draft until the owner accepts 0013.
+2. [001-02](slice-02-review-direct-work.md): direct work gets a review. It is a draft until its trial is settled.
 
 The slices don't need each other.
 

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0013: Every change of code is reviewed, by the best reviewer that is installed
