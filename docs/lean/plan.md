@@ -13,7 +13,8 @@ This works on a demo and in the four repos themselves: see the [status](status.m
 
 ## What must stay, and must not be trimmed
 
-1. Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. The owner approves it by merging it.
+1. Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. Where it makes sense, the plan is cut into slices with SPIDR: by path, interface, data or rules, and a
+   spike only as the last resort. The owner approves it by merging it.
 2. Acceptance tests are written with the plan, and the builder can't change them.
 3. Decisions are recorded, and every session sees the ones in force. A conflict stops the work that goes against the decision, and proposes a replacement. Only the owner's yes lets it go on.
 4. A bug fix has a test that failed before it.
