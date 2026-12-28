@@ -15,11 +15,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: ramboz/servo/check@562fff80e060176a48434ebe699d2890455ab5c2
+      - uses: ramboz/servo/check@69b31321e6261568fb1b9da666576b9609960456  # v1.0.0-rc.1
   unclaimed:  # says so when there is nothing to review. It runs no code of the project, so add no step here
     runs-on: ubuntu-latest
     permissions:
       contents: read
       statuses: write
     steps:
-      - uses: ramboz/servo/check/unclaimed@562fff80e060176a48434ebe699d2890455ab5c2
+      - uses: ramboz/servo/check/unclaimed@69b31321e6261568fb1b9da666576b9609960456
