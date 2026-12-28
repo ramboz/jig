@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also for something small, such as "plan a way to …" or "write a spec for …". Use it too for a request with three parts or more that could each be merged alone and are each worth a review of their own, even if they serve one aim or are all bugs. Not for a smaller request (build it directly) or a smaller bug report (use `fix`), unless a plan is asked for.
+description: Plan work before there is code, as small slices with numbered criteria and acceptance tests. Use when asked for a plan, a spec or a design, also for something small, such as "plan a way to …" or "write a spec for …". Use it too for a request with three parts or more that could each be merged alone and are each worth a review of their own, even if they serve one aim. Bugs are such parts too, unless they take a few lines and leave nothing to decide. Not for a smaller request (build it directly) or a smaller bug report (use `fix`), unless a plan is asked for.
 ---
 
 # Plan work

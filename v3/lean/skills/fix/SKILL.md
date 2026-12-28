@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fix a bug, starting with a test that fails because of it. Use when something that exists gives a wrong result, crashes or stopped working, such as "refunds come out wrong, fix it", "this is broken" or "why does this fail". Not for a planned slice (use `build`), for new behaviour, or for a report of three bugs or more that are each worth a review of their own (use `spec`, as for a plan that is asked for).
+description: Fix a bug, starting with a test that fails because of it. Use when something that exists gives a wrong result, crashes or stopped working, such as "refunds come out wrong, fix it", "this is broken" or "why does this fail". Not for a planned slice (use `build`), for new behaviour, or for a report of three bugs or more that each take more than a few lines or leave something to decide (use `spec`, as for a plan that is asked for).
 ---
 
 # Fix a bug
