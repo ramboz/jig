@@ -16,6 +16,7 @@ Betas for colleagues to try, all from 2026-12-28. [try-it.md](try-it.md) leads t
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the hook, the four skills, `jig status` and `jig lint` work. No slice is ready.
+Not released yet: the skill `spec` cuts a plan with SPIDR. jig 2 did, and the betas of v3 up to beta.17 don't.
 
 ## What was shown
 
