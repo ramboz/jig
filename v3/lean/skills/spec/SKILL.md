@@ -15,7 +15,9 @@ description: Plan work before there is code, as small slices with numbered crite
    acceptance/test_NNN_01.py              its acceptance tests, named as the project's test runner expects
    ```
 
-3. Cut it into slices that can each be built, tested and merged alone, and no finer: two or three are better than ten, but separate bugs get separate slices. One looks like this:
+3. Cut it into slices that can each be built, tested and merged alone, and no finer: two or three are better than ten. Each part you counted is one, and so is each separate bug.
+   Cut a part further only where **SPIDR** helps: by **path** (the usual way first), **interface** (one command or screen), **data** (one kind) or **rules** (a few simple ones). If
+   you can't plan without an answer, a **spike** finds it out now, for `spec.md`. A slice goes from what a user calls to what they get, never one layer. One looks like this:
 
    ```
    ---
@@ -51,7 +53,5 @@ description: Plan work before there is code, as small slices with numbered crite
 
 ## When a decision stands in the way
 
-If the feature can't be had without going against a decision in force, stop. Write the replacement you propose as a new file,
-`docs/decisions/adr-NNNN-<words>.md`, with `status: proposed` in its frontmatter and the number after the highest one there: context, decision,
-options rejected, and what it replaces. Say so. Leave the code and the status of existing slices alone; a new slice that
-depends on it stays `draft`. Only the owner accepts it.
+If the feature can't be had without going against a decision in force, stop. Write the replacement you propose with the `decide` skill, as `status: proposed`, and say so.
+Leave the code and the status of existing slices alone; a new slice that depends on it stays `draft`.
