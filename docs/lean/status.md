@@ -9,14 +9,17 @@ Betas for colleagues to try, all from 2026-12-28. [try-it.md](try-it.md) leads t
 | Tool | Release | Branch |
 |---|---|---|
 | jig | [v3.0.0-beta.17](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.17) | `v3-lean` |
-| servo | [v1.0.0-beta.6](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.6) | `v1-lean` |
-| hopper | [v0.2.0-beta.1](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.1) | `main`. The release is a commit beside it and still has to get there |
-| gauge | [v1.0.0-beta.5](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.5) | `v1-lean` |
+| servo | [v1.0.0-beta.7](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.7) | `v1-lean` |
+| hopper | [v0.2.0-beta.2](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.2) | `main`. The release is a commit beside it and still has to get there |
+| gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 Not released yet: the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR. The betas of v3 up to beta.17 do neither.
+
+**The checks on GitHub** still have the names `servo` and `servo-review` everywhere. The released servo, hopper and gauge also know `servo-tests-and-rules` and `servo-code-review`, so a project can change to them
+by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names). hopper's setup still writes the old ones.
 
 ## What was shown
 

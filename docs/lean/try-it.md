@@ -35,8 +35,8 @@ And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude C
 
 ```sh
 mkdir -p ~/lean && cd ~/lean
-git clone -b v1.0.0-beta.6 https://github.com/ramboz/servo
-git clone -b v0.2.0-beta.1 https://github.com/ramboz/hopper
+git clone -b v1.0.0-beta.7 https://github.com/ramboz/servo
+git clone -b v0.2.0-beta.2 https://github.com/ramboz/hopper
 echo 'export PATH="$HOME/lean/servo/check:$HOME/lean/hopper/hosts/claude/bin:$PATH"' >> ~/.zshrc
 ```
 
@@ -48,7 +48,7 @@ In your project's folder:
 
 ```sh
 claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.1/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.2/.claude-plugin/marketplace.json
 claude plugin install jig-lean@jig-lean --scope local
 claude plugin install hopper@hopper --scope local
 claude plugin list
@@ -143,7 +143,7 @@ review, $0.10 to $0.35, so it is cheaper to merge one before the next is built.
 `hopper status` shows what is open and today's spending. `gauge report` shows more, such as what was built and what it cost over several days:
 
 ```sh
-git clone -b v1.0.0-beta.5 https://github.com/ramboz/gauge ~/lean/gauge
+git clone -b v1.0.0-beta.6 https://github.com/ramboz/gauge ~/lean/gauge
 ~/lean/gauge/bin/gauge report
 ```
 
@@ -188,8 +188,8 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 The page of [servo's releases](https://github.com/ramboz/servo/releases) and of [hopper's](https://github.com/ramboz/hopper/releases) has the newest number. Take the newest beta, not the one that GitHub marks as "Latest": that is the old, different tool. Put its number in place of these:
 
 ```sh
-git -C ~/lean/servo fetch --tags && git -C ~/lean/servo checkout v1.0.0-beta.6
-git -C ~/lean/hopper fetch --tags && git -C ~/lean/hopper checkout v0.2.0-beta.1
+git -C ~/lean/servo fetch --tags && git -C ~/lean/servo checkout v1.0.0-beta.7
+git -C ~/lean/hopper fetch --tags && git -C ~/lean/hopper checkout v0.2.0-beta.2
 ```
 
 And the two plugins, in your project's folder:
@@ -197,14 +197,14 @@ And the two plugins, in your project's folder:
 ```sh
 claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-lean --scope local
 claude plugin marketplace remove hopper
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.1/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.2/.claude-plugin/marketplace.json
 claude plugin install hopper@hopper --scope local
 ```
 
 The second line removes hopper from all your projects. So repeat the last one in each other project that uses it. This works too if you had installed them before there was a release.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
-the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.1/skills/setup/servo.yml), in a pull request of its own.
+the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.2/skills/setup/servo.yml), in a pull request of its own.
 
 ## Tell us
 
