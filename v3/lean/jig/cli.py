@@ -37,7 +37,7 @@ def collect(here: str) -> list[dict]:
                 sfm = files.split(files.read(f))[0] or {}
                 rows.append({"id": files.slice_id(project, f), "path": f.as_posix(), "status": sfm.get("status", "?"),
                              "repos": files.listing(sfm.get("repos")), "tests": files.listing(sfm.get("tests")) or [],
-                             "spec_trailer": False, "review": None})  # version 1 has them; there are no trailers any more (ADR-0090)
+                             "spec_trailer": False, "review": None})  # version 1 has them; there are no trailers any more (ADR-0001)
             out.append({"project": project.name, "id": project.prefix + spec.parent.name, "path": spec.as_posix(),
                         "status": fm.get("status", "?"), "release": fm.get("release") or None, "slices": rows})
     return out
