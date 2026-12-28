@@ -1,54 +1,9 @@
-.claude/skill-usage.jsonl
-.claude/context-growth-read-events.jsonl
-.claude/review-queue.json
 .claude/settings.local.json
-.claude/scheduled_tasks.lock
-# Per-checkout runtime state a hook may drop into a NESTED `.claude/` dir when
-# project_dir resolves below the repo root (e.g.
-# hooks/scripts/.claude/context-growth-read-events.jsonl). The rules above are
-# anchored to the root, so this un-anchored block catches the same telemetry
-# logs/queues/locks at any depth. Scoped to runtime suffixes so tracked fixture
-# files under a `.claude/` dir (e.g. the migrate tiny-validator fixture) survive.
-**/.claude/*.jsonl
-**/.claude/*.log
-**/.claude/*.lock
-**/.claude/review-queue.json
-**/.claude/settings.local.json
-
-# Working-tree-local spec-attribution marker (slice 056-03), stamped by
-# `workflow.py transition ... IN_PROGRESS` and read by scripts/usage.py to map
-# this checkout's sessions to a spec. Per-checkout state — must NOT be tracked
-# or travel across branches. Scoped to the file (NOT a blanket `.jig/`) because
-# `.jig/test-command` IS tracked.
-.jig/spec-ref
-.jig/semantic-index-claude-hook.json
-.jig/semantic-index-events.jsonl
-# Per-session in-flight decision stubs (slice 083-07) — ephemeral, cleared after
-# each Stop-hook triage; never tracked.
-.jig/decision-scratch/
-# Suppression audit log (bug 011 option 4) — one line per silent drop in
-# `dedup_scan_against_stubs`; local observability, per-checkout, never tracked.
-.jig/decision-suppressions.log
-# Once-per-project servo-suggestion breadcrumb (slice 072-02) — local "jig
-# already suggested /servo:scaffold-init here" record; per-checkout, must NOT
-# travel across branches/clones (the explicit opt-out `.jig/no-servo-hint` is
-# the tracked one).
-.jig/servo-hint-shown
-
 .DS_Store
-node_modules/
 *.pyc
 __pycache__/
-
-# Release artifacts (built locally by scripts/build_release_zip.py).
-dist/
-*.zip
-
-# Candidate-channel sidecars (spec 096-03): transient per-review state written
-# by `review.py candidates`, consumed by `record-review`. Keyed to (slice,pass)
-# under docs/specs/*/reviews/.candidates/. Never committed — an un-consumed one
-# would carry a machine-specific applied_path into the portable evidence tree.
-docs/specs/*/reviews/.candidates/
+.pytest_cache/
+.ruff_cache/
 
 # the environment that servo.json and hopper.json set up
 .venv/
