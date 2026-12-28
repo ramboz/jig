@@ -29,7 +29,7 @@ requests, hopper runs workers, gauge reports.
 | `v3/lean/` | the plugin, called `jig-lean`: the rules page, the skills, the hook and the command |
 | `v3/tests/` | its tests, and `support.py`, which they share |
 | `acceptance/` | the owner's tests. `test_plugin_*.py` protect what the plugin does today. A plan adds `test_NNN_MM.py` for each slice |
-| `docs/specs/` | plans. There are none yet: the first is 001 |
+| `docs/specs/` | plans |
 | `.claude-plugin/`, `.agents/`, `.github/plugin/` | where the three hosts find the plugin. `v3/lean/.claude-plugin/` has one too, which the README names |
 | `.claude/` | starts this repo's own hook and skills in a session here. An installed jig is turned off, so that you don't get both |
 
