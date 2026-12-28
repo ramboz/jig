@@ -2,6 +2,10 @@
 
 **Now:** steps 0 to 6b are done, and the four repos are ready to be built with their own tools: see [below](#the-four-repos-use-the-tools-themselves). Step 7 waits for the owner, who tries it first: [try-it.md](try-it.md).
 
+**Released on 2026-12-28, as betas for colleagues to try:** [jig v3.0.0-beta.17](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.17), [servo v1.0.0-beta.6](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.6),
+[hopper v0.2.0-beta.1](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.1) and [gauge v1.0.0-beta.5](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.5). Installing them from GitHub was tried on Linux; the set-up on a Mac was not
+tried again with these versions. hopper's release is a commit beside `main` and still has to get there in a pull request.
+
 **In jig:** the first wave towards a release candidate, [spec 161](../specs/161-release-candidate/spec.md), is done, and so is 162-01: the list of decisions says what the files are called.
 
 **Also done in jig:** [162-04](../specs/162-plan-when-large/slice-04-lists-of-faults.md): a long list of faults is planned and a short one fixed at once. All eight bars of its trial hold on both models ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-3.md)), the one on long lists with nothing to spare. Before it, [162-03](../specs/162-plan-when-large/slice-03-plans-come.md), which makes large work come with a plan and a requested plan as files. All ten bars hold on the smaller model ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2.md)) and nine on the larger one ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2-large.md)), and the owner took it with that miss on record. And before that, [162-02](../specs/162-plan-when-large/slice-02-rules-page.md), one page of rules and a plan only for large work ([ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md)). Its trial missed two of ten bars, both about planning, and the owner took the text as it is.
