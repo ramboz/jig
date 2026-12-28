@@ -42,5 +42,7 @@ As 162-02: a session builds it with the owner's word, and it has no `tests:`. Un
 - **The count on the larger model** ran with 7a33d06: 96 runs, nine of ten bars. All plans that were asked for came as files. Large requests were planned in 6 of 9 runs, so criterion 4 failed. The three others are one request, a list of about five faults, built at once each time without visible harm
   ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-large.md)). Criterion 1 had said until then that reported bugs aren't counted, which is the likely reason, and it isn't what the owner asked for. The page, two skills and criterion 1 are changed. In a pilot of three new lists of faults, the long one was planned
   and the two short ones were fixed directly.
-- The changed text has to be counted again, on both models. Neither count is paid for yet.
+- **The count on the smaller model** ran with the changed text (6745994): 94 runs, and all ten bars hold ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2.md)). Large requests were planned in 8 of 9 runs, which is just what the bar asks for, and 1 of 9 with the text of 162-02. The ninth is the list
+  of faults again. Real past work was left out.
+- The changed text still has to be counted on the larger model. That count isn't paid for yet.
 - Before that count, a fresh reader found that the text echoed the counted request of criterion 5, sent bugs two ways and lost open questions. All of it is put right, before the counted runs.
