@@ -47,6 +47,6 @@ It is not shown that the tools make real work better.
 
 - People who installed a beta of jig follow `v3-lean`, the branch where the work is done, and [decision 0010](../decisions/adr-0010-how-releases-reach-people.md) wants a branch that moves only with a release. For Claude Code the marketplace file names the tag.
   For Codex and Copilot CLI it names none, so they probably get the newest commit; nobody has tried it.
-  With the name `jig` comes such a branch, `v3-beta` ([decision 0016](../decisions/adr-0016-the-plugin-is-called-jig.md)).
+  With the name `jig` comes such a branch, `beta` ([decision 0016](../decisions/adr-0016-the-plugin-is-called-jig.md)).
 - There are no branch rules on the branches of the four repos, so servo's result is advice there.
 - The `.claude/settings.json` of hopper, servo and gauge names the v3 beta. Changing that also turns off its hook against destructive commands.

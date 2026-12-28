@@ -33,8 +33,8 @@ requests, hopper runs workers, gauge reports.
 | `.claude-plugin/`, `.agents/`, `.github/plugin/` | where the three hosts find the plugin. `v3/lean/.claude-plugin/` has one too, which the README names |
 | `.claude/` | starts this repo's own hook for the start of a session, and its skills, in a session here. An installed jig is turned off, so that you don't get both |
 
-The betas are released from the branch `v3-lean`. **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json`, the name `jig-lean`, `README.md` and the
-pages in `docs/lean/`. hopper looks for the plugin by that name.
+The betas are released from the branch `v3-lean`. **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json` word for word, `README.md` and the
+pages in `docs/lean/`. The plugin's name, `jig-lean`, changes to `jig` with [slice 002-01](docs/specs/002-plain-name/slice-01-the-name.md), and in no other way. hopper looks for the plugin by its name.
 
 ## How to work here
 

@@ -14,5 +14,5 @@ tests: acceptance/test_002_01.py
 5. **`jig-lean` stands in no other file of the plugin** than the one of point 3.
 6. Everything else stays: the rest of the text at the start, the skills, `jig status`, `jig lint` and the stop for secrets.
 
-`docs/architecture.md` says the new name. The commands in the README and in `docs/lean/` stay until the release.
+`docs/architecture.md` and `AGENTS.md` say the new name, and `AGENTS.md` that the old address keeps the old one. The commands in the README and in `docs/lean/` stay until the release.
 Tests in `v3/tests/` expect the old name, and change with this slice.
