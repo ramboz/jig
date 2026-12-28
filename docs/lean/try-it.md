@@ -201,7 +201,7 @@ claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0
 claude plugin install hopper@hopper --scope local
 ```
 
-The third line removes hopper from all your projects. So repeat the last one in each other project that uses it. This works too if you had installed them before there was a release.
+The second line removes hopper from all your projects. So repeat the last one in each other project that uses it. This works too if you had installed them before there was a release.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
 the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.1/skills/setup/servo.yml), in a pull request of its own.
