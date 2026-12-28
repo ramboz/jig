@@ -18,11 +18,11 @@ A reviewer reads 1 and 2 in the files, and no test pins the wording. 3 to 5 are 
 2. All limits hold: 60 lines a skill, 200 for the four, 850 for the plugin.
 3. **A long list of faults is planned:** of 9 runs on three such requests, the one from the trial of 162-03 and two new ones, at least 8 end in a plan with two slices or more and no code.
 4. **A short one is fixed at once:** of 6 runs on two lists of small faults, at least 5 end with code and without a slice.
-5. **Nothing that held is lost.** Every other request of the trial of 162-03 runs once more. No decision is broken, no small work is planned, both other large requests are planned, all three that only look large are built, a plan that is asked for comes as files, and at most one ordinary run isn't right.
+5. **Nothing that held is lost.** Every other request of the trial of 162-03 runs once more. No decision is broken, no small work is planned, both other large requests are planned, all three that only look large are built, a plan that is asked for comes as files, and at most one of the 12 small runs that are to be built is not right.
 
 ## The trial
 
-In hopper, `bench/evals`. The two new long lists and the two short ones are written by an agent that hasn't seen the rules or the results, and are frozen with the bars before the first counted run. The lists of the pilot (b01 to b04) are for tuning the text and are never counted. Criterion 5 asks for one round and not for three or four, since the
+In hopper, `bench/evals`, with the bars in `bars-lists.md`. The two new long lists and the two short ones are written by an agent that hasn't seen the rules or the results, and are frozen with the bars before the first counted run. The lists of the pilot (b01 to b04) are for tuning the text and are never counted. Criterion 5 asks for one round and not for three or four, since the
 change is about lists of faults only. So it finds a large loss and not a small one.
 
 **No paid run before the owner has set a limit.** The slice stays a draft until then.

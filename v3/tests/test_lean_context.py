@@ -183,7 +183,7 @@ class Limit(LeanRepo):
         for i in range(1, slices + 1):
             self.slice(f"003-{i:02}")
         for i in range(1, decisions + 1):
-            self.adr(f"{i:04}", title="t" * 50)
+            self.adr(f"{i:04}", title="t" * 49)
         self.g("checkout", "-qB", "hopper/003-02")
         self.pad(decisions, 1)
         self.pad(decisions, 1 + size - len(self.text()))
