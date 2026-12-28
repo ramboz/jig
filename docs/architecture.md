@@ -4,7 +4,7 @@ jig is one of four small tools. Each can be used alone. They share files, git an
 
 | Tool | Job | Never |
 |---|---|---|
-| **jig** (this repo) | Guides the session: the rules, the decisions in force, the open slices, four skills | judges or blocks |
+| **jig** (this repo) | Guides the session: the rules, the decisions in force, the open slices, four skills | judges, or blocks anything but a secret |
 | [**servo**](https://github.com/ramboz/servo/tree/v1-lean) | Judges a pull request by main's rules (`servo`) and has a fresh agent review it (`servo-review`) | starts work, merges |
 | [**hopper**](https://github.com/ramboz/hopper) | Picks a ready slice, runs a worker away from all logins, pushes, opens the draft, asks for the review | builds, judges, changes a status |
 | [**gauge**](https://github.com/ramboz/gauge/tree/v1-lean) | Reports what was built, what it cost and what is stuck | writes to any project |
@@ -96,16 +96,18 @@ needs: 004-01
 
 ## Inside jig
 
-The lean plugin is called `jig-lean` and lives in `v3/lean/`. It has three parts:
+The lean plugin is called `jig-lean` and lives in `v3/lean/`. It has four parts:
 
-1. **One hook, at the start of a session.** It prints the working rules, one line per decision in force, and the ready slices, with the slice of the
+1. **A hook at the start of a session.** It prints the working rules, one line per decision in force, and the ready slices, with the slice of the
    current branch first. It prints the same after `resume`, `clear` and `compact`, so a long session doesn't lose it. The text is at most
    9,000 characters, because Claude Code cuts what is longer than 10,000. In a project with neither specs nor decisions it prints nothing.
-2. **Four skills:** `spec` writes a plan with its tests, `build` builds one slice, `fix` repairs a bug, `decide` records a decision.
-3. **One command, `jig`:** `jig status` lists the slices, and `jig lint` finds mistakes in the files, such as a missing test file or a number used twice.
+2. **A hook before each shell command.** If the command commits or pushes, it looks at what that would add, and refuses it if there is a secret. When it can't look, the command runs and the agent is told.
+   What a secret is comes from servo, and both read the exceptions in `.jig/secret-allow`. It is silent otherwise.
+3. **Four skills:** `spec` writes a plan with its tests, `build` builds one slice, `fix` repairs a bug, `decide` records a decision.
+4. **One command, `jig`:** `jig status` lists the slices, and `jig lint` finds mistakes in the files, such as a missing test file or a number used twice.
 
 It is Python 3.9 or later with only the standard library, for Claude Code, Codex and Copilot CLI. It keeps no state, uses no network and changes no
-file by itself. If its hook fails, the session goes on and says that the decisions could not be loaded.
+file by itself. If the first hook fails, the session goes on and says that the decisions could not be loaded.
 
 **What jig leaves out of view:** the start of a session names a slice in a folder without a `spec.md`, but `jig status` doesn't list it. Slices that are only headings inside a `spec.md` aren't seen, though `jig lint` says that such a spec has
 no slice files. In a session that starts outside a git repo, jig says nothing.
@@ -115,8 +117,8 @@ no slice files. In a session that starts outside a git repo, jig says nothing.
 | Host | What to know |
 |---|---|
 | Claude Code | It looks at the version in the manifest to see whether something is new, so each release has a new one. It refuses a second marketplace of the same name |
-| Codex | It asks once whether the hook may run. It refuses output with a key that it doesn't know, so the hook prints each host's form and no more |
-| Copilot CLI | It has a hooks file of its own, which tells the hook to print Copilot's form |
+| Codex | It asks once whether the hooks may run. It refuses output with a key that it doesn't know, so they print each host's form and no more. Whether it runs the second one for its shell commands is not known |
+| Copilot CLI | It has a hooks file of its own, which tells the hooks to print Copilot's form. Whether the agent sees the note that nothing was scanned is not known |
 
 ### The text is tested, not only the code
 
@@ -125,12 +127,12 @@ The rules page and the skills were tried with real sessions on made-up tasks: do
 
 ## What protects what
 
-jig stops nothing. Without servo a project has guidance and no gate.
+jig stops only secrets. Without servo a project has guidance and no gate.
 
 | Risk | What handles it |
 |---|---|
 | Wrong or unproven work | servo's check and review |
 | A builder that loosens its own tests | servo reads tests and settings from main, never from the pull request |
-| A secret in a commit | servo's scan, which hopper runs before it pushes and GitHub runs on the pull request; GitHub's push protection |
+| A secret in a commit | jig's hook, before the agent commits or pushes; servo's scan, which hopper runs before it pushes and GitHub runs on the pull request; GitHub's push protection |
 | A destructive command, or a login within reach | the host's permissions in your session; the walls around hopper's worker |
 | A merge past a failed check | GitHub's branch rules |

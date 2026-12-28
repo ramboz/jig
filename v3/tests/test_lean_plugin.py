@@ -96,11 +96,11 @@ class Package(unittest.TestCase):
         (theirs,) = [p for p in load(ROOT, ".claude-plugin", "marketplace.json")["plugins"] if p["name"] == "jig-lean"]
         self.assertEqual((market["name"], market["plugins"]), ("jig-lean", [theirs]))
 
-    def test_ac12_the_session_start_hook_is_the_only_one(self):
-        for name, event in (("hooks.json", "SessionStart"), ("copilot-hooks.json", "sessionStart")):
+    def test_the_two_hooks(self):
+        for name, events in (("hooks.json", ["SessionStart", "PreToolUse"]), ("copilot-hooks.json", ["sessionStart", "preToolUse"])):
             hooks = load(LEAN, "hooks", name)["hooks"]
-            self.assertEqual(list(hooks), [event])
-            self.assertEqual(len(hooks[event]), 1)
+            self.assertEqual(list(hooks), events)
+            self.assertEqual([len(hooks[event]) for event in events], [1, 1])
 
 
 if __name__ == "__main__":

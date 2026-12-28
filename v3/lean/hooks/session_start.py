@@ -1,4 +1,4 @@
-"""The one hook: what every session starts with. The rules, the slice of the branch, the decisions in force and the slices ready to build."""
+"""The hook at the start: what every session starts with. The rules, the slice of the branch, the decisions in force and the slices ready to build."""
 from __future__ import annotations
 
 import json

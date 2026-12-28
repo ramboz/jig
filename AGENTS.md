@@ -8,7 +8,7 @@ requests, hopper runs workers, gauge reports.
 
 ## What jig never does
 
-- It never blocks and never judges. There is no check, no gate and no stop hook in it. That is servo's job.
+- It never judges, and it blocks one thing only: an agent's `git commit` or `git push` that would add a secret. All other checks and gates are servo's job.
 - Its code never starts an agent, pushes, merges or accepts a decision. (Its skills ask the session to have a fresh agent review.)
 - It never copies itself into a project, and never uses the network.
 
@@ -26,12 +26,12 @@ requests, hopper runs workers, gauge reports.
 
 | Folder | What |
 |---|---|
-| `v3/lean/` | the plugin, called `jig-lean`: the rules page, the skills, the hook and the command |
+| `v3/lean/` | the plugin, called `jig-lean`: the rules page, the skills, the two hooks and the command |
 | `v3/tests/` | its tests, and `support.py`, which they share |
 | `acceptance/` | the owner's tests. `test_plugin_*.py` protect what the plugin does today. A plan adds `test_NNN_MM.py` for each slice |
 | `docs/specs/` | plans |
 | `.claude-plugin/`, `.agents/`, `.github/plugin/` | where the three hosts find the plugin. `v3/lean/.claude-plugin/` has one too, which the README names |
-| `.claude/` | starts this repo's own hook and skills in a session here. An installed jig is turned off, so that you don't get both |
+| `.claude/` | starts this repo's own hook for the start of a session, and its skills, in a session here. An installed jig is turned off, so that you don't get both |
 
 The betas are released from the branch `v3-lean`. **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json`, the name `jig-lean`, `README.md` and the
 pages in `docs/lean/`. hopper looks for the plugin by that name.

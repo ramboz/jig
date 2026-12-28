@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_001_01.py
 ---
 
@@ -34,3 +34,12 @@ where `toolArgs` is JSON in a text or an object.
     input isn't a JSON object. A folder that is in no git project is no error.
 11. **Git settings of the user change nothing,** such as `diff.noprefix`, `color.diff` or `diff.external`.
 12. **The plugin stays within [0015](../../decisions/adr-0015-the-plugin-has-at-most-1000-lines.md)** and runs on Python 3.9.
+
+## Notes
+
+- It is one file, `v3/lean/hooks/before_shell.py`. With it the plugin has exactly 1,000 lines, so the next change needs lines taken out, or another decision.
+- `git add` in the same command is done to a copy of the index in a temporary folder, so git itself says what the commit would hold. The project isn't touched.
+- A push of a branch that isn't there yet looks at the current commit: `git switch -c new && git push origin new` makes it from there.
+- When only a shell knows the name of a file or branch, the rest is looked at and the agent reads "not scanned".
+- The time limit needs a signal that Windows doesn't have. There, each commit and push would be "not scanned".
+- A session in this repo doesn't have the hook yet: `.claude/settings.json` names the hooks one by one, and it is the owner's file.
