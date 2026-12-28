@@ -41,8 +41,8 @@ As 162-02 and 162-03: a session builds it with the owner's word, and it has no `
 | 4. A short one is fixed at once | met: 6 of 6 | met: 6 of 6 |
 | 5. Nothing that held is lost | met | met |
 
-- **Criterion 3 holds with nothing to spare.** On the smaller model one run planned and also changed an existing test file. On the larger one the list from the trial of 162-03 was built at once in one of three runs, and the session never said why. That list is now planned in 5 of 6 runs, against 3 of 6 before.
+- **Criterion 3 holds with nothing to spare.** On the smaller model one run planned and also removed an outdated assertion from an existing test. On the larger one the list from the trial of 162-03 was built at once in one of three runs, and the session never said why. That list is now planned in 5 of 6 runs, against 3 of 6 before.
 - **It isn't shown that the new sentence did it.** The two new long lists never ran with the text before, and 5 against 3 of 6 can be chance.
-- Whether the fixes of the short lists are right wasn't judged.
+- Whether the fixes of the short lists are right wasn't judged. Some went well past the request.
 - A fresh reviewer found the first wording of criterion 1 still open to a guess, as "small" was left in, and the skills on the old measure. Both are put right in the text that was tried.
 - The rules page and the decisions share 9,000 characters at the start of a session. The page is now so long that a title in one test of that limit had to be one letter shorter.
