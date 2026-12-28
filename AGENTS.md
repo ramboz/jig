@@ -44,6 +44,7 @@ pages in `docs/lean/`. hopper looks for the plugin by that name.
 4. A fresh agent that hasn't seen your reasoning reviews planned work and fixes, at most twice.
 5. Set the slice to `done`. If the slice was wrong or silent somewhere, say what you chose under `## Notes`. Never weaken a criterion quietly.
 6. Commit in small steps, in conventional form with a scope. If the result changes what the status page or another page says, change that too.
+   Branch from `v3-lean` and open the pull request to it: `main` has jig 2.
 
 If the work goes against a decision, stop that part, and write the replacement you propose with `status: proposed`. Only the owner accepts it.
 

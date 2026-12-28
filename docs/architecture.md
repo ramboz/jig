@@ -29,7 +29,7 @@ flowchart TD
         subgraph walls["A separate clone: no login, no remote"]
             worker["Worker: claude -p with jig<br/>builds, commits, sets the slice to done"]
         end
-        review["servo review<br/>a fresh agent, at most twice"]
+        review["servo review<br/>a fresh agent for each try"]
     end
 
     subgraph github["GitHub"]
