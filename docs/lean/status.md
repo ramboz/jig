@@ -23,7 +23,7 @@ Installing them from GitHub was tried on Linux. The set-up on a Mac was not trie
   ([all tests](https://github.com/ramboz/hopper/tree/v0-lean/bench)).
 - **Large work comes with a plan, most of the time.** A long list of faults was planned in 8 of 9 runs on each model, which is just what the trial asked for. A short list was fixed at once in 6 of 6 ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-3.md)).
 - **A demo with nobody present:** six planned slices of [a small command-line tool](https://github.com/ramboz/lean-demo) were built, checked, reviewed and merged in one run, for $4.82 in 35 minutes, and are right by tests that no worker saw. The slice that goes against a
-  decision stopped with a proposal and no code. It is one run of one project.
+  decision stopped with a proposal and no code. It is one run of one project, on 2026-12-26 with an earlier text of jig's rules and skills. With the released text it hasn't run again.
 - **On the tools themselves:** hopper built 14 small slices in jig, servo and gauge, each at the first try, and the owner merged them.
 
 It is not shown that the tools make real work better.
