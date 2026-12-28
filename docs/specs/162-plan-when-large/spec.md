@@ -18,6 +18,7 @@ status: ready
 | 01 | [Fix: the list of decisions doesn't say what the files are called](slice-01-file-names.md) | — |
 | 02 | [One page of rules, and a plan only for large work](slice-02-rules-page.md) | 01, ADR-0093 accepted |
 | 03 | [Large work is planned, and a plan is always files](slice-03-plans-come.md) | 02 |
+| 04 | [Fix: a long list of faults is often built at once](slice-04-lists-of-faults.md) | 03 |
 
 01 stands without the decision. hopper can build it. 02 is a text that only a trial can prove, so a session with the owner builds it, as with [160-02](../160-lean-guide/slice-02-skills.md).
 
@@ -60,4 +61,4 @@ It is better broken down: into parts that are each worth a build and a review of
 - **Point 1 of "What stays from today" in the plan.** It becomes: "Large work has a plan with numbered criteria before code, and so does whatever the owner asks to have planned. The owner approves it by merging it."
 - **Point 5 there.** It becomes: "Someone other than the builder reviews planned work and fixes." The other way is a fresh reviewer for direct work too. It costs more, and what a review is worth on such work isn't known.
 - **Point 3 there.** Decided on 2026-12-27: "yes, change point 3 and prepare the trial." It is now: "A conflict stops the work that goes against the decision, and proposes a replacement. Only the owner's yes lets it go on." For a slice, that is all of it.
-- **The money for the trial in slice 02.** At most $80, for the smaller model only. The trial missed two of its ten bars, and the owner took the text all the same: see the [notes of the slice](slice-02-rules-page.md#notes). The larger model is open.
+- **The money for the trial in slice 02.** At most $80, for the smaller model only. The trial missed two of its ten bars, and the owner took the text all the same: see the [notes of the slice](slice-02-rules-page.md#notes). Slice 03 then ran on both: at most $100 and $90 on the larger one, $60 on the smaller.

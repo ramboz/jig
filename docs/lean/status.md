@@ -4,9 +4,9 @@
 
 **In jig:** the first wave towards a release candidate, [spec 161](../specs/161-release-candidate/spec.md), is done, and so is 162-01: the list of decisions says what the files are called.
 
-**Also done in jig:** [162-02](../specs/162-plan-when-large/slice-02-rules-page.md), one page of rules and a plan only for large work ([ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md)). Its trial missed two of ten bars, both about planning, and the owner took the text as it is.
+**Also done in jig:** [162-03](../specs/162-plan-when-large/slice-03-plans-come.md), which makes large work come with a plan and a requested plan as files. All ten bars hold on the smaller model ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2.md)) and nine on the larger one ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2-large.md)), and the owner took it with that miss on record. Before it, [162-02](../specs/162-plan-when-large/slice-02-rules-page.md), one page of rules and a plan only for large work ([ADR-0093](../decisions/adr-0093-a-plan-when-asked-or-large.md)). Its trial missed two of ten bars, both about planning, and the owner took the text as it is.
 
-**Next in jig:** [162-03](../specs/162-plan-when-large/slice-03-plans-come.md) repairs both misses, as the owner wants. On the smaller model all ten bars hold ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2.md)). On the larger one nine do: large work was planned in 7 of 9 runs, one too few ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-2-large.md)). Whether the text comes to `v3-lean` like that is for the owner to say. The [vision](../product-vision.md) still says that a plan comes before the code, which now holds for large work only.
+**Next in jig:** [162-04](../specs/162-plan-when-large/slice-04-lists-of-faults.md), the open issue of that trial: a long list of faults is often built at once. Its trial waits for a limit from the owner. The [vision](../product-vision.md) still says that a plan comes before the code, which now holds for large work only.
 
 | Step | State | Evidence |
 |---|---|---|
