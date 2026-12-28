@@ -1,4 +1,4 @@
-"""Slice 161-03: jig says its version. Each class or test names the criterion it covers."""
+"""jig says its version. Each class or test names the criterion it covers."""
 import json
 import shutil
 import sys

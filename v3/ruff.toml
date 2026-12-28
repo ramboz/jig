@@ -1,4 +1,2 @@
-# v3 lint: the repo floor (../ruff.toml) with longer lines. v3 caps its size by
-# line count instead (v3/tests/test_size.py), so it keeps long lines whole.
 extend = "../ruff.toml"
-line-length = 180
+line-length = 180  # the plugin's size is limited by lines, so long ones stay whole

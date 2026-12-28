@@ -100,7 +100,9 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 |---|---|
 | [Vision](docs/product-vision.md) | Why jig exists, and what it won't become |
 | [Architecture](docs/architecture.md) | How the four tools fit together, and which files they share |
-| [The plan](docs/lean/plan.md) | What is being built now, in which order |
+| [Status](docs/lean/status.md) | What was shown to work, and what is missing |
+| [The plan](docs/lean/plan.md) | What must stay as the tools change, and what may come next |
+| [Decisions](docs/decisions/) | What was decided, and why |
 | [AGENTS.md](AGENTS.md) | How to work on jig itself |
 
-Most other pages in `docs/` describe jig 2 or the v3 beta; [AGENTS.md](AGENTS.md) lists the current ones. License: [MIT](LICENSE).
+License: [MIT](LICENSE).

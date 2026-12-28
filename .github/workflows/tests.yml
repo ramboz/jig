@@ -1,0 +1,26 @@
+# The tests on the oldest Python that jig supports and on a newer one. servo's check runs them on one version only.
+name: tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: "3.9"  # setup-python has no 3.9 for ubuntu-latest
+            os: ubuntu-24.04
+          - python-version: "3.12"
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: cd v3/tests && python3 -m unittest -q test_lean_*.py

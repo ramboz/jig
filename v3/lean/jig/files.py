@@ -1,4 +1,4 @@
-"""What a project's files say: frontmatter, slice ids and the list of projects (ADR-0088)."""
+"""What a project's files say: frontmatter, slice ids and the list of projects (ADR-0007)."""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 LIST = ".jig/projects"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-SLICE = re.compile(r"(\d+)-[^/]+/slice-(\d+[a-z]?)-[^/]*\.md")  # a letter: a slice that was split (ADR-0089)
+SLICE = re.compile(r"(\d+)-[^/]+/slice-(\d+[a-z]?)-[^/]*\.md")  # a letter: a slice that was split (ADR-0007)
 LIKE_SLICE = re.compile(r"[^/]+/slice(?![a-z])[^/]*\.md", re.I)  # meant as one, whether or not its name gives an id
 NUMBER = re.compile(r"^(?:adr-)?(\d+)-")
 STATUSES = {"draft", "ready", "done"}  # of a slice or spec

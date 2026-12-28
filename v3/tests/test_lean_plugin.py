@@ -1,4 +1,4 @@
-"""Spec 160-01, criteria 11 and 12: how jig-lean is packaged for each host."""
+"""How jig-lean is packaged for each host. The numbers in the names of tests are those of the criteria."""
 import json
 import os
 import shutil
@@ -44,18 +44,18 @@ class Hosts(LeanRepo):
         self.assertIn("0014", claude)
         self.assertEqual(claude, copilot)
 
-    def test_161_01_the_hooks_file_alone_decides_on_the_form(self):
+    def test_the_hooks_file_alone_decides_on_the_form(self):
         self.adr("0014")
         claude, copilot = self.forms(env={name: str(LEAN) for name in ("CLAUDE_PLUGIN_ROOT", "COPILOT_PLUGIN_ROOT", "PLUGIN_ROOT")})
         self.assertEqual(claude, copilot)
 
-    def test_161_01_input_that_cannot_be_read_is_said_in_each_form(self):
+    def test_input_that_cannot_be_read_is_said_in_each_form(self):
         self.adr("0014")
         for stdin in ("", "x", "[]", '{"cwd": 7}'):
             for text in self.forms(stdin=stdin):
                 self.assertRegex(text, r"\Ajig-lean: the decisions could not be loaded: [^\n]*\Z")
 
-    def test_161_01_nothing_to_say_prints_nothing(self):
+    def test_nothing_to_say_prints_nothing(self):
         self.assertEqual((self.hook("claude"), self.hook("copilot")), ("", ""))
 
     def test_ac11_each_hosts_command_runs(self):
@@ -87,7 +87,7 @@ class Package(unittest.TestCase):
             (entry,) = [p for p in load(ROOT, market, "marketplace.json")["plugins"] if p["name"] == "jig-lean"]
             source = entry["source"]
             self.assertEqual((source if isinstance(source, str) else source["path"]).replace("./", ""), "v3/lean")
-            if market == ".claude-plugin":  # with no ref, Claude Code would fetch the default branch (GH-274)
+            if market == ".claude-plugin":  # with no ref, Claude Code would fetch the default branch
                 self.assertEqual(source["ref"], "v" + load(LEAN, ".claude-plugin", "plugin.json")["version"])
 
     def test_its_own_marketplace_offers_the_same(self):

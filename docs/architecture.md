@@ -9,7 +9,7 @@ jig is one of four small tools. Each can be used alone. They share files, git an
 | [**hopper**](https://github.com/ramboz/hopper) | Picks a ready slice, runs a worker away from all logins, pushes, opens the draft, asks for the review | builds, judges, changes a status |
 | [**gauge**](https://github.com/ramboz/gauge/tree/v1-lean) | Reports what was built, what it cost and what is stuck | writes to any project |
 
-This page describes the design. What is built so far is in [status.md](lean/status.md).
+This page describes the design. What was shown to work, and what the tools can't do yet, is in the [status](lean/status.md).
 
 ## How a slice goes from plan to merge
 
@@ -29,7 +29,7 @@ flowchart TD
         subgraph walls["A separate clone: no login, no remote"]
             worker["Worker: claude -p with jig<br/>builds, commits, sets the slice to done"]
         end
-        review["servo review<br/>a fresh agent, at most twice"]
+        review["servo review<br/>a fresh agent for each try"]
     end
 
     subgraph github["GitHub"]
@@ -57,8 +57,8 @@ flowchart TD
     pr -. "state" .-> gauge
 ```
 
-After a second failure the pull request is labelled `stuck`, and hopper goes on with work that doesn't depend on it. The owner merges, unless
-the project's `hopper.json` on main says `"merge": "auto"`.
+If the second try fails too, a stronger model gets two more, when `hopper.json` names one. After that the pull request is labelled `stuck`, and hopper goes on
+with work that doesn't depend on it. The owner merges, unless the project's `hopper.json` on main says `"merge": "auto"`.
 
 jig appears twice: when the owner plans in an ordinary session, and inside the worker. It is the same plugin with the same text both times.
 
@@ -70,7 +70,7 @@ jig appears twice: when the owner plans in an ordinary session, and inside the w
 | `docs/decisions/adr-NNNN-name.md` | the `decide` skill, or a worker that had to stop | jig, servo |
 | `acceptance/` | the `spec` skill, approved by the owner's merge | servo; the builder only runs them |
 | `.jig/projects`, only when a repo holds more than one project | the owner | jig |
-| `servo.json`, `hopper.json` | the owner | servo, hopper; jig's `build` and `fix` skills look at `servo.json` |
+| `servo.json`, `hopper.json` | the owner | servo, hopper; jig's rules and skills look at `servo.json` |
 
 A slice starts like this, and its body has numbered acceptance criteria:
 
@@ -82,10 +82,12 @@ needs: 004-01
 ---
 ```
 
-- **`tests:`** names its acceptance tests, and **`needs:`**, if there, the slices that have to be `done` first. Each takes one name or a list, `[a, b]`.
+- **`tests:`** names its acceptance tests, from the top of the repo, and **`needs:`**, if there, the slices that have to be `done` first. Each takes one name or a list, `[a, b]`.
+  A slice without tests has no `tests:` line. An empty one is a mistake.
 - **A title that starts with "Fix"** makes the slice a bug fix. servo then wants to see a test that fails on the old code.
 - **Slice status:** `draft` (being written), `ready` (approved, can be built), `done` (built). A plan sets `ready` and the build sets `done`, each in
   its own pull request, and each counts once the owner has merged it.
+- **Any other word is named, not guessed.** For `raedy` or `IN_PROGRESS`, the start of a session, `jig status` and `jig lint` say that jig doesn't know it. Only the owner knows what was meant.
 - **Decision status:** `proposed`, `accepted` or `superseded`. Only `accepted` ones are in force.
 - **Ids:** slice 02 of spec 007 is `007-02`. A part of a split slice gets a letter, `007-02a`. In a repo with several projects the
   project's name comes first, `shop/007-02`.
@@ -105,6 +107,22 @@ The lean plugin is called `jig-lean` and lives in `v3/lean/`. It has three parts
 It is Python 3.9 or later with only the standard library, for Claude Code, Codex and Copilot CLI. It keeps no state, uses no network and changes no
 file by itself. If its hook fails, the session goes on and says that the decisions could not be loaded.
 
+**What jig leaves out of view:** the start of a session names a slice in a folder without a `spec.md`, but `jig status` doesn't list it. Slices that are only headings inside a `spec.md` aren't seen, though `jig lint` says that such a spec has
+no slice files. In a session that starts outside a git repo, jig says nothing.
+
+### What the three hosts need
+
+| Host | What to know |
+|---|---|
+| Claude Code | It looks at the version in the manifest to see whether something is new, so each release has a new one. It refuses a second marketplace of the same name |
+| Codex | It asks once whether the hook may run. It refuses output with a key that it doesn't know, so the hook prints each host's form and no more |
+| Copilot CLI | It has a hooks file of its own, which tells the hook to print Copilot's form |
+
+### The text is tested, not only the code
+
+The rules page and the skills were tried with real sessions on made-up tasks: does the agent keep the decisions, plan large work, and build small work at once? The bars and results are in hopper, in
+[`bench/evals/`](https://github.com/ramboz/hopper/tree/v0-lean/bench/evals). **A change to that text means trying it again,** as a sentence that looks harmless can change what agents do. No test in this repo checks what the text says.
+
 ## What protects what
 
 jig stops nothing. Without servo a project has guidance and no gate.
@@ -116,9 +134,3 @@ jig stops nothing. Without servo a project has guidance and no gate.
 | A secret in a commit | servo's scan, which hopper runs before it pushes and GitHub runs on the pull request; GitHub's push protection |
 | A destructive command, or a login within reach | the host's permissions in your session; the walls around hopper's worker |
 | A merge past a failed check | GitHub's branch rules |
-
-## Older code in this repo
-
-`v3/plugin/` is jig v3 (beta), with its checker, hooks and commit trailers. The folders `skills/`, `hooks/`, `agents/`, `templates/`, `scripts/`, `hosts/`
-and `evals/` are jig 2. Neither is part of the design above. They stay as they are until the owner has tried the lean version.
-Which earlier decisions still hold is in [decisions.md](lean/decisions.md).
