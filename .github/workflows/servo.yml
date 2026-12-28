@@ -1,4 +1,4 @@
-# The job keeps the name `servo`: branch rules and hopper look for it.
+# The job has to be called `servo-tests-and-rules`: branch rules, servo and hopper look for that name.
 name: Rules, secrets and tests
 on:
   pull_request:
@@ -8,7 +8,7 @@ concurrency:
   group: servo-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 jobs:
-  servo:
+  servo-tests-and-rules:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -16,13 +16,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: ramboz/servo/check@69b31321e6261568fb1b9da666576b9609960456  # v1.0.0-rc.1
+      - uses: ramboz/servo/check@10452e8539542b078ca74b0e7f67ec53305d1465  # v1.0.0-beta.7
   unclaimed:
-    name: sets servo-review if nothing needs a review
+    name: sets servo-code-review if nothing needs a review
     # says so when there is nothing to review. It runs no code of the project, so add no step here
     runs-on: ubuntu-latest
     permissions:
       contents: read
       statuses: write
     steps:
-      - uses: ramboz/servo/check/unclaimed@69b31321e6261568fb1b9da666576b9609960456
+      - uses: ramboz/servo/check/unclaimed@10452e8539542b078ca74b0e7f67ec53305d1465

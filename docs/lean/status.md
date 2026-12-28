@@ -18,8 +18,8 @@ Installing them from GitHub was tried on Linux. The set-up on a Mac was not trie
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 Not released yet: the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR. The betas of v3 up to beta.17 do neither.
 
-**The checks on GitHub** still have the names `servo` and `servo-review` everywhere. The released servo, hopper and gauge also know `servo-tests-and-rules` and `servo-code-review`, so a project can change to them
-by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names). hopper's setup still writes the old ones.
+**The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup still writes the old names, `servo` and `servo-review`, which go on working. A project that has
+them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
 
 ## What was shown
 
