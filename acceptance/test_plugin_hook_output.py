@@ -1,6 +1,7 @@
 """What the session-start hook prints for each host."""
 
 import json
+import re
 
 import pytest
 
@@ -56,7 +57,7 @@ def test_4_variables_of_the_other_host_change_nothing(project, lean, host):
 def test_5_input_that_cannot_be_read(project, host, stdin):
     project.decision("0014")
     seen = text(host, project.hook(host, stdin=stdin))
-    assert seen.startswith("jig-lean: the decisions could not be loaded: ")
+    assert re.match("jig(-lean)?: the decisions could not be loaded: ", seen)  # its name: slice 002-01
     assert "\n" not in seen
 
 
