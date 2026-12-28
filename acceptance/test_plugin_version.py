@@ -53,7 +53,7 @@ def test_4_the_session_start_says_it(project, plugin):
     lines = project.start(plugin).split("\n")
     line, = [line for line in lines if "9.8.7-rc.2" in line]
     assert line.startswith("`jig status` and `jig lint` are run as `python3 ")
-    assert line.endswith(" This is jig-lean 9.8.7-rc.2.")
+    assert re.search(r" This is jig(-lean)? 9\.8\.7-rc\.2\.$", line)  # 002-01
 
 
 # 5. When it can't be read.
@@ -76,7 +76,7 @@ def test_5_a_version_that_cannot_be_read(project, plugin, content):
     assert "ready, but it names no acceptance tests" in lint.out
     whole = project.start(plugin)
     assert "\n0014 The log is append-only\n" in whole
-    assert " The version of jig-lean could not be read.\n" in whole
+    assert re.search(r" The version of jig(-lean)? could not be read\.\n", whole)
 
 
 # 6. No command.

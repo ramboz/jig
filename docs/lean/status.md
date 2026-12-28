@@ -15,7 +15,7 @@ Betas for colleagues to try, all from 2026-12-28. [try-it.md](try-it.md) leads t
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
-**In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
+**In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. One slice is ready: [002-01](../specs/002-plain-name/slice-01-the-name.md) gives the plugin its plain name, `jig`.
 Not released yet: the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR. The betas of v3 up to beta.17 do neither.
 
 **The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup still writes the old names, `servo` and `servo-review`, which go on working. A project that has
@@ -47,5 +47,6 @@ It is not shown that the tools make real work better.
 
 - People who installed a beta of jig follow `v3-lean`, the branch where the work is done, and [decision 0010](../decisions/adr-0010-how-releases-reach-people.md) wants a branch that moves only with a release. For Claude Code the marketplace file names the tag.
   For Codex and Copilot CLI it names none, so they probably get the newest commit; nobody has tried it.
+  With the name `jig` comes such a branch, `beta` ([decision 0016](../decisions/adr-0016-the-plugin-is-called-jig.md)).
 - There are no branch rules on the branches of the four repos, so servo's result is advice there.
 - The `.claude/settings.json` of hopper, servo and gauge names the v3 beta. Changing that also turns off its hook against destructive commands.
