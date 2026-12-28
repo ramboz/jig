@@ -1,4 +1,4 @@
-"""Spec 162-01: the list of decisions says what the files are called. Each test names the criterion it covers."""
+"""The list of decisions says what the files are called. Each test names the criterion it covers."""
 import shutil
 import unittest
 from pathlib import Path

@@ -2,6 +2,7 @@
   "setup": "python3 -I -m venv .venv && .venv/bin/python -I -m pip install -q pytest==8.4.2 pytest-xdist==3.8.0 ruff==0.15.17",
   "checks": {
     "unit": "cd v3/tests && ../../.venv/bin/pytest -q -n 4 test_lean_*.py",
+    "plugin": ".venv/bin/pytest -q -n 3 acceptance/test_plugin_*.py",
     "lint": ".venv/bin/ruff check v3"
   },
   "run_tests": ".venv/bin/pytest -q -n 3 --junitxml={report} {files}",

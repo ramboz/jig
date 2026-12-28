@@ -1,4 +1,4 @@
-"""Slice 161-02: slices with a status that jig doesn't know are named. Each test names the criterion it covers."""
+"""Slices with a status that jig doesn't know are named. Each test names the criterion it covers."""
 import json
 import sys
 import unittest

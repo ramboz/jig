@@ -1,4 +1,4 @@
-"""Spec 160-01: the session-start text of jig-lean. Each class or test names the criterion it covers."""
+"""The session-start text of jig-lean. Each class or test names the criterion it covers."""
 import json
 import re
 import shutil

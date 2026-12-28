@@ -1,4 +1,4 @@
-"""160-02, criterion 8: the four skills stay short. What they say is for a reviewer to read; no test pins it."""
+"""The four skills stay short. What they say is for a reviewer to read; no test pins it."""
 from __future__ import annotations
 
 import unittest

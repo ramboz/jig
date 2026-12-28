@@ -1,4 +1,4 @@
-"""Spec 160-03: `jig status` and `jig lint` of jig-lean. Each test names the criterion it covers."""
+"""`jig status` and `jig lint` of jig-lean. Each test names the criterion it covers."""
 import json
 import os
 import sys
