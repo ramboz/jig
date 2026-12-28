@@ -19,12 +19,12 @@ Models get better at writing code. They don't get better at knowing what your pr
 
 ## What jig does about it
 
-- A plan with numbered criteria comes before the code. The owner approves the plan by merging it.
+- Large work gets a plan with numbered criteria before there is code, and so does anything that you ask to have planned. The owner approves it by merging it. Everything else is built directly.
 - The acceptance tests are written with the plan, and the builder doesn't change them.
 - Decisions are short files. Every session sees the ones in force.
-- Work that goes against a decision stops. The agent proposes a replacement, and only the owner accepts it.
+- Work that goes against a decision stops. The agent proposes a replacement and asks. Only the owner's yes lets it go on.
 - A bug fix starts with a test that fails on the old code.
-- Someone other than the builder reviews.
+- Someone other than the builder reviews planned work and fixes.
 
 ## Who it is for
 
@@ -59,5 +59,4 @@ It is not for throwaway prototypes, and not for people who look for a large coll
 - Of ten slices built in a row, at least nine are right by tests that the builder never saw, and none breaks a decision.
 - A person who has never seen jig can plan and build a first slice in one sitting.
 
-The evidence so far is small: one test project, one model and one contradicting task. The first real test is
-[the demo that is being built now](lean/plan.md).
+The evidence so far is small: made-up tasks that are small and clear, two Claude models, and one demo. The [status](lean/status.md) has the numbers. It is not shown that jig makes real work better.

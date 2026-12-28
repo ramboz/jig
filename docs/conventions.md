@@ -1,7 +1,6 @@
 # Conventions: jig
 
-What holds for the lean version. Changing this file needs the owner's word. The code of jig 2 and of the v3 beta follows older rules that
-are not repeated here; it doesn't change any more.
+How code, tests, skills and documents are written here. Changing this file needs the owner's word.
 
 ## Code
 
@@ -19,7 +18,7 @@ are not repeated here; it doesn't change any more.
 
 - The description is what makes a skill load. Start with a verb, then say when to use it, in words that people type.
   Add when not to use it if there is a near miss.
-- One skill, one job. At most 60 lines each, and 200 for all of them together.
+- One skill, one job. At most 60 lines each, and 200 for all of them together. The whole plugin has at most 850, all files counted.
 - Say only what is particular to jig. The host already tells its agent how to use tools.
 - If a skill can produce a lot of text, say how much is wanted.
 - The same text serves Claude Code, Codex and Copilot CLI.
@@ -41,7 +40,6 @@ are not repeated here; it doesn't change any more.
 - The `status:` at the top of the file counts. If the text below says something else, the text is wrong.
 - A choice with rejected alternatives that a later agent could undo without knowing gets a decision file.
 - An accepted decision isn't rewritten. A new one replaces it, and the old one's status becomes `superseded`.
-  For 0001 to 0089, `docs/lean/decisions.md` says it instead, and the files stay as they are.
 - When building shows that an open slice is wrong, correct it in the same commit and say so under `## Notes`. A finished one stays
   as it is, apart from its `tests:` line when a later plan replaces those tests; what turned out to be wrong goes under `## Amendments`, with the owner's approval.
 - The vision, the architecture and the README describe what is true now, without its history. When something changes, change the sentence.
@@ -52,4 +50,4 @@ are not repeated here; it doesn't change any more.
 ## Commits
 
 - Conventional form with a scope: `feat(lean): …`, `fix(lint): …`, `docs(specs): …`.
-- Small, and with the tests in the same commit as the code they prove. No `Jig-*` trailers.
+- Small, and with the tests in the same commit as the code they prove.

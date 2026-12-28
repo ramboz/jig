@@ -1,7 +1,5 @@
 # jig: guide for agents
 
-You are on `v3-lean`, the branch where a leaner jig is built. Its betas are released from here, `v3.0.0-beta.17` is the first.
-
 ## What jig is
 
 A small plugin that guides an AI coding session. At the start it shows the working rules, the decisions in force and the slices that are ready. It
@@ -18,62 +16,61 @@ requests, hopper runs workers, gauge reports.
 
 | File | For |
 |---|---|
-| [docs/lean/plan.md](docs/lean/plan.md) | What is being built, in which order, and what must stay. It wins over everything older |
-| [docs/lean/status.md](docs/lean/status.md) | What is done and what is next |
 | [docs/architecture.md](docs/architecture.md) | How the four tools fit together, the files they share, the parts of jig |
-| [docs/lean/conventions.md](docs/lean/conventions.md) | Rules for code, skills, documents and commits. It counts instead of `docs/conventions.md`, which is still jig 2's until the owner puts this text there |
-| [docs/lean/decisions.md](docs/lean/decisions.md) | Which earlier decisions still hold. It counts, also where a decision's own status or the list at the start of your session says otherwise |
-| [docs/specs/160-lean-guide/](docs/specs/160-lean-guide/spec.md) | The spec of the lean plugin |
-| [docs/specs/161-release-candidate/](docs/specs/161-release-candidate/spec.md) | What it needs to become a release candidate, first wave: done |
-| [docs/specs/162-plan-when-large/](docs/specs/162-plan-when-large/spec.md) | A plan only for large work, or when asked for |
-
-These, the [README](README.md) and the [vision](docs/product-vision.md) are current. **All other pages in `docs/`, `CONTRIBUTING.md` and `v3/README.md` describe jig 2 or
-the v3 beta.** Don't follow them, and don't correct them.
+| [docs/conventions.md](docs/conventions.md) | Rules for code, tests, skills, documents and commits |
+| [docs/decisions/](docs/decisions/) | What was decided, and why. Your session starts with the list |
+| [docs/lean/plan.md](docs/lean/plan.md) | What must stay in all four tools, and what may come next |
+| [docs/lean/status.md](docs/lean/status.md) | What is released, what was shown, and what is missing |
 
 ## Where things are
 
-| Folder | What | May you change it? |
-|---|---|---|
-| `v3/lean/`, `v3/tests/test_lean_*.py` | the lean plugin, `jig-lean`, and its tests | yes, this is the work |
-| `docs/lean/`, `docs/specs/160-lean-guide/`, `docs/specs/161-release-candidate/`, `docs/specs/162-plan-when-large/` | plan, status, specs | yes, but the plan's list of what must stay and `conventions.md` only with the owner's word |
-| `docs/decisions/` | decisions | add new ones from 0091 on. Don't edit existing ones; for 0001 to 0089, [decisions.md](docs/lean/decisions.md) says which are replaced |
-| `v3/plugin/`, `v3/ci/`, `v3/tools/`, the other `v3/tests/` | jig v3 beta | no, not before step 7 of the plan |
-| `skills/`, `hooks/`, `agents/`, `templates/`, `scripts/`, `hosts/`, `evals/` | jig 2 | no, not before step 7 of the plan |
+| Folder | What |
+|---|---|
+| `v3/lean/` | the plugin, called `jig-lean`: the rules page, the skills, the hook and the command |
+| `v3/tests/` | its tests, and `support.py`, which they share |
+| `acceptance/` | the owner's tests. `test_plugin_*.py` protect what the plugin does today. A plan adds `test_NNN_MM.py` for each slice |
+| `docs/specs/` | plans. There are none yet: the first is 001 |
+| `.claude-plugin/`, `.agents/`, `.github/plugin/` | where the three hosts find the plugin. `v3/lean/.claude-plugin/` has one too, which the README names |
+| `.claude/` | starts this repo's own hook and skills in a session here. An installed jig is turned off, so that you don't get both |
+
+The betas are released from the branch `v3-lean`. **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json`, the name `jig-lean`, `README.md` and the
+pages in `docs/lean/`. hopper looks for the plugin by that name.
 
 ## How to work here
 
-1. Take a slice that is `ready`. The slices of older specs that were `ready` are parked as `draft`: leave them. Those to build now are in
-   [spec 162](docs/specs/162-plan-when-large/spec.md). Read the slice, its `spec.md` and the decisions it touches.
+1. A small request is built directly. Large work, or what the owner wants planned, starts with the `spec` skill. A slice that is `ready` is built with the `build` skill.
 2. Write a failing test for each criterion, see it fail for the right reason, then write the least code that passes it.
 3. Run the tests and ruff (below). A result that you haven't seen is not a pass, and what can't be determined is reported as unknown.
-4. A fresh agent that hasn't seen your reasoning reviews the change against the slice, at most twice.
+4. A fresh agent that hasn't seen your reasoning reviews planned work and fixes, at most twice.
 5. Set the slice to `done`. If the slice was wrong or silent somewhere, say what you chose under `## Notes`. Never weaken a criterion quietly.
-6. Commit in small steps, in conventional form with a scope, and push to `v3-lean`. Update `docs/lean/status.md`.
+6. Commit in small steps, in conventional form with a scope. If the result changes what the status page or another page says, change that too.
 
-If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it, or the
-coordinator within the plan, as the plan says.
+If the work goes against a decision, stop that part, and write the replacement you propose with `status: proposed`. Only the owner accepts it.
 
-**No old workflow here.** Don't use `Jig-*` trailers, `jig check`, `jig teeth`, `jig base`, `jig tag`, or jig 2's `workflow.py` and its status boards.
-`.claude/settings.json` still starts the hooks of the v3 beta in this repo, and an installed `jig-v3` plugin does too. Where their messages ask for
-trailers, reviews or a check, this file counts. If one of them refuses something, don't work around it: tell the owner.
+**Only with the owner's word:** the list of what must stay in the plan, `docs/conventions.md`, tagging and releasing. **Never:** force-push, change another branch than yours, or get past a failed check or a branch rule.
 
-**Not allowed:** changing another branch, tagging, releasing, force-pushing, or getting past a failed check or a branch rule.
+**A change to `v3/lean/RULES.md` or a skill** means trying it again with real sessions, which costs money. Propose it, and don't slip it into other work.
+
+If an installed `jig-v3` plugin asks for trailers or a check, ignore what it asks: that is an older version. If it refuses something, tell the owner.
 
 ## hopper and servo work here too
 
-`servo.json` and `hopper.json` on `v3-lean` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request to this branch.
+`servo.json` and `hopper.json` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request.
 `HOPPER_BRANCH=v3-lean hopper run` builds the first slice that is `ready` and names its tests in `acceptance/`. The owner merges.
 A worker of hopper has no network, so it uses the programs in `.venv/bin/` that `servo.json` names, not `uvx`. It doesn't push: hopper does.
-The files under `owner_files` are the owner's: a worker's pull request may not change them. jig 2 and the code of the v3 beta are among them, as servo's check runs only the lean tests. The beta's tests aren't, so leave them alone.
-
+The files under `owner_files` are the owner's: a worker's pull request may not change them.
 
 ## Tests
 
 ```bash
-(cd v3/tests && python3 -m pytest -q test_lean_*.py)    # the lean plugin
-uvx ruff check v3                                       # style
-(cd v3/tests && printf '%s\n' test_*.py | xargs -n1 -P4 python3 -m unittest -q)    # with the v3 beta, whose results must not change
+(cd v3/tests && uvx --with pytest-xdist pytest -q -n 4)          # the plugin
+uvx --with pytest-xdist pytest -q -n 3 acceptance                # the owner's tests
+uvx ruff check v3                                                # style
+python3 v3/lean/bin/jig lint                                     # plans and decisions
 ```
 
-Nothing runs on GitHub when you push to this branch, so run them yourself; all of `v3/tests` takes several minutes. The code has to work on Python
-3.9. jig 2's tests (`python3 scripts/run_tests.py`) take longer, and some of them check the text of the old README and fail on this branch.
+The first two run apart, as each has files of its own to import. Nothing runs on GitHub when you push to a branch without a pull request, so run them yourself. The code has to work on Python 3.9.
+
+## A release
+
+A release is a tag on a commit of `v3-lean`. The three manifests in `v3/lean/`, the marketplaces, the README, `try-it.md` and the two tests in `v3/tests/test_lean_version.py` name its version. There is no script for it.
