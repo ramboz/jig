@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded_by: ADR-0015
 ---
 
 # ADR-0004: The plugin has at most 850 lines, all files counted

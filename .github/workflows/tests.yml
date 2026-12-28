@@ -1,11 +1,12 @@
 # The tests on the oldest Python that jig supports and on a newer one. servo's check runs them on one version only.
-name: tests
+name: Tests of the plugin
 on:
   pull_request:
 permissions:
   contents: read
 jobs:
   tests:
+    name: on Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
