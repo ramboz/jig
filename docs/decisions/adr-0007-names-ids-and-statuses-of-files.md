@@ -12,7 +12,7 @@ People, jig, servo, hopper and gauge all go by these names. They end up in branc
 
 1. **Decisions are `docs/decisions/adr-NNNN-name.md`.** The folder's name is plain English, and the file still says what it is when someone links to it elsewhere.
 2. **A slice's id is `007-02`,** from `docs/specs/007-name/slice-02-name.md`. One lowercase letter names a part of a split slice: `007-02a`. Each part is a slice with its own status.
-   A slice file whose name gives no id is a finding of `jig lint`.
+   A slice file whose name gives no id is a finding of `jig lint`, unless it is already `done`.
 3. **A repo with several projects lists them in `.jig/projects`,** a name and a folder in each line. Its folder holds `specs/` directly. Ids then start with the name: `shop/007-02`. With one project on the list, or
    none, they don't.
 4. **The `status:` at the top of the file counts.** One in the text below is only a copy. It is used only if a decision has none at the top.

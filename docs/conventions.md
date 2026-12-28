@@ -36,7 +36,7 @@ How code, tests, skills and documents are written here. Changing this file needs
 ## Documents
 
 - Specs are `docs/specs/NNN-name/spec.md`, with one file `slice-MM-name.md` for each slice. Decisions are
-  `docs/decisions/adr-NNNN-name.md`. A number is never used twice, also not after something is dropped.
+  `docs/decisions/adr-NNNN-name.md`. Since the start at 001 and 0001, a number is never used twice, also not after something is dropped.
 - The `status:` at the top of the file counts. If the text below says something else, the text is wrong.
 - A choice with rejected alternatives that a later agent could undo without knowing gets a decision file.
 - An accepted decision isn't rewritten. A new one replaces it, and the old one's status becomes `superseded`.
