@@ -1,6 +1,6 @@
 # jig: guide for agents
 
-You are on `v3-lean`, the branch where a leaner jig is built. It is not released.
+You are on `v3-lean`, the branch where a leaner jig is built. Its betas are released from here, `v3.0.0-beta.17` is the first.
 
 ## What jig is
 

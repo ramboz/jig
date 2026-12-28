@@ -1,6 +1,8 @@
 # Try it on your own project
 
-From a project of yours that has tests, to its first change built by an AI worker while nobody is present. Nothing here is released: it all comes from branches.
+From a project of yours that has tests, to its first change built by an AI worker while nobody is present. All of it is a beta.
+
+**Something went wrong, or was hard to follow?** Please [say so](#tell-us), also when you gave up.
 
 **Time:** about an hour of your attention, most of it in steps 3 to 6. Building a small first change took two minutes, both on the demo and for the first reader of this page.
 **Cost:** on the demo, one change was between $0.26 and $1.64, for the workers and the reviews, and took 2 to 10 minutes. The limits below allow at most $13 for one change and $10 a day. A change that needs more than what is left of the day waits for the next. The two Claude sessions
@@ -33,12 +35,12 @@ And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude C
 
 ```sh
 mkdir -p ~/lean && cd ~/lean
-git clone -b v1-lean https://github.com/ramboz/servo
-git clone https://github.com/ramboz/hopper
+git clone -b v1.0.0-beta.6 https://github.com/ramboz/servo
+git clone -b v0.2.0-beta.1 https://github.com/ramboz/hopper
 echo 'export PATH="$HOME/lean/servo/check:$HOME/lean/hopper/hosts/claude/bin:$PATH"' >> ~/.zshrc
 ```
 
-Open a new terminal. `servo --help` and `hopper --help` each print a short help.
+git says something about a "detached HEAD", which is fine. Open a new terminal. `servo --help` and `hopper --help` each print a short help.
 
 ### 2. Add the plugins to your project, and turn the old ones off there (2 minutes, free)
 
@@ -46,7 +48,7 @@ In your project's folder:
 
 ```sh
 claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/main/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.1/.claude-plugin/marketplace.json
 claude plugin install jig-lean@jig-lean --scope local
 claude plugin install hopper@hopper --scope local
 claude plugin list
@@ -141,7 +143,7 @@ review, $0.10 to $0.35, so it is cheaper to merge one before the next is built.
 `hopper status` shows what is open and today's spending. `gauge report` shows more, such as what was built and what it cost over several days:
 
 ```sh
-git clone -b v1-lean https://github.com/ramboz/gauge ~/lean/gauge
+git clone -b v1.0.0-beta.5 https://github.com/ramboz/gauge ~/lean/gauge
 ~/lean/gauge/bin/gauge report
 ```
 
@@ -183,24 +185,36 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 
 ## Get a newer version
 
+The page of [servo's releases](https://github.com/ramboz/servo/releases) and of [hopper's](https://github.com/ramboz/hopper/releases) has the newest number. Put it in place of these:
+
 ```sh
-git -C ~/lean/servo pull; git -C ~/lean/hopper pull
-claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-lean --scope local
-claude plugin uninstall hopper@hopper --scope local && claude plugin install hopper@hopper --scope local
+git -C ~/lean/servo fetch --tags && git -C ~/lean/servo checkout v1.0.0-beta.6
+git -C ~/lean/hopper fetch --tags && git -C ~/lean/hopper checkout v0.2.0-beta.1
 ```
 
-The last line is right: `update` doesn't notice changes to hopper, as its version number stays the same between releases.
-
-**If you installed hopper before 2026-12-26**, do this once: hopper has moved from the branch `v0-lean` to `main`.
+And the two plugins, in your project's folder:
 
 ```sh
-git -C ~/lean/hopper fetch && git -C ~/lean/hopper switch main && git -C ~/lean/hopper pull
+claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-lean --scope local
 claude plugin marketplace remove hopper
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/main/.claude-plugin/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.1/.claude-plugin/marketplace.json
 claude plugin install hopper@hopper --scope local
 ```
 
-servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit, or by the branch `v1-lean` in an older setup. To take a newer one, put its commit in both lines, in a pull request of its own.
+This works too if you had installed them before there was a release.
+
+servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
+[hopper's file](https://github.com/ramboz/hopper/blob/main/skills/setup/servo.yml), in a pull request of its own.
+
+## Tell us
+
+Open an issue in the repo of the tool, or in [jig's](https://github.com/ramboz/jig/issues) if you can't tell which one it was. It helps to have:
+
+- the step you were at, what you did, and what you saw
+- the versions: `servo --version`, `hopper --version`, `claude --version`, and `claude plugin list` for jig-lean
+- the link to the pull request, if it is public
+
+**Issues are public.** Leave out code, paths and names that aren't.
 
 ## Take it all away
 

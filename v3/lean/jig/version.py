@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-MANIFEST = Path(__file__).resolve().parent.parent / ".plugin" / "plugin.json"  # Claude Code's names none until the first release
+MANIFEST = Path(__file__).resolve().parent.parent / ".plugin" / "plugin.json"
 
 
 def version() -> str | None:

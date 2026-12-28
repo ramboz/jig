@@ -7,8 +7,8 @@
 jig is a small guide for AI coding agents. It is a plugin for Claude Code, Codex and Copilot CLI that tells each session three things:
 how work is done in your project, what you have decided, and what is ready to build.
 
-**This is the `v3-lean` branch. It is not released and still being built.** [status.md](docs/lean/status.md) says what works today. The released
-version is jig 2, on [`main`](https://github.com/ramboz/jig/tree/main), and it works differently.
+**This is a beta, `v3.0.0-beta.17`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
+[`main`](https://github.com/ramboz/jig/tree/main), and the betas up to `v3.0.0-beta.16`, a plugin named `jig-v3`, work differently.
 
 ## What you get
 
@@ -35,24 +35,26 @@ jig works alone. With its sister tools it becomes a line that builds slices whil
 [servo](https://github.com/ramboz/servo/tree/v1-lean) checks each pull request, [hopper](https://github.com/ramboz/hopper) runs the agents, and
 [gauge](https://github.com/ramboz/gauge/tree/v1-lean) reports what it cost. [How they fit together](docs/architecture.md).
 
-## Install from this branch
+## Install the beta
 
-You need git, Python 3.9 or later and Claude Code. There is no release yet, so you load it from a clone of this branch:
+You need git, Python 3.9 or later and Claude Code. To try it without installing anything, load it from a clone of the release:
 
 ```bash
-git clone --branch v3-lean https://github.com/ramboz/jig.git ~/jig-lean
+git clone --branch v3.0.0-beta.17 https://github.com/ramboz/jig.git ~/jig-lean
 cd your-project
 claude --plugin-dir ~/jig-lean/v3/lean
 ```
 
-This loads jig for that one session and changes nothing in your project. To update, run `git -C ~/jig-lean pull`. To remove it, delete the clone.
+This loads jig for that one session and changes nothing in your project. To remove it, delete the clone.
 
-To have it in every session instead, install it. It then follows this branch, and `claude plugin uninstall jig-lean@jig-lean` removes it:
+To have it in every session instead, install it. `claude plugin uninstall jig-lean@jig-lean` removes it again:
 
 ```bash
 claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
 claude plugin install jig-lean@jig-lean
 ```
+
+For a newer beta later: `claude plugin marketplace update jig-lean`, then `claude plugin update jig-lean@jig-lean`.
 
 Use one jig at a time: turn off jig 2 (`jig`) and the v3 beta (`jig-v3`) in projects where you try this.
 

@@ -88,7 +88,7 @@ class Package(unittest.TestCase):
             source = entry["source"]
             self.assertEqual((source if isinstance(source, str) else source["path"]).replace("./", ""), "v3/lean")
             if market == ".claude-plugin":  # with no ref, Claude Code would fetch the default branch (GH-274)
-                self.assertEqual(source["ref"], "v3-lean")
+                self.assertEqual(source["ref"], "v" + load(LEAN, ".claude-plugin", "plugin.json")["version"])
 
     def test_its_own_marketplace_offers_the_same(self):
         """For someone who has the marketplace jig-v3 at another ref: Claude Code refuses a second one of that name."""
