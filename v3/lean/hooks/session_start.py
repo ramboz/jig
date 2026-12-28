@@ -1,4 +1,4 @@
-"""The one hook: what every session starts with. The rules, the slice of the branch, the decisions in force and the slices ready to build."""
+"""The hook at the start: what every session starts with. The rules, the slice of the branch, the decisions in force and the slices ready to build."""
 from __future__ import annotations
 
 import json
@@ -100,8 +100,7 @@ def context(cwd: str) -> str:
     accepted, proposed, unreadable, named = read_decisions(top, shown)
     folders = ", ".join(f"`{os.path.normpath(p.folder + '/decisions')}/`" for p in shown)
 
-    found_version = version()
-    says = f"This is jig-lean {found_version}." if found_version else "The version of jig-lean could not be read."
+    says = f"This is jig-lean {known}." if (known := version()) else "The version of jig-lean could not be read."
     run_as = f"`jig status` and `jig lint` are run as `python3 \"{PLUGIN / 'bin' / 'jig'}\"`. {says}"
     head = [files.read(PLUGIN / "RULES.md").strip(), "", run_as]
     if found is not None:
@@ -129,13 +128,9 @@ def context(cwd: str) -> str:
             "", "## Slices ready to build", "", *(some or ["None."]),
             *([f"{len(ready) - FEW} more are ready: `jig status` lists them."] if len(some) < len(ready) else []), *unknown])
 
-    whole = text(0, False)
-    for n in range(len(accepted) + 1):
-        if len(whole) <= LIMIT:
+    for n in range(-1, len(accepted) + 1):  # first with everything, then with ever less
+        if len(whole := text(max(n, 0), n >= 0)) <= LIMIT:
             return whole
-        whole = text(n, True)
-    if len(whole) <= LIMIT:
-        return whole
     note = "\n[cut here: too long]"
     return whole[:LIMIT - len(note)] + note
 

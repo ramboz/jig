@@ -85,11 +85,13 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 
 ## Honest limits
 
-- **jig stops nothing.** It is advice to an agent, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
-- **It doesn't protect you from secrets or destructive commands.** Your agent's own permissions have to do that.
+- **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. This comes with the next beta. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
+- **It doesn't find every secret.** It knows the usual tokens, private keys, and names like `API_KEY=` with a random value. It doesn't see a push of your own, or one inside a script. If it is wrong, a line in
+  `.jig/secret-allow` with your reason lets the text pass. servo reads the same file, but only from the main branch, so the line has to be merged first.
+- **It doesn't protect you from destructive commands.** Your agent's own permissions have to do that.
 - **The evidence is small:** [tests](https://github.com/ramboz/hopper/tree/v0-lean/bench) of this and earlier versions of its text, on two Claude models, with small and clear tasks in an invented
   project. With jig, the agent broke none of the recorded decisions in 24 runs on each model. With the same decisions in the repo and no jig, it broke 21 and 16. Nobody has shown that jig makes real work better.
-- **The steps here are for Claude Code.** The plugin also installs on Codex and Copilot CLI, but nobody has seen its hook run there in a
+- **The steps here are for Claude Code.** The plugin also installs on Codex and Copilot CLI, but nobody has seen its hooks run there in a
   real session yet.
 - **No way to upgrade** from jig 2 or the v3 beta yet.
 - **Long lists are cut.** With very many decisions, the oldest drop out of the reminder, and a line says how many.

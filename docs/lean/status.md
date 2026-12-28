@@ -15,8 +15,8 @@ Betas for colleagues to try, all from 2026-12-28. [try-it.md](try-it.md) leads t
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
-**In jig,** the hook, the four skills, `jig status` and `jig lint` work. No slice is ready.
-Not released yet: the skill `spec` cuts a plan with SPIDR. jig 2 did, and the betas of v3 up to beta.17 don't.
+**In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
+Not released yet: the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR. The betas of v3 up to beta.17 do neither.
 
 ## What was shown
 
@@ -31,13 +31,13 @@ It is not shown that the tools make real work better.
 
 ## Known limits
 
-- **jig:** nobody has seen the hook run in a real session on Codex or Copilot CLI.
+- **jig:** nobody has seen the hooks run in a real session on Codex or Copilot CLI.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages.
 - **The walls around the worker** are Claude Code's sandbox, and its maker says that this isn't a security boundary. They held against 88 attempts to get out. hopper's `bench/walls` has to run again after each update of Claude Code.
 - **hopper and `servo review`** were tried on macOS only.
 - **The review is exacting.** Work in a field without a clear end, such as reading Markdown, gets stuck more often. Smaller slices and limits written into the plan help.
 - **servo's check accepts work that breaks a decision** if the acceptance tests don't cover it. The review is there for that.
-- **The scan for secrets** misses some forms and has some false alarms.
+- **The scan for secrets** misses some forms and has some false alarms, in servo and in jig, which knows fewer.
 - **A changed workflow, a plan that weakens a test, and a fix titled `chore:`** are not refused by servo. A person who merges has to look. hopper refuses them before it pushes, if a worker does them.
 
 ## Open for the owner
