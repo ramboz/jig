@@ -76,6 +76,8 @@ Start in a git project, with a session opened as above.
    python3 ~/jig-lean/v3/lean/bin/jig status
    ```
 
+   That is for the clone. If you have installed jig instead, ask Claude to run `jig status`.
+
 To see what the decisions are for, ask for something that goes against one: "Store the amounts as decimals." The agent should stop, write
 a proposed decision, and leave your code alone. Whether to accept it is up to you.
 
@@ -85,7 +87,8 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 
 - **jig stops nothing.** It is advice to an agent, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
 - **It doesn't protect you from secrets or destructive commands.** Your agent's own permissions have to do that.
-- **The evidence is small:** one test project, one model, ten slices, and one task that went against a decision, tried five times.
+- **The evidence is small:** [tests](https://github.com/ramboz/hopper/tree/v0-lean/bench) of this and earlier versions of its text, on two Claude models, with small and clear tasks in an invented
+  project. With jig, the agent broke none of the recorded decisions in 24 runs on each model. With the same decisions in the repo and no jig, it broke 21 and 16. Nobody has shown that jig makes real work better.
 - **The steps here are for Claude Code.** The plugin also installs on Codex and Copilot CLI, but nobody has seen its hook run there in a
   real session yet.
 - **No way to upgrade** from jig 2 or the v3 beta yet.

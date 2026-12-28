@@ -26,7 +26,7 @@ Take one where a wrong merge does no harm, and that nobody else depends on. It n
   vitest, jest) were tried
 - one project in the repo, not several, and none that uses an older jig already (no `.jig` folder, no `docs/specs`)
 
-And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude Code](https://code.claude.com/docs) and [`gh`](https://cli.github.com), both logged in.
+And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude Code](https://code.claude.com/docs) 2.1.326 or later (`claude --version`) and [`gh`](https://cli.github.com), both logged in.
 `gh auth status` shows which GitHub login is active. It has to be the one that owns the project; `gh auth switch` changes it.
 
 ## The steps
@@ -185,7 +185,7 @@ Pressing Ctrl-C is safe, and so is running `hopper run` again: it goes on where 
 
 ## Get a newer version
 
-The page of [servo's releases](https://github.com/ramboz/servo/releases) and of [hopper's](https://github.com/ramboz/hopper/releases) has the newest number. Put it in place of these:
+The page of [servo's releases](https://github.com/ramboz/servo/releases) and of [hopper's](https://github.com/ramboz/hopper/releases) has the newest number. Take the newest beta, not the one that GitHub marks as "Latest": that is the old, different tool. Put its number in place of these:
 
 ```sh
 git -C ~/lean/servo fetch --tags && git -C ~/lean/servo checkout v1.0.0-beta.6
@@ -201,10 +201,10 @@ claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0
 claude plugin install hopper@hopper --scope local
 ```
 
-This works too if you had installed them before there was a release.
+The third line removes hopper from all your projects. So repeat the last one in each other project that uses it. This works too if you had installed them before there was a release.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
-[hopper's file](https://github.com/ramboz/hopper/blob/main/skills/setup/servo.yml), in a pull request of its own.
+the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.1/skills/setup/servo.yml), in a pull request of its own.
 
 ## Tell us
 
@@ -229,7 +229,7 @@ Open an issue in the repo of the tool, or in [jig's](https://github.com/ramboz/j
 2. **The files**, in a pull request: `servo.json`, `hopper.json` and `.github/workflows/servo.yml`. Your plans in `docs/specs/` and the tests in `acceptance/` are useful without
    the tools too. Keep them, or delete them.
 3. **What is left on GitHub:** close the open pull requests from `hopper/…` branches. Delete those branches, `setup/hopper` and `plan/…`, and the labels `stuck` and `decision`.
-4. **The plugins**, in the project's folder. Turn on again what you turned off:
+4. **The plugins**, in the project's folder. Leave out the two lines with `marketplace remove` if another project uses these plugins: they remove them there too. Turn on again what you turned off:
 
    ```sh
    claude plugin uninstall jig-lean@jig-lean --scope local
