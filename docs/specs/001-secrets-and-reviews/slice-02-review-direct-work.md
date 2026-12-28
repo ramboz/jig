@@ -15,5 +15,5 @@ The owner accepted [0013](../../decisions/adr-0013-a-review-of-every-change-of-c
    holds too for work that is no slice and no fix.
 2. It names the order: an installed skill, the host's own review, a fresh agent.
 3. It asks for a security review of changes to logins, rights, secrets or input from outside.
-4. It says that the agent names who reviewed, or that nobody did.
+4. It says that the agent names who reviewed, or that nobody did. It calls the two "code review" and "security review".
 5. Without a `servo.json`, `build` and `fix` find the reviewer in the same order. With one, they leave the review to servo as before.

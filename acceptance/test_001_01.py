@@ -45,7 +45,9 @@ def ask(project, command, host="claude", cwd=None, stdin=None, as_text=True):
     if "permissionDecision" in answer:
         assert sorted(answer) == ["permissionDecision", "permissionDecisionReason"]
         assert answer["permissionDecision"] == "deny"
+        assert answer["permissionDecisionReason"].startswith("jig secret scan: ")
         return answer["permissionDecisionReason"], True
+    assert answer["additionalContext"].startswith("jig secret scan: ")
     return answer["additionalContext"], False
 
 

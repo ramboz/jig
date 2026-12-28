@@ -13,7 +13,7 @@ where `toolArgs` is JSON in a text or an object.
 
 1. **A commit that adds a secret is refused, in the form of the host.** The hook ends with 0 and prints JSON. For Claude Code and Codex it is `hookSpecificOutput` with
    `hookEventName`, `permissionDecision` `deny` and `permissionDecisionReason`. For Copilot, `permissionDecision` and `permissionDecisionReason` stand at the top.
-2. **The reason helps, and doesn't repeat the secret.** It names the file from the project's root, the line and the rule, and gives the line for `.jig/secret-allow`:
+2. **The reason helps, and doesn't repeat the secret.** It starts with `jig secret scan: `, as does the note of criterion 10. It names the file from the project's root, the line and the rule, and gives the line for `.jig/secret-allow`:
    `path | rule | sha256 | why`, for a person to put a reason in place of `why`. It says to repair it first and to commit in a command of its own.
 3. **A push is refused if a commit that is on no remote adds a secret,** also when a later commit takes it out, and when it stands in a commit message (its path is
    `commit message`). A push that names branches, as `other` or `other:x`, looks at those only. One that names none looks at the current branch, and one with `--all`
