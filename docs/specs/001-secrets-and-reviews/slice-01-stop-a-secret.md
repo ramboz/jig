@@ -38,8 +38,11 @@ where `toolArgs` is JSON in a text or an object.
 ## Notes
 
 - It is one file, `v3/lean/hooks/before_shell.py`. With it the plugin has exactly 1,000 lines, so the next change needs lines taken out, or another decision.
-- `git add` in the same command is done to a copy of the index in a temporary folder, so git itself says what the commit would hold. The project isn't touched.
+- `git add` in the same command is done to a copy of the index in a temporary folder, so git itself says what the commit would hold. The project isn't touched. Only a clean filter of the user's, such as
+  Git LFS, runs as it does with a real `git add`.
+- What the same command does before a push counts: `git switch f`, `git checkout f`, `git merge f` and `git cherry-pick f` are followed, and `git init` makes a new project in the temporary folder.
 - A push of a branch that isn't there yet looks at the current commit: `git switch -c new && git push origin new` makes it from there.
+- **A limit that the plan didn't name:** a secret in the message of a commit that the same command pushes isn't seen, as in `git commit -m "…" && git push`. A push in a command of its own sees it.
 - When only a shell knows the name of a file or branch, the rest is looked at and the agent reads "not scanned".
 - The time limit needs a signal that Windows doesn't have. There, each commit and push would be "not scanned".
 - A session in this repo doesn't have the hook yet: `.claude/settings.json` names the hooks one by one, and it is the owner's file.

@@ -4,12 +4,7 @@
   "plugins": [
     {
       "name": "jig-lean",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/ramboz/jig.git",
-        "path": "v3/lean",
-        "ref": "v3.0.0-beta.17"
-      },
+      "source": {"source": "git-subdir", "url": "https://github.com/ramboz/jig.git", "path": "v3/lean", "ref": "v3.0.0-beta.17"},
       "description": "the rules, the decisions in force and the open work in every session"
     }
   ]

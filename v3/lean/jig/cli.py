@@ -62,8 +62,7 @@ def render(specs: list[dict], show_all: bool) -> str:
     if show_all:
         return "\n".join(every + unknown)
     rows = [row for _, row in sorted(todo, key=lambda t: t[0])]
-    if hidden:
-        rows.append(f"{hidden} done slice{'s' * (hidden != 1)} hidden; jig status --all")
+    rows += [f"{hidden} done slice{'s' * (hidden != 1)} hidden; jig status --all"] * bool(hidden)
     return "\n".join((rows or ["nothing open"]) + unknown)
 
 

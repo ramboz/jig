@@ -59,11 +59,12 @@ def hits(path: str, lines: dict[int, str]):
 
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"\\]?)(\w+)['\"]?([^\n]*)\n(?:.*?\n)??[ \t]*\2(?=[ \t]*(?:\n|\Z|\)))", re.S)
 SHELL = r"\$\((?:[^()]|\([^()]*\))*\)|`[^`]*`"  # what only a shell can fill in
-WORD = rf"""(?:'[^']*'|"(?:[^"\\$`]|\\.|{SHELL}|\$(?!\())*"|{SHELL}|\\.|\$|[^\s'"\\$`<>|&;()])+"""
+WORD = rf"""(?:\$'(?:[^'\\]|\\.)*'|'[^']*'|"(?:[^"\\$`]|\\.|{SHELL}|\$(?!\())*"|{SHELL}|\\.|\$|[^\s'"\\$`<>|&;()])+"""
 TOKEN = re.compile(rf"[ \t]+|(?<![^\s;&|()])#[^\n]*|(?:\d+|&)?(?:>[>|&]?|<{{1,3}}&?)[ \t]*(?:{WORD})?|(?P<word>{WORD})|(?P<end>&&|\|[|&]?|;+|&|[\n()])", re.S)
-BEFORE = re.compile(r"\w+=|(?:[{!]|then|do|else|if|while|time|command|env|sudo)\Z")  # what can stand before a command
+BEFORE = re.compile(r"\w+=|(?:[{!]|-.*|[\d.]+[smhd]?|then|do|else|if|while|time|command|env|sudo|timeout|nohup|exec|nice)\Z")  # what can stand before a command
 VALUE = re.compile(r"-[^mFCct\W]*[mFCct]|--(?:namespace|message|file|author|date|template|trailer|fixup|squash|cleanup|re(?:use|edit)-message"
                    r"|push-option|repo|receive-pack|exec)")  # options that have a word of their own as value
+SEEN = ("init", "switch", "checkout", "merge", "cherry-pick", "add", "commit", "push")
 LAST = ["rev-list", "-1", "--ignore-missing"]
 DIFF = ["-p", "-U0", "--text", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=", "--dst-prefix="]
 
@@ -75,7 +76,7 @@ def git_commands(text: str, here: str):
     words, outside = [], []
     for m in TOKEN.finditer(text.replace("\\\n", "") + "\n"):
         if m["word"]:
-            word = re.sub(rf"'([^']*)'|({SHELL}|\$\w*)|\\(.)|\"", lambda x: "\0" if x[2] else x[1] or x[3] or "", m["word"], flags=re.S)
+            word = re.sub(rf"\$?'((?<=\$')(?:[^'\\]|\\.)*|[^']*)'|({SHELL}|\$\w*)|\\(.)|\"", lambda x: "\0" if x[2] else x[1] or x[3] or "", m["word"], flags=re.S)
             words += [] if not words and BEFORE.match(word) else [os.path.expanduser(word)]
         elif m["end"]:
             if words[:1] == ["cd"]:
@@ -85,14 +86,15 @@ def git_commands(text: str, here: str):
                 while words and words[0][:1] == "-":
                     folder = os.path.join(folder, "\0" if words[0].startswith(("--git-dir", "--work-tree")) else "".join(words[1:2]) if words[0] == "-C" else "")
                     words = words[2 if VALUE.fullmatch(words[0]) else 1:]
-                yield from [(folder, words)] if words[:1] in (["add"], ["commit"], ["push"]) else []
+                yield from [(folder, words)] if words and words[0] in SEEN else []
             outside += [here] * (m["end"] == "(")
             here, words = outside.pop() if m["end"] == ")" and outside else here, []
 
 
 def git(folder: str | Path, *args: str, given: str = "", **env: str) -> str:
     env = {**os.environ, "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", **env}
-    done = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=folder, input=given.encode(), capture_output=True, env=env)
+    config = "-c core.quotePath=false -c core.splitIndex=false -c core.hooksPath=/dev/null".split()
+    done = subprocess.run(["git", *config, *args], cwd=folder, input=given.encode(), capture_output=True, env=env)
     if done.returncode:
         raise OSError(done.stderr.decode("utf-8", "replace").split("\n")[0] or f"git ended with {done.returncode}")
     return done.stdout.replace(b"\0", b"").decode("utf-8", "replace").rstrip("\n")
@@ -118,22 +120,33 @@ def added(diffs: str):
             yield path, {n: text for n, text in lines.items() if all(n in other.get(path, ()) for other in others)}
 
 
-def secrets(folder: str, name: str, args: list[str], tmp: str, notes: list[str]) -> list[tuple]:
+def secrets(folder: str, name: str, args: list[str], tmp: str, notes: list[str], at: dict) -> list[tuple]:
     """(file, line, rule, digest) for what a commit or a push would add. What `git add` does is done to a copy of the index, in `tmp`."""
     if "\0" in folder:
         raise OSError("only the shell knows in which folder this is")
+    if name == "init" and not any((x / ".git").exists() for x in (Path(folder), *Path(folder).parents)):  # a new project is made in `tmp`
+        os.environ.update(GIT_DIR=f"{tmp}/new", GIT_WORK_TREE=folder)
+        git(folder, "init", "-q")
     said = git(folder, "rev-parse", "--show-toplevel", *"--git-path index --git-path objects --git-path MERGE_HEAD --git-path shallow".split())
     top, index, objects, merge, cut = (Path(folder, x) for x in said.split("\n"))
     flags, names, rest = set(), [], iter(args)
     for x in rest:
-        names += [*rest] if x == "--" else [x] if x[:1] != "-" else []
+        names += [*rest] if x == "--" else [x] if x[:1] != "-" or x == "-" else []
         flags |= {x} if x[:2] == "--" else {*re.split("[mFCct]", x)[0]} if x[:1] == "-" else set()
         if VALUE.fullmatch(x) or x == "-o" and name == "push":
             next(rest, None)
     if "--dry-run" in flags or name == "push" and {"d", "--delete", "n"} & flags:
         return []
-    notes += ["only the shell knows some of the names in it"] * any("\0" in x for x in names)
-    names = [x for x in names if "\0" not in x]
+    here = at.setdefault(top, [git(top, *LAST, "HEAD", "--") or "HEAD"])  # what it is switched to, and what it merges
+    if name not in ("add", "commit", "push"):
+        new = [y for x in names if "--" not in args and (y := "\0" if "\0" in x else git(top, *LAST, "@{-1}" if x == "-" else x, "--"))]
+        at[top] = here + new if name in ("merge", "cherry-pick") else new[-1:] or here
+        return []
+    refs = ([x.lstrip("+").split(":")[0] for x in names[1:]] or ["HEAD"] * ("--tags" not in flags)) if name == "push" else []
+    tips = ["" if x in ("HEAD", "@") or "\0" in x else git(top, *LAST, x, "--") for x in refs if x]
+    heads = [x for tip in tips for x in (here if tip in ("", here[0]) else [tip])]  # "": the same command makes the branch, or only the shell knows it
+    notes += ["only the shell knows some of the names in it"] * any("\0" in x for x in names + heads)
+    names, heads = ([x for x in some if "\0" not in x] for some in (names, heads))
     own, changed = Path(tmp, hashlib.sha256(str(top).encode()).hexdigest()), []
     env = {"GIT_INDEX_FILE": f"{own}/index", "GIT_OBJECT_DIRECTORY": str(own), "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(objects)}
     if name == "add" or name == "commit" and ({"a", "--all"} & flags or names):
@@ -145,8 +158,6 @@ def secrets(folder: str, name: str, args: list[str], tmp: str, notes: list[str])
         about, only = env if own.exists() else {}, [] if {"i", "--include"} & flags else names
         changed = added("\n".join("commit \n" + git(folder, "diff-index", "--cached", *DIFF, base, "--", *only, **about) for base in bases))
     elif name == "push":
-        refs = [x.lstrip("+").split(":")[0] for x in names[1:]] or ["HEAD"] * ("--tags" not in flags)
-        heads = [git(top, *LAST, x, "--") or "HEAD" for x in refs if x]  # a branch that isn't there yet is made by the same command
         heads = ["--branches"] if {"--all", "--branches", "--mirror"} & flags or "*" in "".join(refs) else heads
         logged = git(top, "rev-list", "--ignore-missing", "--parents", "--format=%w(0,1,1)%B", *heads, "--not", "--remotes", "--") if heads else ""
         _, *found = re.split(r"^commit (.*)\n", logged, flags=re.M)
@@ -155,8 +166,8 @@ def secrets(folder: str, name: str, args: list[str], tmp: str, notes: list[str])
         pairs = "".join(f"{sha} {parent}\n" for sha, *parents in map(str.split, found[::2]) for parent in parents or [""])
         changed = [*added(git(top, "diff-tree", "--stdin", "--always", "--root", *DIFF, "--format=commit %H", given=pairs)),
                    *(("commit message", dict(enumerate(text.split("\n"), 1))) for text in found[1::2])]
-    lists = [f.read_text("utf-8-sig", "replace") for f in [top / ".jig/secret-allow"] if f.is_file()]
-    listed = [[x.strip() for x in line.split(" | ", 3)] for line in "".join(lists).splitlines()]
+    listed = [[x.strip() for x in line.split(" | ", 3)] for f in [top / ".jig/secret-allow"] if f.is_file()
+              for line in f.read_text("utf-8-sig", "replace").splitlines()]
     allowed = {tuple(x[:3]) for x in listed if len(x) == 4 and x[3] and x[0][:1] != "#"}
     places = [(path, number, rule, hashlib.sha256(text.encode("utf-8", "replace")).hexdigest())
               for path, lines in changed for number, rule, text in hits(path, lines)]
@@ -164,23 +175,23 @@ def secrets(folder: str, name: str, args: list[str], tmp: str, notes: list[str])
 
 
 def main() -> None:
-    copilot, found, notes = sys.argv[1:] == ["copilot"], [], []  # said by copilot-hooks.json
+    copilot, found, notes, at = sys.argv[1:] == ["copilot"], [], [], {}  # said by copilot-hooks.json
     try:
         data = json.load(sys.stdin)
         given = data.get("toolArgs" if copilot else "tool_input") or {}
         command = str((json.loads(given) if isinstance(given, str) else given).get("command"))
-        if str(data.get("toolName" if copilot else "tool_name")).lower() == "bash" and re.search(r"git\b.*\b(?:commit|push)\b", command, re.S):
+        if str(data.get("toolName" if copilot else "tool_name")).lower() == "bash" and re.search(r"\b(?:commit|push)\b", command.partition("git")[2]):
             signal.signal(signal.SIGALRM, signal.default_int_handler)
             signal.alarm(5)
             with tempfile.TemporaryDirectory(prefix="jig-") as tmp:
                 for folder, (name, *args) in git_commands(command, data.get("cwd") or os.getcwd()):
                     try:
-                        found += secrets(folder, name, args, tmp, notes)
+                        found += secrets(folder, name, args, tmp, notes, at)
                     except OSError as e:
                         notes += [str(e)] * ("not a git repository (or any" not in str(e))
     except (Exception, KeyboardInterrupt) as e:  # whatever it is, the command runs and the agent is told
         notes.append("it took more than 5 seconds" if isinstance(e, KeyboardInterrupt) else f"{type(e).__name__}: {e}")
-    said = {"additionalContext": f"jig secret scan: not scanned for secrets, or not all of it: {'; '.join(dict.fromkeys(notes))}"} if notes else {}
+    said = {"additionalContext": f"jig secret scan: not scanned for secrets, or not all of it: {FORMATS.sub('…', '; '.join(dict.fromkeys(notes)))}"} if notes else {}
     if found:
         said = {"permissionDecision": "deny", "permissionDecisionReason": "\n".join([
             f"jig secret scan: this command was not run, as it would commit or push a secret. Places: {len(found)}, here are at most 10.",

@@ -173,6 +173,63 @@ class Around(Hook):
         self.stage()
         self.expect("refused", "git add nowhere.py; git commit -m x")
 
+    def test_a_note_does_not_repeat_a_token(self):
+        what, said = self.ask(f"git commit -m x k={TOKEN}")
+        self.assertEqual((what, TOKEN in said), ("not scanned", False))
+
+    def test_a_long_text_takes_no_time(self):
+        start = time.monotonic()
+        self.expect("silent", "echo " + "git " * 60000)
+        self.assertLess(time.monotonic() - start, 3)
+
+
+class Before(Hook):
+    """What the same command does before it pushes or commits."""
+    def setUp(self):
+        super().setUp()
+        self.main = self.g("branch", "--show-current").strip()
+        self.g("switch", "-qc", "f")
+        self.commit()
+        self.g("switch", "-q", self.main)
+
+    def test_a_branch_is_switched_to(self):
+        self.expect("refused", "git switch f && git push", "git checkout f && git push -u origin HEAD", "git checkout -b new f && git push origin new",
+                    "git checkout - && git push")
+        self.expect("silent", "git push", "git checkout -b new && git push origin new", "git checkout . && git push", "git checkout -- mod.py; git checkout no/file.py; git push")
+        self.g("switch", "-q", "f")
+        self.expect("silent", f"git checkout {self.main} && git push", f"git switch {self.main}; git push origin HEAD")
+        self.expect("refused", "git checkout mod.py && git push")
+
+    def test_a_branch_comes_in(self):
+        self.expect("refused", "git merge f && git push", "git cherry-pick f && git push", "git merge -m x f && git push origin HEAD",
+                    f"git merge f && git push origin {self.main}")
+        self.g("branch", "other", self.main + "~0")
+        self.g("commit", "--allow-empty", "-qm", "more")
+        self.expect("silent", "git merge f && git push origin other:x", "git merge --abort; git push")
+
+    def test_a_branch_that_only_a_shell_knows(self):
+        self.expect("not scanned", 'git switch "$B" && git push')
+        self.expect("silent", 'git switch -c "$B" && git commit --allow-empty -m x', 'git switch "$B" && git commit --allow-empty -m x')
+
+    def test_a_project_that_the_command_makes(self):
+        with tempfile.TemporaryDirectory() as new:
+            Path(new, "a.py").write_text("x = 1\n")
+            self.expect("silent", "git init && git add . && git commit -m x", "git commit -m x", cwd=new)
+            Path(new, "a.py").write_text(f"url('{TOKEN}')\n")
+            self.expect("refused", "git init && git add . && git commit -m x", "git init -b main . && git add -A && git commit -m x && git push -u origin main", cwd=new)
+            self.assertEqual(os.listdir(new), ["a.py"])
+
+    def test_words_before_git(self):
+        self.g("switch", "-q", "f")
+        self.expect("refused", "timeout 60 git push -u origin f 2>&1 | tail", "timeout -k 5 1.5m git push", "nohup git push &", "env -i A=b git push", "sudo -E git push")
+
+    def test_a_quote_in_dollar_quotes(self):
+        self.g("switch", "-q", "f")
+        self.expect("refused", r"git commit --allow-empty -m $'don\'t' && git push && echo 'ok'")
+        self.expect("silent", r"git commit --allow-empty -m $'don\'t; it works'", r"echo $'don\'t; git push'")
+
+
+class Rules(unittest.TestCase):
     def test_the_regexes_are_those_of_servo(self):
         """Compared by a digest, as these tests have to pass without docs/. The text is in servo-rules.md of spec 001."""
         found = {}
