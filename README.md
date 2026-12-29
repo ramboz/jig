@@ -48,11 +48,11 @@ claude plugin install jig@ai-pegboard-lean --scope local
 `--scope local` installs it for you in this project only. `claude plugin uninstall jig@ai-pegboard-lean --scope local` removes it again. For a newer beta later:
 `claude plugin marketplace update ai-pegboard-lean`, then `claude plugin update jig@ai-pegboard-lean --scope local`.
 
-To try it for one session without installing anything, load it from a clone of the release. To remove it, delete the clone:
+To try it for one session without installing anything, load it from a clone of the release. This one is in a hidden folder, but any place will do. To remove it, delete the clone:
 
 ```bash
-git clone --branch v3.0.0-beta.18 https://github.com/ramboz/jig.git ~/jig-beta
-claude --plugin-dir ~/jig-beta/v3/lean
+git clone --branch v3.0.0-beta.18 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
+claude --plugin-dir ~/.ai-pegboard/jig/v3/lean
 ```
 
 **If you have `jig-lean`,** the name of the first lean beta, it gets nothing new. Install `jig` as above, then `claude plugin uninstall jig-lean@jig-lean`, with `--scope local` if you installed it with that. Do you use hopper too? Then get `v0.2.0-beta.3` or later first,
