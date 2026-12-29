@@ -40,12 +40,12 @@ jig works alone. With its sister tools it becomes a line that builds slices whil
 You need git, Python 3.9 or later and Claude Code. To try it without installing anything, load it from a clone of the release:
 
 ```bash
-git clone --branch v3.0.0-beta.17 https://github.com/ramboz/jig.git ~/jig-lean
+git clone --branch v3.0.0-beta.17 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
 cd your-project
-claude --plugin-dir ~/jig-lean/v3/lean
+claude --plugin-dir ~/.ai-pegboard/jig/v3/lean
 ```
 
-This loads jig for that one session and changes nothing in your project. To remove it, delete the clone.
+This loads jig for that one session and changes nothing in your project. The clone is in a hidden folder, but any place will do. To remove it, delete the clone.
 
 To have it in every session instead, install it. `claude plugin uninstall jig-lean@jig-lean` removes it again:
 
@@ -73,7 +73,7 @@ Start in a git project, with a session opened as above.
 5. **See where things are:**
 
    ```bash
-   python3 ~/jig-lean/v3/lean/bin/jig status
+   python3 ~/.ai-pegboard/jig/v3/lean/bin/jig status
    ```
 
    That is for the clone. If you have installed jig instead, ask Claude to run `jig status`.
