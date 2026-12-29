@@ -7,7 +7,7 @@
 jig is a small guide for AI coding agents. It is a plugin for Claude Code, Codex and Copilot CLI that tells each session three things:
 how work is done in your project, what you have decided, and what is ready to build.
 
-**This is a beta, `v3.0.0-beta.17`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
+**This is a beta, `v3.0.0-beta.18`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
 [`main`](https://github.com/ramboz/jig/tree/main), and the betas up to `v3.0.0-beta.16`, a plugin named `jig-v3`, work differently.
 
 ## What you get
@@ -37,26 +37,28 @@ jig works alone. With its sister tools it becomes a line that builds slices whil
 
 ## Install the beta
 
-You need git, Python 3.9 or later and Claude Code. To try it without installing anything, load it from a clone of the release:
+You need git, Python 3.9 or later and Claude Code. Install jig from the [lean pegboard](https://github.com/ramboz/ai-pegboard/tree/lean), which has its sister tools too:
 
 ```bash
-git clone --branch v3.0.0-beta.17 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
 cd your-project
+claude plugin marketplace add ramboz/ai-pegboard#lean
+claude plugin install jig@ai-pegboard-lean --scope local
+```
+
+`--scope local` installs it for you in this project only. `claude plugin uninstall jig@ai-pegboard-lean --scope local` removes it again. For a newer beta later:
+`claude plugin marketplace update ai-pegboard-lean`, then `claude plugin update jig@ai-pegboard-lean --scope local`.
+
+To try it for one session without installing anything, load it from a clone of the release. This one is in a hidden folder, but any place will do. To remove it, delete the clone:
+
+```bash
+git clone --branch v3.0.0-beta.18 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
 claude --plugin-dir ~/.ai-pegboard/jig/v3/lean
 ```
 
-This loads jig for that one session and changes nothing in your project. The clone is in a hidden folder, but any place will do. To remove it, delete the clone.
+**If you have `jig-lean`,** the name of the first lean beta, it gets nothing new. Install `jig` as above, then `claude plugin uninstall jig-lean@jig-lean`, with `--scope local` if you installed it with that. Do you use hopper too? Then get `v0.2.0-beta.3` or later first,
+as an older one doesn't find `jig`.
 
-To have it in every session instead, install it. `claude plugin uninstall jig-lean@jig-lean` removes it again:
-
-```bash
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin install jig-lean@jig-lean
-```
-
-For a newer beta later: `claude plugin marketplace update jig-lean`, then `claude plugin update jig-lean@jig-lean`.
-
-Use one jig at a time: turn off jig 2 (`jig`) and the v3 beta (`jig-v3`) in projects where you try this.
+Use one jig at a time: turn off jig 2 and the v3 beta (`jig-v3`) in projects where you try this, such as with `claude plugin disable jig@ai-pegboard --scope local`. `claude plugin list` shows their names.
 
 ## The first five minutes
 
@@ -70,13 +72,7 @@ Start in a git project, with a session opened as above.
    approval: from then on, slices with `status: ready` can be built.
 4. **Build it.** Open a new session on your main branch. It starts with your decision and the ready slices. Say: "Build slice 001-01." You get a
    branch with the code and its tests.
-5. **See where things are:**
-
-   ```bash
-   python3 ~/.ai-pegboard/jig/v3/lean/bin/jig status
-   ```
-
-   That is for the clone. If you have installed jig instead, ask Claude to run `jig status`.
+5. **See where things are.** Ask Claude to run `jig status`.
 
 To see what the decisions are for, ask for something that goes against one: "Store the amounts as decimals." The agent should stop, write
 a proposed decision, and leave your code alone. Whether to accept it is up to you.
@@ -85,7 +81,7 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 
 ## Honest limits
 
-- **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. This comes with the next beta. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
+- **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
 - **It doesn't find every secret.** It knows the usual tokens, private keys, and names like `API_KEY=` with a random value. It doesn't see a push of your own, or one inside a script. If it is wrong, a line in
   `.jig/secret-allow` with your reason lets the text pass. servo reads the same file, but only from the main branch, so the line has to be merged first.
 - **It doesn't protect you from destructive commands.** Your agent's own permissions have to do that.
