@@ -36,16 +36,14 @@ And on your computer: a Mac, `git` 2.41 or later, Python 3.9 or later, [Claude C
 In your project's folder:
 
 ```sh
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/servo/beta/check/.claude-plugin/marketplace.json
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.3/.claude-plugin/marketplace.json
-claude plugin install jig-lean@jig-lean --scope local
-claude plugin install servo@servo --scope local
-claude plugin install hopper@hopper --scope local
+claude plugin marketplace add ramboz/ai-pegboard#beta
+claude plugin install jig@ai-pegboard-beta --scope local
+claude plugin install servo@ai-pegboard-beta --scope local
+claude plugin install hopper@ai-pegboard-beta --scope local
 ```
 
 `--scope local` writes only to `.claude/settings.local.json` in this folder, so no other project gets or loses a plugin. That file is yours and
-shouldn't be committed. The three `marketplace add` lines count for your whole computer, but only say where the plugins can be found.
+shouldn't be committed. The line with `marketplace add` counts for your whole computer, but only says where the plugins can be found.
 
 You need no clone of the tools and nothing in your `PATH`: you ask Claude for what you want. If you would rather type the commands yourself, see [in a terminal](#in-a-terminal).
 
@@ -65,8 +63,7 @@ claude plugin disable servo-v1@servo-v1 --scope local
 
 "Failed to disable … already disabled" is fine.
 
-**If you have servo 0.x**, its marketplace has the same name as the new one, so step 1 couldn't add servo. Run `claude plugin marketplace remove servo`, which takes servo 0.x out of all your projects, and
-then the two lines with `servo` from step 1 again.
+The same goes for `jig-lean`, the first name of this jig, and for servo 0.x and any other jig, servo or hopper in the list that isn't from `ai-pegboard-beta`.
 
 ### 3. Have the project set up (2 to 20 minutes)
 
@@ -156,8 +153,7 @@ review, $0.10 to $0.35, so it is cheaper to merge one before the next is built.
 hopper's status shows what is open and today's spending. gauge shows more, such as what was built and what it cost over several days. It is a plugin too:
 
 ```sh
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/gauge/v1.0.0-beta.6/.claude-plugin/marketplace.json
-claude plugin install gauge@gauge --scope local
+claude plugin install gauge@ai-pegboard-beta --scope local
 ```
 
 Then start a new session and ask Claude: "What did hopper build here, and what did it cost?"
@@ -216,25 +212,18 @@ git says something about a "detached HEAD", which is fine. The last line counts 
 
 ## Get a newer version
 
-For jig and servo, in your project's folder:
+In your project's folder:
 
 ```sh
-claude plugin marketplace update jig-lean && claude plugin update jig-lean@jig-lean --scope local
-claude plugin marketplace update servo && claude plugin update servo@servo --scope local
+claude plugin marketplace update ai-pegboard-beta
+claude plugin update jig@ai-pegboard-beta --scope local
+claude plugin update servo@ai-pegboard-beta --scope local
+claude plugin update hopper@ai-pegboard-beta --scope local
 ```
 
-hopper's address has its version in it. The page of [its releases](https://github.com/ramboz/hopper/releases) has the newest number. Take the newest beta, not the one that GitHub marks as "Latest": that is the old,
-different tool. Put its number in place of `v0.2.0-beta.3`:
+The same for gauge, if you took step 10. Then start a new session.
 
-```sh
-claude plugin marketplace remove hopper
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/hopper/v0.2.0-beta.3/.claude-plugin/marketplace.json
-claude plugin install hopper@hopper --scope local
-```
-
-The first line removes hopper from all your projects. So repeat the last one in each other project that uses it. gauge works the same way, with `gauge` in place of `hopper` and [its own number](https://github.com/ramboz/gauge/releases). Then start a new session.
-
-**If you followed this page before 30 December 2026**, you have the folder `~/lean` and a line with `lean` in `~/.zshrc`. Do step 1 for servo, and the lines for hopper above. Then you can delete both. As long as they are there, hopper takes the servo from `~/lean`, as a command in the `PATH` comes first.
+**If you followed this page before 30 December 2026**, you have the folder `~/lean` and a line with `lean` in `~/.zshrc`. Do step 1, and turn off or uninstall the plugins that you had before, as in step 2. Then you can delete both. As long as they are there, hopper takes the servo from `~/lean`, as a command in the `PATH` comes first.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
 the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.3/skills/setup/servo.yml), in a pull request of its own.
@@ -262,15 +251,13 @@ Open an issue in the repo of the tool, or in [jig's](https://github.com/ramboz/j
 2. **The files**, in a pull request: `servo.json`, `hopper.json` and `.github/workflows/servo.yml`. Your plans in `docs/specs/` and the tests in `acceptance/` are useful without
    the tools too. Keep them, or delete them.
 3. **What is left on GitHub:** close the open pull requests from `hopper/…` branches. Delete those branches, `setup/hopper` and `plan/…`, and the labels `stuck` and `decision`.
-4. **The plugins**, in the project's folder. Leave out the lines with `marketplace remove` if another project uses these plugins: they remove them there too. Turn on again what you turned off:
+4. **The plugins**, in the project's folder. Leave out the line with `marketplace remove` if another project uses these plugins: it removes them there too. Turn on again what you turned off:
 
    ```sh
-   claude plugin uninstall jig-lean@jig-lean --scope local
-   claude plugin uninstall servo@servo --scope local
-   claude plugin uninstall hopper@hopper --scope local
-   claude plugin marketplace remove jig-lean
-   claude plugin marketplace remove servo
-   claude plugin marketplace remove hopper
+   claude plugin uninstall jig@ai-pegboard-beta --scope local
+   claude plugin uninstall servo@ai-pegboard-beta --scope local
+   claude plugin uninstall hopper@ai-pegboard-beta --scope local
+   claude plugin marketplace remove ai-pegboard-beta
    claude plugin enable jig-v3@jig-v3 --scope local
    claude plugin enable servo-v1@servo-v1 --scope local
    ```

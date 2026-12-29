@@ -4,12 +4,12 @@ Where the four tools stand on 2026-12-29. What may come next is in [the plan](pl
 
 ## Released
 
-Betas for colleagues to try. The [lean pegboard](https://github.com/ramboz/ai-pegboard/tree/lean) offers all four from one address. [try-it.md](try-it.md) is the older guide, for the first betas.
+Betas for colleagues to try. The [pegboard for the betas](https://github.com/ramboz/ai-pegboard/tree/beta) offers all four from one address: it follows the branch `beta` of each repo, which moves from release to release. [try-it.md](try-it.md) leads through a first project.
 
 | Tool | Release | Branch |
 |---|---|---|
 | jig | [v3.0.0-beta.18](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.18) | `v3-lean` |
-| servo | [v1.0.0-beta.7](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.7) | `v1-lean` |
+| servo | [v1.0.0-beta.8](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.8) | `v1-lean` |
 | hopper | [v0.2.0-beta.3](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.3) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
