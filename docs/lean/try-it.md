@@ -45,7 +45,7 @@ claude plugin install hopper@ai-pegboard-beta --scope local
 `--scope local` writes only to `.claude/settings.local.json` in this folder, so no other project gets or loses a plugin. That file is yours and
 shouldn't be committed. The line with `marketplace add` counts for your whole computer, but only says where the plugins can be found.
 
-You need no clone of the tools and nothing in your `PATH`: you ask Claude for what you want. If you would rather type the commands yourself, see [in a terminal](#in-a-terminal).
+You need no clone of the tools. You set the project up and plan in Claude, and run hopper in a terminal, with one line that step 7 adds.
 
 ### 2. Turn the old ones off there (1 minute, free)
 
@@ -103,12 +103,18 @@ else. Read each numbered point and look whether its test really checks it. Say w
 
 Then say "push it and open a pull request". Its checks turn green within a minute, as there is no code in it. Merge it. **Merging the plan is your approval to build it.**
 
-### 7. Have a look before you let it build (free, but for the session)
+### 7. Have a look before you let it build (1 minute, free)
 
-Ask Claude, in your project:
+hopper runs in a terminal. This line, once for your computer, lets it know the command. It takes the newest version that you have installed, and keeps the Mac awake while hopper works:
 
+```sh
+echo 'hopper() { caffeinate -i "$(ls -t ~/.claude/plugins/cache/ai-pegboard-beta/hopper/*/bin/hopper | head -1)" "$@"; }' >> ~/.zshrc
 ```
-What is the status of hopper?
+
+Open a new terminal, and in your project's folder:
+
+```sh
+hopper status
 ```
 
 You should see `next slice: 001-01, …` and `used today: $0.00 of $10.00`. If your slice isn't next, a line says why. If a
@@ -116,19 +122,13 @@ plugin isn't found, it says that too.
 
 ### 8. Let it build (2 to 40 minutes, $0.30 to $13)
 
-First keep the Mac awake, with this in a terminal. It goes on until you press Ctrl-C:
+In the same terminal, in your project's folder:
 
 ```sh
-caffeinate -i
+hopper run
 ```
 
-Then tell Claude, in your project:
-
-```
-Run hopper
-```
-
-Say yes when Claude asks whether it may run the command. If something is missing, hopper stops at once and says what. Otherwise leave the session and the lid open, and go away. When you come back, hopper has printed something like this:
+If something is missing, hopper stops at once and says what. Otherwise leave the lid open and go away. Don't start it from a Claude session: Claude Code stops a command after a while. When you come back, hopper has printed something like this:
 
 ```
 17:54:50 001-01: try 1 starts, with claude-sonnet-5-6
@@ -144,13 +144,13 @@ Say yes when Claude asks whether it may run the command. If something is missing
 Open the pull request. Two programs have looked at it, and no person. Read the change as you would a colleague's, then merge it with the button.
 If the pull request changed code that nobody has checked, or a test of an earlier plan, the line `servo-code-review` above the button and a warning say so. Don't want it? Close it.
 
-Then `git checkout main && git pull`, as planning has left you on another branch, and tell Claude "run hopper" again for the next slice. It also deletes the branch of the slice that you have merged. `nothing to start` means that all is built. "Run hopper for all slices" goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
+Then `git checkout main && git pull`, as planning has left you on another branch, and `hopper run` again for the next slice. It also deletes the branch of the slice that you have merged. `nothing to start` means that all is built. `hopper run --all` goes on until nothing can be started. Slices that build on one that you haven't merged yet have to
 wait for you. With the branch rules on, each merge makes the other open pull requests out of date. The next run brings one of them up to date, and has it checked and reviewed again. That costs a
 review, $0.10 to $0.35, so it is cheaper to merge one before the next is built.
 
 ### 10. Optional: a report
 
-hopper's status shows what is open and today's spending. gauge shows more, such as what was built and what it cost over several days. It is a plugin too:
+`hopper status` shows what is open and today's spending. gauge shows more, such as what was built and what it cost over several days. It is a plugin too:
 
 ```sh
 claude plugin install gauge@ai-pegboard-beta --scope local
@@ -160,9 +160,9 @@ Then start a new session and ask Claude: "What did hopper build here, and what d
 
 ## When something is stuck
 
-Stopping hopper is safe, and so is running it again: it goes on where it was. Its status says what happens next. Asking for it starts no worker, so it costs only what the session uses.
+Stopping hopper with Ctrl-C is safe, and so is running it again: it goes on where it was. `hopper status` says what happens next, and is free.
 
-Where a command stands here, ask Claude for it ("run hopper", "have servo review pull request 7"), or type it [in a terminal](#in-a-terminal).
+Type the commands that begin with `hopper` [in a terminal](#in-a-terminal), and those that begin with `/servo` in a Claude session.
 
 | You see | What to do |
 |---|---|
@@ -174,8 +174,8 @@ Where a command stands here, ask Claude for it ("run hopper", "have servo review
 | `waits: …` | GitHub, the review or the day's limit holds it up. Run `hopper run` again later |
 | `stuck` | All four tries have failed, the last two with the stronger model. The reasons are in the pull request, or in `hopper status` if there is none. Often the plan is what is wrong: too much in one slice, or no word on where it ends. Correct the plan, merge that, close the pull request and delete its branch: `git push origin --delete hopper/001-01`. Then the next run starts afresh |
 | `stopped at a decision` | The slice goes against an earlier decision of yours, or needs something that only you can settle. The pull request has nothing but a proposal, in a file. **Agree:** press "Ready for review", merge it, tell Claude "I accept that decision", and merge what it makes of it. **Don't agree:** close it, and change the slice with a plan. In both cases delete the branch as above, so that the slice can be built |
-| The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then run `servo review 7` in the project, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
-| The pull request "is out of date" | Run `hopper run`: it brings the first one up to date. For another, or one that you have pushed to yourself, press "Update branch" on GitHub, wait for `servo-tests-and-rules`, and run `servo review 7`, as a review holds for one commit only |
+| The review found something, and it is wrong | Write a comment on the pull request, `servo: accept` and your reason in the same line. Then `/servo:review 7`, with the number of the pull request. If it is still a draft, press "Ready for review" before you merge |
+| The pull request "is out of date" | Run `hopper run`: it brings the first one up to date. For another, or one that you have pushed to yourself, press "Update branch" on GitHub, wait for `servo-tests-and-rules`, and then `/servo:review 7`, as a review holds for one commit only |
 | `it conflicts with main` | Solve the conflict on the branch, or close the pull request, delete the branch as above and have it built again. If main has *moved* a file that the worker changed, GitHub may see no conflict. Then look where the change lands before you press "Update branch" |
 | ``the job `servo-tests-and-rules` ended as `cancelled` `` | GitHub stopped the check, and hopper has already had it started again once. Press "Re-run jobs" on its page, then `hopper run` |
 
@@ -198,17 +198,21 @@ Where a command stands here, ask Claude for it ("run hopper", "have servo review
 
 ## In a terminal
 
-The plugins put their commands only into sessions of Claude Code. To type `hopper` and `servo` yourself, or to have a schedule of your own start them, take clones of the releases. These go into a hidden folder, but any place will do:
+The line of step 7 is all that `hopper` needs. It finds the plugins of jig and servo by itself. All of these work in your project's folder:
+
+| Command | What happens |
+|---|---|
+| `hopper status` | shows what is next, stuck or waiting for you, and what was spent today |
+| `hopper run` | goes on with what was left, or builds the next slice |
+| `hopper run --all` | builds one after the other |
+
+`command not found: hopper` means that the terminal is older than the line: open a new one. If it says `no matches found`, hopper's plugin isn't installed: step 1.
+
+**A schedule of your own** doesn't read `~/.zshrc`. Have it run this in the project's folder, with `claude` and `gh` in its `PATH`:
 
 ```sh
-git clone -b v1.0.0-beta.8 https://github.com/ramboz/servo ~/.ai-pegboard/servo
-git clone -b v0.2.0-beta.3 https://github.com/ramboz/hopper ~/.ai-pegboard/hopper
-export PATH="$HOME/.ai-pegboard/servo/check:$HOME/.ai-pegboard/hopper/hosts/claude/bin:$PATH"
+caffeinate -i "$(ls -t ~/.claude/plugins/cache/ai-pegboard-beta/hopper/*/bin/hopper | head -1)" run --all
 ```
-
-git says something about a "detached HEAD", which is fine. The last line counts for this terminal only, unless you add it to the settings of your shell. Then `hopper status`, `caffeinate -i hopper run`,
-`hopper run --all` and `servo review 7` work in your project's folder. jig's plugin is still needed, as the worker uses it. A clone doesn't follow the plugin: for a newer version, use
-`git -C ~/.ai-pegboard/hopper fetch --tags` and `git -C ~/.ai-pegboard/hopper checkout` with the new tag, and the same for servo.
 
 ## Get a newer version
 
@@ -221,9 +225,9 @@ claude plugin update servo@ai-pegboard-beta --scope local
 claude plugin update hopper@ai-pegboard-beta --scope local
 ```
 
-The same for gauge, if you took step 10. Then start a new session.
+The same for gauge, if you took step 10. Then start a new session. `hopper` in the terminal takes the new version by itself.
 
-**If you followed this page before 30 December 2026**, you have the folder `~/lean` and a line with `lean` in `~/.zshrc`. Do step 1, and turn off or uninstall the plugins that you had before, as in step 2. Then you can delete both. As long as they are there, hopper takes the servo from `~/lean`, as a command in the `PATH` comes first.
+**If you followed this page before 30 December 2026**, you have the folder `~/lean` and a line with `lean` in `~/.zshrc`. Do step 1, and turn off or uninstall the plugins that you had before, as in step 2. Then you can delete both. The same goes for clones in `~/.ai-pegboard` and the line with them in the `PATH`. As long as they are there, hopper takes the servo from them, as a command in the `PATH` comes first.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
 the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.3/skills/setup/servo.yml), in a pull request of its own.
@@ -262,4 +266,4 @@ Open an issue in the repo of the tool, or in [jig's](https://github.com/ramboz/j
    claude plugin enable servo-v1@servo-v1 --scope local
    ```
 
-5. **On your computer:** the folder `hopper` in the project's `.git` folder, which has the log of what was spent. If you took clones for the terminal, also those in `~/.ai-pegboard`. If you took step 10, `gauge` too, in the same way as the plugins above.
+5. **On your computer:** the folder `hopper` in the project's `.git` folder, which has the log of what was spent. Also the line that begins with `hopper()` in `~/.zshrc`, if no other project uses hopper. If you took step 10, `gauge` too, in the same way as the plugins above.
