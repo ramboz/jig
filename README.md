@@ -84,6 +84,8 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 - **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
 - **It doesn't find every secret.** It knows the usual tokens, private keys, and names like `API_KEY=` with a random value. It doesn't see a push of your own, or one inside a script. If it is wrong, a line in
   `.jig/secret-allow` with your reason lets the text pass. servo reads the same file, but only from the main branch, so the line has to be merged first.
+- **It looks before the command runs.** If the agent writes a file and commits it in one command, the file isn't there yet. The commit then goes through, and the agent is told that it wasn't scanned. The next `git push` in a command of its own
+  is refused. One command that writes, commits and pushes gets past jig, so turn on GitHub's push protection too.
 - **It doesn't protect you from destructive commands.** Your agent's own permissions have to do that.
 - **The evidence is small:** [tests](https://github.com/ramboz/hopper/tree/v0-lean/bench) of this and earlier versions of its text, on two Claude models, with small and clear tasks in an invented
   project. With jig, the agent broke none of the recorded decisions in 24 runs on each model. With the same decisions in the repo and no jig, it broke 21 and 16. Nobody has shown that jig makes real work better.
