@@ -74,4 +74,5 @@ The first two run apart, as each has files of its own to import. Nothing runs on
 
 ## A release
 
-A release is a tag on a commit of `v3-lean`. The three manifests in `v3/lean/`, the marketplace for Claude Code at the top, the README, `try-it.md` and the two tests in `v3/tests/test_lean_version.py` name its version. The old address does not change. There is no script for it.
+A release is a tag on a commit of `v3-lean`. The three manifests in `v3/lean/`, the marketplace for Claude Code at the top, the README, `status.md` and the two tests in `v3/tests/test_lean_version.py` name its version. The old address does not change. There is no script for it.
+Afterwards the branch `lean` of [ai-pegboard](https://github.com/ramboz/ai-pegboard/tree/lean), where people install jig from, has to take the new version: its README says how.

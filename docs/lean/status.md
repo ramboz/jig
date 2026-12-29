@@ -1,24 +1,24 @@
 # Status
 
-Where the four tools stand on 2026-12-28. What may come next is in [the plan](plan.md).
+Where the four tools stand on 2026-12-29. What may come next is in [the plan](plan.md).
 
 ## Released
 
-Betas for colleagues to try, all from 2026-12-28. [try-it.md](try-it.md) leads through them.
+Betas for colleagues to try. The [lean pegboard](https://github.com/ramboz/ai-pegboard/tree/lean) offers all four from one address. [try-it.md](try-it.md) is the older guide, for the first betas.
 
 | Tool | Release | Branch |
 |---|---|---|
-| jig | [v3.0.0-beta.17](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.17) | `v3-lean` |
+| jig | [v3.0.0-beta.18](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.18) | `v3-lean` |
 | servo | [v1.0.0-beta.7](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.7) | `v1-lean` |
-| hopper | [v0.2.0-beta.2](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.2) | `main`. The release is a commit beside it and still has to get there |
+| hopper | [v0.2.0-beta.3](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.3) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
-**In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. One slice is ready: [002-01](../specs/002-plain-name/slice-01-the-name.md) gives the plugin its plain name, `jig`.
-Not released yet: the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR. The betas of v3 up to beta.17 do neither.
+**In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
+New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
-**The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup still writes the old names, `servo` and `servo-review`, which go on working. A project that has
+**The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup writes them since v0.2.0-beta.3. The old names, `servo` and `servo-review`, go on working. A project that has
 them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
 
 ## What was shown
