@@ -37,16 +37,16 @@ jig works alone. With its sister tools it becomes a line that builds slices whil
 
 ## Install the beta
 
-You need git, Python 3.9 or later and Claude Code. Install jig from the [lean pegboard](https://github.com/ramboz/ai-pegboard/tree/lean), which has its sister tools too:
+You need git, Python 3.9 or later and Claude Code. Install jig from the [pegboard for the betas](https://github.com/ramboz/ai-pegboard/tree/beta), which has its sister tools too:
 
 ```bash
 cd your-project
-claude plugin marketplace add ramboz/ai-pegboard#lean
-claude plugin install jig@ai-pegboard-lean --scope local
+claude plugin marketplace add ramboz/ai-pegboard#beta
+claude plugin install jig@ai-pegboard-beta --scope local
 ```
 
-`--scope local` installs it for you in this project only. `claude plugin uninstall jig@ai-pegboard-lean --scope local` removes it again. For a newer beta later:
-`claude plugin marketplace update ai-pegboard-lean`, then `claude plugin update jig@ai-pegboard-lean --scope local`.
+`--scope local` installs it for you in this project only. `claude plugin uninstall jig@ai-pegboard-beta --scope local` removes it again. For a newer beta later:
+`claude plugin marketplace update ai-pegboard-beta`, then `claude plugin update jig@ai-pegboard-beta --scope local`.
 
 To try it for one session without installing anything, load it from a clone of the release. This one is in a hidden folder, but any place will do. To remove it, delete the clone:
 

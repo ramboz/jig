@@ -33,7 +33,7 @@ requests, hopper runs workers, gauge reports.
 | `.claude-plugin/`, `.agents/`, `.github/plugin/` | where the three hosts find the plugin. `v3/lean/.claude-plugin/` has one too, which the README names |
 | `.claude/` | starts this repo's own hook for the start of a session, and its skills, in a session here. An installed jig is turned off, so that you don't get both |
 
-The betas are released from the branch `v3-lean`. **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json` word for word, `README.md` and the
+The betas are released from the branch `v3-lean`, and people follow the branch `beta` ([0017](docs/decisions/adr-0017-people-install-from-the-pegboard.md)). **People have installed them,** so these stay where they are: the folder `v3/lean/`, its `marketplace.json` word for word, `README.md` and the
 pages in `docs/lean/`. The plugin and its marketplaces are called `jig` ([0016](docs/decisions/adr-0016-the-plugin-is-called-jig.md)). The old address, `v3/lean/.claude-plugin/marketplace.json`, keeps the old name `jig-lean` and its tag `v3.0.0-beta.17`, also after a later release. hopper looks for the plugin by its name.
 
 ## How to work here
@@ -75,4 +75,4 @@ The first two run apart, as each has files of its own to import. Nothing runs on
 ## A release
 
 A release is a tag on a commit of `v3-lean`. The three manifests in `v3/lean/`, the marketplace for Claude Code at the top, the README, `status.md` and the two tests in `v3/tests/test_lean_version.py` name its version. The old address does not change. There is no script for it.
-Afterwards the branch `lean` of [ai-pegboard](https://github.com/ramboz/ai-pegboard/tree/lean), where people install jig from, has to take the new version: its README says how.
+Afterwards the branch `beta` moves to the tag, and never to anything else: `git push origin 'v3.0.0-beta.NN^{commit}:refs/heads/beta'`. The [pegboard for the betas](https://github.com/ramboz/ai-pegboard/tree/beta) offers that branch, so people get the new version with it.
