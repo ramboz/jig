@@ -1,4 +1,4 @@
-"""How jig-lean is packaged for each host. The numbers in the names of tests are those of the criteria."""
+"""How jig is packaged for each host. The numbers in the names of tests are those of the criteria."""
 import json
 import os
 import shutil
@@ -53,7 +53,7 @@ class Hosts(LeanRepo):
         self.adr("0014")
         for stdin in ("", "x", "[]", '{"cwd": 7}'):
             for text in self.forms(stdin=stdin):
-                self.assertRegex(text, r"\Ajig-lean: the decisions could not be loaded: [^\n]*\Z")
+                self.assertRegex(text, r"\Ajig: the decisions could not be loaded: [^\n]*\Z")
 
     def test_nothing_to_say_prints_nothing(self):
         self.assertEqual((self.hook("claude"), self.hook("copilot")), ("", ""))
@@ -78,24 +78,31 @@ class Hosts(LeanRepo):
 class Package(unittest.TestCase):
     def test_ac11_a_manifest_for_each_host_as_the_old_plugin_has(self):
         for host in (".claude-plugin", ".codex-plugin", ".plugin"):
-            self.assertEqual(load(LEAN, host, "plugin.json")["name"], "jig-lean")
+            self.assertEqual(load(LEAN, host, "plugin.json")["name"], "jig")
+        self.assertEqual(load(LEAN, ".codex-plugin/plugin.json")["interface"]["displayName"], "jig")
         self.assertEqual(load(LEAN, ".plugin/plugin.json")["hooks"], "hooks/copilot-hooks.json")
         self.assertTrue(os.access(LEAN / "bin" / "jig", os.X_OK))
 
     def test_ac11_each_marketplace_offers_it(self):
         for market in (".claude-plugin", ".agents/plugins", ".github/plugin"):
-            names = ("jig-lean", "jig") if market == ".github/plugin" else ("jig-lean",)  # an owner file, so it changes before slice 002-01
-            (entry,) = [p for p in load(ROOT, market, "marketplace.json")["plugins"] if p["name"] in names]
+            offers = load(ROOT, market, "marketplace.json")
+            (entry,) = offers["plugins"]
+            self.assertEqual((offers["name"], entry["name"], offers.get("interface", {}).get("displayName", "jig")), ("jig", "jig", "jig"))
             source = entry["source"]
             self.assertEqual((source if isinstance(source, str) else source["path"]).replace("./", ""), "v3/lean")
             if market == ".claude-plugin":  # with no ref, Claude Code would fetch the default branch
                 self.assertEqual(source["ref"], "v" + load(LEAN, ".claude-plugin", "plugin.json")["version"])
 
-    def test_its_own_marketplace_offers_the_same(self):
-        """For someone who has the marketplace jig-v3 at another ref: Claude Code refuses a second one of that name."""
+    def test_the_old_address_goes_on_offering_the_old_name_at_its_last_release(self):
+        """Who has jig-lean from it keeps it: neither the name nor the tag moves with a release."""
         market = load(LEAN, ".claude-plugin", "marketplace.json")
-        (theirs,) = [p for p in load(ROOT, ".claude-plugin", "marketplace.json")["plugins"] if p["name"] == "jig-lean"]
-        self.assertEqual((market["name"], market["plugins"]), ("jig-lean", [theirs]))
+        (entry,) = market["plugins"]
+        self.assertEqual((market["name"], entry["name"], entry["source"]["ref"]), ("jig-lean", "jig-lean", "v3.0.0-beta.17"))
+
+    def test_the_old_name_is_in_no_other_file_of_the_plugin(self):
+        found = [p.relative_to(LEAN).as_posix() for p in LEAN.rglob("*")
+                 if p.is_file() and "__pycache__" not in p.parts and b"jig-lean" in p.read_bytes()]
+        self.assertEqual(found, [".claude-plugin/marketplace.json"])
 
     def test_the_two_hooks(self):
         for name, events in (("hooks.json", ["SessionStart", "PreToolUse"]), ("copilot-hooks.json", ["sessionStart", "preToolUse"])):

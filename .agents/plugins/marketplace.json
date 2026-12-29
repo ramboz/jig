@@ -1,11 +1,11 @@
 {
-  "name": "jig-lean",
+  "name": "jig",
   "interface": {
-    "displayName": "jig-lean"
+    "displayName": "jig"
   },
   "plugins": [
     {
-      "name": "jig-lean",
+      "name": "jig",
       "source": {
         "source": "local",
         "path": "./v3/lean"
