@@ -1,4 +1,4 @@
-"""The session-start text of jig-lean. Each class or test names the criterion it covers."""
+"""The session-start text of jig. Each class or test names the criterion it covers."""
 import json
 import re
 import shutil
@@ -271,12 +271,12 @@ class NothingToSay(LeanRepo):
         for bad in ("", "not json", "[]", '{"cwd": 7}', json.dumps({"cwd": self.dir + "/gone"})):
             with self.subTest(stdin=bad):
                 text = self.text(stdin=bad)
-                self.assertRegex(text, r"^jig-lean: the decisions could not be loaded: [^\n]+$")
+                self.assertRegex(text, r"^jig: the decisions could not be loaded: [^\n]+$")
 
     def test_ac9_a_folder_it_cannot_read_gives_the_line_too(self):
         self.write(".jig/projects/x", "a folder where the list should be\n")
         self.adr("0014")
-        self.assertRegex(self.text(), r"^jig-lean: the decisions could not be loaded: [^\n]+$")
+        self.assertRegex(self.text(), r"^jig: the decisions could not be loaded: [^\n]+$")
 
     def test_text_that_is_not_utf8_does_not_hide_the_rest(self):
         self.adr("0014")

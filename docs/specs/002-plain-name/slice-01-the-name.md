@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_002_01.py
 ---
 
@@ -16,3 +16,9 @@ tests: acceptance/test_002_01.py
 
 `docs/architecture.md` and `AGENTS.md` say the new name, and `AGENTS.md` that the old address keeps the old one. The commands in the README and in `docs/lean/` stay until the release.
 Tests in `v3/tests/` expect the old name, and change with this slice.
+
+## Notes
+
+- **The version stays `3.0.0-beta.17`.** The `3.0.0-beta.18` of criterion 4 is what jig says once it is released, which is the owner's step 3 of the plan. Until then it says `This is jig 3.0.0-beta.17.`
+- **A release leaves the old address alone,** and `AGENTS.md` says so under "A release". `test_lean_plugin.py` holds it at `v3.0.0-beta.17`.
+- Not tried: installing or updating the renamed plugin in Claude Code, Codex or Copilot CLI.

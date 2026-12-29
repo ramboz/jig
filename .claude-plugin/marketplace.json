@@ -1,9 +1,9 @@
 {
-  "name": "jig-lean",
+  "name": "jig",
   "owner": {"name": "ramboz"},
   "plugins": [
     {
-      "name": "jig-lean",
+      "name": "jig",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/ramboz/jig.git",

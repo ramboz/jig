@@ -100,7 +100,7 @@ def context(cwd: str) -> str:
     accepted, proposed, unreadable, named = read_decisions(top, shown)
     folders = ", ".join(f"`{os.path.normpath(p.folder + '/decisions')}/`" for p in shown)
 
-    says = f"This is jig-lean {known}." if (known := version()) else "The version of jig-lean could not be read."
+    says = f"This is jig {known}." if (known := version()) else "The version of jig could not be read."
     run_as = f"`jig status` and `jig lint` are run as `python3 \"{PLUGIN / 'bin' / 'jig'}\"`. {says}"
     head = [files.read(PLUGIN / "RULES.md").strip(), "", run_as]
     if found is not None:
@@ -142,7 +142,7 @@ def main() -> None:
             raise ValueError("the session's folder is not there")
         out = context(cwd)
     except Exception as e:  # whatever it is, the session starts and says so
-        out = " ".join(f"jig-lean: the decisions could not be loaded: {type(e).__name__}: {e}".split())
+        out = " ".join(f"jig: the decisions could not be loaded: {type(e).__name__}: {e}".split())
     if out:  # each host gets its own form and no more: Codex refuses a key that it doesn't know
         copilot = sys.argv[1:] == ["copilot"]  # said by copilot-hooks.json
         print(json.dumps({"additionalContext": out} if copilot else {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": out}}))

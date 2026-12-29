@@ -96,7 +96,7 @@ needs: 004-01
 
 ## Inside jig
 
-The lean plugin is called `jig-lean` and lives in `v3/lean/`. It has four parts:
+The lean plugin is called `jig` and lives in `v3/lean/`. It has four parts:
 
 1. **A hook at the start of a session.** It prints the working rules, one line per decision in force, and the ready slices, with the slice of the
    current branch first. It prints the same after `resume`, `clear` and `compact`, so a long session doesn't lose it. The text is at most

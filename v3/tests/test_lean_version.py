@@ -51,7 +51,7 @@ class Version(Copy):
     def test_ac2_and_ac4_a_copy_says_its_own(self):
         self.manifest('{"version": "9.8.7-rc.2"}')
         self.assertEqual(jig(self.dir, "--version", plugin=self.plugin).stdout, "jig 9.8.7-rc.2\n")
-        self.assertTrue(self.run_line().endswith('jig"`. This is jig-lean 9.8.7-rc.2.'), self.run_line())
+        self.assertTrue(self.run_line().endswith('jig"`. This is jig 9.8.7-rc.2.'), self.run_line())
 
     def test_ac3_all_three_manifests_name_the_same_version(self):
         found = versions(LEAN)
@@ -65,7 +65,7 @@ class Version(Copy):
                 r = jig(self.dir, "--version", plugin=self.plugin)
                 self.assertEqual((r.returncode, r.stdout), (1, ""))
                 self.assertRegex(r.stderr, r"\Ajig: the version could not be read[^\n]*\n\Z")
-                self.assertTrue(self.run_line().endswith(" The version of jig-lean could not be read."))
+                self.assertTrue(self.run_line().endswith(" The version of jig could not be read."))
                 self.assertEqual(jig(self.dir, "status", plugin=self.plugin).returncode, 0)
                 self.assertEqual(jig(self.dir, "lint", plugin=self.plugin).returncode, 0)
                 self.manifest("{}")
