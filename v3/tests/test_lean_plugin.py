@@ -84,7 +84,8 @@ class Package(unittest.TestCase):
 
     def test_ac11_each_marketplace_offers_it(self):
         for market in (".claude-plugin", ".agents/plugins", ".github/plugin"):
-            (entry,) = [p for p in load(ROOT, market, "marketplace.json")["plugins"] if p["name"] == "jig-lean"]
+            names = ("jig-lean", "jig") if market == ".github/plugin" else ("jig-lean",)  # an owner file, so it changes before slice 002-01
+            (entry,) = [p for p in load(ROOT, market, "marketplace.json")["plugins"] if p["name"] in names]
             source = entry["source"]
             self.assertEqual((source if isinstance(source, str) else source["path"]).replace("./", ""), "v3/lean")
             if market == ".claude-plugin":  # with no ref, Claude Code would fetch the default branch
