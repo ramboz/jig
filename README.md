@@ -7,7 +7,7 @@
 jig is a small guide for AI coding agents. It is a plugin for Claude Code, Codex and Copilot CLI that tells each session three things:
 how work is done in your project, what you have decided, and what is ready to build.
 
-**This is a beta, `v3.0.0-beta.17`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
+**This is a beta, `v3.0.0-beta.18`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
 [`main`](https://github.com/ramboz/jig/tree/main), and the betas up to `v3.0.0-beta.16`, a plugin named `jig-v3`, work differently.
 
 ## What you get
@@ -40,23 +40,29 @@ jig works alone. With its sister tools it becomes a line that builds slices whil
 You need git, Python 3.9 or later and Claude Code. To try it without installing anything, load it from a clone of the release:
 
 ```bash
-git clone --branch v3.0.0-beta.17 https://github.com/ramboz/jig.git ~/jig-lean
+git clone --branch v3.0.0-beta.18 https://github.com/ramboz/jig.git ~/lean/jig
 cd your-project
-claude --plugin-dir ~/jig-lean/v3/lean
+claude --plugin-dir ~/lean/jig/v3/lean
 ```
 
 This loads jig for that one session and changes nothing in your project. To remove it, delete the clone.
 
-To have it in every session instead, install it. `claude plugin uninstall jig-lean@jig-lean` removes it again:
+To have it in every session instead, install it. `claude plugin uninstall jig@jig` removes it again:
 
 ```bash
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/v3-lean/v3/lean/.claude-plugin/marketplace.json
-claude plugin install jig-lean@jig-lean
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/jig/beta/.claude-plugin/marketplace.json
+claude plugin install jig@jig
 ```
 
-For a newer beta later: `claude plugin marketplace update jig-lean`, then `claude plugin update jig-lean@jig-lean`.
+For a newer beta later: `claude plugin marketplace update jig`, then `claude plugin update jig@jig`. The branch `beta` moves only from release to release.
 
-Use one jig at a time: turn off jig 2 (`jig`) and the v3 beta (`jig-v3`) in projects where you try this.
+Use one jig at a time. What to do with an older one:
+
+| You have | Do this |
+|---|---|
+| `jig-lean`, the name up to `v3.0.0-beta.17` | It gets nothing new. Install `jig` as above, and then run `claude plugin uninstall jig-lean@jig-lean`, both with the `--scope` that you used before. If you use hopper, get `v0.2.0-beta.3` or later first: an older one doesn't find `jig` |
+| jig 2 | It has the same name, so Claude Code refuses the new marketplace. `claude plugin marketplace remove jig` takes the old one out, and jig 2 with it, in all your projects |
+| the v3 beta, `jig-v3` | Turn it off where you try this: `claude plugin disable jig-v3@jig-v3` |
 
 ## The first five minutes
 
@@ -73,7 +79,7 @@ Start in a git project, with a session opened as above.
 5. **See where things are:**
 
    ```bash
-   python3 ~/jig-lean/v3/lean/bin/jig status
+   python3 ~/lean/jig/v3/lean/bin/jig status
    ```
 
    That is for the clone. If you have installed jig instead, ask Claude to run `jig status`.
@@ -85,7 +91,7 @@ Everything jig writes is plain text in your repo. If you stop using jig, the fil
 
 ## Honest limits
 
-- **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. This comes with the next beta. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
+- **jig stops one thing:** an agent's `git commit` or `git push` that would add a secret. All else is advice, and an agent can ignore it. For a gate, add servo and GitHub's branch rules.
 - **It doesn't find every secret.** It knows the usual tokens, private keys, and names like `API_KEY=` with a random value. It doesn't see a push of your own, or one inside a script. If it is wrong, a line in
   `.jig/secret-allow` with your reason lets the text pass. servo reads the same file, but only from the main branch, so the line has to be merged first.
 - **It doesn't protect you from destructive commands.** Your agent's own permissions have to do that.
