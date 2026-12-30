@@ -7,7 +7,8 @@ status: draft
 The owner accepted [0013](../../decisions/adr-0013-a-review-of-every-change-of-code.md) on 2026-12-28. This stays a draft for two reasons:
 
 - Whether agents keep to it has to be tried in real sessions, with and without a richer review skill, on each host. That costs money, and the owner starts it.
-- servo takes a slice as done only with acceptance tests, and no test here pins the words of the rules or a skill. What stands in for them has to be settled first.
+- servo takes a slice as done only with acceptance tests, and no test here pins the words of the rules or a skill. What stands in for them is settled since 2026-12-29: the trial does. A session
+  builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
 
 ## Acceptance Criteria
 
