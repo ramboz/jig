@@ -80,6 +80,8 @@ Neither feature has a screen, so they can't show whether running the result befo
 
 ## The change in jig, if the trials hold
 
+**It is released after servo's spec 059, not before.** Otherwise projects with a `servo.json` would plan less and get no better review for it (owner, 2026-12-30: "then we need to make sure to change it accordingly").
+
 One slice, [003-01](slice-01-three-questions.md), which stays `draft` until then:
 
 - `v3/lean/RULES.md`: the first two rules ask whether the work fits in one run and whether something in it is the owner's to decide, in place of counting parts.
@@ -100,8 +102,8 @@ was to be planned until now. By the new rules it is built directly, unless one o
 - **hopper: a try that runs out of time loses everything,** its commits too. That happened twice, for two hours. With larger slices it costs more. This is worth a plan of its own in hopper before large slices
   are built unattended.
 - **servo: its limit for one review,** $0.60 so far, may be too low for a whole feature. The one review of a whole feature here cost $1.96, with the stronger model.
-- **servo: two reviews at the same time, and the decisions one by one.** Today it gives one review for each state of a pull request. Its reviewer is told to go through the decisions, but doesn't have to show the answer for each.
-  In the trials the reviews are started by hand. If they hold, servo needs a plan of its own for both.
+- **servo: its spec 059,** a draft on the branch `plan/059-a-better-review`. An answer for each decision, two reviewers at once, and large direct work is read too. The first two wait for trial 1, and what brings nothing there is dropped.
+- **hopper: room for two reviewers in the day's limit,** before a project sets servo to two. A small change.
 
 ## Open questions for the owner
 

@@ -70,11 +70,12 @@ What stays: tests come first, and nobody builds unattended without a merged plan
 ## Consequences
 
 More faults may reach the review, as fewer pieces of work have a plan. That two reviews are better than one is not shown yet: plan 003 tries it first.
-**With a `servo.json`,** large clear work now comes as a direct request, which servo's reviewer doesn't read. The two reviews in the session are then all it gets. A slice still gets one review by servo, until servo has a plan of its own for two.
+**With a `servo.json`,** large clear work now comes as a direct request, which servo's reviewer doesn't read today, and a slice gets one review. So servo changes first: its spec 059 reads large direct work too, has two reviewers at once, and asks for an answer
+for each decision. Where a project has that turned on, the session leaves both reviews to servo, as it does with slices. Where it hasn't, the session has them done itself.
 Two reviews at once, and running the result, were not tried on Codex and Copilot CLI.
 This rests on one feature with a clear request, whose open questions somebody had found and answered beforehand. A request with questions that nobody noticed may well need the plan. It says little about work that grows beyond what was asked: by their size and the files they touched, none of the five builds did.
 
 ## Replaces
 
 - **ADR-0002, point 1,** what counts as large enough for a plan: no longer that the parts are each worth a build and a review, but the cases of point 2. That a direct request is built directly stays, and so do its points 2 to 4, as changed by ADR-0019.
-- **ADR-0013, point 1,** for slices and for requests with three parts or more: two reviews in place of one. How the reviewers are found (point 2) and the security review (point 3) stay. With a `servo.json`, slices and fixes are still left to servo.
+- **ADR-0013, point 1,** for slices and for requests with three parts or more: two reviews in place of one. How the reviewers are found (point 2) and the security review (point 3) stay. With a `servo.json`, slices and fixes are still left to servo (point 4), and so is large direct work once servo reads it in that project.
