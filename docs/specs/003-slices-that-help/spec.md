@@ -7,7 +7,7 @@ status: draft
 ## Why
 
 See [0018](../../decisions/adr-0018-a-slice-is-where-somebody-looks.md), which the owner accepted on 2026-12-30. It rests on one feature of a larger project, built five times. So its main parts are tried first, and jig
-changes for everybody only if they hold. **Until 003-01 is released, `RULES.md` and the skills say what a session does.** If a trial shows that a point doesn't hold, a new decision replaces it. **Not tried here:** a test for each no-go (point 4), and a large request built directly from start to finish with all the reviews. The sessions before the release have to show both. The bars are written down before a trial starts, and are not changed afterwards.
+changes for everybody only if they hold. **Until 003-01 is released, `RULES.md` and the skills say what a session does.** If a trial shows that a point doesn't hold, a new decision replaces it, unless the owner keeps it, as with point 7. **Not tried here:** a test for each no-go (point 4), and a large request built directly from start to finish with all the reviews. The sessions before the release have to show both. The bars are written down before a trial starts, and are not changed afterwards.
 
 ## What was tried: a full plan in one run (2026-12-30)
 
@@ -81,22 +81,47 @@ Neither feature has a screen, so they can't show whether running the result befo
 
 **It holds if the run shows at least two faults that the reviewer didn't find, and the owner finds fewer than the run did.** With fewer than three faults in all it says nothing, and is done once more. It stops at $10, and comes before the change in jig too.
 
-## The change in jig, if the trials hold
+### What came out (2026-12-30)
 
-**It is released after servo's spec 059, not before.** Otherwise projects with a `servo.json` would plan less and get no better review for it (owner, 2026-12-30: "then we need to make sure to change it accordingly").
+A feature of a web app: download all that you saved as one text file, and bring such a file back in. Sonnet 5.6 built, used and repaired it, in a fresh session each time, and Opus 5.6 reviewed. It cost $7.60 with everything. **It missed the first bar:**
+
+| What | Bar | Result |
+|---|---|---|
+| Faults that using it showed and the reviewer of the same state didn't find | at least 2 | 1. It showed 3, and 2 of them were among the reviewer's nine findings |
+| The owner finds fewer than that | fewer than 3 | not measured. The owner asked the session to try their list, and it knew the findings. All five points on it passed, and one new fault showed: on a narrow screen, a message can appear behind the bar at the bottom |
+
+At least ten faults were known in the state that both looked at, so the trial counts. It was mostly about reading files, with little on the screen, and that reviewer looked at no picture of it.
+**The repair brought faults again:** it mended five of the six main findings of the later review and a part of the sixth, and the look at it named five new faults, three of them serious.
+
+**Point 7 of 0018 stays all the same.** The bar was measured against a reviewer who could run things. servo's never does, and many review skills only read. A decision that hands the step to the reviewer was proposed as 0021 and dropped by the owner the same day,
+before it was published. The number isn't used again.
+
+## What was tried: pictures for the reviewer (2026-12-30)
+
+On the same feature, as repaired. A script took a picture after each of ten steps, only of what was visible, in a wide and in a narrow window. One fresh reviewer by Opus 5.6 got the 20 pictures, the list of steps and the request, but no code, and wasn't told of a fault. It cost $0.28 and took less than a minute.
+**The bar:** it finds the message behind the bar at the bottom, which two sessions with a browser hadn't reported, and names at most two things that aren't faults. **It was met, just so:** it found the message. Of its two other findings one was wrong and one a matter of opinion. It said of both how unsure it was. A third point, marked as a doubt, wasn't counted. With it, the bar would have been missed.
+
+- It was one try, and the page was scrolled to where the message is hidden, on purpose. A script shows a fault only if it takes a picture at that moment.
+- The pictures said nothing about five of the 14 points of the request, such as a lost connection. So they come on top of reading the code, and not in its place.
+
+So the reviewer gets pictures (criterion 14 of 003-01). servo's reviewer gets them with slice 04 of its spec 059.
+
+## The change in jig, if trial 1 holds
+
+**It is released after slices 01 and 02 of servo's spec 059, not before.** Slice 04, on pictures, can come later. Otherwise projects with a `servo.json` would plan less and get no better review for it (owner, 2026-12-30: "then we need to make sure to change it accordingly").
 
 One slice, [003-01](slice-01-three-questions.md), which stays `draft` until then:
 
 - `v3/lean/RULES.md`: the first two rules ask whether the work fits in one run and whether something in it is the owner's to decide, in place of counting parts. What a part is stays there, as the reviews go by it.
 - the skill `spec`: when to load, step 3 (where to cut), step 4 (what must come out, and exceptions that go against the request) and step 6 (the structure of the plan).
 - the skill `fix`: three bugs or more no longer go to `spec` for their number alone.
-- the skill `build`: the result is run before the review, the reviewer gets the three questions, and the second reviewer looks at the repair. "Never a third time" stays. Large direct work gets the second reviewer too. The skill `fix` asks for the run too.
+- the skill `build`: the result is run before the review, the reviewer gets the three questions, and the second reviewer looks at the repair. "Never a third time" stays. Large direct work gets the second reviewer too. With a screen, the reviewer gets pictures and all that the builder saw. The skill `fix` asks for the run too.
 
 The plugin may have 1,020 lines ([0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md)). Plan 004 takes 8 of the new ones, so 12 are left for this. New text takes the place of old text where it can.
 Plans [001](../001-secrets-and-reviews/slice-02-review-direct-work.md) and [004](../004-decide-shows-the-text/spec.md) change the same page or skills. 004 waits for the trials here. Slice 001-02 says who reviews, and this plan says what
 they are asked and what follows: whichever is built second takes over the text of the first.
 
-Before the release the changed text is tried with real sessions, for at most $25: the short and the long lists of earlier trials, one large clear request, and one that touches a decision which a test can check. **What is expected changes:** the long list
+Before the release the changed text is tried with real sessions, for at most $25: the short and the long lists of earlier trials, one large clear request, one that touches a decision which a test can check, and one with a screen. **What is expected changes:** the long list
 was to be planned until now. By the new rules it is built directly, unless one of the questions gets a yes.
 
 ## What it needs from the other tools
@@ -105,14 +130,14 @@ was to be planned until now. By the new rules it is built directly, unless one o
 - **hopper: a try that runs out of time loses everything,** its commits too. That happened twice, for two hours. With larger slices it costs more. This is worth a plan of its own in hopper before large slices
   are built unattended.
 - **servo: its limit for one review,** $0.60 so far, may be too low for a whole feature. The three reviews of a whole feature here cost $1.95 to $2.32 each, with the stronger model.
-- **servo: its spec 059,** a draft on the branch `plan/059-a-better-review`. An answer for each decision, a later reviewer who looks for faults that the repair brought, and large direct work is read too.
+- **servo: its spec 059,** a draft. An answer for each decision, a later reviewer who looks for faults that the repair brought, large direct work is read too, and the reviewer sees pictures of the screen.
+- **hopper or GitHub: somebody takes those pictures** from the commit that was pushed. Who does it is an open question there. Until then servo's reviewer has none.
 
 ## Open questions for the owner
 
 1. May one more run show what Opus 5.6 does alone, without a plan, for at most $15? If it ends with about as few faults as a cheaper builder with a review and a repair, that is simpler.
 2. Which part of the second feature do you want to see first, and may that trial cost $15, with a stop at $20?
-3. In which project with a screen can trial 2 run, for at most $10?
-4. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
+3. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
 
 **Settled by accepting 0018:** the list of what must stay asks for a plan for large work, and work is large if it has to be cut or doesn't fit in one run. A clear feature of about 2,500 lines has none.
 
