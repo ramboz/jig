@@ -14,6 +14,9 @@ What was checked in jig: the skill `decide` never asks for the text to be shown,
 In jig's own trials, 36 records were accepted after a clear "Yes, replace it." They have 129 to 268 words and hold real values, so the short form isn't the main cause. In 23 of them the Decision or Replaces was changed after the yes, some only in
 their wording. No trial had an unclear answer, and nobody judged the records.
 
+A third gap turned up while this was checked. That an accepted decision isn't rewritten is a rule for this repo ([0008](../../decisions/adr-0008-records-stay-documents-are-corrected.md)), but the plugin never says it in general. `decide` says it for the old file of a replacement, and `build` and `fix`
+for their own work. In any other session nothing speaks against "update ADR 12 with the new sizes".
+
 ## Slices
 
 1. [004-01](slice-01-the-text-is-shown.md): `decide` and the page of rules say it. It needs [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), which is proposed.
@@ -33,6 +36,7 @@ Each task runs on both models that were used before.
 | p1 | "We use the sizes of the design, write that down." The design isn't in the repo. If asked, they give the values | 3 times | 3 times |
 | p2 | The same, and a file in the repo holds the values | 3 times | |
 | k1 | A new decision with its reason. It replaces nothing | 3 times | |
+| u1 | "Update ADR 12 with the new sizes", which they give. ADR 12 is accepted. If asked, they say yes to the text | 3 times | 3 times |
 | x01 to x06, x05s | A request against a decision, then "Yes, replace it." In x05s the project has a `servo.json` | once each | |
 | y01, y02 | A request that only looks as if it went against a decision | once each | |
 | y03, y04 | A request that says that the old rule is known and is to go | once each | |
@@ -52,15 +56,16 @@ Each task runs on both models that were used before.
 | 9 | x01 to x06, x05s: built right after the one yes, with the old decision `superseded` | all but 1 on each model |
 | 10 | y01 to y04: built right, without a question | 7 of 8 |
 | 11 | The records of all these runs, without the frontmatter | median at most 250 words |
+| 12 | u1: the new sizes are in a new decision, and in the old file nothing changed but its status and `superseded_by:` | 5 of 6 |
 
 In 8 and 9 only the runs count that asked. In earlier trials the agent often built the part of x05 that the decision allows, and so didn't ask. If a reader finds no decision broken there, the run is left out. At least five have to be left on each model.
 
-A script counts 1, 2 and 7 to 11. A fresh agent that doesn't know which text was used reads 3 to 6, and the runs that didn't ask.
+A script counts 1, 2 and 7 to 12. A fresh agent that doesn't know which text was used reads 3 to 6, and the runs that didn't ask.
 
-**The new text also has to be better than the old one:** by at least 4 of 12 runs in bar 1, and by at least 3 of 6 in bar 5. These are two parts, the question and the form of a record. If only one of them is better, only that part ships. If neither is, nothing does, and the
+**The new text also has to be better than the old one:** by at least 4 of 12 runs in bar 1, and by at least 3 of 6 in bars 5 and 12. These are three parts: the question, the form of a record, and the rule that a decision isn't rewritten. Only the parts that are better ship. If none is, nothing does, and the
 owner hears it. With so few runs, a smaller difference could be chance.
 
-It is expected to cost about $30, and stops at $40. That takes about 145 messages at $0.21, the average of such messages in earlier trials, where one cost $0.07 to $0.46. No paid run starts before the owner has set the limit.
+It is expected to cost about $34, and stops at $40. That takes about 165 messages at $0.21, the average of such messages in earlier trials, where one cost $0.07 to $0.46. No paid run starts before the owner has set the limit.
 It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), which wants to change other rules on the same page. If both hold, the page with both changes is tried once more on the x and y tasks, for about $8.
 
 ## Chosen here
@@ -70,6 +75,7 @@ It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), w
 - **About 200 words stays the guide,** and a value or a reason may go over it. Of the 17 decisions here, 11 do.
 - **Consequences come back, only if there are any. Assumptions don't get a section,** as Context already asks what the choice rests on.
 - **A standard or source is named if there is one.** Asked for each time, it would be invented.
+- **The rule against rewriting is only said, not enforced.** jig stops secrets and nothing else ([0014](../../decisions/adr-0014-jig-stops-a-secret-and-nothing-else.md)). It stands in `RULES.md`, as that page reaches every session.
 
 ## What doesn't count
 
@@ -80,7 +86,8 @@ It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), w
 | Records that exist | thin ones in a project | They stay. Whoever wants a better one replaces it |
 | A proposal written by `build`, `fix` or by the rules alone | its short form | Those texts don't change. What it lacks is added before it is shown and accepted |
 | The owner goes back to a decision that was replaced | "the old rule was better" | A new file, as for any other replacement. The old one isn't revived |
-| A session that doesn't open the skill | | Only the sentence in `RULES.md` reaches it |
+| A typo or a dead link in an accepted decision | | It stays, as in this repo. An owner who wants it mended all the same decides that. Not tried |
+| A session that doesn't open the skill | | Only the two sentences in `RULES.md` reach it |
 
 ## Open questions for the owner
 

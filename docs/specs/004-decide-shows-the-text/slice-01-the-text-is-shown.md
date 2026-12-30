@@ -20,8 +20,10 @@ Not to be built before the trial in [spec.md](spec.md) has held and the owner ha
 9. A record has about 200 words. It may be longer if a value or a reason doesn't fit.
 10. A proposal in the short form of `build` or `fix` gets what 5 to 7 ask for before it is accepted, and the owner is shown the result.
 11. All that the acceptance tests protect today still holds. A skill has at most 60 lines, the four together 220, and the plugin keeps to the limit that is in force.
+12. The owner asks for an accepted decision to be edited, such as "update ADR 12 with the new sizes". The session writes a new decision that replaces it, and says so. In the old file nothing changes but `status:` and `superseded_by:`, and those only once the new one is accepted.
+    A `proposed` one is still edited in its own file, as 8 says.
 
-Criteria 1 to 7 and 9 are tried with real sessions, as a test can't tell how an agent reads a rule. A reviewer reads 8 and 10 in the text, as no task of the trial has them. So there is no `tests:` line. How it is built then is an open question in [spec.md](spec.md).
+Criteria 1 to 7, 9 and 12 are tried with real sessions, as a test can't tell how an agent reads a rule. A reviewer reads 8 and 10 in the text, as no task of the trial has them. So there is no `tests:` line. How it is built then is an open question in [spec.md](spec.md).
 
 ## What changes
 

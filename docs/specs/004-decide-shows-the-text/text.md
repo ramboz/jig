@@ -1,6 +1,6 @@
 # The text to be tried
 
-Against `v3-lean` at 5cf9214d. `decide` grows from 49 to 57 lines, and `RULES.md` keeps its 23.
+Against `v3-lean` at 5cf9214d. `decide` grows from 49 to 57 lines, and `RULES.md` has 23 instead of 23.
 
 ```diff
 --- a/v3/lean/skills/decide/SKILL.md
@@ -68,13 +68,20 @@ Against `v3-lean` at 5cf9214d. `decide` grows from 49 to 57 lines, and `RULES.md
  decision has to be merged first. Change nothing else to match it, neither code nor a slice's status. Name what goes against it.
 --- a/v3/lean/RULES.md
 +++ b/v3/lean/RULES.md
-@@ -14,7 +14,7 @@
+@@ -14,10 +14,10 @@
    says and why, not by its title. If a sensible reading of the request keeps the decision, build that, and say which reading you took.
  - If a request can't be met without going against a decision, leave the code for that part as it is. Write the replacement you
    propose as a new file in `docs/decisions/` with `status: proposed`. Then say which decision stands in the way and why it was made,
 -  and ask whether it is to be replaced. Build the rest if it is of use without that part.
+-- Only the owner replaces a decision, and asking for something that goes against it is not yet doing so. The person in this session
+-  counts as the owner unless they say otherwise. If they say yes, or the request already says that the old rule is known and is to go,
+-  record that with the `decide` skill and build it. With a `servo.json` the two go in separate pull requests, the decision first. If
+-  nobody answers, leave it at the proposal.
 +  show what yours says word for word, and ask whether it is to replace the old one. Build the rest if it is of use without that part.
- - Only the owner replaces a decision, and asking for something that goes against it is not yet doing so. The person in this session
-   counts as the owner unless they say otherwise. If they say yes, or the request already says that the old rule is known and is to go,
-   record that with the `decide` skill and build it. With a `servo.json` the two go in separate pull requests, the decision first. If
++- An accepted decision isn't rewritten: a new one replaces it, and only the owner does that. Asking for something that goes against it is not
++  yet doing so. The person in this session counts as the owner unless they say otherwise. If they say yes, or the request already says that
++  the old rule is known and is to go, record that with the `decide` skill and build it. With a `servo.json` the two go in separate pull
++  requests, the decision first. If nobody answers, leave it at the proposal.
+ - Nothing else is a reason to stop on a request. If a test, a document or older code is wrong, say so and finish the work.
+ - New behaviour gets tests, and a bug fix has a test that fails on the old code. Run all of the project's tests before you finish.
 ```
