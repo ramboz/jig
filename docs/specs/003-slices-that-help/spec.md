@@ -9,6 +9,14 @@ status: draft
 See [0018](../../decisions/adr-0018-a-slice-is-where-somebody-looks.md), which is proposed. It rests on one feature. So the new rules are tried on a second one first, and jig changes for
 everybody only if they hold.
 
+## Step 0: was it the plan or the cutting?
+
+0018 recommends a full plan that is built in one run. That has never been tried. So the first feature is built three more times, in one run each and without reviews: twice with its original plan, uncut,
+and once without a plan. The earlier results don't count in the comparison, as the list of known faults was made from them.
+
+The faults of each result are counted, the known ones by a script and new ones by a fresh reader. **The plan helps if both runs with it have at least a third fewer faults than the one without,** and
+none has more wrong "all fine" answers. If one of them has as many or more, 0018 loses its point on criteria. In between it is undecided. The limit is $24.
+
 ## Step 1: a trial, before anything changes here
 
 A second feature is built in the same larger project, by the new rules. They go only into that run. The released plugin stays as it is.
