@@ -30,25 +30,22 @@ On the second run without a plan, with 17 known faults. Two fresh reviewers by O
 
 So 0018 has one reviewer in place of two, and a repair is no longer the end. The look at the repair named five faults, all new. Two wrong "all fine" answers and the cause of the two failed checks were confirmed.
 
-## Trial 1: a second repair, and a last look
+## What was tried: a second repair, and a last look (2026-12-30)
 
-On the result of the trial above, as it is, with the five findings of that look, and the decision that the first repair put off. The agent that repairs doesn't see any list of ours.
+On the result of that trial, with the five findings of the look and the decision that was put off. Sonnet 5.6 repaired. Then Opus 5.6 read twice at the same time: a last reviewer who knew the findings, and a second reader who didn't. It cost $3.24 and took 37 minutes. **One bar was missed:**
 
-1. The findings are tried first. Those that hold are repaired, with a test for each. One of the five was called a matter of judgement in part. As it broke something that worked before, it is repaired.
-2. A fresh reviewer looks at this second repair only, with the earlier findings at hand.
-3. The same script counts again. A second fresh reader, whose findings go to nobody, looks for faults that the second repair brought, so that the reviewer isn't measured by themselves. What either finds is tried on the state before, too.
+| What | Bar | Result |
+|---|---|---|
+| The two wrong "all fine" answers that the first repair brought | gone | gone |
+| Hidden checks | 50 of 50 | 50 |
+| The decision that was put off | kept | kept |
+| New wrong "all fine" answers, found by either reader | none | 3, each found by both |
+| Known faults | none that is new | none, 13 as before |
 
-| What | Bar |
-|---|---|
-| The two wrong "all fine" answers that the first repair brought | gone |
-| Hidden checks | 50 of 50 |
-| The decision that was put off | kept |
-| New wrong "all fine" answers, found by either reader | none |
-| Known faults | none that is new. The 13 aren't handed in, so they aren't expected to go |
+Two more faults reject a change that is right. All five had been there before any review, and the first repair had mended them. So the result is better than it was at the start, but the second repair moved faults more than it took them away.
+As agreed beforehand, 0018 now ends after the look at the first repair, and what is open goes to the owner.
 
-**If a bar is missed,** a second repair isn't worth its risk. Then the rule ends after the first look, and what is open goes to the owner. About $4 is expected, and it stops at $6.
-
-## Trial 2: a second feature, with somebody looking
+## Trial 1: a second feature, with somebody looking
 
 The new rules go only into this work. The released plugin stays as it is.
 
@@ -74,7 +71,7 @@ The new rules go only into this work. The released plugin stays as it is.
 
 The second feature is another one than the first, so the numbers can be compared only roughly.
 
-## Trial 3: work with a screen
+## Trial 2: work with a screen
 
 Neither feature has a screen, so they can't show whether running the result before the review helps (point 7 of 0018). One piece of work in a project with a screen is built by the same rules.
 
@@ -93,7 +90,7 @@ One slice, [003-01](slice-01-three-questions.md), which stays `draft` until then
 - `v3/lean/RULES.md`: the first two rules ask whether the work fits in one run and whether something in it is the owner's to decide, in place of counting parts. What a part is stays there, as the reviews go by it.
 - the skill `spec`: when to load, step 3 (where to cut), step 4 (what must come out, and exceptions that go against the request) and step 6 (the structure of the plan).
 - the skill `fix`: three bugs or more no longer go to `spec` for their number alone.
-- the skill `build`: the result is run before the review, the reviewer gets the three questions, and the second reviewer looks at the repair. If that finds something serious, there is one more repair and one more look, in place of "never a third time". The skill `fix` asks for the run too.
+- the skill `build`: the result is run before the review, the reviewer gets the three questions, and the second reviewer looks at the repair. "Never a third time" stays. Large direct work gets the second reviewer too. The skill `fix` asks for the run too.
 
 The plugin may have 1,020 lines ([0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md)). Plan 004 takes 8 of the new ones, so 12 are left for this. New text takes the place of old text where it can.
 Plans [001](../001-secrets-and-reviews/slice-02-review-direct-work.md) and [004](../004-decide-shows-the-text/spec.md) change the same page or skills. 004 waits for the trials here. Slice 001-02 says who reviews, and this plan says what
@@ -113,11 +110,10 @@ was to be planned until now. By the new rules it is built directly, unless one o
 ## Open questions for the owner
 
 1. **What must stay, point 1: is work "large" only if it doesn't fit in one run?** It asks for a plan for large work. By 0018 a clear feature of about 2,500 lines has none. Only you can say whether that keeps the point.
-2. May trial 1, the second repair and a last look, cost up to $6?
-3. May one more run show what Opus 5.6 does alone, without a plan, for at most $15? If it ends with about as few faults as a cheaper builder with a review and a repair, that is simpler.
-4. Which part of the second feature do you want to see first, and may that trial cost $15, with a stop at $20?
-5. In which project with a screen can trial 3 run, for at most $10?
-6. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
+2. May one more run show what Opus 5.6 does alone, without a plan, for at most $15? If it ends with about as few faults as a cheaper builder with a review and a repair, that is simpler.
+3. Which part of the second feature do you want to see first, and may that trial cost $15, with a stop at $20?
+4. In which project with a screen can trial 2 run, for at most $10?
+5. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
 
 ## What is not in it
 
