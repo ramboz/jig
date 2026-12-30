@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0019: A yes to replace a decision counts only for a text that was shown
