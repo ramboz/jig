@@ -6,8 +6,8 @@ status: draft
 
 ## Why
 
-See [0018](../../decisions/adr-0018-a-slice-is-where-somebody-looks.md), which is proposed. It rests on one feature of a larger project, built five times. So its main parts are tried first, and jig
-changes for everybody only if they hold. **Not tried here:** a test for each no-go (point 4), and a large request built directly from start to finish with all the reviews. The sessions before the release have to show both. The bars are written down before a trial starts, and are not changed afterwards.
+See [0018](../../decisions/adr-0018-a-slice-is-where-somebody-looks.md), which the owner accepted on 2026-12-30. It rests on one feature of a larger project, built five times. So its main parts are tried first, and jig
+changes for everybody only if they hold. **Until 003-01 is released, `RULES.md` and the skills say what a session does.** If a trial shows that a point doesn't hold, a new decision replaces it. **Not tried here:** a test for each no-go (point 4), and a large request built directly from start to finish with all the reviews. The sessions before the release have to show both. The bars are written down before a trial starts, and are not changed afterwards.
 
 ## What was tried: a full plan in one run (2026-12-30)
 
@@ -109,15 +109,16 @@ was to be planned until now. By the new rules it is built directly, unless one o
 
 ## Open questions for the owner
 
-1. **What must stay, point 1: is work "large" only if it doesn't fit in one run?** It asks for a plan for large work. By 0018 a clear feature of about 2,500 lines has none. Only you can say whether that keeps the point.
-2. May one more run show what Opus 5.6 does alone, without a plan, for at most $15? If it ends with about as few faults as a cheaper builder with a review and a repair, that is simpler.
-3. Which part of the second feature do you want to see first, and may that trial cost $15, with a stop at $20?
-4. In which project with a screen can trial 2 run, for at most $10?
-5. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
+1. May one more run show what Opus 5.6 does alone, without a plan, for at most $15? If it ends with about as few faults as a cheaper builder with a review and a repair, that is simpler.
+2. Which part of the second feature do you want to see first, and may that trial cost $15, with a stop at $20?
+3. In which project with a screen can trial 2 run, for at most $10?
+4. May real sessions stand in for the acceptance tests of 003-01, as you settled for 001-02 and 004-01? They may cost up to $25.
+
+**Settled by accepting 0018:** the list of what must stay asks for a plan for large work, and work is large if it has to be cut or doesn't fit in one run. A clear feature of about 2,500 lines has none.
 
 ## What is not in it
 
 - Running native apps with nobody present. hopper doesn't fit Android yet ([issue 382](https://github.com/ramboz/jig/issues/382)).
-- Any change of the text of what must stay in [the plan](../../lean/plan.md). What point 1 there means is the first open question.
+- Any change of the text of what must stay in [the plan](../../lean/plan.md). What point 1 there means is settled above.
 - Reviews by subject, such as speed or accessibility. The security review of [0013](../../decisions/adr-0013-a-review-of-every-change-of-code.md) stays.
 - Faults in the results of the first feature. They belong to that project.

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0018: A slice is where somebody looks, and quality comes from the review of the whole
