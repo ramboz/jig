@@ -28,6 +28,9 @@ the 13 faults above stayed. With the new ones counted on both sides, the two res
 Three fresh readers looked at the first result of the one run, each without the findings of the others. Of the 16 faults that are known today they found 6, 8 and 11, and any two of them 12 to 14.
 There may be more that nobody has found. In the seven slices the reviews came one after the other: for one slice each found one more fault, and each time a new try and a new round of tests followed.
 
+A service without a screen can't show everything. Reports on five projects of one user, mostly with earlier versions of jig, say the same thing: reviewers only read.
+A field behind the keyboard, text that can't be read or a missing vibration passed several reviews and showed only when the app was run, often by the owner. No step of jig asks for a run.
+
 ## Decision
 
 1. **There are three sizes of work.** With nothing to decide, it is just done. A clear request that fits in one run is built in one run: tests first, small
@@ -41,6 +44,9 @@ There may be more that nobody has found. In the seven slices the reviews came on
 6. **A plan with more than one slice gets its one fresh review for its structure too:** the boundaries, the choices that are hard to undo, and whether two slices could be one.
 7. **Planned work gets two fresh reviews of the whole at the same time,** neither knowing of the other. One repair follows for all that they found, and then one fresh look at the repair only.
    Work that was asked for directly keeps its one review, as ADR-0013 says.
+8. **What people see, hear or call is run before it is reviewed.** The builder uses it as a person would, also at its extremes: the smallest and the largest value, a small screen, large text,
+   an open keyboard, a double tap. With a design, the two are looked at side by side. The builder says what was run and what was not. If it can't be run there, that is said too, and the
+   owner is asked to try it. Nobody writes "works" about something that only tests have touched.
 
 What stays: nobody builds unattended without a merged plan and its acceptance tests.
 
@@ -50,6 +56,7 @@ What stays: nobody builds unattended without a merged plan and its acceptance te
 - **Never cut.** Large and unclear work was not tried. There a wrong turn costs more than a second round of tests.
 - **Reviews one after the other until one passes.** Each round costs a try and all the tests, and the later ones found what had been there from the start.
 - **One review instead of a plan.** It found faults that nobody had listed, but left most of the known ones.
+- **A reviewer who runs the result.** The builder can do it sooner and mend what shows. Reviewers get only files, in servo for good reasons.
 - **A special reviewer for each subject,** as in jig 2. A question is added when a fault was seen that the others missed.
 - **An architecture with layers for every project.** Small projects would get code that nobody needs.
 

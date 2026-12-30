@@ -18,6 +18,9 @@ A second feature is built in the same larger project, by the new rules. They go 
 3. The second slice is built in the same way.
 4. A fresh reader who doesn't know how it was built looks for faults and broken decisions. Each fault is tried before it counts.
 
+The builder runs each slice against real pages before the reviews (point 8 of 0018), and says what was run. This feature has no screen, so the trial can't show whether that point helps. **For that, one piece of work
+in a project with a screen is needed,** built by the same rules: faults that only a run shows are counted, and who found them, the builder or the owner. It comes before the change in jig.
+
 **It holds if all of these are true:**
 
 | What | Bar |
@@ -44,7 +47,7 @@ One slice, [003-01](slice-01-three-questions.md), which stays `draft` until then
 
 - `v3/lean/RULES.md`: the first two rules ask the three questions, in place of counting parts.
 - the skill `spec`: when to load, step 3 (where to cut), step 4 (a boundary is a criterion, and so is each way to fail) and step 6 (the structure of the plan).
-- the skill `build`: two reviews at the same time, one repair, one look at the repair.
+- the skill `build`: the result is run before the reviews, then two reviews at the same time, one repair, one look at the repair. The skill `fix` asks for the run too.
 - 0018 is accepted by the owner, and [0002](../../decisions/adr-0002-a-plan-for-large-work-or-when-asked.md) says what it lost.
 
 **The plugin is at its limit of 1,000 lines ([0015](../../decisions/adr-0015-the-plugin-has-at-most-1000-lines.md)).** New text takes the place of old text where it can. If it needs a few lines more, the owner is fine with that (2026-12-29):
@@ -63,9 +66,11 @@ of the middle size that must not be cut.
 
 1. Which part of the second feature do you want to see first?
 2. May the trial cost up to $15?
+3. In which project with a screen can the run before the review be tried?
 
 ## What is not in it
 
+- Running native apps with nobody present. hopper doesn't fit Android yet ([issue 382](https://github.com/ramboz/jig/issues/382)).
 - Any change of what must stay in [the plan](../../lean/plan.md). Point 1 there speaks of large work and of SPIDR "where it makes sense", which still holds.
 - Reviews by subject, such as speed or accessibility. The security review of [0013](../../decisions/adr-0013-a-review-of-every-change-of-code.md) stays.
 - Faults in the two results of the first feature. They belong to that project.
