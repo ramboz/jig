@@ -4,7 +4,7 @@ status: draft
 
 # 003-01: jig plans and cuts less, and asks more of the review
 
-Not to be built before the trials in [spec.md](spec.md) have held, and not to be released before servo's spec 059. A test can't tell how an agent reads a rule. Whether real sessions may stand in for its acceptance tests is an open question in the plan.
+Not to be built before trial 1 in [spec.md](spec.md) has held. Trial 2 missed its bar, and the owner kept point 7 of 0018 all the same. Not to be released before slices 01 and 02 of servo's spec 059. A test can't tell how an agent reads a rule. Whether real sessions may stand in for its acceptance tests is an open question in the plan.
 
 ## Acceptance Criteria
 
@@ -21,3 +21,4 @@ Not to be built before the trials in [spec.md](spec.md) have held, and not to be
 11. A report of several bugs is mended without a plan if none of the three questions gets a yes. Each bug has a test that failed on the old code.
 12. If a run proves too long, what works is committed, and the rest is planned.
 13. All that the acceptance tests of the plugin protect today still holds, the limits of lines too.
+14. For work with a screen that is reviewed in the session, the first reviewer gets pictures: one after each step that a person would take, only what is visible, in order, with a line on what was done, in a wide and in a narrow window. A script takes them after the last commit before the review. The reviewer also gets all that the builder saw, with what they took to be no fault, but not their reasons. If no pictures could be taken, the session says so and why.
