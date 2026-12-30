@@ -19,7 +19,7 @@ for their own work. In any other session nothing speaks against "update ADR 12 w
 
 ## Slices
 
-1. [004-01](slice-01-the-text-is-shown.md): `decide` and the page of rules say it. It follows [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), and needs [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md), which is proposed.
+1. [004-01](slice-01-the-text-is-shown.md): `decide` and the page of rules say it. It follows [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), and [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) makes room for it.
 
 The text to be tried is in [text.md](text.md).
 
@@ -91,13 +91,9 @@ It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), w
 
 ## What the owner decided
 
-2026-12-29, on the four questions that this plan had:
+2026-12-29, on the questions that this plan had:
 
 1. **[0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md) is accepted.**
-2. **The limit of lines may grow,** once for this plan and 003 together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) proposes 1,020, as no number was named. When it is accepted, `docs/conventions.md` and the owner's test in `acceptance/test_001_01.py` change with it, before the slice is built.
+2. **The limit of lines may grow,** once for this plan and 003 together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) is accepted, with 1,020. `docs/conventions.md` and the owner's test in `acceptance/test_001_01.py` change in this plan.
 3. **The trial may cost up to $40.** Its tasks and results go on a new branch in hopper that starts from `v0-lean`.
 4. **The trial stands in for the acceptance tests.** A session builds the slice with the owner's word, and the owner merges it although servo refuses the claim. This holds for [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
-
-## Open question for the owner
-
-- **Do you accept 0020, with 1,020 lines?**

@@ -4,7 +4,7 @@ status: draft
 
 # 004-01: The text is shown, and a record holds its values and reasons
 
-Not to be built before the trial in [spec.md](spec.md) has held and the owner has accepted [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md).
+Not to be built before the trial in [spec.md](spec.md) has held.
 
 ## Acceptance Criteria
 
@@ -28,5 +28,5 @@ Criteria 1 to 7, 9 and 12 are tried with real sessions, as a test can't tell how
 ## What changes
 
 - `v3/lean/skills/decide/SKILL.md` and `v3/lean/RULES.md`, as in [text.md](text.md) or as the trial left it.
-- `v3/tests/test_lean_skills.py` allows the four skills 200 lines together. [0015](../../decisions/adr-0015-the-plugin-has-at-most-1000-lines.md) says 220, and they have 200 now and 208 then.
+- `v3/tests/test_lean_skills.py` allows the four skills 200 lines together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) says 220, and they have 200 now and 208 then.
 - `docs/lean/status.md` says what the trial showed.

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0020: The plugin has at most 1,020 lines, all files counted

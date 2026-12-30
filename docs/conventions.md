@@ -18,7 +18,7 @@ How code, tests, skills and documents are written here. Changing this file needs
 
 - The description is what makes a skill load. Start with a verb, then say when to use it, in words that people type.
   Add when not to use it if there is a near miss.
-- One skill, one job. At most 60 lines each, and 220 for all of them together. The whole plugin has at most 1,000, all files counted.
+- One skill, one job. At most 60 lines each, and 220 for all of them together. The whole plugin has at most 1,020, all files counted.
 - Say only what is particular to jig. The host already tells its agent how to use tools.
 - If a skill can produce a lot of text, say how much is wanted.
 - The same text serves Claude Code, Codex and Copilot CLI.
