@@ -25,10 +25,13 @@ The one run then got one fresh review of the whole and one repair, for $2.93 and
 the 13 faults above stayed. With the new ones counted on both sides, the two results are level: 10 known faults each, for $7.52 and under three hours on one side, and at least $27 on the other.
 **Five of the 10 that stayed are cases that the plan of the seven slices had named in its criteria,** such as a page that breaks off while it loads. So the criteria paid off, and the cuts did not.
 
+Three fresh readers looked at the first result of the one run, each without the findings of the others. Of the 16 faults that are known today they found 6, 8 and 11, and any two of them 12 to 14.
+There may be more that nobody has found. In the seven slices the reviews came one after the other: for one slice each found one more fault, and each time a new try and a new round of tests followed.
+
 ## Decision
 
 1. **There are three sizes of work.** With nothing to decide, it is just done. A clear request that fits in one run is built in one run: tests first, small
-   commits, one fresh review of the whole, one repair. Everything else is cut into slices.
+   commits, then the reviews of point 7. Everything else is cut into slices.
 2. **Whether work gets a plan and whether it is cut are two questions.** Where a wrong answer does harm, or nobody is there, work of the middle size has a plan too: one slice, whose numbered
    criteria name what happens when something fails, is missing, is late or is refused. That is where the one run was weak.
 3. **Work is cut only if one of these is true:** somebody would look at a part and might change their mind; it holds a choice that is hard to undo, such as a
@@ -36,6 +39,8 @@ the 13 faults above stayed. With the new ones counted on both sides, the two res
 4. **Where it is cut, SPIDR says how.** Steps that nobody looks at are commits in the same slice.
 5. **A boundary that matters is a numbered criterion with a test,** not a sentence in the introduction. It comes from a decision, or the plan proposes one.
 6. **A plan with more than one slice gets its one fresh review for its structure too:** the boundaries, the choices that are hard to undo, and whether two slices could be one.
+7. **Planned work gets two fresh reviews of the whole at the same time,** neither knowing of the other. One repair follows for all that they found, and then one fresh look at the repair only.
+   Work that was asked for directly keeps its one review, as ADR-0013 says.
 
 What stays: nobody builds unattended without a merged plan and its acceptance tests.
 
@@ -43,10 +48,11 @@ What stays: nobody builds unattended without a merged plan and its acceptance te
 
 - **A score for how complex the work is.** An agent guesses it, and nobody can check the guess. The three questions have answers.
 - **Never cut.** Large and unclear work was not tried. There a wrong turn costs more than a second round of tests.
+- **Reviews one after the other until one passes.** Each round costs a try and all the tests, and the later ones found what had been there from the start.
 - **One review instead of a plan.** It found faults that nobody had listed, but left most of the known ones.
 - **A special reviewer for each subject,** as in jig 2. A question is added when a fault was seen that the others missed.
 - **An architecture with layers for every project.** Small projects would get code that nobody needs.
 
 ## Replaces
 
-In ADR-0002, point 1, what counts as large enough for a plan. All else there stays.
+In ADR-0002, point 1, what counts as large enough for a plan. In the `build` skill and in servo, a second review came only after a first that failed. All else stays.
