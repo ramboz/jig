@@ -4,7 +4,7 @@ status: draft
 
 # 004-01: The text is shown, and a record holds its values and reasons
 
-Not to be built before the trial in [spec.md](spec.md) has held and the owner has accepted [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md).
+Not to be built before the trial in [spec.md](spec.md) has held and the owner has accepted [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md).
 
 ## Acceptance Criteria
 
@@ -23,7 +23,7 @@ Not to be built before the trial in [spec.md](spec.md) has held and the owner ha
 12. The owner asks for an accepted decision to be edited, such as "update ADR 12 with the new sizes". The session writes a new decision that replaces it, and says so. In the old file nothing changes but `status:` and `superseded_by:`, and those only once the new one is accepted.
     A `proposed` one is still edited in its own file, as 8 says.
 
-Criteria 1 to 7, 9 and 12 are tried with real sessions, as a test can't tell how an agent reads a rule. A reviewer reads 8 and 10 in the text, as no task of the trial has them. So there is no `tests:` line. How it is built then is an open question in [spec.md](spec.md).
+Criteria 1 to 7, 9 and 12 are tried with real sessions, as a test can't tell how an agent reads a rule. A reviewer reads 8 and 10 in the text, as no task of the trial has them. So there is no `tests:` line. The trial stands in for them: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
 
 ## What changes
 

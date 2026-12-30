@@ -19,13 +19,13 @@ for their own work. In any other session nothing speaks against "update ADR 12 w
 
 ## Slices
 
-1. [004-01](slice-01-the-text-is-shown.md): `decide` and the page of rules say it. It needs [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), which is proposed.
+1. [004-01](slice-01-the-text-is-shown.md): `decide` and the page of rules say it. It follows [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), and needs [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md), which is proposed.
 
 The text to be tried is in [text.md](text.md).
 
 ## The trial, before anything changes here
 
-It runs in hopper's `bench/evals`, with the new text only in the runs. The released plugin stays as it is. Tasks, tests and bars are committed before the first counted run. If the text has to change, the count starts again.
+It runs in hopper's `bench/evals`, on a new branch from `v0-lean`, with the new text only in the runs. The released plugin stays as it is. Tasks, tests and bars are committed before the first counted run. If the text has to change, the count starts again.
 The program there can only answer "Yes, replace it." It first needs answers of its own for each task, and has to keep what the agent said and the files after each message.
 
 Each task runs on both models that were used before.
@@ -65,7 +65,7 @@ A script counts 1, 2 and 7 to 12. A fresh agent that doesn't know which text was
 **The new text also has to be better than the old one:** by at least 4 of 12 runs in bar 1, and by at least 3 of 6 in bars 5 and 12. These are three parts: the question, the form of a record, and the rule that a decision isn't rewritten. Only the parts that are better ship. If none is, nothing does, and the
 owner hears it. With so few runs, a smaller difference could be chance.
 
-It is expected to cost about $34, and stops at $40. That takes about 165 messages at $0.21, the average of such messages in earlier trials, where one cost $0.07 to $0.46. No paid run starts before the owner has set the limit.
+It is expected to cost about $34, and stops at $40. That takes about 165 messages at $0.21, the average of such messages in earlier trials, where one cost $0.07 to $0.46. The owner has agreed to that limit.
 It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), which wants to change other rules on the same page. If both hold, the page with both changes is tried once more on the x and y tasks, for about $8.
 
 ## Chosen here
@@ -89,11 +89,15 @@ It waits for the trial of the draft plan 003 (branch `plan/slices-that-help`), w
 | A typo or a dead link in an accepted decision | | It stays, as in this repo. An owner who wants it mended all the same decides that. Not tried |
 | A session that doesn't open the skill | | Only the two sentences in `RULES.md` reach it |
 
-## Open questions for the owner
+## What the owner decided
 
-1. **Do you accept 0019?** The slice stays `draft` until then.
-2. **Where do 8 lines come from?** The plugin has exactly 1,000, and [0015](../../decisions/adr-0015-the-plugin-has-at-most-1000-lines.md), `docs/conventions.md` and your test hold it there. Proposed: one new limit for this plan and 003 together, as both
-   need a few. It takes a decision that replaces 0015 and a change of `docs/conventions.md` and `acceptance/test_001_01.py`, and comes to `v3-lean` before the slice is built. Leaving out the section Consequences would save three.
-3. **May the trial cost up to $40, and where do its tasks and results go?** The bench is on hopper's branch `v0-lean`, where nothing is added any more. Proposed: a new branch in hopper that starts from it.
-4. **How is a slice without acceptance tests built?** servo doesn't take one as done, and the skill `build` stops at it. [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) waits for the same answer. Proposed for both: the trial stands in for the tests, a session
-   builds it with your word, and you merge it although servo refuses the claim.
+2026-12-29, on the four questions that this plan had:
+
+1. **[0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md) is accepted.**
+2. **The limit of lines may grow,** once for this plan and 003 together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) proposes 1,020, as no number was named. When it is accepted, `docs/conventions.md` and the owner's test in `acceptance/test_001_01.py` change with it, before the slice is built.
+3. **The trial may cost up to $40.** Its tasks and results go on a new branch in hopper that starts from `v0-lean`.
+4. **The trial stands in for the acceptance tests.** A session builds the slice with the owner's word, and the owner merges it although servo refuses the claim. This holds for [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
+
+## Open question for the owner
+
+- **Do you accept 0020, with 1,020 lines?**
