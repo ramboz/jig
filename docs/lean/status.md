@@ -1,6 +1,6 @@
 # Status
 
-Where the four tools stand on 2026-12-29. What may come next is in [the plan](plan.md).
+Where the four tools stand on 2026-12-31. What may come next is in [the plan](plan.md).
 
 ## Released
 
@@ -10,13 +10,16 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 |---|---|---|
 | jig | [v3.0.0-beta.18](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.18) | `v3-lean` |
 | servo | [v1.0.0-beta.8](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.8) | `v1-lean` |
-| hopper | [v0.2.0-beta.3](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.3) | `main`. The release is a commit beside it |
+| hopper | [v0.2.0-beta.5](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.5) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
+
+**In hopper,** new in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
+([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.5/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
 
 **The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup writes them since v0.2.0-beta.3. The old names, `servo` and `servo-review`, go on working. A project that has
 them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
@@ -28,6 +31,8 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 - **Large work comes with a plan, most of the time.** A long list of faults was planned in 8 of 9 runs on each model, which is just what the trial asked for. A short list was fixed at once in 6 of 6 ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-3.md)).
 - **A demo with nobody present:** six planned slices of [a small command-line tool](https://github.com/ramboz/lean-demo) were built, checked, reviewed and merged in one run, for $4.82 in 35 minutes, and are right by tests that no worker saw. The slice that goes against a
   decision stopped with a proposal and no code. It is one run of one project, on 2026-12-26 with an earlier text of jig's rules and skills. With the released text it hasn't run again.
+- **The browser tests of a larger web app ran behind hopper's walls,** all 2,246, unchanged, with a command of the project (2026-12-30, on one Mac). 2,026 passed, some only when they ran again, 200 are skipped by the project, and 20 failed. Most of those start their own browser or need the internet.
+  No paid worker has used such a command yet.
 - **On the tools themselves:** hopper built 14 small slices in jig, servo and gauge, each at the first try, and the owner merged them.
 
 It is not shown that the tools make real work better.
@@ -35,7 +40,7 @@ It is not shown that the tools make real work better.
 ## Known limits
 
 - **jig:** nobody has seen the hooks run in a real session on Codex or Copilot CLI.
-- **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages.
+- **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.
 - **The walls around the worker** are Claude Code's sandbox, and its maker says that this isn't a security boundary. They held against 88 attempts to get out. hopper's `bench/walls` has to run again after each update of Claude Code.
 - **hopper and `servo review`** were tried on macOS only.
 - **The review is exacting.** Work in a field without a clear end, such as reading Markdown, gets stuck more often. Smaller slices and limits written into the plan help.
@@ -45,8 +50,4 @@ It is not shown that the tools make real work better.
 
 ## Open for the owner
 
-- People who installed a beta of jig follow `v3-lean`, the branch where the work is done, and [decision 0010](../decisions/adr-0010-how-releases-reach-people.md) wants a branch that moves only with a release. For Claude Code the marketplace file names the tag.
-  For Codex and Copilot CLI it names none, so they probably get the newest commit; nobody has tried it.
-  With the name `jig` comes such a branch, `beta` ([decision 0016](../decisions/adr-0016-the-plugin-is-called-jig.md)).
-- There are no branch rules on the branches of the four repos, so servo's result is advice there.
 - The `.claude/settings.json` of hopper, servo and gauge names the v3 beta. Changing that also turns off its hook against destructive commands.
