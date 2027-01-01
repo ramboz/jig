@@ -117,8 +117,8 @@ One slice, [003-01](slice-01-three-questions.md), which stays `draft` until then
 - the skill `fix`: three bugs or more no longer go to `spec` for their number alone.
 - the skill `build`: the result is run before the review, the reviewer gets the three questions, and the second reviewer looks at the repair. "Never a third time" stays. Large direct work gets the second reviewer too. With a screen, the reviewer gets pictures and all that the builder saw. The skill `fix` asks for the run too.
 
-The plugin may have 1,020 lines ([0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md)). Plan 004 takes 8 of the new ones, so 12 are left for this. New text takes the place of old text where it can.
-Plans [001](../001-secrets-and-reviews/slice-02-review-direct-work.md) and [004](../004-decide-shows-the-text/spec.md) change the same page or skills. 004 waits for the trials here. Slice 001-02 says who reviews, and this plan says what
+The plugin may have 1,020 lines ([0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md)). The plugin has 1,001 now and plan 004 takes 7, so 12 are left for this. New text takes the place of old text where it can.
+Plans [001](../001-secrets-and-reviews/slice-02-review-direct-work.md) and [004](../004-decide-shows-the-text/spec.md) change the same page or skills. 004 no longer waits for the trials here: whichever is built second tries the page of rules with both changes. Slice 001-02 says who reviews, and this plan says what
 they are asked and what follows: whichever is built second takes over the text of the first.
 
 Before the release the changed text is tried with real sessions, for at most $25: the short and the long lists of earlier trials, one large clear request, one that touches a decision which a test can check, and one with a screen. **What is expected changes:** the long list
