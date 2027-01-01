@@ -41,7 +41,8 @@ start an agent, say in `## Notes` that nobody has reviewed this.
 
 If the slice can't be built without going against a decision in force, stop. Undo your own other changes, so that the code and the slice's status are
 as they were. Write the replacement you propose as a new file, `docs/decisions/adr-NNNN-<words>.md`, with `status: proposed` in its frontmatter and
-the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that and say so. Only the owner accepts it.
+the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that, and show its Decision and Replaces
+word for word. Only the owner accepts it.
 
 If nobody is there to ask, do the same for anything else that only the owner can settle: an acceptance test that contradicts its criterion, a file of
 theirs that has to change, a package you can't install. Never wait for an answer, and never guess.

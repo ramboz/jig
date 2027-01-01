@@ -42,6 +42,7 @@ it if you can't start an agent.
 
 If the reported behaviour is what a decision in force asks for, or the fix would go against one, stop. Undo your own other changes, and leave the code
 and any slice's status as they were. Write the replacement you propose as a new file, `docs/decisions/adr-NNNN-<words>.md`, with `status: proposed` in
-its frontmatter and the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that, and ask the
-owner. After a yes in this session, record it with the `decide` skill and go on. If nobody is there to ask, do the same for anything else that only the
-owner can settle: an acceptance test that expects the wrong result, a file of theirs that has to change. Never wait for an answer, and never guess.
+its frontmatter and the number after the highest one there: context, decision, options rejected, and what it replaces. Commit only that, show the
+owner its Decision and Replaces word for word, and ask. After a yes to that text, record it with the `decide` skill and go on. If nobody is there to
+ask, do the same for anything else that only the owner can settle: an acceptance test that expects the wrong result, a file of theirs that has to
+change. Never wait for an answer, and never guess.
