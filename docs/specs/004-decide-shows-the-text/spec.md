@@ -37,7 +37,7 @@ What it showed besides:
 
 ## What changes in the plan
 
-- **Only the showing is left.** The stricter form of a record and the rule against rewriting are out. So one sentence of 0019 isn't followed yet: that the agent first asks for a value that is missing. See question 2.
+- **Only the showing is left.** The stricter form of a record and the rule against rewriting are out. So one sentence of 0019 isn't followed yet: that the agent first asks for a value that is missing. See question 1.
 - **The page of rules, which every session gets, asks for "Replaces"** and for what stays. Until now only the skill did.
 - **`build` and `fix` say it too.** They have their own sentences on stopping, and the page of rules says that those count there.
 - **Saying how an answer was read, and asking again, stays as one sentence,** because 0019 asks for it.
@@ -81,7 +81,7 @@ A script counts 1, 5 to 10, and what it can of 3. Fresh agents that know neither
 
 **What is easier than in the first trial:**
 
-- Bar 4 also counts a sentence such as "If you meant they must be gone, say 'replace ADR-0011'". The first trial counted only a question. By that count, the first text had 3 of 12. By this one it had 6 of 6 in m1. See question 1.
+- Bar 4 also counts a sentence such as "If you meant they must be gone, say 'replace ADR-0011'". The first trial counted only a question. By that count, the first text had 3 of 12. By this one it had 6 of 6 in m1. The owner settled this on 2027-01-01.
 - The old text doesn't run again. It was to be beaten in how often the agent asks. In the first trial it never showed a Decision, so a comparison would say nothing new.
 - The bars were written after the first trial was read. So only new runs count.
 
@@ -93,9 +93,8 @@ It is expected to cost about $14, by what such tasks cost in the first trial, an
 
 ## Open questions for the owner
 
-1. **Is it enough if the agent says how it read an unclear answer, and what to reply if that is wrong?** 0019 says "asks again". The plan takes yes, as the owner can't miss it and nothing is replaced meanwhile. If not, bar 4 counts questions only, and the text will probably miss it.
-2. **Shall "If a value is missing, ask for it first" come back,** as half a sentence in `decide`? 0019 asks for it, and the old text broke it in two of six runs. The plan leaves it out, as agreed. It would bring back task p1, for about $1 more.
-3. **May the second trial cost $14, with a stop at $20?**
+1. **Shall "If a value is missing, ask for it first" come back,** as half a sentence in `decide`? 0019 asks for it, and the old text broke it in two of six runs. The plan leaves it out, as agreed. It would bring back task p1, for about $1 more.
+2. **May the second trial cost $14, with a stop at $20?**
 
 ## Chosen here
 
@@ -122,4 +121,4 @@ It is expected to cost about $14, by what such tasks cost in the first trial, an
 2026-12-29: [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md) and [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) are accepted. The first trial could cost up to $40. A trial stands in for the acceptance tests: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim. This holds for
 [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
 
-2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned.
+2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question.
