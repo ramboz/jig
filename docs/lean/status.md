@@ -8,7 +8,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 
 | Tool | Release | Branch |
 |---|---|---|
-| jig | [v3.0.0-beta.19](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.19) | `v3-lean` |
+| jig | [v3.0.0-beta.20](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.20) | `v3-lean` |
 | servo | [v1.0.0-beta.9](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.9) | `v1-lean` |
 | hopper | [v0.2.0-beta.7](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.7) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
@@ -16,7 +16,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
-New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
+New in beta.20: before a decision replaces another one, the owner is shown its text word for word and asked. New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
 **In hopper,** new in beta.7: it waits an hour for GitHub's check, not half an hour. If GitHub can't be reached for a moment while it is at a slice, it takes the step again. Both had ended runs in which nothing was wrong.
 New in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
@@ -31,7 +31,7 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 - **On small, clear tasks in an invented project,** on two Claude models: with jig's page of rules and the list of decisions, the agent broke none of the recorded decisions in 24 runs on each model. With the same decisions in the repo and no jig, it broke 21 and 16
   ([all tests](https://github.com/ramboz/hopper/tree/v0-lean/bench)).
 - **Large work comes with a plan, most of the time.** A long list of faults was planned in 8 of 9 runs on each model, which is just what the trial asked for. A short list was fixed at once in 6 of 6 ([results](https://github.com/ramboz/hopper/blob/v0-lean/bench/evals/results-3.md)).
-- **New text on decisions was tried twice** in the same invented project, on two Claude models (2027-01-01). The first version held eight of twelve bars and was dropped. The second is in the plugin now, and in no release yet. In all 34 runs where a request went against a decision without naming it, the owner was shown the new text first, and all 22 that were then accepted were as shown. It held eleven of its twelve bars.
+- **New text on decisions was tried twice** in the same invented project, on two Claude models (2027-01-01). The first version held eight of twelve bars and was dropped. The second is in the plugin since beta.20. In all 34 runs where a request went against a decision without naming it, the owner was shown the new text first, and all 22 that were then accepted were as shown. It held eleven of its twelve bars.
   The one on code that goes against the old decision got 6 of 12, and needed 12. By the report, the bench had asked its readers too widely, and the project had a fault of its own from the start. The plan said that nothing ships if a bar is missed. The owner read the result and accepted the text with this miss on record
   ([results](https://github.com/ramboz/hopper/blob/02236cb/bench/decide/second/results.md)). Not shown: that it prevents what [issue 397](https://github.com/ramboz/jig/issues/397) reports, as the older text replaced nothing after an unclear answer either, and how it does in a slice or a bug fix.
 - **A demo with nobody present:** six planned slices of [a small command-line tool](https://github.com/ramboz/lean-demo) were built, checked, reviewed and merged in one run, for $4.82 in 35 minutes, and are right by tests that no worker saw. The slice that goes against a
@@ -49,6 +49,7 @@ It is not shown that the tools make real work better.
 
 ## Known limits
 
+- **A decision can still be accepted before its text was shown,** in one case: a proposal from an earlier session isn't merged, and the owner says "accept it" and names the decision that it replaces. This comes from reading the text, not from a session. [Slice 004-01](../specs/004-decide-shows-the-text/slice-01-the-text-is-shown.md) lists it with three smaller weak places.
 - **jig on Codex:** nobody has seen the hooks run in a real session.
 - **jig on Copilot CLI:** when Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.
