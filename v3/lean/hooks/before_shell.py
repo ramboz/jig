@@ -179,8 +179,8 @@ def main() -> None:
     try:
         data = json.load(sys.stdin)
         shell = str(data.get("toolName" if copilot else "tool_name")).lower() == "bash"  # Copilot asks about each tool, and a patch is no JSON
-        given = data.get("toolArgs" if copilot else "tool_input") if shell else None
-        command = str((json.loads(given) if isinstance(given, str) else given or {}).get("command"))
+        given = (data.get("toolArgs" if copilot else "tool_input") if shell else None) or {}
+        command = str((json.loads(given) if isinstance(given, str) else given).get("command"))
         if re.search(r"\b(?:commit|push)\b", command.partition("git")[2]):
             signal.signal(signal.SIGALRM, signal.default_int_handler)
             signal.alarm(5)
