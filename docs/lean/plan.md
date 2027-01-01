@@ -42,4 +42,4 @@ None of this is planned yet. Each needs a plan, and the owner decides whether an
 
 - [Tickets and wikis as the place where people work](../decisions/adr-0012-trackers-feed-git-and-git-is-judged.md), with git keeping what was approved. This is proposed, not decided.
 - A fix that changes only tests, such as for a test that fails now and then: it can't show a test that fails on the old code ([issue 339](https://github.com/ramboz/jig/issues/339), from the v3 beta). How servo should judge it is open.
-- A GitHub account of its own for the worker, running in GitHub Actions, merging by risk, Codex and Copilot as workers, and Linux.
+- A GitHub account of its own for the worker, running in GitHub Actions, merging by risk, Codex as a worker, and Linux.

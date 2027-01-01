@@ -186,7 +186,7 @@ Type the commands that begin with `hopper` [in a terminal](#in-a-terminal), and 
 - **The worker can't open a port, so it can't run tests that start a server**, unless you set `"local_servers": true` in `hopper.json`. Then it can also reach everything that listens on your
   computer, such as a database or a development server, and through those whatever they can do. Leave it off if you can.
 - **Tests that need a browser** need one more thing: a script of your project that starts it beside the worker. `/hopper:setup` brings one for Playwright and one for Puppeteer. They are new: one paid worker has used each of them
-  ([how it works](https://github.com/ramboz/hopper/blob/v0.2.0-beta.7/README.md#a-command-of-your-own-beside-the-worker)).
+  ([how it works](https://github.com/ramboz/hopper/blob/v0.2.0-beta.8/README.md#a-command-of-your-own-beside-the-worker)).
 - **It has trouble where a field has no clear end.** The review is exacting, and finds rare bugs that are real. In the demo, two of six changes needed the stronger model. It got both right at its first try, in a plan that says
   which rare forms don't count. Small changes with clear limits go through at the first or second try.
 - **It is as good as your tests.** What neither they nor the review notice gets through.
@@ -232,7 +232,7 @@ The same for gauge, if you took step 10. Then start a new session. `hopper` in t
 **If you followed this page before 30 December 2026**, you have the folder `~/lean` and a line with `lean` in `~/.zshrc`. Do step 1, and turn off or uninstall the plugins that you had before, as in step 2. Then you can delete both. The same goes for clones in `~/.ai-pegboard` and the line with them in the `PATH`. As long as they are there, hopper takes the servo from them, as a command in the `PATH` comes first.
 
 servo's check on GitHub doesn't change with this. Your `.github/workflows/servo.yml` names it by a commit. To take a newer one, put the commit of the release and its number in, as in
-the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.7/skills/setup/servo.yml), in a pull request of its own.
+the file of [the newest hopper](https://github.com/ramboz/hopper/blob/v0.2.0-beta.8/skills/setup/servo.yml), in a pull request of its own.
 
 ## Tell us
 

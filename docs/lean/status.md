@@ -10,7 +10,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 |---|---|---|
 | jig | [v3.0.0-beta.20](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.20) | `v3-lean` |
 | servo | [v1.0.0-beta.9](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.9) | `v1-lean` |
-| hopper | [v0.2.0-beta.7](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.7) | `main`. The release is a commit beside it |
+| hopper | [v0.2.0-beta.8](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.8) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
@@ -18,10 +18,11 @@ Installing them from GitHub was tried on Linux. The set-up on a Mac was not trie
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 New in beta.20: before a decision replaces another one, the owner is shown its text word for word and asked. New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
-**In hopper,** new in beta.7: it waits an hour for GitHub's check, not half an hour. If GitHub can't be reached for a moment while it is at a slice, it takes the step again. Both had ended runs in which nothing was wrong.
+**In hopper,** new in beta.8: a project can have GitHub Copilot CLI build its slices, in place of Claude Code ([how, and what differs](https://github.com/ramboz/hopper/blob/v0.2.0-beta.8/README.md#copilot-as-the-worker)).
+New in beta.7: it waits an hour for GitHub's check, not half an hour. If GitHub can't be reached for a moment while it is at a slice, it takes the step again. Both had ended runs in which nothing was wrong.
 New in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
 ([how to change over](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6)). New in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
-([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.7/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
+([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.8/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
 
 **The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup writes them since v0.2.0-beta.3. The old names, `servo` and `servo-review`, go on working. A project that has
 them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
@@ -43,7 +44,9 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 
 - **jig and gauge work on GitHub Copilot CLI,** in nine short sessions with the model `gpt-6.1-sol` and a small invented project (2027-01-01, on one Mac). Each session with jig was given the rules, the decision in force and the ready slice at the start. The one that was asked for both the decision and the slice named them without opening a file.
   A commit and a push with a secret were refused, and clean ones went through. Each of the four skills was used once, for a plain request, and did what it should. gauge gave the credits of each session under its project, with the same sum as Copilot's own numbers.
-- **servo and hopper can be installed on Copilot CLI too, and were tried there only a little.** In the same trial, with servo loaded from a folder, `servo check` ran there, and the skill for the review said the price and started the right command, which a stand-in took. `hopper status` ran too. No review and no worker was started. servo's check doesn't need Claude Code, but its review does. hopper needs Claude Code with jig and servo installed in it, also when Copilot starts it. Before beta.9, servo didn't start when Copilot had installed it. Since then its check passed from such an installation, but nobody has used its skills from one in a real session.
+- **servo and hopper can be installed on Copilot CLI too, and were tried there only a little.** In the same trial, with servo loaded from a folder, `servo check` ran there, and the skill for the review said the price and started the right command, which a stand-in took. `hopper status` ran too. No review and no worker was started from there. servo's check doesn't need Claude Code, but its review does. hopper needs Claude Code with jig and servo installed in it, also when Copilot starts it. Before beta.9, servo didn't start when Copilot had installed it. Since then its check passed from such an installation, but nobody has used its skills from one in a real session.
+- **Copilot built one small slice for hopper,** with the model `gpt-6.1-sol` in a throwaway project on GitHub (2027-01-01, on one Mac). It took one try, $0.13 and two and a half minutes, and servo's check passed. Nobody has reviewed that code.
+  Attempts to get out of the walls were refused, with a stand-in for the model and with two real models. Each real model needed a second run, as it left some attempts out in the first. Not tried: a larger slice, and a second try after a failed one.
 
 It is not shown that the tools make real work better.
 
@@ -54,6 +57,7 @@ It is not shown that the tools make real work better.
 - **jig on Copilot CLI:** when Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.
 - **The walls around the worker** are Claude Code's sandbox, and its maker says that this isn't a security boundary. They held against 88 attempts to get out. hopper's `bench/walls` has to run again after each update of Claude Code.
+- **The walls around a Copilot worker** are hopper's own, and hopper tests them before each try. Copilot's file tools run outside them, held only by Copilot's own rules. A command can find out the names of files on the computer. Copilot's login is one for GitHub, so more is at stake. `hosts` and `test_environment` don't work with it.
 - **hopper and `servo review`** were tried on macOS only.
 - **The review is exacting.** Work in a field without a clear end, such as reading Markdown, gets stuck more often. Smaller slices and limits written into the plan help.
 - **servo's check accepts work that breaks a decision** if the acceptance tests don't cover it. The review is there for that.
