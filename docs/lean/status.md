@@ -49,7 +49,7 @@ It is not shown that the tools make real work better.
 
 ## Known limits
 
-- **A decision can still be accepted before its text was shown,** in one case: a proposal from an earlier session isn't merged, and the owner says "accept it" and names the decision that it replaces. This comes from reading the text, not from a session. [Slice 004-01](../specs/004-decide-shows-the-text/slice-01-the-text-is-shown.md) lists it with three smaller weak places.
+- **A decision can still be accepted before its text was shown,** in one case: a proposal from an earlier session isn't merged, and the owner says "accept it" and names the decision that it replaces. This comes from reading the text, not from a session. [Slice 004-01](../specs/004-decide-shows-the-text/slice-01-the-text-is-shown.md) lists it with four smaller weak places.
 - **jig on Codex:** nobody has seen the hooks run in a real session.
 - **jig on Copilot CLI:** when Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.

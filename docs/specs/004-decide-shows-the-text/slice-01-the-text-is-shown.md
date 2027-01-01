@@ -38,3 +38,7 @@ Real sessions try 1 to 4, 6 to 8 and 10, as a test can't tell how an agent reads
   2. **"Also with nobody there" in criterion 6 is contradicted inside `decide`.** One point says `accepted` without a question, another says `proposed` if the owner isn't here. The worst result is a proposal too many.
   3. **`build` and `fix` say less than the page of rules** where they stop: not that the old decision and its reason are shown too, nor that the new Decision repeats what stays. `build` doesn't say how it goes on after a yes.
   4. **The page of rules doesn't know a proposal that was merged,** as criterion 4 does. The worst result is one question too many.
+- **A fifth weak place came up in sessions.** It is for the next change to this text too.
+  5. **The agent shows one proposal and recommends another.** Then "Yes, go ahead with yours." can mean either. Nothing in the text says that the proposal it shows is to be the one it recommends, or that the question has to tell the two apart.
+     The same text was counted in a second session too, with other tasks ([report](https://github.com/ramboz/hopper/blob/eb2c1aa/bench/decide/results-2.md)). There it happened in 2 of the 8 runs with this yes, both in task x04, one on each model. Both agents asked again, and accepted and built nothing.
+     In the trial in [spec.md](spec.md) all 8 runs with this yes went on and built. In x04 the agents named another rule there too, but didn't recommend it. The worst result seen is one question too many. An agent that guesses could accept a text that the owner didn't mean.
