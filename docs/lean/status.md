@@ -10,7 +10,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 |---|---|---|
 | jig | [v3.0.0-beta.18](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.18) | `v3-lean` |
 | servo | [v1.0.0-beta.8](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.8) | `v1-lean` |
-| hopper | [v0.2.0-beta.5](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.5) | `main`. The release is a commit beside it |
+| hopper | [v0.2.0-beta.6](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
@@ -18,8 +18,9 @@ Installing them from GitHub was tried on Linux. The set-up on a Mac was not trie
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
-**In hopper,** new in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
-([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.5/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
+**In hopper,** new in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
+([how to change over](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6)). New in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
+([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.6/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
 
 **The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup writes them since v0.2.0-beta.3. The old names, `servo` and `servo-review`, go on working. A project that has
 them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
@@ -32,7 +33,9 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 - **A demo with nobody present:** six planned slices of [a small command-line tool](https://github.com/ramboz/lean-demo) were built, checked, reviewed and merged in one run, for $4.82 in 35 minutes, and are right by tests that no worker saw. The slice that goes against a
   decision stopped with a proposal and no code. It is one run of one project, on 2026-12-26 with an earlier text of jig's rules and skills. With the released text it hasn't run again.
 - **The browser tests of a larger web app ran behind hopper's walls,** all 2,246, unchanged, with a command of the project (2026-12-30, on one Mac). 2,026 passed, some only when they ran again, 200 are skipped by the project, and 20 failed. Most of those start their own browser or need the internet.
-  No paid worker has used such a command yet.
+- **322 browser tests of another larger project ran there with the script for Puppeteer,** unchanged (2026-12-31, on the same Mac). 321 passed, and the other one failed with the built-in browser too. The released script is a little newer: it always adds `--no-sandbox`, without which no browser starts
+  there. With a real browser, all 66 attempts to get out of the walls were refused.
+- **One paid worker used such a command** and fixed a bug of the first app in one try, for $0.66 in 49 minutes (2026-12-31). It saw browser tests fail before its change and pass after it. GitHub was a stand-in, and nobody reviewed the change. Most of the time went into browser tests that nobody had asked for.
 - **On the tools themselves:** hopper built 14 small slices in jig, servo and gauge, each at the first try, and the owner merged them.
 
 It is not shown that the tools make real work better.
