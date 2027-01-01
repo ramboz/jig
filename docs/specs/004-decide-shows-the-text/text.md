@@ -1,6 +1,4 @@
-# The text that was tried
-
-[004-01](slice-01-the-text-is-shown.md) has put it into the plugin.
+# The text to be tried
 
 Against `v3-lean` at ebf4518e. `RULES.md` grows from 23 to 25 lines, `decide` from 49 to 52, `build` from 47 to 48 and `fix` from 47 to 48. The longer text of the first trial is in hopper, in `bench/decide/text.patch`.
 
