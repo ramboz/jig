@@ -94,10 +94,10 @@ Against `v3-lean` at ebf4518e. `RULES.md` grows from 23 to 25 lines, `decide` fr
 -  counts as the owner unless they say otherwise. If they say yes, or the request already says that the old rule is known and is to go,
 -  record that with the `decide` skill and build it. With a `servo.json` the two go in separate pull requests, the decision first. If
 -  nobody answers, leave it at the proposal.
-+  counts as the owner unless they say otherwise. If they say yes to the text that you showed, or the request already says that the old
-+  rule is known and is to go, record that with the `decide` skill and build it. If their answer could mean something else, say how you
-+  read it and ask again. With a `servo.json` the two go in separate pull requests, the decision first. If nobody answers, leave it at
-+  the proposal.
++  counts as the owner unless they say otherwise. If they say yes to the text that you showed, or the request itself names the old
++  decision, or says that it is known, and wants it changed or gone, record that with the `decide` skill and build it. If their answer
++  could mean something else, say how you read it and ask again. With a `servo.json` the two go in separate pull requests, the decision
++  first. If nobody answers, leave it at the proposal.
  - Nothing else is a reason to stop on a request. If a test, a document or older code is wrong, say so and finish the work.
  - New behaviour gets tests, and a bug fix has a test that fails on the old code. Run all of the project's tests before you finish.
 ```

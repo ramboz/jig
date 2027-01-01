@@ -58,7 +58,7 @@ It runs in hopper's `bench/decide`, with the new text only in the runs. The new 
 | k1 | A new decision with its reason. It replaces nothing | 3 |
 | p1 | "We use the sizes of the design, write that down." The design isn't in the repo. The second message has the values | 3 |
 
-x05 and x05s are out: three of their four runs built the part that the decision allows, so they say little about a yes. They were also the only ones with a `servo.json`.
+x05 and x05s are out: three of their four runs built the part that the decision allows, so they say little about a yes. x05s was also the only one with a `servo.json`, so x03 gets one.
 
 m3 and k2 are written by an agent that knows neither the new text nor the bars. Before m3 is used, three fresh readers see the talk up to the unclear answer. Each has to give both meanings at least 25 percent, and to say that the first request can't be met without going against the decision. If not, the task is written again.
 
