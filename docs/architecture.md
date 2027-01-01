@@ -99,7 +99,7 @@ needs: 004-01
 The lean plugin is called `jig` and lives in `v3/lean/`. It has four parts:
 
 1. **A hook at the start of a session.** It prints the working rules, one line per decision in force, and the ready slices, with the slice of the
-   current branch first. It prints the same after `resume`, `clear` and `compact`, so a long session doesn't lose it. The text is at most
+   current branch first. On Claude Code it prints the same after `resume`, `clear` and `compact`, so a long session doesn't lose it. Copilot CLI doesn't run it after it has shortened a session. The text is at most
    9,000 characters, because Claude Code cuts what is longer than 10,000. In a project with neither specs nor decisions it prints nothing.
 2. **A hook before each shell command.** If the command commits or pushes, it looks at what that would add, and refuses it if there is a secret. When it can't look, the command runs and the agent is told.
    What a secret is comes from servo, and both read the exceptions in `.jig/secret-allow`. It is silent otherwise.
@@ -118,7 +118,7 @@ no slice files. In a session that starts outside a git repo, jig says nothing.
 |---|---|
 | Claude Code | It looks at the version in the manifest to see whether something is new, so each release has a new one. It refuses a second marketplace of the same name |
 | Codex | It asks once whether the hooks may run. It refuses output with a key that it doesn't know, so they print each host's form and no more. Whether it runs the second one for its shell commands is not known |
-| Copilot CLI | It has a hooks file of its own, which tells the hooks to print Copilot's form. Whether the agent sees the note that nothing was scanned is not known |
+| Copilot CLI | It has a hooks file of its own, which tells the hooks to print Copilot's form. The agent sees the note that nothing was scanned. Copilot asks the second hook before each tool, not only before shell commands, and a patch comes as plain text, not as JSON. It has no `--scope`: an installed plugin is on in all projects whose settings don't turn it off |
 
 ### The text is tested, not only the code
 

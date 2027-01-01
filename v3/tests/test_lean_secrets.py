@@ -177,6 +177,13 @@ class Around(Hook):
         what, said = self.ask(f"git commit -m x k={TOKEN}")
         self.assertEqual((what, TOKEN in said), ("not scanned", False))
 
+    def test_a_tool_that_is_no_shell_gets_no_note(self):
+        """Copilot CLI gives the patch of `apply_patch` as plain text, not as JSON, and asks this hook about every tool."""
+        for name, args, note in (("apply_patch", "*** Begin Patch\n*** Add File: a\n+git commit\n*** End Patch\n", False), ("bash", "git commit -m x", True), ("bash", "", False)):
+            with self.subTest(name, args=args):
+                r = run([sys.executable, str(HOOK), "copilot"], self.dir, stdin=json.dumps({"toolName": name, "toolArgs": args, "cwd": self.dir}))
+                self.assertEqual((r.returncode, r.stderr, "not scanned" in r.stdout), (0, "", note), r.stdout)
+
     def test_a_long_text_takes_no_time(self):
         start = time.monotonic()
         self.expect("silent", "echo " + "git " * 60000)

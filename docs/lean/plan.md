@@ -35,7 +35,7 @@ None of this is planned yet. Each needs a plan, and the owner decides whether an
 - **A session that starts in a folder above the repo gets nothing from jig,** as with several repos side by side. It should at least hear that a project below uses it ([issue 377](https://github.com/ramboz/jig/issues/377)).
 - **A decision that is made in passing isn't written down** unless someone asks for it ([issue 108](https://github.com/ramboz/jig/issues/108)).
 - **Work across several repos:** one repo holds the plans, and a slice names the repos that it changes. `jig lint` already checks such a `repos:` line, and nothing else uses it.
-- **Real sessions on Codex and Copilot CLI,** and a real repo with several projects in `.jig/projects`.
+- **Real sessions on Codex,** and a real repo with several projects in `.jig/projects`.
 - **Sessions with very many plugins:** the host may then show some skills without their description, so that they no longer load by themselves.
 
 **For all four**

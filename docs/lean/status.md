@@ -1,6 +1,6 @@
 # Status
 
-Where the four tools stand on 2026-12-31. What may come next is in [the plan](plan.md).
+Where the four tools stand on 2027-01-01. What may come next is in [the plan](plan.md).
 
 ## Released
 
@@ -37,11 +37,16 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 - **One paid worker used such a command** and fixed a bug of the first app in one try, for $0.66 in 49 minutes (2026-12-31). It saw browser tests fail before its change and pass after it. GitHub was a stand-in, and nobody reviewed the change. Most of the time went into browser tests that nobody had asked for.
 - **On the tools themselves:** hopper built 14 small slices in jig, servo and gauge, each at the first try, and the owner merged them.
 
+- **jig and gauge work on GitHub Copilot CLI,** in nine short sessions with the model `gpt-6.1-sol` and a small invented project (2027-01-01, on one Mac). Each session with jig was given the rules, the decision in force and the ready slice at the start. The one that was asked for both the decision and the slice named them without opening a file.
+  A commit and a push with a secret were refused, and clean ones went through. Each of the four skills was used once, for a plain request, and did what it should. gauge gave the credits of each session under its project, with the same sum as Copilot's own numbers.
+- **servo and hopper can be used from Copilot CLI, but aren't offered there yet.** In the same trial, `servo check` ran there, and the skill for the review said the price and started the right command, which a stand-in took. `hopper status` ran too. No review and no worker was started. Both need Claude Code, also when Copilot starts them.
+
 It is not shown that the tools make real work better.
 
 ## Known limits
 
-- **jig:** nobody has seen the hooks run in a real session on Codex or Copilot CLI.
+- **jig on Codex:** nobody has seen the hooks run in a real session.
+- **jig on Copilot CLI:** up to beta.18, the agent is told "not scanned for secrets" each time it edits a file with the tool `apply_patch`, also when nothing is committed. This is fixed on the branch, and not released. When Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.
 - **The walls around the worker** are Claude Code's sandbox, and its maker says that this isn't a security boundary. They held against 88 attempts to get out. hopper's `bench/walls` has to run again after each update of Claude Code.
 - **hopper and `servo review`** were tried on macOS only.
