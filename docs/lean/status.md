@@ -10,7 +10,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 |---|---|---|
 | jig | [v3.0.0-beta.19](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.19) | `v3-lean` |
 | servo | [v1.0.0-beta.9](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.9) | `v1-lean` |
-| hopper | [v0.2.0-beta.6](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6) | `main`. The release is a commit beside it |
+| hopper | [v0.2.0-beta.7](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.7) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
@@ -18,9 +18,10 @@ Installing them from GitHub was tried on Linux. The set-up on a Mac was not trie
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
 New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
-**In hopper,** new in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
+**In hopper,** new in beta.7: it waits an hour for GitHub's check, not half an hour. If GitHub can't be reached for a moment while it is at a slice, it takes the step again. Both had ended runs in which nothing was wrong.
+New in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
 ([how to change over](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6)). New in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
-([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.6/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
+([how](https://github.com/ramboz/hopper/blob/v0.2.0-beta.7/README.md#a-command-of-your-own-beside-the-worker)). New in beta.4: a worker's change can't slip into a protected file that was moved.
 
 **The checks on GitHub** are called `servo-tests-and-rules` and `servo-code-review` in the four repos. hopper's setup writes them since v0.2.0-beta.3. The old names, `servo` and `servo-review`, go on working. A project that has
 them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/docs/specs/057-names-of-the-checks/spec.md#the-change-to-the-new-names).
