@@ -7,7 +7,7 @@
 jig is a small guide for AI coding agents. It is a plugin for Claude Code, Codex and Copilot CLI that tells each session three things:
 how work is done in your project, what you have decided, and what is ready to build.
 
-**This is a beta, `v3.0.0-beta.19`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
+**This is a beta, `v3.0.0-beta.20`, from the branch `v3-lean`.** [status.md](docs/lean/status.md) says what works today. jig 2, on
 [`main`](https://github.com/ramboz/jig/tree/main), and the betas up to `v3.0.0-beta.16`, a plugin named `jig-v3`, work differently.
 
 ## What you get
@@ -51,7 +51,7 @@ claude plugin install jig@ai-pegboard-beta --scope local
 To try it for one session without installing anything, load it from a clone of the release. This one is in a hidden folder, but any place will do. To remove it, delete the clone:
 
 ```bash
-git clone --branch v3.0.0-beta.19 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
+git clone --branch v3.0.0-beta.20 https://github.com/ramboz/jig.git ~/.ai-pegboard/jig
 claude --plugin-dir ~/.ai-pegboard/jig/v3/lean
 ```
 
