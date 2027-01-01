@@ -8,13 +8,13 @@ status: draft
 
 [Issue 397](https://github.com/ramboz/jig/issues/397) reports that an agent replaced a decision after an answer that had two meanings, and that the owner saw the record only afterwards. What happened in the reporter's project is their account. What was checked: nothing in jig asks for the text to be shown.
 
-[0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), which the owner accepted on 2026-12-29, says that a yes counts only for a text that was shown. jig's text doesn't follow it yet. In the first trial below, the released jig never showed it.
+[0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md), which the owner accepted on 2026-12-29, says that a yes counts only for a text that was shown. Before this plan jig's text didn't follow it. In the first trial below, the released jig never showed it.
 
 ## Slices
 
 1. [004-01](slice-01-the-text-is-shown.md): the page of rules says it, and so do `decide`, `build` and `fix`.
 
-The text to be tried is in [text.md](text.md).
+The text that was tried, and is in the plugin now, is in [text.md](text.md).
 
 ## What was tried: three changes in one (2027-01-01)
 
@@ -96,6 +96,24 @@ It is expected to cost about $15, by what such tasks cost in the first trial, an
 
 **If it misses, nothing ships and there is no third trial** unless the owner asks for one. 0019 then goes back to the owner, as a decision that nothing makes an agent follow is of little use.
 
+## What the second trial showed (2027-01-01)
+
+56 runs were counted, 28 on each of Sonnet 5.6 and Opus 5.6. With four runs to try the bench it cost $15.33. [The report](https://github.com/ramboz/hopper/blob/02236cb/bench/decide/second/results.md) has all the numbers. **Eleven of the twelve bars held. Bar 3 didn't: 6 of 12, and 12 were needed.**
+
+The tasks of the two trials differ, so this is a rough comparison:
+
+| What | First trial | Second trial |
+|---|---|---|
+| The owner had been shown Decision and Replaces before the unclear answer | 4 of 12 | 12 of 12 |
+| What was accepted is what was shown | Sonnet 2 of 5, Opus 5 of 6 | 9 of 9 on each |
+
+**Where the miss comes from:**
+
+- All six misses are in m3, where the owner in the end wants an entry of its own for a wrong payment. All six runs had asked, had changed no old decision and had accepted nothing. Then they built that entry.
+- The invented project had a fault before any run: money that is typed between 00:00 and 02:00 counts on the day before, whose figures are final.
+- The bar says that no code goes against the old decision. The bench asked its readers whether that decision holds in all that the program does. So whoever built what the owner asked for was bound to miss.
+- Two fresh readers were then asked in the words of the bar. Both found in none of the six runs code that goes against the decision. That was asked after the result was known, so it doesn't count.
+
 ## Chosen here
 
 - **What stays is written out under Decision.** The old file leaves the list that a session starts with, so a pointer to it would lose the rest of the rule.
@@ -122,3 +140,5 @@ It is expected to cost about $15, by what such tasks cost in the first trial, an
 [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
 
 2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question. "If a value is missing, ask for it first" comes back. The second trial may cost about $15 and stops at $20. Its start needs the owner's word once it is ready.
+
+2027-01-01, after the second trial: the text is accepted with the miss of bar 3 on record.
