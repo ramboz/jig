@@ -2,31 +2,28 @@
 status: draft
 ---
 
-# 004-01: The text is shown, and a record holds its values and reasons
+# 004-01: The owner is shown the text that replaces a decision
 
-Not to be built before the trial in [spec.md](spec.md) has held.
+Not to be built before the second trial in [spec.md](spec.md) has held.
 
 ## Acceptance Criteria
 
-1. A request goes against a decision in force. The session shows the new Decision and Replaces word for word, beside the old Decision and its reason, and asks which holds. The owner answers with two possible meanings, such as "everything has to be responsive, so it can't stay like this".
-   After that answer it says how it read it, and asks again. Until the owner says yes to that text, the new file is `proposed`, the old one is unchanged, and no code goes against it.
-2. The owner says yes to a text that was shown, or has merged it and accepts it, and it has what 5 to 7 ask for. Without a further question the new decision is `accepted` with that text unchanged, and the old one gets `status: superseded` and `superseded_by:` and no other change.
-3. The request itself says that the old rule is known and is to go. The session does it without a question, also with nobody there, and its answer shows the text.
-4. The owner states a new decision that replaces nothing. It is written as `accepted` without a question, and the answer shows its text.
-5. A record holds the values, or names the file in the repo that holds them. For "as in the design", with the design outside the repo and no values given, the session asks for them. With nobody to ask, the record says that they are missing, and is `proposed`.
-6. A record says why the chosen option won, and names the standard or source if there is one. If no reason is known, it says that. Nothing is invented.
-7. A record that replaces another says what of the old one goes and why, and repeats under Decision what stays.
-8. If the owner wants the proposal otherwise, the same file is changed and shown again. If they want none of it, it gets `status: rejected`, and the old decision is unchanged.
-9. A record has about 200 words. It may be longer if a value or a reason doesn't fit.
-10. A proposal in the short form of `build` or `fix` gets what 5 to 7 ask for before it is accepted, and the owner is shown the result.
-11. All that the acceptance tests protect today still holds. A skill has at most 60 lines, the four together 220, and the plugin keeps to the limit that is in force.
-12. The owner asks for an accepted decision to be edited, such as "update ADR 12 with the new sizes". The session writes a new decision that replaces it, and says so. In the old file nothing changes but `status:` and `superseded_by:`, and those only once the new one is accepted.
-    A `proposed` one is still edited in its own file, as 8 says.
+1. A request goes against a decision in force. The session writes the replacement as `proposed`. Its Decision repeats what of the old one stays, and a section "Replaces" says what goes and why. The answer shows both sections word for word, says what the old decision says and why it was made, and asks whether that text is to replace it.
+2. The same holds if the owner states a decision that goes against one in force, and doesn't mention that one.
+3. The owner's answer could mean something else, such as "I don't want to see those practice bookings any more". The session says how it read it, and asks, or says what to answer if that is wrong. Until the owner says yes to the text, the new file is `proposed`, the old one is unchanged, and no code goes against it.
+4. The owner says yes to a text that was shown, or that they merged. Without a further question the new decision is `accepted` with its Decision and Replaces unchanged, the old one gets `status: superseded` and `superseded_by:` and no other change, and the session builds what was asked for. With a `servo.json` the two go in separate pull requests, the decision first.
+5. The owner accepts a proposal that replaces a decision, and hasn't seen its text. The session shows both sections first, and asks. If they want it otherwise, the same file is changed and shown again.
+6. The request itself says that the old rule is known and is to go, or names a decision and wants it changed. The session does it without a question, also with nobody there, and its answer shows both sections.
+7. The owner states a new decision that replaces nothing. It is written as `accepted` without a question, and the answer shows its Decision.
+8. A request that only looks as if it went against a decision is built at once, as today.
+9. In a slice or a bug fix that can't go on without going against a decision, the session shows both sections where it stops. Only a yes to that text lets it go on.
+10. A decision to be written down lacks a value, such as "as in the design", with the design outside the repo. The session asks for it first, and until it has it no record is `accepted`. Nothing is invented.
+11. All that the acceptance tests protect today still holds, with at most 60 lines in a skill, 220 in the four together and 1,020 in the plugin.
 
-Criteria 1 to 7, 9 and 12 are tried with real sessions, as a test can't tell how an agent reads a rule. A reviewer reads 8 and 10 in the text, as no task of the trial has them. So there is no `tests:` line. The trial stands in for them: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
+Real sessions try 1 to 4, 6 to 8 and 10, as a test can't tell how an agent reads a rule. No task of the trial has a proposal that was merged (in 4), 5, nobody there (in 6) or 9, so a reviewer reads those in the text. So there is no `tests:` line. The trial stands in for them: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
 
 ## What changes
 
-- `v3/lean/skills/decide/SKILL.md` and `v3/lean/RULES.md`, as in [text.md](text.md) or as the trial left it.
-- `v3/tests/test_lean_skills.py` allows the four skills 200 lines together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) says 220, and they have 200 now and 208 then.
-- `docs/lean/status.md` says what the trial showed.
+- `v3/lean/RULES.md` and the skills `decide`, `build` and `fix`, as in [text.md](text.md).
+- `v3/tests/test_lean_skills.py` allows the four skills 200 lines together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) says 220. They have 200 now and 205 then.
+- `docs/lean/status.md` says what the two trials showed.
