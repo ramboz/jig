@@ -96,10 +96,6 @@ It is expected to cost about $15, by what such tasks cost in the first trial, an
 
 **If it misses, nothing ships and there is no third trial** unless the owner asks for one. 0019 then goes back to the owner, as a decision that nothing makes an agent follow is of little use.
 
-## Open question for the owner
-
-**May the second trial cost $15, with a stop at $20?**
-
 ## Chosen here
 
 - **What stays is written out under Decision.** The old file leaves the list that a session starts with, so a pointer to it would lose the rest of the rule.
@@ -125,4 +121,4 @@ It is expected to cost about $15, by what such tasks cost in the first trial, an
 2026-12-29: [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md) and [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) are accepted. The first trial could cost up to $40. A trial stands in for the acceptance tests: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim. This holds for
 [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
 
-2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question. "If a value is missing, ask for it first" comes back.
+2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question. "If a value is missing, ask for it first" comes back. The second trial may cost about $15 and stops at $20. Its start needs the owner's word once it is ready.
