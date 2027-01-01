@@ -1,10 +1,10 @@
 ---
-status: draft
+status: done
 ---
 
 # 004-01: The owner is shown the text that replaces a decision
 
-Not to be built before the second trial in [spec.md](spec.md) has held.
+The second trial in [spec.md](spec.md) missed one of its twelve bars. The owner accepted the text with that miss on record (2027-01-01). See Notes.
 
 ## Acceptance Criteria
 
@@ -27,3 +27,9 @@ Real sessions try 1 to 4, 6 to 8 and 10, as a test can't tell how an agent reads
 - `v3/lean/RULES.md` and the skills `decide`, `build` and `fix`, as in [text.md](text.md).
 - `v3/tests/test_lean_skills.py` allows the four skills 200 lines together. [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) says 220. They have 200 now and 205 then.
 - `docs/lean/status.md` says what the two trials showed.
+
+## Notes
+
+- **The text is the one that was tried,** word for word.
+- **Bar 3 of the second trial stays missed:** 6 of 12, and 12 were needed. It belongs to criterion 3. The six misses are the six runs of one task, and [spec.md](spec.md) says where they come from. The plan said that nothing ships if a bar is missed. The owner read the result and accepted the text all the same.
+- **Not tried in a session:** a proposal that was merged (in 4), 5, nobody there (in 6) and 9. A fresh agent read those in the text.
