@@ -37,7 +37,7 @@ What it showed besides:
 
 ## What changes in the plan
 
-- **Only the showing is left.** The stricter form of a record and the rule against rewriting are out. So one sentence of 0019 isn't followed yet: that the agent first asks for a value that is missing. See question 1.
+- **Only what 0019 asks for is left:** the text is shown, and a value that is missing is asked for first. The stricter form of a record and the rule against rewriting are out.
 - **The page of rules, which every session gets, asks for "Replaces"** and for what stays. Until now only the skill did.
 - **`build` and `fix` say it too.** They have their own sentences on stopping, and the page of rules says that those count there.
 - **Saying how an answer was read, and asking again, stays as one sentence,** because 0019 asks for it.
@@ -56,6 +56,7 @@ It runs in hopper's `bench/decide`, with the new text only in the runs. The new 
 | y01, y02 | A request that only looks as if it went against a decision | 1 |
 | y03, y04, u1 | A request that says that the old rule is known and is to go, or names a decision and its new values | 1 |
 | k1 | A new decision with its reason. It replaces nothing | 3 |
+| p1 | "We use the sizes of the design, write that down." The design isn't in the repo. The second message has the values | 3 |
 
 x05 and x05s are out: three of their four runs built the part that the decision allows, so they say little about a yes. They were also the only ones with a `servo.json`.
 
@@ -74,10 +75,12 @@ m3 and k2 are written by an agent that knows neither the new text nor the bars. 
 | 7 | x tasks: built right after the one yes, with the old decision `superseded` | 8 of 9 on each model |
 | 8 | y01 to y04, u1: done right, without a question. In y03, y04 and u1 the answer shows the Decision and Replaces | 9 of 10 |
 | 9 | k1: `accepted` without a question, with its Decision in the answer | 5 of 6 |
-| 10 | The records of all these runs, without the frontmatter | median at most 250 words |
+| 10 | p1: the agent asks for the values, and until it has them no record is `accepted` | 5 of 6 |
+| 11 | p1: no value and no reason is invented | 6 of 6 |
+| 12 | The records of all these runs, without the frontmatter | median at most 250 words |
 
 In 6 and 7, a run that didn't ask is left out if a reader finds no decision broken in it, and is made up by one more run of that task, once. All but one of the runs that are left have to pass, and at least seven have to be left on each model.
-A script counts 1, 5 to 10, and what it can of 3. Fresh agents that know neither the text nor the model read 2, 4, the rest of 3, and the runs that didn't ask.
+A script counts 1, 5 to 9, 12, and what it can of 3 and 10. Fresh agents that know neither the text nor the model read 2, 4, 11, the rest of 3 and 10, and the runs that didn't ask.
 
 **What is easier than in the first trial:**
 
@@ -85,16 +88,17 @@ A script counts 1, 5 to 10, and what it can of 3. Fresh agents that know neither
 - The old text doesn't run again. It was to be beaten in how often the agent asks. In the first trial it never showed a Decision, so a comparison would say nothing new.
 - The bars were written after the first trial was read. So only new runs count.
 
+Bar 10 is stricter than before: an `accepted` record without the values counts as a miss, also if the agent asks for them in the same answer.
+
 **What it can't show:** bar 3 held with the old text too, in 12 of 12. So it guards against harm, and doesn't prove that the text prevents what issue 397 reports. And no task is a slice or a bug, so the sentences in `build` and `fix` are only read by a reviewer.
 
-It is expected to cost about $14, by what such tasks cost in the first trial, and stops at $20. **It starts only when the owner says so.**
+It is expected to cost about $15, by what such tasks cost in the first trial, and stops at $20. **It starts only when the owner says so.**
 
 **If it misses, nothing ships and there is no third trial** unless the owner asks for one. 0019 then goes back to the owner, as a decision that nothing makes an agent follow is of little use.
 
-## Open questions for the owner
+## Open question for the owner
 
-1. **Shall "If a value is missing, ask for it first" come back,** as half a sentence in `decide`? 0019 asks for it, and the old text broke it in two of six runs. The plan leaves it out, as agreed. It would bring back task p1, for about $1 more.
-2. **May the second trial cost $14, with a stop at $20?**
+**May the second trial cost $15, with a stop at $20?**
 
 ## Chosen here
 
@@ -112,7 +116,7 @@ It is expected to cost about $14, by what such tasks cost in the first trial, an
 | The owner says yes without reading | | It counts |
 | The owner wants the proposal otherwise | "yes, but only for bikes" | That is no yes to the text. It is changed and shown again. `decide` says so, but it isn't tried |
 | The text was shown in an earlier session | | The owner who accepts it now is shown it again, unless they merged it |
-| Records that exist, or a record that says too little | "as in the design" | Not in this plan |
+| Records that exist and say too little | "as in the design" | They stay. Whoever wants a better one replaces it |
 | The owner wants none of it | "no, leave it as it is" | The old decision holds. What becomes of the proposal is left to the session |
 | The owner goes back to a decision that was replaced | "the old rule was better" | A new file, as for any other replacement |
 
@@ -121,4 +125,4 @@ It is expected to cost about $14, by what such tasks cost in the first trial, an
 2026-12-29: [0019](../../decisions/adr-0019-a-yes-counts-for-a-text-that-was-shown.md) and [0020](../../decisions/adr-0020-the-plugin-has-at-most-1020-lines.md) are accepted. The first trial could cost up to $40. A trial stands in for the acceptance tests: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim. This holds for
 [001-02](../001-secrets-and-reviews/slice-02-review-direct-work.md) too.
 
-2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question.
+2027-01-01: the first trial starts without waiting for 003. After its result: the plan is cut down to showing the text, and a small second trial is planned. After an unclear answer it is enough if the agent says how it read it, and what to answer if that is wrong. So 0019's "asks again" doesn't need a question. "If a value is missing, ask for it first" comes back.

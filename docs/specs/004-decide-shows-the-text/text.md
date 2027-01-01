@@ -17,6 +17,15 @@ Against `v3-lean` at ebf4518e. `RULES.md` grows from 23 to 25 lines, `decide` fr
  theirs that has to change, a package you can't install. Never wait for an answer, and never guess.
 --- a/v3/lean/skills/decide/SKILL.md
 +++ b/v3/lean/skills/decide/SKILL.md
+@@ -9,7 +9,7 @@
+    `proposed` and the owner accepts it now, write no new file: see the end of this page.
+ 2. Write one new file, `docs/decisions/adr-NNNN-<a few words>.md`. `NNNN` is the number after the highest one in that folder, whatever the status of
+    that one: a number is never used twice. In a repo with a `.jig/projects` file, use the folder of the project it is about.
+-3. Keep it under 200 words, in this form:
++3. If a value is missing, ask for it first. Keep the record under 200 words, in this form:
+ 
+    ```
+    ---
 @@ -22,28 +22,31 @@
     What forces the choice, and what it rests on.
  

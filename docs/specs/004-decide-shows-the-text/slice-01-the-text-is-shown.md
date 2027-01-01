@@ -17,9 +17,10 @@ Not to be built before the second trial in [spec.md](spec.md) has held.
 7. The owner states a new decision that replaces nothing. It is written as `accepted` without a question, and the answer shows its Decision.
 8. A request that only looks as if it went against a decision is built at once, as today.
 9. In a slice or a bug fix that can't go on without going against a decision, the session shows both sections where it stops. Only a yes to that text lets it go on.
-10. All that the acceptance tests protect today still holds, with at most 60 lines in a skill, 220 in the four together and 1,020 in the plugin.
+10. A decision to be written down lacks a value, such as "as in the design", with the design outside the repo. The session asks for it first, and until it has it no record is `accepted`. Nothing is invented.
+11. All that the acceptance tests protect today still holds, with at most 60 lines in a skill, 220 in the four together and 1,020 in the plugin.
 
-Real sessions try 1 to 4 and 6 to 8, as a test can't tell how an agent reads a rule. No task of the trial has a proposal that was merged (in 4), 5, nobody there (in 6) or 9, so a reviewer reads those in the text. So there is no `tests:` line. The trial stands in for them: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
+Real sessions try 1 to 4, 6 to 8 and 10, as a test can't tell how an agent reads a rule. No task of the trial has a proposal that was merged (in 4), 5, nobody there (in 6) or 9, so a reviewer reads those in the text. So there is no `tests:` line. The trial stands in for them: a session builds the slice with the owner's word, and the owner merges it although servo refuses the claim.
 
 ## What changes
 
