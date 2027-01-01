@@ -8,7 +8,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 
 | Tool | Release | Branch |
 |---|---|---|
-| jig | [v3.0.0-beta.18](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.18) | `v3-lean` |
+| jig | [v3.0.0-beta.19](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.19) | `v3-lean` |
 | servo | [v1.0.0-beta.8](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.8) | `v1-lean` |
 | hopper | [v0.2.0-beta.6](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
@@ -16,7 +16,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
-New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
+New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
 **In hopper,** new in beta.6: the built-in browser is gone. hopper refuses `browser` in `hopper.json`, and its setup brings a script for Puppeteer in its place
 ([how to change over](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6)). New in beta.5: a project can name a command of its own that starts what its tests need, such as the browsers of Playwright. hopper runs it beside the worker, in walls of its own
@@ -46,7 +46,7 @@ It is not shown that the tools make real work better.
 ## Known limits
 
 - **jig on Codex:** nobody has seen the hooks run in a real session.
-- **jig on Copilot CLI:** up to beta.18, the agent is told "not scanned for secrets" each time it edits a file with the tool `apply_patch`, also when nothing is committed. This is fixed on the branch, and not released. When Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
+- **jig on Copilot CLI:** when Copilot shortens a long session, the rules aren't given again, and what the agent still has of them isn't known.
 - **The worker** can't start a server in its tests unless the project sets `local_servers`. It has no network, so it can't add packages. Tests with a browser need a command of the project beside it. They can't reach the internet there, not even for fonts.
 - **The walls around the worker** are Claude Code's sandbox, and its maker says that this isn't a security boundary. They held against 88 attempts to get out. hopper's `bench/walls` has to run again after each update of Claude Code.
 - **hopper and `servo review`** were tried on macOS only.
