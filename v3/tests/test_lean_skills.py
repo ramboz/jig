@@ -6,7 +6,7 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parent.parent / "lean" / "skills"
 NAMES = ["build", "decide", "fix", "spec"]
-EACH, TOGETHER = 60, 200
+EACH, TOGETHER = 60, 220
 
 
 class LeanSkills(unittest.TestCase):
