@@ -9,7 +9,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 | Tool | Release | Branch |
 |---|---|---|
 | jig | [v3.0.0-beta.19](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.19) | `v3-lean` |
-| servo | [v1.0.0-beta.8](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.8) | `v1-lean` |
+| servo | [v1.0.0-beta.9](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.9) | `v1-lean` |
 | hopper | [v0.2.0-beta.6](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.6) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
 
@@ -39,7 +39,7 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 
 - **jig and gauge work on GitHub Copilot CLI,** in nine short sessions with the model `gpt-6.1-sol` and a small invented project (2027-01-01, on one Mac). Each session with jig was given the rules, the decision in force and the ready slice at the start. The one that was asked for both the decision and the slice named them without opening a file.
   A commit and a push with a secret were refused, and clean ones went through. Each of the four skills was used once, for a plain request, and did what it should. gauge gave the credits of each session under its project, with the same sum as Copilot's own numbers.
-- **servo and hopper can be used from Copilot CLI, but aren't offered there yet.** In the same trial, `servo check` ran there, and the skill for the review said the price and started the right command, which a stand-in took. `hopper status` ran too. No review and no worker was started. Both need Claude Code, also when Copilot starts them.
+- **servo and hopper can be installed on Copilot CLI too, and were tried there only a little.** In the same trial, with servo loaded from a folder, `servo check` ran there, and the skill for the review said the price and started the right command, which a stand-in took. `hopper status` ran too. No review and no worker was started. servo's check doesn't need Claude Code, but its review does. hopper needs Claude Code with jig and servo installed in it, also when Copilot starts it. Before beta.9, servo didn't start when Copilot had installed it. Since then its check passed from such an installation, but nobody has used its skills from one in a real session.
 
 It is not shown that the tools make real work better.
 
