@@ -32,4 +32,8 @@ Real sessions try 1 to 4, 6 to 8 and 10, as a test can't tell how an agent reads
 
 - **The text is the one that was tried,** word for word.
 - **Bar 3 of the second trial stays missed:** 6 of 12, and 12 were needed. It belongs to criterion 3. The six misses are the six runs of one task, and [spec.md](spec.md) says where they come from. The plan said that nothing ships if a bar is missed. The owner read the result and accepted the text all the same.
-- **Not tried in a session:** a proposal that was merged (in 4), 5, nobody there (in 6) and 9. A fresh agent read those in the text.
+- **Not tried in a session:** a proposal that was merged (in 4), 5, nobody there (in 6) and 9. A fresh agent read those in the text and found four weak places. They stay, because the text is to be the one that was tried, and another wording needs another trial. They are for the next change to this text:
+  1. **Criterion 5 isn't met in one case.** A proposal of an earlier session isn't merged, and the owner says "Accept ADR-0014, it can take the place of ADR-0011". The first point under "Accepting and replacing" in `decide` says to show it first. The second point and the page of rules let it be accepted at once, as the request names the old decision. Then the owner sees the text only together with the acceptance.
+  2. **"Also with nobody there" in criterion 6 is contradicted inside `decide`.** One point says `accepted` without a question, another says `proposed` if the owner isn't here. The worst result is a proposal too many.
+  3. **`build` and `fix` say less than the page of rules** where they stop: not that the old decision and its reason are shown too, nor that the new Decision repeats what stays. `build` doesn't say how it goes on after a yes.
+  4. **The page of rules doesn't know a proposal that was merged,** as criterion 4 does. The worst result is one question too many.

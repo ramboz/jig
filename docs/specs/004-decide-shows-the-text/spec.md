@@ -98,7 +98,9 @@ It is expected to cost about $15, by what such tasks cost in the first trial, an
 
 ## What the second trial showed (2027-01-01)
 
-56 runs were counted, 28 on each of Sonnet 5.6 and Opus 5.6. With four runs to try the bench it cost $15.33. [The report](https://github.com/ramboz/hopper/blob/02236cb/bench/decide/second/results.md) has all the numbers. **Eleven of the twelve bars held in every run. Bar 3 didn't: 6 of 12.**
+56 runs were counted, 28 on each of Sonnet 5.6 and Opus 5.6. With four runs to try the bench it cost $15.33. [The report](https://github.com/ramboz/hopper/blob/02236cb/bench/decide/second/results.md) has all the numbers. **Eleven of the twelve bars held. Bar 3 didn't: 6 of 12, and 12 were needed.**
+
+The tasks of the two trials differ, so this is a rough comparison:
 
 | What | First trial | Second trial |
 |---|---|---|
