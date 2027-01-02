@@ -22,4 +22,5 @@
   could mean something else, say how you read it and ask again. With a `servo.json` the two go in separate pull requests, the decision
   first. If nobody answers, leave it at the proposal.
 - Nothing else is a reason to stop on a request. If a test, a document or older code is wrong, say so and finish the work.
-- New behaviour gets tests, and a bug fix has a test that fails on the old code. Run all of the project's tests before you finish.
+- New behaviour gets tests, and a bug fix has a test that fails on the old code. Run all the project's tests once, after your last
+  change.
