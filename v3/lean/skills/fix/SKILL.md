@@ -11,7 +11,8 @@ description: Fix a bug, starting with a test that fails because of it. Use when 
 3. Write the smallest test in the project's own test folder that fails for the reported reason: its assertion sees the wrong result. An import error,
    or a call to something that the old code doesn't have, proves nothing.
 4. Fix the cause with the least change, and nothing else. Look beside it for the same mistake; each one that you fix gets a test too.
-5. Run the project's tests, the acceptance tests of `done` slices, and the `checks` in `servo.json` if there is one. Everything must pass.
+5. Until here, run only the tests that you work on. Now run everything once: the `checks` in `servo.json` if there is one, the project's tests if no check
+   runs them all, and the acceptance tests of `done` slices. Everything must pass. Run it all again only if code, tests or settings changed after that.
 6. Commit the fix and its test together, with a message that starts with `fix`, such as `fix(money): …`.
 7. See the new test fail on the old code, in a copy of the commit the branch started from. With the project's own names, in one command:
 
@@ -32,11 +33,11 @@ exist. Don't weaken a test to get the fix through. No secret goes into any commi
 ## Review
 
 With a `servo.json` at the root, leave the review to servo. Without one, start a fresh agent that edits nothing. Give it the report, the slice if
-there is one, the decisions folder and `git diff <commit the branch started from>...HEAD`, and not your own story. Ask whether the test shows the
-reported bug, whether the cause is fixed, and which decision or behaviour is broken now, each with an input that shows it. Style doesn't count. If it
-wants to run old code, it does so as in step 7, and gives up if the folder can't be made: it never works in another one. Fix what is right
-about its answer, commit, and ask a new agent once more, never a third time. Tell the owner what is still open then, or that nobody has reviewed
-it if you can't start an agent.
+there is one, the decisions folder, `git diff <commit the branch started from>...HEAD`, and the commands of step 5 with the end of their output, but not
+your own story. Ask whether the test shows the reported bug, whether the cause is fixed, and which decision or behaviour is broken now, each with an
+input that shows it. Style doesn't count. It doesn't run all the tests again, only what it needs to show a fault. If it wants to run old code, it does
+so as in step 7, and gives up if the folder can't be made: it never works in another one. Fix what is right about its answer, commit, and ask a new
+agent once more, never a third time. Tell the owner what is still open then, or that nobody has reviewed it if you can't start an agent.
 
 ## When a decision stands in the way
 

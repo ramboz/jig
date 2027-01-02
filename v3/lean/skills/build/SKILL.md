@@ -12,8 +12,9 @@ description: Build one planned slice, test first, and set it to done. Use when a
    that passes it. Cover what the decisions ask for too. If the acceptance tests pass before you start, an earlier slice may have done the work: add
    only what is missing. A slice whose title starts with "Fix" is a bug fix: at least one of these tests must fail on the old code by its assertion.
    The `fix` skill shows how to see that. The title of its pull request starts with `fix`, as in `fix(money): 005-01, refunds keep their cents`.
-4. Run the project's tests, the slice's acceptance tests, those of the slices that are `done`, and each command under `checks` in `servo.json` if
-   there is one. Everything must pass.
+4. Until here, run only the tests that you work on. Now run everything once: each command under `checks` in `servo.json` if there is one, the project's
+   tests if no check runs them all, the slice's acceptance tests, and those of the slices that are `done`. Everything must pass. Run it all again only
+   if code, tests or settings changed after that, such as after the review.
 5. Commit. Then have it reviewed, see below.
 6. Set the slice to `status: done`. If something matters to whoever comes next, add a short `## Notes` section to it.
 7. Commit everything you changed on this branch, and nothing that was lying there before, such as a `.venv`. The rest is lost. Don't push unless asked.
@@ -32,10 +33,11 @@ and under 200 words.
 ## Review
 
 With a `servo.json` at the root, leave the review to servo. Without one, start a fresh agent that edits nothing. Give it the slice, its `spec.md`, the
-decisions folder and the command that shows the change, `git diff <commit the branch started from>...HEAD`, and not your own story. Ask for criteria not met,
-decisions broken and behaviour broken, each with file, line and an input that shows it. Style doesn't count. Fix what is right about its answer,
-commit, and ask a new agent once more, never a third time. If something is still open then, leave the slice `ready` and tell the owner. If you can't
-start an agent, say in `## Notes` that nobody has reviewed this.
+decisions folder, the command that shows the change, `git diff <commit the branch started from>...HEAD`, and the commands of step 4 with the end of
+their output, but not your own story. It doesn't run all the tests again, only what it needs to show a fault. Ask for criteria not met, decisions broken
+and behaviour broken, each with file, line and an input that shows it. Style doesn't count. Fix what is right about its answer, commit, and ask a new
+agent once more, never a third time. If something is still open then, leave the slice `ready` and tell the owner. If you can't start an agent, say in
+`## Notes` that nobody has reviewed this.
 
 ## When a decision stands in the way
 
