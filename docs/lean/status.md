@@ -1,6 +1,6 @@
 # Status
 
-Where the four tools stand on 2027-01-01. What may come next is in [the plan](plan.md).
+Where the four tools stand on 2027-01-02. What may come next is in [the plan](plan.md).
 
 ## Released
 
@@ -8,7 +8,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 
 | Tool | Release | Branch |
 |---|---|---|
-| jig | [v3.0.0-beta.20](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.20) | `v3-lean` |
+| jig | [v3.0.0-beta.21](https://github.com/ramboz/jig/releases/tag/v3.0.0-beta.21) | `v3-lean` |
 | servo | [v1.0.0-beta.9](https://github.com/ramboz/servo/releases/tag/v1.0.0-beta.9) | `v1-lean` |
 | hopper | [v0.2.0-beta.8](https://github.com/ramboz/hopper/releases/tag/v0.2.0-beta.8) | `main`. The release is a commit beside it |
 | gauge | [v1.0.0-beta.6](https://github.com/ramboz/gauge/releases/tag/v1.0.0-beta.6) | `v1-lean` |
@@ -16,7 +16,7 @@ Betas for colleagues to try. The [pegboard for the betas](https://github.com/ram
 Installing them from GitHub was tried on Linux. The set-up on a Mac was not tried again with these versions.
 
 **In jig,** the two hooks, the four skills, `jig status` and `jig lint` work. No slice is ready.
-New in beta.20: before a decision replaces another one, the owner is shown its text word for word and asked. New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
+New in beta.21: the agent runs all the tests once, after its last change, and a reviewer gets the result and doesn't run them all again. New in beta.20: before a decision replaces another one, the owner is shown its text word for word and asked. New in beta.19: on Copilot CLI, the agent is no longer told "not scanned for secrets" each time it edits a file with the tool `apply_patch`. New in beta.18: the plain name `jig`, the hook that refuses a commit or push with a secret, and that the skill `spec` cuts a plan with SPIDR.
 
 **In hopper,** new in beta.8: a project can have GitHub Copilot CLI build its slices, in place of Claude Code ([how, and what differs](https://github.com/ramboz/hopper/blob/v0.2.0-beta.8/README.md#copilot-as-the-worker)).
 New in beta.7: it waits an hour for GitHub's check, not half an hour. If GitHub can't be reached for a moment while it is at a slice, it takes the step again. Both had ended runs in which nothing was wrong.
@@ -35,6 +35,9 @@ them can change by [these steps](https://github.com/ramboz/servo/blob/v1-lean/do
 - **New text on decisions was tried twice** in the same invented project, on two Claude models (2027-01-01). The first version held eight of twelve bars and was dropped. The second is in the plugin since beta.20. In all 34 runs where a request went against a decision without naming it, the owner was shown the new text first, and all 22 that were then accepted were as shown. It held eleven of its twelve bars.
   The one on code that goes against the old decision got 6 of 12, and needed 12. By the report, the bench had asked its readers too widely, and the project had a fault of its own from the start. The plan said that nothing ships if a bar is missed. The owner read the result and accepted the text with this miss on record
   ([results](https://github.com/ramboz/hopper/blob/02236cb/bench/decide/second/results.md)). Not shown: that it prevents what [issue 397](https://github.com/ramboz/jig/issues/397) reports, as the older text replaced nothing after an unclear answer either, and how it does in a slice or a bug fix.
+- **All the tests are run less often with the text of beta.21,** in 16 sessions with a small invented project, on one Claude model (2027-01-02). Eight sessions had the text of beta.20 and ran all the tests 34 times, reviewers included. Eight had the new one and ran them 10 times. All 16 results were right by tests that no session saw,
+  and in all eight new sessions all the tests passed after the last change that they could notice. All five bars held. One of them was reworded after the pilots, before the count, when its task was made harder.
+  Not shown: that the one run catches something broken late, as nothing was broken by then in the new sessions; that it saves money, as the costs of $4.65 and $5.15 are too close for so few sessions; and how it does in a large project, as these tests took 2 to 40 seconds. It wasn't tried on Codex or Copilot CLI.
 - **A demo with nobody present:** six planned slices of [a small command-line tool](https://github.com/ramboz/lean-demo) were built, checked, reviewed and merged in one run, for $4.82 in 35 minutes, and are right by tests that no worker saw. The slice that goes against a
   decision stopped with a proposal and no code. It is one run of one project, on 2026-12-26 with an earlier text of jig's rules and skills. With the released text it hasn't run again.
 - **The browser tests of a larger web app ran behind hopper's walls,** all 2,246, unchanged, with a command of the project (2026-12-30, on one Mac). 2,026 passed, some only when they ran again, 200 are skipped by the project, and 20 failed. Most of those start their own browser or need the internet.

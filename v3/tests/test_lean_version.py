@@ -46,7 +46,7 @@ class Version(Copy):
         with tempfile.TemporaryDirectory() as empty:
             for cwd in (self.dir, empty):
                 r = jig(cwd, "--version")
-                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "jig 3.0.0-beta.20\n", ""))
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "jig 3.0.0-beta.21\n", ""))
 
     def test_ac2_and_ac4_a_copy_says_its_own(self):
         self.manifest('{"version": "9.8.7-rc.2"}')
@@ -56,7 +56,7 @@ class Version(Copy):
     def test_ac3_all_three_manifests_name_the_same_version(self):
         found = versions(LEAN)
         self.assertEqual(set(found), {".plugin", ".codex-plugin", ".claude-plugin"})
-        self.assertEqual(set(found.values()), {"3.0.0-beta.20"})
+        self.assertEqual(set(found.values()), {"3.0.0-beta.21"})
 
     def test_ac5_no_version_is_made_up(self):
         for content in (None, "not JSON", "[]", "null", "{}", '{"version": ""}', '{"version": " \\n"}', '{"version": 3}'):
